@@ -47,7 +47,7 @@ export class SigGeo {
     return g;
   }
 }
-export interface Chunk { key: string; x: number; z: number; geo: Geo; far: Geo; win: WinGeo; sig: SigGeo }
+export interface Chunk { key: string; x: number; z: number; geo: Geo; win: WinGeo; sig: SigGeo }
 
 export class CityBuilder {
   chunks = new Map<string, Chunk>();
@@ -57,7 +57,7 @@ export class CityBuilder {
   chunk(x: number, z: number): Chunk {
     const i = Math.floor(x / CHUNK), j = Math.floor(z / CHUNK), key = i + ',' + j;
     let c = this.chunks.get(key);
-    if (!c) this.chunks.set(key, (c = { key, x: (i + 0.5) * CHUNK, z: (j + 0.5) * CHUNK, geo: new Geo(), far: new Geo(), win: new WinGeo(), sig: new SigGeo() }));
+    if (!c) this.chunks.set(key, (c = { key, x: (i + 0.5) * CHUNK, z: (j + 0.5) * CHUNK, geo: new Geo(), win: new WinGeo(), sig: new SigGeo() })), c.geo.lod = true;
     return c;
   }
 

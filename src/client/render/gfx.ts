@@ -62,9 +62,9 @@ export class Gfx {
     const c = this.cam, v = this.rCam; const f = new THREE.Vector3(); c.getWorldDirection(f); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
     v.position.set(c.position.x, -c.position.y, c.position.z); v.up.set(up.x, -up.y, up.z); const t = new THREE.Vector3(c.position.x + f.x, -(c.position.y + f.y), c.position.z + f.z); v.lookAt(t); v.projectionMatrix.copy(c.projectionMatrix); v.projectionMatrixInverse.copy(c.projectionMatrixInverse); v.updateMatrixWorld(true); v.matrixWorldInverse.copy(v.matrixWorld).invert();
     G.uReflM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
-    G.uPass.value = 1; G.uClipY.value = 0.03; const hide = [this.world.water, this.world.rain, ...this.world.grass.meshes, ...this.world.terrain, ...this.noReflect].filter((o) => o.visible); for (const o of hide) o.visible = false;
+    G.uPass.value = 1; G.uClipY.value = 0.03; const hide = [this.world.water, this.world.rain, ...this.world.grass.meshes, ...this.world.terrain, ...this.noReflect].filter((o) => o.visible); for (const o of hide) o.visible = false; this.world.detail(1);
     const old = G.uRefl.value; G.uRefl.value = null; const ro = G.uReflOn.value; G.uReflOn.value = 0; this.r.setRenderTarget(this.rRT); this.r.clear(true, true, false); this.r.render(this.scene, v); G.uRefl.value = old; G.uReflOn.value = ro;
-    for (const o of hide) o.visible = true; G.uPass.value = 0; G.uClipY.value = -9999;
+    for (const o of hide) o.visible = true; this.world.detail(0); G.uPass.value = 0; G.uClipY.value = -9999;
   }
   render(dt: number): void {
     this.time += dt; G.uTime.value = this.time; setEnvironment(this.hour, this.rain, this.wet, this.cloud); this.cam.updateMatrixWorld(true); G.uCamP.value.copy(this.cam.position); this.cam.getWorldDirection(G.uCamF.value); this.pickLights(); this.world.rain.visible = this.rain > 0.02;

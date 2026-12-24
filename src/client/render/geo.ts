@@ -36,6 +36,16 @@ export class Geo {
   col = new Uint8Array(this.cap * 4);
   mat = new Uint8Array(this.cap * 4);
   idx: number[] = [];
+  /** Detaljnivåer. Med lod = true fylls även mid (utan fasade kanter och smått) och far (bara det som syns på håll). */
+  lod = false;
+  /** Delar som ser mindre ut än så här (meter) försvinner i mellan- och fjärrnivån. */
+  dropMid = 0.1;
+  dropFar = 0.3;
+  /** Vilka nivåer som får innehåll: 1 nära, 2 mellan, 4 långt bort. */
+  mask = 7;
+  private rt = 7;
+  mid: number[] = [];
+  far: number[] = [];
   private stack: THREE.Matrix4[] = [];
   M = new THREE.Matrix4();
   private nm = new THREE.Matrix3();
@@ -87,7 +97,23 @@ export class Geo {
     this.mat[i * 4] = this.lay; this.mat[i * 4 + 1] = this.em; this.mat[i * 4 + 2] = this.ro; this.mat[i * 4 + 3] = this.fl;
     return i;
   }
-  tri(a: number, b: number, c: number) { if (this.flip) this.idx.push(a, c, b); else this.idx.push(a, b, c); }
+  tri(a: number, b: number, c: number) {
+    if (this.flip) { const t = b; b = c; c = t; }
+    if (!this.lod) { this.idx.push(a, b, c); return; }
+    const r = this.rt & this.mask;
+    if (r & 1) this.idx.push(a, b, c);
+    if (r & 2) this.mid.push(a, b, c);
+    if (r & 4) this.far.push(a, b, c);
+  }
+  /** Nivåerna för en del med måtten w × h × d, efter hur stor den ser ut. */
+  level(w: number, h: number, d: number): number {
+    if (!this.lod || this.fl & FL_LAMP || this.em > 40) return 7; // det som lyser syns på långt håll
+    const e = this.M.elements, a = w * Math.hypot(e[0]!, e[1]!, e[2]!), b = h * Math.hypot(e[4]!, e[5]!, e[6]!), c = d * Math.hypot(e[8]!, e[9]!, e[10]!);
+    const hi = Math.max(a, b, c), lo = Math.min(a, b, c), k = Math.sqrt(hi * (a + b + c - hi - lo));
+    return k < this.dropMid ? 1 : k < this.dropFar ? 3 : 7;
+  }
+  /** Kör f så att det bara hamnar i vissa nivåer. */
+  only(bits: number, f: () => void): this { const o = this.rt; this.rt = o & bits; if (this.rt & this.mask) f(); this.rt = o; return this; }
 
   /** Fyrhörning a,b,c,d motsols sedd framifrån. uv anges i meter. */
   quad(a: number[], b: number[], c: number[], d: number[], u0 = 0, v0 = 0, u1?: number, v1?: number, aoB = 1, aoT = 1): this {
@@ -119,7 +145,20 @@ export class Geo {
     if (xf) { this.push().t(o.x ?? 0, o.y ?? 0, o.z ?? 0); if (o.ry) this.ry(o.ry); if (o.rx) this.rx(o.rx); if (o.rz) this.rz(o.rz); }
     const x = w / 2, z = d / 2, y0 = o.c ? -h / 2 : 0, y1 = y0 + h;
     const b = Math.min(bev, w * 0.45, h * 0.45, d * 0.45);
-    const sk = o.skip ?? '';
+    const sk = o.skip ?? '', rt = this.rt;
+    if (this.lod) {
+      const l = rt & this.level(w, h, d);
+      if (b > 0.0005 && l & this.mask & 6) { // raka kanter på håll
+        this.rt = l & 6;
+        if (!sk.includes('s')) this.quad([-x, y0, z], [x, y0, z], [x, y1, z], [-x, y1, z], -x, y0);
+        if (!sk.includes('n')) this.quad([x, y0, -z], [-x, y0, -z], [-x, y1, -z], [x, y1, -z], -x, y0);
+        if (!sk.includes('e')) this.quad([x, y0, z], [x, y0, -z], [x, y1, -z], [x, y1, z], -z, y0);
+        if (!sk.includes('w')) this.quad([-x, y0, -z], [-x, y0, z], [-x, y1, z], [-x, y1, -z], -z, y0);
+        if (!sk.includes('t')) this.quad([-x, y1, z], [x, y1, z], [x, y1, -z], [-x, y1, -z], -x, -z);
+        if (!sk.includes('b')) this.quad([-x, y0, -z], [x, y0, -z], [x, y0, z], [-x, y0, z], -x, -z);
+        this.rt = l & 1;
+      } else this.rt = l;
+    }
     const xi = x - b, zi = z - b, a0 = y0 + b, a1 = y1 - b;
     if (!sk.includes('s')) this.quad([-xi, a0, z], [xi, a0, z], [xi, a1, z], [-xi, a1, z], -xi, a0);
     if (!sk.includes('n')) this.quad([xi, a0, -z], [-xi, a0, -z], [-xi, a1, -z], [xi, a1, -z], -xi, a0);
@@ -155,6 +194,7 @@ export class Geo {
         if (S && W) this.triP([-xi, y0, zi], [-xi, a0, z], [-x, a0, zi]);
       }
     }
+    this.rt = rt;
     if (xf) this.pop();
     return this;
   }
@@ -173,21 +213,26 @@ export class Geo {
     const cap = o.cap ?? 'both', bev = Math.min(o.bev ?? 0, h * 0.4, r1 * 0.6 || 9, r0 * 0.6 || 9);
     const prof: [number, number][] = [];
     if (bev > 0) prof.push([r0 - bev, 0], [r0, bev], [r1, h - bev], [r1 - bev, h]); else prof.push([r0, 0], [r1, h]);
+    const rt = this.rt, dm = Math.max(r0, r1) * 2; this.rt = rt & this.level(dm, h, dm);
     this.lathe(prof, seg, { flat: o.flat, a0: o.a0, a1: o.a1, hard: true });
     const a0 = o.a0 ?? 0, a1 = o.a1 ?? Math.PI * 2;
     const disc = (r: number, y: number, up: number) => {
       if (r < 1e-4) return;
-      const c = this.vert(0, y, 0, 0, up, 0, 0, 0);
-      let p = -1;
+      const c = this.vert(0, y, 0, 0, up, 0, 0, 0), half = this.lod && seg >= 8, R = this.rt;
+      let p = -1, e = -1;
       for (let i = 0; i <= seg; i++) {
         const a = a0 + ((a1 - a0) * i) / seg, x = Math.sin(a) * r, z = Math.cos(a) * r;
         const q = this.vert(x, y, z, 0, up, 0, x, z);
+        if (half) this.rt = R & 1;
         if (p >= 0) { if (up > 0) this.tri(c, p, q); else this.tri(c, q, p); }
+        if (half && (i % 2 === 0 || i === seg)) { this.rt = R & 6; if (e >= 0) { if (up > 0) this.tri(c, e, q); else this.tri(c, q, e); } e = q; }
         p = q;
       }
+      this.rt = R;
     };
     if (cap === 'both' || cap === 'top') disc(prof[prof.length - 1]![0], h, 1);
     if (cap === 'both' || cap === 'bot') disc(prof[0]![0], 0, -1);
+    this.rt = rt;
     if (xf) this.pop();
     return this;
   }
@@ -202,6 +247,8 @@ export class Geo {
       const dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1;
       return [dy / l, -dr / l];
     });
+    // På håll räcker varannan kant, och på runda kroppar varannan ring
+    const R = this.rt, half = this.lod && seg >= 8 && !o.flat, rows = half && !o.hard && p.length >= 5, up: number[][] = [], dn: number[][] = [];
     for (let k = 0; k < p.length - 1; k++) {
       const A = p[k]!, B = p[k + 1]!;
       const dr = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dr, dy);
@@ -215,16 +262,20 @@ export class Geo {
           this.quad([s0 * A[0], A[1], c0 * A[0]], [s1 * A[0], A[1], c1 * A[0]], [s1 * B[0], B[1], c1 * B[0]], [s0 * B[0], B[1], c0 * B[0]], b0 * rm, v, b1 * rm, v + l);
         }
       } else {
-        let pi = -1, pj = -1;
+        let pi = -1, pj = -1, ei = -1, ej = -1; const lo: number[] = [], hi: number[] = [];
         for (let i = 0; i <= seg; i++) {
           const a = a0 + ((a1 - a0) * i) / seg, s = Math.sin(a), c = Math.cos(a);
           const q = this.vert(s * A[0], A[1], c * A[0], s * nA[0], nA[1], c * nA[0], a * rm, v), w = this.vert(s * B[0], B[1], c * B[0], s * nB[0], nB[1], c * nB[0], a * rm, v + l);
+          if (half) this.rt = R & 1;
           if (pi >= 0) { this.tri(pi, q, w); this.tri(pi, w, pj); }
+          if (half && (i % 2 === 0 || i === seg)) { if (rows) { lo.push(q); hi.push(w); } else { this.rt = R & 6; if (ei >= 0) { this.tri(ei, q, w); this.tri(ei, w, ej); } ei = q; ej = w; } }
           pi = q; pj = w;
         }
+        this.rt = R; if (rows) { dn.push(lo); up.push(hi); }
       }
       v += l;
     }
+    if (rows) { this.rt = R & 6; for (let k = 0; k < dn.length; k += 2) { const a = dn[k]!, b = up[Math.min(up.length - 1, k + 1)]!; for (let i = 1; i < a.length; i++) { this.tri(a[i - 1]!, a[i]!, b[i]!); this.tri(a[i - 1]!, b[i]!, b[i - 1]!); } } this.rt = R; }
     return this;
   }
   sphere(r: number, seg = 14, o: { x?: number; y?: number; z?: number; sx?: number; sy?: number; sz?: number; half?: boolean; flat?: boolean } = {}): this {
@@ -232,7 +283,7 @@ export class Geo {
     if (o.sx || o.sy || o.sz) this.sc(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1);
     const p: [number, number][] = []; const n = Math.max(4, Math.round(seg * 0.55));
     for (let i = o.half ? Math.floor(n / 2) : 0; i <= n; i++) { const a = -Math.PI / 2 + (Math.PI * i) / n; p.push([Math.max(1e-5, Math.cos(a) * r), Math.sin(a) * r]); }
-    this.lathe(p, seg, { flat: o.flat });
+    const rt = this.rt; this.rt = rt & this.level(r * 2, r * 2, r * 2); this.lathe(p, seg, { flat: o.flat }); this.rt = rt;
     return this.pop();
   }
 
@@ -256,8 +307,10 @@ export class Geo {
       }
       rings.push(ring);
     }
-    const m = closed ? n : n - 1;
-    for (let i = 0; i < m; i++) { const A = rings[i]!, B = rings[(i + 1) % n]!; for (let k = 0; k < seg; k++) { this.tri(A[k]!, A[k + 1]!, B[k + 1]!); this.tri(A[k]!, B[k + 1]!, B[k]!); } }
+    const m = closed ? n : n - 1, rt = this.rt, half = this.lod && seg >= 6; let len = 0; for (let i = 0; i < m; i++) len += P[i]!.distanceTo(P[(i + 1) % n]!);
+    const lv = rt & this.level(r * 2, len, r * 2), run = (st: number, sk: number) => { for (let i = 0; i < m; i += st) { const A = rings[i]!, B = rings[i + st >= m && !closed ? n - 1 : (i + st) % n]!; for (let k = 0; k < seg; k += sk) { const q = Math.min(seg, k + sk); this.tri(A[k]!, A[q]!, B[q]!); this.tri(A[k]!, B[q]!, B[k]!); } } };
+    if (half) { this.rt = lv & 1; run(1, 1); this.rt = lv & 6; run(!closed && n >= 7 ? 2 : 1, 2); } else { this.rt = lv; run(1, 1); }
+    this.rt = rt;
     return this;
   }
 
@@ -276,10 +329,11 @@ export class Geo {
   geom(g: THREE.BufferGeometry, uvScale = 1): this {
     const ng = g.index ? g : g;
     const p = ng.getAttribute('position'), nr = ng.getAttribute('normal'), t = ng.getAttribute('uv');
-    const base = this.n;
+    const base = this.n, rt = this.rt; if (this.lod) { if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox!; this.rt = rt & this.level(q.max.x - q.min.x, q.max.y - q.min.y, q.max.z - q.min.z); }
     for (let i = 0; i < p.count; i++) this.vert(p.getX(i), p.getY(i), p.getZ(i), nr.getX(i), nr.getY(i), nr.getZ(i), (t ? t.getX(i) : p.getX(i)) * uvScale, (t ? t.getY(i) : p.getY(i)) * uvScale);
     if (ng.index) for (let i = 0; i < ng.index.count; i += 3) this.tri(base + ng.index.getX(i), base + ng.index.getX(i + 1), base + ng.index.getX(i + 2));
     else for (let i = 0; i < p.count; i += 3) this.tri(base + i, base + i + 1, base + i + 2);
+    this.rt = rt;
     return this;
   }
 
@@ -302,7 +356,8 @@ export class Geo {
     this.mat.set(o.mat.subarray(0, o.n * 4), base * 4);
     if (tint !== undefined) for (let i = 0; i < o.n; i++) { const k = (base + i) * 4; this.col[k] = (this.col[k]! * ((tint >> 16) & 255)) / 255; this.col[k + 1] = (this.col[k + 1]! * ((tint >> 8) & 255)) / 255; this.col[k + 2] = (this.col[k + 2]! * (tint & 255)) / 255; }
     this.n += o.n;
-    for (let i = 0; i < o.idx.length; i += 3) { const a = base + o.idx[i]!, b = base + o.idx[i + 1]!, c = base + o.idx[i + 2]!; if (flip) this.idx.push(a, c, b); else this.idx.push(a, b, c); }
+    const put = (to: number[], ix: number[]) => { for (let i = 0; i < ix.length; i += 3) { const a = base + ix[i]!, b = base + ix[i + 1]!, c = base + ix[i + 2]!; if (flip) to.push(a, c, b); else to.push(a, b, c); } };
+    if (!this.lod) put(this.idx, o.idx); else { const r = this.rt & this.mask; if (r & 1) put(this.idx, o.idx); if (r & 2) put(this.mid, o.lod ? o.mid : o.idx); if (r & 4) put(this.far, o.lod ? o.far : o.idx); }
     return this;
   }
 
@@ -327,7 +382,17 @@ export class Geo {
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
+  /** En egen geometri med bara de hörn som trianglarna i ix använder. */
+  pick(ix: number[]): THREE.BufferGeometry {
+    const at = new Map<number, number>(), o = new Geo(); while (o.cap < ix.length && o.cap < this.n) o.grow();
+    for (const i of ix) { let k = at.get(i); if (k === undefined) { at.set(i, (k = o.n++)); for (let j = 0; j < 3; j++) o.pos[k * 3 + j] = this.pos[i * 3 + j]!; for (let j = 0; j < 4; j++) { o.nor[k * 4 + j] = this.nor[i * 4 + j]!; o.col[k * 4 + j] = this.col[i * 4 + j]!; o.mat[k * 4 + j] = this.mat[i * 4 + j]!; } o.uv[k * 2] = this.uv[i * 2]!; o.uv[k * 2 + 1] = this.uv[i * 2 + 1]!; } o.idx.push(k); }
+    return o.build();
+  }
+  /** Tre geometrier med samma hörn men olika många trianglar: nära, mellan och långt bort. */
+  levels(): [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry] { const g = this.build(); return [g, reindex(g, this.mid), reindex(g, this.far)]; }
 }
+/** Samma hörn, andra trianglar. */
+export function reindex(g: THREE.BufferGeometry, ix: number[]): THREE.BufferGeometry { const q = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) q.setAttribute(k, g.getAttribute(k)); q.setIndex(g.getAttribute('position').count > 65535 ? new THREE.BufferAttribute(new Uint32Array(ix), 1) : new THREE.BufferAttribute(new Uint16Array(ix), 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q; }
 
 export function shade(c: number, k: number): number {
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k)));

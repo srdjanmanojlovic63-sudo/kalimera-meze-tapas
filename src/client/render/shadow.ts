@@ -1,13 +1,14 @@
-/** Kaskadskuggor i en atlas. Bara objekt med `userData.depth` kastar skugga. */
+/** Kaskadskuggor i en atlas. Objekt med `userData.depth` kastar skugga, i de `userData.reach` närmaste kaskaderna (annars alla fyra). */
 import * as THREE from 'three';
 import { G } from './glsl.ts';
 
-const CAST = 1; // lager för skuggkastare
+/** Kameralager per kaskad: 0–11, 11–32, 32–86 och 86–210 meter bort. */
+export const CAST = [2, 4, 8, 16] as const;
 
 export class ShadowPass {
-  rt!: THREE.WebGLRenderTarget; private cams = [0, 1, 2, 3].map(() => { const c = new THREE.OrthographicCamera(); c.layers.set(CAST); return c; });
+  rt!: THREE.WebGLRenderTarget; private cams = [0, 1, 2, 3].map(() => { const c = new THREE.OrthographicCamera(); return c; });
   size = 0; splits = [11, 32, 86, 210]; enabled = true; private frame = 0; private last = new THREE.Vector3();
-  constructor(private r: THREE.WebGLRenderer) {}
+  constructor(private r: THREE.WebGLRenderer) { this.cams.forEach((c, i) => (c.layers.mask = CAST[i]!)); }
   setSize(s: number): void {
     if (s === this.size) return; this.size = s; this.rt?.dispose(); this.enabled = s > 0; G.uShOn.value = s > 0 ? 1 : 0; if (!s) return;
     const d = new THREE.DepthTexture(s, s, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
@@ -25,7 +26,7 @@ export class ShadowPass {
     G.uShS.value.set(this.splits[0]!, this.splits[1]!, this.splits[2]!, this.splits[3]!);
     // Byt till djupmaterial
     const swap: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
-    scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.depth) { m.layers.enable(CAST); swap.push([m, m.material]); m.material = m.userData.depth as THREE.Material; } });
+    scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.depth) { m.layers.mask |= ((1 << ((m.userData.reach as number | undefined) ?? 4)) - 1) << 1; swap.push([m, m.material]); m.material = m.userData.depth as THREE.Material; } });
     const oldAuto = r.autoClear; r.autoClear = false; const pm = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
     const up = Math.abs(sun.y) > 0.98 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < 4; i++) {

@@ -1,17 +1,20 @@
 /** Sätter ihop hela den statiska världen till en scen. */
 import * as THREE from 'three';
 import type { MapData, Prop } from '../../shared/world/types.ts';
-import { CityBuilder, type Chunk } from './city.ts';
+import { CHUNK, CityBuilder, type Chunk } from './city.ts';
 import { SignAtlas } from './signs.ts';
 import { OUT } from './props_out.ts';
 import { IN } from './props_in.ts';
-import { Geo } from './geo.ts';
+import { reindex } from './geo.ts';
+import { CAST } from './shadow.ts';
 import { Rng, hash2 } from '../../shared/rng.ts';
 import { worldMaterial, windowMaterial, signMaterial, foliageMaterial, depthMaterial } from './materials.ts';
 import { bushGeometry, leafTexture, rockGeometry, treeGeometry } from './nature.ts';
 import { terrainMeshes, GrassField } from './terrain.ts';
 import { skyMesh, waterMesh, rainMesh } from './sky.ts';
 
+/** En ruta av staden i tre detaljnivåer, plus egna skuggkastare. */
+interface Tile { x: number; z: number; r: number; lv: THREE.Mesh[]; sh: THREE.Mesh[]; at: number }
 export interface TreeInst { near: THREE.InstancedMesh; far: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }
 const NATURE = new Set(['tree_city', 'bush', 'boulder']);
 
@@ -25,7 +28,8 @@ export class WorldView {
   sky = skyMesh(); water = waterMesh(); rain = rainMesh(); grass!: GrassField; terrain: THREE.Mesh[] = [];
   trees = new Map<number, TreeInst>(); rocks = new Map<number, { mesh: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }>();
   private cells: { x: number; z: number; near: THREE.InstancedMesh[]; far: THREE.InstancedMesh[] }[] = [];
-  stats = { verts: 0, chunks: 0 };
+  private tiles: Tile[] = [];
+  stats = { verts: 0, chunks: 0, tri: [0, 0, 0] };
 
   constructor(public m: MapData) { this.scene.matrixWorldAutoUpdate = true; }
 
@@ -46,22 +50,24 @@ export class WorldView {
 
   private prop(cb: CityBuilder, p: Prop): void {
     const f = OUT[p.t] ?? IN[p.t]; if (!f) { console.warn('prop saknas', p.t); return; }
-    const ch = cb.chunk(p.x, p.z), g = ch.geo, n0 = g.n; g.push().t(p.x, p.y, p.z).ry(p.r);
-    f(g, p, { sig: ch.sig, win: ch.win, signs: this.signs, r: new Rng(Math.floor(p.v * 1e6) + p.id) }); g.pop();
+    const ch = cb.chunk(p.x, p.z), g = ch.geo, n0 = g.n; g.mask = OUT[p.t] ? 7 : 3; /* inredning syns inte på långt håll */ g.push().t(p.x, p.y, p.z).ry(p.r);
+    f(g, p, { sig: ch.sig, win: ch.win, signs: this.signs, r: new Rng(Math.floor(p.v * 1e6) + p.id) }); g.pop(); g.mask = 7;
     // Kontaktskugga nederst
     if (p.t !== 'ac' && p.t !== 'graffiti') for (let i = n0; i < g.n; i++) { if (g.nor[i * 4 + 1]! > 90 || g.mat[i * 4 + 1]! > 10) continue; const t = Math.min(1, Math.max(0, (g.pos[i * 3 + 1]! - p.y) / 0.45)); g.col[i * 4 + 3] = Math.round(g.col[i * 4 + 3]! * (1 - 0.42 * (1 - t) * (1 - t))); }
   }
   private wires(cb: CityBuilder): void { for (const w of this.m.wires) { const g = cb.chunk((w.ax + w.bx) / 2, (w.az + w.bz) / 2).geo; g.m({ c: 0x15181a, l: 'rubber', f: 32 }); const P: number[][] = []; const L = Math.hypot(w.bx - w.ax, w.bz - w.az); for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([w.ax + (w.bx - w.ax) * t, w.ay + (w.by - w.ay) * t - Math.sin(t * Math.PI) * L * 0.028, w.az + (w.bz - w.az) * t]); } g.tube(P, 0.018, 3); } }
 
   private addChunk(c: Chunk): void {
-    const add = (g: THREE.BufferGeometry, m: THREE.Material, cast: boolean) => { const me = new THREE.Mesh(g, m); me.matrixAutoUpdate = false; me.updateMatrixWorld(true); this.scene.add(me); if (cast) { me.userData.depth = this.mat.depth; this.casters.push(me); } this.stats.verts += g.getAttribute('position').count; this.stats.chunks++; return me; };
+    const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const me = new THREE.Mesh(g, m); me.matrixAutoUpdate = false; me.updateMatrixWorld(true); this.scene.add(me); this.stats.verts += g.getAttribute('position').count; this.stats.chunks++; return me; };
     if (c.geo.n) { // dela på maskat (nät/galler) och solitt så att det solida kan ritas snabbt
-      const cut = new Geo(), idx = c.geo.idx, solid: number[] = [], cs: number[] = []; for (let i = 0; i < idx.length; i += 3) { const l = c.geo.mat[idx[i]! * 4]!; if (l === 29) cs.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); else solid.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); }
-      c.geo.idx = solid; const g = c.geo.build(); add(g, this.mat.world, true);
-      if (cs.length) { const g2 = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'aCol', 'aMat']) g2.setAttribute(k, g.getAttribute(k)); g2.setIndex(cs); g2.boundingSphere = g.boundingSphere; add(g2, this.mat.cut, false); } void cut;
+      const mat = c.geo.mat, cs: number[] = [], split = (ix: number[], keep: boolean) => { const o: number[] = []; for (let i = 0; i < ix.length; i += 3) { if (mat[ix[i]! * 4]! === 29) { if (keep) cs.push(ix[i]!, ix[i + 1]!, ix[i + 2]!); } else o.push(ix[i]!, ix[i + 1]!, ix[i + 2]!); } return o; };
+      c.geo.idx = split(c.geo.idx, true); c.geo.mid = split(c.geo.mid, false); c.geo.far = split(c.geo.far, false); const g = c.geo.levels(); g.forEach((q, i) => (this.stats.tri[i]! += q.index!.count / 3));
+      const sh = (q: THREE.BufferGeometry, l: number) => { const me = add(q, this.mat.depth); me.layers.mask = l; return me; }; // skuggkastare som bara skuggkamerorna ser
+      const b = g[0].boundingBox!; this.tiles.push({ x: c.x, z: c.z, r: Math.max(CHUNK / 2, b.max.x - c.x, c.x - b.min.x, b.max.z - c.z, c.z - b.min.z), lv: g.map((q) => add(q, this.mat.world)), sh: [sh(g[0], CAST[0]), sh(g[1], CAST[1]), sh(g[2], CAST[2] | CAST[3])], at: -1 });
+      if (cs.length) add(reindex(g[0], cs), this.mat.cut);
     }
-    if (c.win.pos.length) add(c.win.build(), this.mat.win, false);
-    if (c.sig.pos.length) { const me = add(c.sig.build(), this.mat.sig, false); me.renderOrder = 20; }
+    if (c.win.pos.length) add(c.win.build(), this.mat.win);
+    if (c.sig.pos.length) { const me = add(c.sig.build(), this.mat.sig); me.renderOrder = 20; }
   }
 
   private nature(): void {
@@ -88,5 +94,11 @@ export class WorldView {
   setNode(id: number, on: boolean): void { const Z = new THREE.Matrix4().makeScale(0, 0, 0); const t = this.trees.get(id); if (t) { for (const me of [t.near, t.far]) { me.setMatrixAt(t.i, on ? t.m : Z); me.instanceMatrix.needsUpdate = true; } return; } const r = this.rocks.get(id); if (r) { r.mesh.setMatrixAt(r.i, on ? r.m : Z); r.mesh.instanceMatrix.needsUpdate = true; } }
 
   lodDist = 85;
-  update(cam: THREE.Vector3): void { for (const c of this.cells) { const near = Math.hypot(Math.max(0, Math.abs(cam.x - c.x) - 30), Math.max(0, Math.abs(cam.z - c.z) - 30)) < this.lodDist; for (const m of c.near) m.visible = near; for (const m of c.far) m.visible = !near; } this.grass.update(cam.x, cam.z); }
+  update(cam: THREE.Vector3): void {
+    for (const c of this.cells) { const near = Math.hypot(Math.max(0, Math.abs(cam.x - c.x) - 30), Math.max(0, Math.abs(cam.z - c.z) - 30)) < this.lodDist; for (const m of c.near) m.visible = near; for (const m of c.far) m.visible = !near; }
+    const a = this.lodDist * 0.3, b = this.lodDist; for (const t of this.tiles) { const d = Math.hypot(Math.max(0, Math.abs(cam.x - t.x) - t.r), Math.max(0, Math.abs(cam.z - t.z) - t.r)), k = t.at; t.at = d < (k === 0 ? a * 1.12 : a) ? 0 : d < (k >= 0 && k < 2 ? b * 1.06 : b) ? 1 : 2; }
+    this.detail(0); this.grass.update(cam.x, cam.z);
+  }
+  /** Väljer detaljnivå för varje ruta. drop = hur många steg enklare än vanligt (speglingen). */
+  detail(drop: number): void { for (const t of this.tiles) { const k = Math.min(2, t.at + drop); for (let i = 0; i < 3; i++) t.lv[i]!.visible = i === k; t.sh[0]!.visible = t.at === 0; t.sh[1]!.layers.mask = t.at ? CAST[0] | CAST[1] : CAST[1]; } }
 }

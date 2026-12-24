@@ -1,6 +1,6 @@
 /** Byggare för skinnade figurer. Samma materialspråk som Geo, plus benvikter och en personlig textur (tatueringar, tryck, smink). */
 import * as THREE from 'three';
-import { Geo, L, type Layer } from '../render/geo.ts';
+import { Geo, L, reindex, type Layer } from '../render/geo.ts';
 
 /** Flaggor i aMat.w */
 export const C_SKIN = 1, C_HAIR = 2, C_EYE = 4, C_CLOTH = 8, C_METAL = 16, C_GLOSS = 32, C_LASH = 64;
@@ -13,7 +13,8 @@ export type V3 = [number, number, number];
 export class CG {
   private cap = 6000; n = 0;
   pos = new Float32Array(this.cap * 3); nor = new Int8Array(this.cap * 4); uv = new Float32Array(this.cap * 4); col = new Uint8Array(this.cap * 4); mat = new Uint8Array(this.cap * 4); si = new Uint8Array(this.cap * 4); sw = new Uint8Array(this.cap * 4);
-  idx: number[] = []; lay = 0; em = 0; ro = 200; fl = 0;
+  /** far = glesare trianglar för figurer på håll. */
+  idx: number[] = []; far: number[] = []; lay = 0; em = 0; ro = 200; fl = 0;
   private grow(): void { this.cap *= 2; const g = <T extends Float32Array | Int8Array | Uint8Array>(a: T, k: number): T => { const b = new (a.constructor as new (n: number) => T)(this.cap * k); b.set(a as never); return b; }; this.pos = g(this.pos, 3); this.nor = g(this.nor, 4); this.uv = g(this.uv, 4); this.col = g(this.col, 4); this.mat = g(this.mat, 4); this.si = g(this.si, 4); this.sw = g(this.sw, 4); }
   /** Material för kommande hörn. */
   m(l: Layer, r = 0.8, fl = 0, e = 0): this { this.lay = L[l]; this.ro = Math.round(r * 255); this.fl = fl; this.em = Math.round(Math.min(1, e / 10) ** 0.5 * 255); return this; }
@@ -39,16 +40,18 @@ export class CG {
     const base = this.n, cols = wrap ? nu + 1 : nu; const A: Att = { c: 0xffffff, ao: 1, u: 0, v: 0, au: 0, av: 0, fold: 0, w: wt() };
     for (let j = 0; j < nv; j++) for (let i = 0; i < cols; i++) { const k = (j * nu + (i % nu)) * 3; q[0] = P[k]!; q[1] = P[k + 1]!; q[2] = P[k + 2]!; m[0] = N[k]!; m[1] = N[k + 1]!; m[2] = N[k + 2]!; if (o.nrm) o.nrm(q, m, i, j); A.ao = 1; A.fold = 0; A.au = 0; A.av = 0; at(i, j, q, m, A); this.vert(q[0], q[1], q[2], m[0], m[1], m[2], A); }
     for (let j = 0; j < nv - 1; j++) for (let i = 0; i < cols - 1; i++) { if (o.hole?.(i, j)) continue; const a = base + j * cols + i, b = a + 1, c = a + cols + 1, d = a + cols; if (o.flip) this.idx.push(a, c, b, a, d, c); else this.idx.push(a, b, c, a, c, d); }
+    const su = cols > 13 ? 3 : cols > 5 ? 2 : 1, sv = nv > 13 ? 3 : nv > 4 ? 2 : 1, F = this.far, cell = (i: number, j: number, i1: number, j1: number) => { const a = base + j * cols + i, b = base + j * cols + i1, c = base + j1 * cols + i1, d = base + j1 * cols + i; if (o.flip) F.push(a, c, b, a, d, c); else F.push(a, b, c, a, c, d); };
+    for (let j = 0; j < nv - 1; j += sv) for (let i = 0; i < cols - 1; i += su) { const i1 = Math.min(cols - 1, i + su), j1 = Math.min(nv - 1, j + sv); let h = false; if (o.hole) for (let y = j; y < j1; y++) for (let x = i; x < i1; x++) h ||= o.hole(x, y); if (!h) cell(i, j, i1, j1); else for (let y = j; y < j1; y++) for (let x = i; x < i1; x++) if (!o.hole!(x, y)) cell(x, y, x + 1, y + 1); }
     return { p: P, n: N, nu, nv, base };
   }
   /** Lägger in hårda delar byggda med Geo. Färgen följer med; alla hörn får samma vikter. */
   rigid(w: Wt, f: (g: Geo) => void, M?: THREE.Matrix4, fl?: number): void {
-    const g = new Geo(); if (M) { g.M.copy(M); g.push().pop(); } f(g); const A: Att = { c: 0, ao: 1, u: 0, v: 0, au: 0, av: 0, fold: 0, w }; const b = this.n; const ol = this.lay, oe = this.em, or = this.ro, of = this.fl;
+    const g = new Geo(); g.lod = true; g.dropMid = 0.02; g.dropFar = 0.06; if (M) { g.M.copy(M); g.push().pop(); } f(g); const A: Att = { c: 0, ao: 1, u: 0, v: 0, au: 0, av: 0, fold: 0, w }; const b = this.n; const ol = this.lay, oe = this.em, or = this.ro, of = this.fl;
     for (let i = 0; i < g.n; i++) { this.lay = g.mat[i * 4]!; this.em = g.mat[i * 4 + 1]!; this.ro = g.mat[i * 4 + 2]!; this.fl = fl ?? ((g.mat[i * 4 + 3]! & 16) | C_CLOTH); A.c = (g.col[i * 4]! << 16) | (g.col[i * 4 + 1]! << 8) | g.col[i * 4 + 2]!; A.ao = g.col[i * 4 + 3]! / 255; A.u = g.uv[i * 2]!; A.v = g.uv[i * 2 + 1]!; this.vert(g.pos[i * 3]!, g.pos[i * 3 + 1]!, g.pos[i * 3 + 2]!, g.nor[i * 4]!, g.nor[i * 4 + 1]!, g.nor[i * 4 + 2]!, A); }
-    for (const i of g.idx) this.idx.push(b + i); this.lay = ol; this.em = oe; this.ro = or; this.fl = of;
+    for (const i of g.idx) this.idx.push(b + i); for (const i of g.far) this.far.push(b + i); this.lay = ol; this.em = oe; this.ro = or; this.fl = of;
   }
   build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry(), n = this.n; g.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3)); const nb = new THREE.BufferAttribute(this.nor.slice(0, n * 4), 4, true); g.setAttribute('normal', nb); g.setAttribute('aNor', nb); g.setAttribute('aUv', new THREE.BufferAttribute(this.uv.slice(0, n * 4), 4)); g.setAttribute('aCol', new THREE.BufferAttribute(this.col.slice(0, n * 4), 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(this.mat.slice(0, n * 4), 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(this.si.slice(0, n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(this.sw.slice(0, n * 4), 4, true)); g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6); return g;
+    const g = new THREE.BufferGeometry(), n = this.n; g.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3)); const nb = new THREE.BufferAttribute(this.nor.slice(0, n * 4), 4, true); g.setAttribute('normal', nb); g.setAttribute('aNor', nb); g.setAttribute('aUv', new THREE.BufferAttribute(this.uv.slice(0, n * 4), 4)); g.setAttribute('aCol', new THREE.BufferAttribute(this.col.slice(0, n * 4), 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(this.mat.slice(0, n * 4), 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(this.si.slice(0, n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(this.sw.slice(0, n * 4), 4, true)); g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6); g.userData.far = reindex(g, this.far); return g;
   }
 }
 /** Matris som ställer lokal +z längs n, lokal +y så nära up som möjligt, i punkten p. */
