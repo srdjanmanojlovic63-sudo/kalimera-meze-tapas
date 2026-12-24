@@ -19,8 +19,11 @@ export const FL_WIND = 4;    // vajar i vinden
 export const FL_GROUND = 8;  // mark: blir blöt och speglar
 export const FL_METAL = 16;
 export const FL_NOWET = 32;
+export const FL_PAINT = 64;  // billack: färgen kommer från bilen
+export const FL_LAMP = 128;  // billampa: råhetskanalen anger vilken (LAMP * 8)
+export const LAMP = { head: 0, tail: 1, blueA: 2, blueB: 3, back: 4, sign: 5, dash: 6 } as const;
 
-export interface MatOpt { c?: number; l?: Layer; e?: number; r?: number; f?: number; m?: boolean; uv?: number }
+export interface MatOpt { c?: number; l?: Layer; e?: number; r?: number; f?: number; m?: boolean; uv?: number; lamp?: number }
 
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 
@@ -55,6 +58,7 @@ export class Geo {
     this.em = Math.round(Math.min(1, (o.e ?? 0) / 10) ** 0.5 * 255);
     this.ro = Math.round((o.r ?? 0.8) * 255);
     this.fl = (o.f ?? 0) | (o.m ? FL_METAL : 0);
+    if (o.lamp !== undefined) { this.fl |= FL_LAMP; this.ro = o.lamp * 8; }
     this.uvs = o.uv ?? 1;
     return this;
   }

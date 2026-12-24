@@ -35,13 +35,14 @@ ${GLSL_COMMON}
 ${GLSL_LIGHT}
 uniform sampler2DArray uAlb, uNrm; uniform float uTile[40];
 uniform sampler2D uRefl; uniform mat4 uReflM;
-uniform vec4 uTint; uniform float uGhost, uHit;
+uniform vec4 uTint; uniform float uGhost, uHit; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
 void main(){
   if(vP.y<uClipY) discard;
   int lay=int(vM.x+.5), fl=int(vM.w+.5);
   float em=vM.y/255.; em=em*em*10.;
-  float ro=vM.z/255.;
+  float ro=vM.z/255.; bool paint=(fl&64)!=0;
+  if((fl&128)!=0){ int k=int(vM.z/8.+.5); em*=k==0?uCarA.x:k==1?uCarA.y:k==2?uCarA.z:k==3?uCarA.w:k==4?uCarB.x:k==5?uCarB.y:uCarB.w; ro=.25; }
   vec2 uv=vUv*uTile[lay];
   vec4 ta=texture(uAlb,vec3(uv,float(lay))), tn=texture(uNrm,vec3(uv,float(lay)));
   if(lay==28&&ta.a<.45) discard;
@@ -71,7 +72,7 @@ void main(){
   if(pud>.01){ float t=uTime*1.; vec2 rp=vec2(0.);
     if(uRain>.05&&dist<38.){ for(int i=0;i<2;i++){ vec2 c=vP.xz*(1.6+float(i)*.9)+float(i)*3.7; vec2 id=floor(c); float h=hash12(id); float tt=fract(t*1.1+h); vec2 q=fract(c)-.5-(vec2(hash12(id+3.),hash12(id+7.))-.5)*.5; float r=length(q); float wv=sin((r-tt*.5)*46.)*smoothstep(.09,.0,abs(r-tt*.5))*(1.-tt); rp+=q/max(r,.01)*wv; } }
     N=normalize(mix(N,vec3(rp.x*.18*uRain,1.,rp.y*.18*uRain),pud*.9)); }
-  vec3 a=toLin(vC.rgb*uTint.rgb)*ta.rgb*1.25;
+  vec3 a=toLin(vC.rgb*uTint.rgb*(paint?uPaint:vec3(1.)))*ta.rgb*1.25; if(uCarB.z>0.){ float sn=texture(uNoise,vP.xz*.9+vP.y*.7).r; float bk=sat(uCarB.z*1.6-.5+sn*.5); a=mix(a,vec3(.018,.016,.015),bk); if(paint&&bk>.5) ro=.9; }
   float mv=texture(uNoise,vP.xz*.017+vP.y*vec2(.021,.013)).r, mv2=texture(uNoise,vP.xz*.0047+.21).g;
   a*=.80+.28*mv+.14*mv2;
   float rr=clamp(ro*tn.b*1.25,.04,1.);
@@ -79,7 +80,7 @@ void main(){
   a*=mix(1.,.52,wet*smoothstep(.35,.85,ro)*(1.-metal));
   rr=mix(rr,mix(.42,.30,up),wet*.75); rr=mix(rr,.05,pud);
   float ao=vC.a*mix(1.,tn.a,.55);
-  Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=0.; s.rim=.35; s.spec=1.;
+  Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
   float g=(fl&1)!=0?uNight:1.; if((fl&2)!=0){ float k=floor(uTime*9.+vP.x*3.1+vP.z*1.7); g*=.72+.28*step(.22,hash12(vec2(k,3.)))*(.9+.1*sin(uTime*60.)); }
   s.e=toLin(vC.rgb)*em*g;
   if(em>.05) s.a*=.35;
@@ -99,7 +100,7 @@ void main(){
 
 export function worldMaterial(o: { cutout?: boolean; double?: boolean; tint?: boolean; decal?: boolean } = {}): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: uni({ uTint: { value: new THREE.Vector4(1, 1, 1, 1) }, uGhost: { value: 0 }, uHit: { value: 0 } }),
+    uniforms: uni({ uTint: { value: new THREE.Vector4(1, 1, 1, 1) }, uGhost: { value: 0 }, uHit: { value: 0 }, uPaint: { value: new THREE.Vector3(1, 1, 1) }, uCarA: { value: new THREE.Vector4() }, uCarB: { value: new THREE.Vector4() } }),
     vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG,
     defines: o.cutout ? { CUTOUT: 1 } : {},
     side: o.double || o.cutout ? THREE.DoubleSide : THREE.FrontSide,
