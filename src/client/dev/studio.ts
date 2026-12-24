@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, makeNoiseTexture } from '../render/glsl.ts';
 import { buildTextures } from '../render/textures.ts';
+import { buildModelTextures } from '../models/pack.ts';
 import { ShadowPass } from '../render/shadow.ts';
 import { PostFX } from '../render/post.ts';
 import { setEnvironment } from '../render/env.ts';
@@ -13,7 +14,7 @@ import { KINDS, type StudioCtx } from './subjects.ts';
 interface Shot { k: string; o?: unknown; p?: [number, number, number]; t?: [number, number, number]; fov?: number; w?: number; h?: number; hour?: number; bg?: number; keep?: boolean; lights?: number; night?: boolean }
 async function main(): Promise<void> {
   const cv = document.createElement('canvas'); document.body.appendChild(cv); await loadFonts(); const r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, stencil: false, depth: false, alpha: false }); r.autoClear = false; r.setPixelRatio(1);
-  G.uNoise.value = makeNoiseTexture(); buildTextures(r, 256); G.uVolMin.value.set(1e6, 1e6, 1e6); const shadow = new ShadowPass(r), post = new PostFX(r); shadow.setSize(2048); shadow.setDistance(0.6); post.opt = { ao: true, vol: false, bloom: true, msaa: 4, sharpen: true };
+  G.uNoise.value = makeNoiseTexture(); buildTextures(r, 256); await buildModelTextures(r, 1024); G.uVolMin.value.set(1e6, 1e6, 1e6); const shadow = new ShadowPass(r), post = new PostFX(r); shadow.setSize(2048); shadow.setDistance(0.6); post.opt = { ao: true, vol: false, bloom: true, msaa: 4, sharpen: true };
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.05, 300), wm = worldMaterial(), dm = depthMaterial(); const g = new Geo(); g.m({ c: 0x767c88, l: 'flat', r: 0.9 }); g.box(60, 0.1, 60, 0, { y: -0.1 }); g.m({ c: 0x4a5264, l: 'flat', r: 1, f: 0 }); g.box(60, 24, 0.2, 0, { z: -9 }); const bg = new THREE.Mesh(g.build(), wm); scene.add(bg); const holder = new THREE.Group(); scene.add(holder);
   const w = window as unknown as Record<string, unknown>; const ctx: StudioCtx = { r, scene, holder, wm, dm, THREE };
   w.shot = async (s: Shot): Promise<string> => {

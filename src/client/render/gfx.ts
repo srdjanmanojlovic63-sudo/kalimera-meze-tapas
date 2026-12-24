@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { MapData } from '../../shared/world/types.ts';
 import { G, MAX_DL, makeNoiseTexture } from './glsl.ts';
 import { buildTextures } from './textures.ts';
+import { buildModelTextures } from '../models/pack.ts';
 import { WorldView } from './world.ts';
 import { LightVolume } from './lightvol.ts';
 import { ShadowPass } from './shadow.ts';
@@ -36,13 +37,13 @@ export class Gfx {
   }
   async build(progress: (t: string, p: number) => void): Promise<void> {
     const tick = () => new Promise<void>((r) => setTimeout(r, 0));
-    G.uNoise.value = makeNoiseTexture(); progress('Målar texturer', 0.1); await tick(); this.tq = this.q.tex; buildTextures(this.r, this.q.tex);
+    G.uNoise.value = makeNoiseTexture(); progress('Målar texturer', 0.1); await tick(); this.tq = this.q.tex; buildTextures(this.r, this.q.tex); progress('Hämtar modeller', 0.18); await buildModelTextures(this.r, this.q.tex >= 512 ? 1024 : 512);
     progress('Bygger Norrhamn', 0.25); await tick(); this.world.build(); progress('Hänger dörrar', 0.55); await tick();
     this.fix = new Fixtures(this.m, { world: this.world.mat.world, glass: this.glass, depth: this.world.mat.depth }); this.scene.add(this.fix.group);
     progress('Tänder gatlyktorna', 0.6); await tick(); this.vol.bake(); this.apply(this.quality); progress('Klart', 1);
   }
   apply(q: Quality): void {
-    this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); }
+    this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); void buildModelTextures(this.r, s.tex >= 512 ? 1024 : 512); }
     this.shadow.setDistance(s.dist); this.shadow.setSize(s.shadow); this.post.opt = { ao: s.ao, vol: s.vol, bloom: true, msaa: s.msaa, sharpen: true }; this.world.grass.setRadius(s.grass); this.world.lodDist = s.lod; G.uLow.value = s.low; this.scale = Math.min(this.scale, 1); this.resize(this.cssW, this.cssH);
   }
   resize(w: number, h: number, dpr = Math.min(window.devicePixelRatio || 1, 2)): void {

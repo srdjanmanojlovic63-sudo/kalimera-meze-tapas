@@ -33,7 +33,7 @@ void main(){
 const WORLD_FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
-uniform sampler2DArray uAlb, uNrm; uniform float uTile[40];
+uniform sampler2DArray uAlb, uNrm, uMdl, uMdn; uniform float uTile[40];
 uniform sampler2D uRefl; uniform mat4 uReflM;
 uniform vec4 uTint; uniform float uGhost, uHit; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
@@ -43,8 +43,10 @@ void main(){
   float em=vM.y/255.; em=em*em*10.;
   float ro=vM.z/255.; bool paint=(fl&64)!=0;
   if((fl&128)!=0){ int k=int(vM.z/8.+.5); em*=k==0?uCarA.x:k==1?uCarA.y:k==2?uCarA.z:k==3?uCarA.w:k==4?uCarB.x:k==5?uCarB.y:uCarB.w; ro=.25; }
-  vec2 uv=vUv*uTile[lay];
-  vec4 ta=texture(uAlb,vec3(uv,float(lay))), tn=texture(uNrm,vec3(uv,float(lay)));
+  bool mdl=lay>=64; float metal=(fl&16)!=0?1.:0.; vec2 uv=vUv; vec4 ta,tn;
+  if(mdl){ // färdig modell: egen bild i stället för världens lager
+    vec3 q=vec3(vUv,float(lay-64)); ta=texture(uMdl,q); vec4 mr=texture(uMdn,q); em*=ta.a; ta=vec4(toLin(ta.rgb)*.8,1.); tn=vec4(mr.x,1.-mr.y,mr.z*.8,1.); metal=mr.w;
+  } else { uv*=uTile[lay]; ta=texture(uAlb,vec3(uv,float(lay))); tn=texture(uNrm,vec3(uv,float(lay))); }
   if(lay==28&&ta.a<.45) discard;
   #ifdef CUTOUT
     if(lay==29&&ta.a<.4) discard;
@@ -76,13 +78,12 @@ void main(){
   float mv=texture(uNoise,vP.xz*.017+vP.y*vec2(.021,.013)).r, mv2=texture(uNoise,vP.xz*.0047+.21).g;
   a*=.80+.28*mv+.14*mv2;
   float rr=clamp(ro*tn.b*1.25,.04,1.);
-  float metal=(fl&16)!=0?1.:0.;
   a*=mix(1.,.52,wet*smoothstep(.35,.85,ro)*(1.-metal));
   rr=mix(rr,mix(.42,.30,up),wet*.75); rr=mix(rr,.05,pud);
   float ao=vC.a*mix(1.,tn.a,.55);
   Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
   float g=(fl&1)!=0?uNight:1.; if((fl&2)!=0){ float k=floor(uTime*9.+vP.x*3.1+vP.z*1.7); g*=.72+.28*step(.22,hash12(vec2(k,3.)))*(.9+.1*sin(uTime*60.)); }
-  s.e=toLin(vC.rgb)*em*g;
+  s.e=(mdl?a*1.6:toLin(vC.rgb))*em*g;
   if(em>.05) s.a*=.35;
   float skyv; vec3 c=shade(s,vP,V,skyv);
   if(ground&&uReflOn>.5&&uPass<.5&&up>.5&&vP.y<.6&&vP.y>-.4){

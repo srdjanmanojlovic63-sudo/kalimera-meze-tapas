@@ -3,6 +3,7 @@
  * Varje hörn bär position, normal, uv i meter, färg (sRGB) + AO, och material (lager, glöd, råhet, flaggor).
  */
 import * as THREE from 'three';
+import { mdl } from '../models/pack.ts';
 
 /** Texturlager i den procedurella texturarrayen. Ordningen måste matcha textures.ts. */
 export const LAYERS = [
@@ -335,6 +336,20 @@ export class Geo {
     else for (let i = 0; i < p.count; i += 3) this.tri(base + i, base + i + 1, base + i + 2);
     this.rt = rt;
     return this;
+  }
+
+  /** Lägger in en färdig modell (se models/pack.ts). Ger falskt om den saknas, så att anroparen kan rita sin egen i stället.
+   *  c = färgton, r = gånger modellens råhet, e = hur starkt det som glöder lyser, ao = mörkning. */
+  model(n: string, o: { c?: number; r?: number; e?: number; f?: number } = {}): boolean {
+    const d = mdl(n); if (!d) return false; const base = this.n, c = o.c ?? 0xffffff, ro = Math.round(Math.min(1, d.ro * (o.r ?? 1)) * 255), em = Math.round(Math.min(1, (o.e ?? 0.6) / 10) ** 0.5 * 255); while (this.n + d.nv > this.cap) this.grow();
+    for (let i = 0; i < d.nv; i++) {
+      const k = base + i; _v.set(d.pos[i * 3]!, d.pos[i * 3 + 1]!, d.pos[i * 3 + 2]!).applyMatrix4(this.M); _n.set(d.nor[i * 3]!, d.nor[i * 3 + 1]!, d.nor[i * 3 + 2]!).applyMatrix3(this.nm).normalize();
+      this.pos[k * 3] = _v.x; this.pos[k * 3 + 1] = _v.y; this.pos[k * 3 + 2] = _v.z; this.nor[k * 4] = Math.round(_n.x * 127); this.nor[k * 4 + 1] = Math.round(_n.y * 127); this.nor[k * 4 + 2] = Math.round(_n.z * 127); this.uv[k * 2] = d.uv[i * 2]!; this.uv[k * 2 + 1] = d.uv[i * 2 + 1]!;
+      this.col[k * 4] = (c >> 16) & 255; this.col[k * 4 + 1] = (c >> 8) & 255; this.col[k * 4 + 2] = c & 255; this.col[k * 4 + 3] = this.ca; this.mat[k * 4] = d.lay; this.mat[k * 4 + 1] = em; this.mat[k * 4 + 2] = ro; this.mat[k * 4 + 3] = o.f ?? 0;
+    }
+    this.n += d.nv; const put = (to: number[], ix: Uint16Array) => { for (let i = 0; i < ix.length; i += 3) to.push(base + ix[i]!, base + ix[this.flip ? i + 2 : i + 1]!, base + ix[this.flip ? i + 1 : i + 2]!); };
+    if (!this.lod) put(this.idx, d.ix[0]); else { const r = this.rt & this.mask; if (r & 1) put(this.idx, d.ix[0]); if (r & 2) put(this.mid, d.ix[1]); if (r & 4) put(this.far, d.ix[2]); }
+    return true;
   }
 
   /** Slår ihop en annan byggares innehåll med en transform. */

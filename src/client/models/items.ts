@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../shared/rng.ts';
 import { Geo, mixc, shade } from '../render/geo.ts';
+import { MDL } from './pack.ts';
 
 const PI = Math.PI, TAU = PI * 2;
 type V3 = [number, number, number];
@@ -131,7 +132,7 @@ const M: Record<string, F> = {
 };
 const cache = new Map<string, THREE.BufferGeometry>();
 export const hasModel = (k: string): boolean => k in M;
-export function itemGeo(k: string): Geo { const g = new Geo(); (M[k] ?? M['stolen'])!(g); for (let i = 0; i < g.n * 2; i++) g.uv[i]! *= 2.4; return g; }
+export function itemGeo(k: string): Geo { const g = new Geo(); (M[k] ?? M['stolen'])!(g); for (let i = 0; i < g.n * 2; i++) if (g.mat[(i >> 1) * 4]! < MDL) g.uv[i]! *= 2.4; return g; }
 /** Färdig geometri, delad mellan alla som visar samma sak. */
 export function itemMesh(k: string): THREE.BufferGeometry { let b = cache.get(k); if (!b) { b = itemGeo(k).build(); cache.set(k, b); } return b; }
 export const MODEL_KEYS = Object.keys(M);

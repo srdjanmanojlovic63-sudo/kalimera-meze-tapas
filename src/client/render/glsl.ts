@@ -43,6 +43,8 @@ export const G = {
   uNoise: u<THREE.Texture | null>(null),
   uAlb: u<THREE.Texture | null>(null),
   uNrm: u<THREE.Texture | null>(null),
+  uMdl: u<THREE.Texture | null>(null),   // färdiga modellers färg, glöd i alfa
+  uMdn: u<THREE.Texture | null>(null),   // deras normal (xy), råhet (z) och metall (w)
   uTile: u<number[]>([]),
   uDLn: u(0),
   uDLp: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
