@@ -4078,10 +4078,10 @@ function randomLook(seed, plain = false) {
   L.grill = plain ? 0 : j(GRILL.length, 0.12);
   L.pierce = plain ? 0 : j(PIERCE.length, 0.15);
   L.jm = r.pick([0, 0, 1, 1, 2]);
-  L.top = r.pick([1, 1, 3, 4, 4, 5, 6, 7, 9]);
+  L.top = r.pick(plain ? [1, 1, 3, 4, 4, 5, 6, 7, 9] : [1, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9]);
   L.topC = r.int(0, 16);
   L.topP = r.chance(0.5) ? 0 : r.int(1, TOP_P.length - 1);
-  L.jack = r.chance(0.55) ? r.int(1, JACK.length - 1) : 0;
+  L.jack = r.chance(L.top === 2 || L.top === 8 ? 0.25 : 0.55) ? r.int(1, JACK.length - 1) : 0;
   L.jackC = r.pick([0, 2, 3, 7, 10, 11, 15, 16, 19, 6]);
   L.leg = r.pick(L.sex ? [0, 0, 1, 2, 5, 6, 7, 8] : [0, 0, 1, 2, 3, 5, 8]);
   L.legC = L.leg === 0 || L.leg === 8 ? r.pick([19, 19, 0, 3]) : r.pick([0, 2, 3, 11, 15, 16]);
@@ -4292,6 +4292,7 @@ var defs = [
   D("door3", "S\xE4kerhetsd\xF6rr", 1.1, 2.2, 0.1, 1700, "door", "bygg", 2, { metal: 420, tech: 6 }, "St\xE5l med sju l\xE5skolvar.", { use: "door", mat: "metal" }),
   D("gdoor", "Garageport", 2.5, 2.5, 0.1, 900, "garage", "bygg", 2, { metal: 300, tech: 4 }, "Rullar upp. Rymmer en sk\xE5pbil.", { use: "door", mat: "metal" }),
   D("bars", "F\xF6nstergaller", 1.3, 1.1, 0.06, 500, "win", "bygg", 1, { metal: 80 }, "Du kan skjuta ut. Ingen kan kl\xE4ttra in.", { mat: "metal" }),
+  D("pane", "F\xF6nsterruta", 1.3, 1.1, 0.06, 22, "win", "bygg", 0, { wood: 40, metal: 20 }, "St\xE4nger ute regn och ov\xE4lkomna, tills n\xE5gon krossar den.", { mat: "glass" }),
   D("shut", "F\xF6nsterluckor", 1.3, 1.1, 0.06, 200, "win", "bygg", 0, { wood: 80 }, "D\xF6ljer ljuset fr\xE5n v\xE4xtlamporna.", {}),
   D("barricade", "Barrikad", 2, 1.2, 0.5, 200, "any", "bygg", 0, { wood: 100 }, "Snabbt skydd. G\xE5r att st\xE4lla var som helst.", { cop: true }),
   D("sandbag", "Sands\xE4ckar", 1.8, 0.9, 0.6, 500, "any", "bygg", 1, { cloth: 40, stone: 60 }, "T\xE5l mycket kulor.", { mat: "cloth", cop: true }),
@@ -6943,6 +6944,7 @@ var heavy = (s) => {
 };
 
 // src/shared/sim/building.ts
+var ROOF_H = 2.1;
 var TRI = [-1.5, -APO3, 1.5, -APO3, 0, 1.7320508];
 var isCell = (k) => k === "fsq" || k === "ftri" || k === "floor" || k === "floortri";
 var isTri = (k) => k === "ftri" || k === "floortri";
@@ -7000,19 +7002,44 @@ function pieceShapes(p) {
     case "stairs":
       o2.push(rampShape(p.x - 0.8 * c, p.z + 0.8 * s, p.y, p.y + WALL_H, 0.68, APO, p.yaw, 0.35, F_SOLID, mt, own3));
       break;
-    case "roof":
-      o2.push(rampShape(p.x, p.z, p.y, p.y + 2.1, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own3));
+    case "roof": {
+      const m = p.h ?? 0;
+      o2.push(rampShape(p.x, p.z, p.y, p.y + ROOF_H, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own3));
+      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H, APO, p.yaw, 0, F_SOLID, mt, own3));
+      if (m & 4) loc(0, 0, ROOF_H, APO, H, APO);
       break;
+    }
     case "ramp":
       o2.push(rampShape(p.x, p.z, p.y - (p.h ?? 1), p.y, APO, APO, p.yaw, 0, F_SOLID, mt, own3));
       break;
   }
   return o2;
 }
+function roofMask(p, all) {
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+  let m = 15;
+  const at = (q, x, z, e = 0.4) => Math.abs(q.x - p.x - x) < e && Math.abs(q.z - p.z - z) < e, same2 = (q, o2) => Math.cos(q.yaw - p.yaw - o2) > 0.9;
+  for (const q of all) {
+    if (q.id === p.id || Math.abs(q.y - p.y) > 0.3 || Math.abs(q.x - p.x) > 3.6 || Math.abs(q.z - p.z) > 3.6) continue;
+    if (q.k === "roof") {
+      if (same2(q, 0)) {
+        if (at(q, -S * c, S * s)) m &= ~1;
+        else if (at(q, S * c, -S * s)) m &= ~2;
+      } else if (same2(q, Math.PI) && at(q, S * s, S * c)) m &= ~4;
+      if (at(q, -S * s, -S * c)) m &= ~8;
+    } else if (isWall(q.k) && q.k !== "half") {
+      if (at(q, -APO * c, APO * s)) m &= ~1;
+      else if (at(q, APO * c, -APO * s)) m &= ~2;
+      else if (at(q, APO * s, APO * c)) m &= ~4;
+      else if (at(q, -APO * s, -APO * c)) m &= ~8;
+    } else if (isCell(q.k) && at(q, -S * s, -S * c, 1)) m &= ~8;
+  }
+  return m;
+}
 function depShape(d, def = DEPLOY[d.k]) {
   if (!def.solid && def.at !== "door") return null;
   if (def.use === "door" && d.on) return null;
-  const f = def.at === "win" ? F_MOVE | (d.k === "shut" ? F_SHOT | 4 : 0) : F_SOLID;
+  const f = def.at === "win" ? F_MOVE | (d.k === "shut" ? F_SHOT | 4 : d.k === "pane" ? F_SHOT | F_GLASS : 0) : F_SOLID;
   const y0 = def.at === "ceil" ? d.y - def.h : def.at === "wall" ? d.y - def.h / 2 : d.y;
   return boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === "glass" ? "glass" : def.mat) ?? "wood", d.id);
 }
@@ -7296,6 +7323,7 @@ var raiding = (w2, x, z) => w2.bases.some((b) => b.state === "raid" && dist2(b.x
 var dRef = (d) => ({ x: d.x, y: d.y, z: d.z });
 function addPiece(w2, team, k, x, y, z, yaw, g, h) {
   const p = { id: w2.id(), k, x, y, z, yaw, g, hp: pieceHp(k, g), st: 1, b: 0, h, team, hurt: -99 };
+  if (k === "roof") p.h = roofMask(p, w2.pieces.values());
   w2.pieces.set(p.id, p);
   const s = pieceShapes(p);
   for (const q of s) w2.col.add(q);
@@ -7303,7 +7331,21 @@ function addPiece(w2, team, k, x, y, z, yaw, g, h) {
   w2.grid.dirty(x, z, 3);
   w2.mark("P", p.id);
   w2.stabDirty = w2.baseDirty = true;
+  gables(w2, x, y, z);
   return p;
+}
+function gables(w2, x, y, z) {
+  for (const p of w2.pieces.values()) {
+    if (p.k !== "roof" || Math.abs(p.y - y) > 0.3 || Math.abs(p.x - x) > 3.6 || Math.abs(p.z - z) > 3.6) continue;
+    const m = roofMask(p, w2.pieces.values());
+    if (m === p.h) continue;
+    p.h = m;
+    for (const s of w2.shp.get(p.id) ?? []) w2.col.remove(s);
+    const q = pieceShapes(p);
+    for (const s of q) w2.col.add(s);
+    w2.shp.set(p.id, q);
+    w2.mark("P", p.id);
+  }
 }
 function removePiece(w2, id, fx = true) {
   const p = w2.pieces.get(id);
@@ -7314,6 +7356,7 @@ function removePiece(w2, id, fx = true) {
   w2.grid.dirty(p.x, p.z, 3);
   w2.mark("P", id);
   w2.stabDirty = w2.baseDirty = true;
+  gables(w2, p.x, p.y, p.z);
   if (fx) {
     w2.fx("break", p.x, p.y + 1.2, p.z, 90, { m: GRADES[p.g].mat, pk: p.k, yaw: p.yaw });
     w2.snd("break_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 80);
@@ -7513,7 +7556,7 @@ function hurtDep(w2, id, dmg, how, by) {
     }
     return;
   }
-  if (by && by.team === d.team && how === "bullet") return;
+  if (by && by.team === d.team && how === "bullet" && d.k !== "pane") return;
   const hard2 = def.use === "door" || d.k === "safebox" || def.mat === "metal" || def.mat === "stone";
   if (how === "bullet") dmg *= hard2 ? 0.3 : 0.8;
   else if (how === "melee") dmg *= d.k === "door1" ? 1.6 : hard2 ? 0.12 : 1.5;
@@ -7523,6 +7566,12 @@ function hurtDep(w2, id, dmg, how, by) {
   d.hurt = w2.t;
   w2.mark("D", id);
   if (d.hp <= 0) {
+    if (d.k === "pane") {
+      w2.fx("glass", d.x, d.y + 0.55, d.z, 60, { hw: 0.6, hh: 0.5, yaw: d.yaw });
+      w2.snd("glass", d.x, d.y, d.z, 45);
+      removeDep(w2, id, false);
+      return;
+    }
     if (d.k === "gen" || d.k === "still") w2.fx("sparks", d.x, d.y + 0.5, d.z, 60);
     removeDep(w2, id, true);
   }
@@ -12563,6 +12612,10 @@ var DEPS = {
   dryer: D5("dryer", 0.15, -2.62),
   packer: D5("packer", 1.85, -2.5),
   cup: D5("cupboard", -4.12, 0, 1),
+  gl0: D5("pane", 3, 3, 0, 3.9),
+  gl1: D5("pane", 0, 3, 0, 3.9),
+  gl2: D5("pane", 4.5, 1.5, 1, 3.9),
+  gl3: D5("pane", 0, -3, 2, 3.9),
   box: D5("box2", 1.9, 2.45, 2),
   pc: D5("pc", 3.65, 2.5, 2),
   rig0: D5("rig", 4.12, -1.25, 3),
@@ -12602,7 +12655,7 @@ var STEPS = [
   ...ds("fan", "rig1", "gen2", "neon", "bar0", "bar1"),
   ...ps(UPPER, "o"),
   ...us(UPPER, 1, "o"),
-  ...ds("rig2", "poster", "cam"),
+  ...ds("gl0", "gl1", "gl2", "gl3", "rig2", "poster", "cam"),
   ...us(WALLS, 3, "w"),
   ...us(FOUND, 2, "f")
 ];
@@ -15842,6 +15895,7 @@ function loadWorld(w2, d) {
   w2.match.pts = [0, s.pts[1] ?? 0, s.pts[2] ?? 0];
   for (const p of s.pieces) if (PIECES[p.k]) {
     p.hurt = -99;
+    if (p.k === "roof") p.h = roofMask(p, s.pieces);
     w2.pieces.set(p.id, p);
     const q = pieceShapes(p);
     for (const x of q) w2.col.add(x);

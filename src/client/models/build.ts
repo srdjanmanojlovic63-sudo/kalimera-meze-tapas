@@ -1,7 +1,7 @@
 /** Byggdelar i fem material. Varje del är en egen modell, inte bara en ny färg. */
 import * as THREE from 'three';
 import { APO, APO3, WALL_H, type PieceKind } from '../../shared/data/build.ts';
-import { isTri } from '../../shared/sim/building.ts';
+import { isTri, ROOF_H } from '../../shared/sim/building.ts';
 import { Rng } from '../../shared/rng.ts';
 import { Geo, shade, type MatOpt } from '../render/geo.ts';
 
@@ -80,13 +80,33 @@ function stairs(g: Geo, gr: number, r: Rng): void {
   // Räcke mot öppningen
   g.m(gr === 4 ? WARN : TRIM[gr]!); const rx = x + w / 2 - 0.02; for (let i = 0; i < 4; i++) { const z = -1.3 + i * 0.86, y = ((z + APO) / 3) * WALL_H; g.box(0.05, 0.95, 0.05, 0.01, { x: rx, y, z }); } g.push().t(rx, WALL_H / 2 + 0.93, 0).rx(-sl); g.box(0.065, 0.055, Ls - 0.5, 0.015, { c: true }); g.pop();
 }
-function roof(g: Geo, gr: number, r: Rng): void {
-  const a = Math.atan2(2.1, 3), L = Math.hypot(2.1, 3); g.push().t(0, 1.05, 0).rx(-a);
-  if (gr === 0) { for (let i = 0; i < 11; i++) { g.m(i % 2 ? STICK : STICKD); g.box(3, 0.05, 0.25, 0.01, { y: -0.06, z: -L / 2 + 0.17 + (i * L) / 11, rx: r.range(-0.02, 0.02) }); } g.m(STICKD); for (const x of [-1.4, -0.47, 0.47, 1.4]) g.box(0.1, 0.13, L, 0.012, { x, y: -0.19 }); }
-  else if (gr === 1) { const n = 13; for (let i = 0; i < n; i++) { g.m({ c: shade(0x6f4a33, r.range(0.82, 1.12)), l: 'planks', r: 0.9 }); g.box(3.02, 0.035, L / n + 0.07, 0.008, { y: -0.045, z: -L / 2 + ((i + 0.5) * L) / n, rx: 0.10 }); } g.m({ c: 0x4a3425, l: 'planks' }); g.box(3, 0.03, L - 0.02, 0, { y: -0.09 }); g.m(BEAM); for (const x of [-1.38, -0.46, 0.46, 1.38]) g.box(0.12, 0.14, L, 0.012, { x, y: -0.21 }); }
-  else if (gr === 2) { g.m({ c: 0xb8573a, l: 'tiles', r: 0.8 }); g.quad([-1.51, 0, L / 2 - 0.0], [1.51, 0, L / 2], [1.51, 0, -L / 2 - 0.12], [-1.51, 0, -L / 2 - 0.12]); for (let i = 0; i < 12; i++) { g.m({ c: shade(0xb8573a, r.range(0.8, 1.12)), l: 'flat', r: 0.8 }); for (let j = 0; j < 9; j++) { if (r.next() < 0.45) continue; g.push().t(-1.375 + i * 0.25, -0.03, -L / 2 + 0.12 + j * 0.41); g.rx(HP).cyl(0.065, 0.075, 0.42, 8, { y: -0.21, a0: HP, a1: HP * 3 }); g.pop(); } } g.m({ c: 0x6a4a34, l: 'planks' }); g.box(3, 0.1, L, 0.004, { y: -0.12 }); g.m(BEAM); for (const x of [-1.42, 1.42]) g.box(0.12, 0.12, L + 0.1, 0.012, { x, y: -0.2 }); }
-  else if (gr === 3) { g.m(CONC); g.box(3, 0.2, L, 0.012, { y: -0.2 }); g.m({ c: 0x3f4447, l: 'concrete', r: 0.95 }); g.box(2.8, 0.015, L - 0.2, 0.004, { y: 0 }); }
-  else { g.m({ c: 0x3f4a55, l: 'seam', m: true, r: 0.45 }); g.box(3.01, 0.05, L + 0.12, 0.006, { y: -0.05 }); g.m(STEELD); for (let i = 0; i <= 6; i++) g.box(0.035, 0.05, L + 0.1, 0.008, { x: -1.49 + i * 0.4966, y: -0.005 }); g.box(3, 0.13, 0.12, 0.01, { y: -0.18, z: -L / 2 + 0.1 }); g.box(3, 0.13, 0.12, 0.01, { y: -0.18, z: L / 2 - 0.1 }); g.box(3, 0.13, 0.12, 0.01, { y: -0.18 }); }
+/** Skiva som står i xy-planet, mitten i z = 0. */
+const slab = (g: Geo, p: [number, number][], t: number): void => { g.push().rx(HP); prism(g, p.map(([x, y]) => [x, -y]), -t / 2, t / 2); g.pop(); };
+/** Taket ligger så här högt över väggens överkant, så att listen inte sticker upp genom pannorna. */
+const LIFT = 0.11, RA = Math.atan2(ROOF_H, 3), RL = Math.hypot(ROOF_H, 3);
+/** Trekantig gavel under taket: noll vid x = −1,5 och full höjd vid x = 1,5. Utsidan är +z. */
+function gable(g: Geo, gr: number, r: Rng): void {
+  const k = ROOF_H / 3, h = (x: number) => Math.max(0, (x + APO) * k + LIFT - 0.06), tri: [number, number][] = [[-APO + 0.02, 0], [APO, 0], [APO, h(APO)], [-APO + 0.02, h(-APO + 0.02)]]; const low = (y: number) => y / k - APO + 0.1;
+  const rail = (w: number, t: number) => { g.push().t(0, ROOF_H / 2 + LIFT, 0).rz(RA); g.box(RL - 0.3, w, t, 0.012, { x: 0.14, y: -0.2 - w }); g.pop(); }, bar = (y: number, w: number, t: number, z = 0) => { const a = low(y + w); if (a < 1.3) g.box(APO - a, w, t, 0.012, { x: (a + APO) / 2, y, z }); };
+  if (gr === 0) { for (let i = 1; i < 7; i++) { const x = -1.45 + i * 0.483, H = h(x) - 0.12; g.m(i % 2 ? STICK : STICKD); if (H > 0.12) g.box(0.09, H, 0.09, 0.012, { x: x + r.range(-0.01, 0.01), y: 0, z: -0.02 }); } for (let i = 1; i < 4; i++) { g.m(i % 2 ? STICKD : STICK); bar(i * 0.42, 0.07, 0.035, 0.055); } g.m(STICKD); bar(0, 0.09, 0.14); rail(0.09, 0.14); }
+  else if (gr === 1) { const n = 11, bw = 3 / n; for (let i = 0; i < n; i++) { const a = -APO + bw * i + 0.006, b = a + bw - 0.012;  g.m({ ...PLANK, c: shade(PLANK.c!, r.range(0.84, 1.12)) }); slab(g, [[a, 0.01], [b, 0.01], [b, h(b)], [a, h(a)]], 0.10 + r.range(0, 0.022)); } g.m(HOLE); slab(g, tri, 0.05); g.m(BEAM); bar(0, 0.15, 0.19); bar(0.92, 0.12, 0.17); rail(0.13, 0.18); g.box(0.12, ROOF_H - 0.2, 0.18, 0.012, { x: APO - 0.06, y: 0 }); }
+  else if (gr === 2) { g.m(BRICK); slab(g, tri, 0.19); g.m(LIME); bar(0, 0.14, 0.215); rail(0.13, 0.215); }
+  else if (gr === 3) { g.m(CONC); slab(g, tri, 0.2); g.m(CONCD); bar(0, 0.05, 0.215); }
+  else { g.m(STEEL); slab(g, tri, 0.12); g.m(STEELD); bar(0, 0.12, 0.2); rail(0.12, 0.2); g.box(0.1, ROOF_H - 0.2, 0.19, 0.012, { x: APO - 0.05, y: 0 }); g.m({ c: 0xa3adb6, m: true, r: 0.35 }); bolts(g, [-0.9, -0.5, -0.1, 0.3, 0.7, 1.1].map((x) => [x, 0.06]), 0.1); }
+}
+/** Tak som lutar från takfoten (−z) upp mot nocken (+z). m = stängda sidor, se roofMask. */
+function roof(g: Geo, gr: number, r: Rng, m: number): void {
+  const x0 = -APO - (m & 1 ? 0.25 : 0), x1 = APO + (m & 2 ? 0.25 : 0), z1 = RL / 2, z0 = -z1 - (m & 8 ? (gr === 2 ? 0.41 : 0.34) : 0), W = x1 - x0, cx = (x0 + x1) / 2, LL = z1 - z0, cz = (z0 + z1) / 2; const rows = (st: number, f: (z: number, i: number) => void) => { for (let i = 0; z1 - (i + 0.5) * st > z0 - 0.02; i++) f(z1 - (i + 0.5) * st, i); };
+  for (const s of [-1, 1]) if (m & (s < 0 ? 1 : 2)) { g.push().t(s * APO, 0, 0).ry(-HP); if (s > 0) g.sc(1, 1, -1); gable(g, gr, r); g.pop(); } if (m & 4) { g.push().t(0, 0, APO); panel(g, gr, -APO, APO, 0, ROOF_H + LIFT - 0.08, r); for (const x of [-APO, APO]) post(g, gr, x, 0, ROOF_H); g.pop(); }
+  g.push().t(0, ROOF_H / 2 + LIFT, 0).rx(-RA);
+  if (gr === 0) { rows(RL / 11, (z, i) => { g.m(i % 2 ? STICK : STICKD); g.box(W, 0.05, 0.25, 0.01, { x: cx, y: -0.06, z, rx: r.range(-0.02, 0.02) }); }); g.m(STICKD); for (const x of [-1.4, -0.47, 0.47, 1.4]) g.box(0.1, 0.13, LL, 0.012, { x, y: -0.19, z: cz }); }
+  else if (gr === 1) { const st = RL / 13; rows(st, (z) => { g.m({ c: shade(0x6f4a33, r.range(0.82, 1.12)), l: 'planks', r: 0.9 }); g.box(W + 0.02, 0.035, st + 0.07, 0.008, { x: cx, y: -0.045, z, rx: 0.10 }); }); g.m({ c: 0x4a3425, l: 'planks' }); g.box(W, 0.03, LL - 0.02, 0, { x: cx, y: -0.09, z: cz }); g.m(BEAM); for (const x of [-1.38, -0.46, 0.46, 1.38]) g.box(0.12, 0.14, LL - 0.03, 0.012, { x, y: -0.21, z: cz }); }
+  else if (gr === 2) { g.m({ c: 0xb8573a, l: 'tiles', r: 0.8 }); g.quad([x0 - 0.01, 0, z1], [x1 + 0.01, 0, z1], [x1 + 0.01, 0, z0 - 0.02], [x0 - 0.01, 0, z0 - 0.02]); const n = Math.round(W / 0.25); for (let i = 0; i < n; i++) { g.m({ c: shade(0xb8573a, r.range(0.8, 1.12)), l: 'flat', r: 0.8 }); rows(0.41, (z) => { if (r.next() < 0.45) return; g.push().t(x0 + 0.125 + i * 0.25, -0.03, z); g.rx(HP).cyl(0.065, 0.075, 0.42, 8, { y: -0.21, a0: HP, a1: HP * 3 }); g.pop(); }); } g.m({ c: 0x6a4a34, l: 'planks' }); g.box(W, 0.1, LL, 0.004, { x: cx, y: -0.12, z: cz }); g.m(BEAM); for (const x of [-1.42, 1.42]) g.box(0.12, 0.12, LL + 0.06, 0.012, { x, y: -0.2, z: cz }); }
+  else if (gr === 3) { g.m(CONC); g.box(W, 0.2, LL, 0.012, { x: cx, y: -0.2, z: cz }); g.m({ c: 0x3f4447, l: 'concrete', r: 0.95 }); g.box(W - 0.2, 0.015, LL - 0.2, 0.004, { x: cx, y: 0, z: cz }); }
+  else { g.m({ c: 0x3f4a55, l: 'seam', m: true, r: 0.45 }); g.box(W + 0.01, 0.05, LL + 0.04, 0.006, { x: cx, y: -0.05, z: cz }); g.m(STEELD); for (let x = -1.49; x < x1; x += 0.4966) g.box(0.035, 0.05, LL + 0.03, 0.008, { x, y: -0.005, z: cz }); g.box(W, 0.13, 0.12, 0.01, { x: cx, y: -0.18, z: z0 + 0.1 }); g.box(W, 0.13, 0.12, 0.01, { x: cx, y: -0.18, z: z1 - 0.1 }); g.box(W, 0.13, 0.12, 0.01, { x: cx, y: -0.18 }); }
+  // Vindskivor, takfot och nock
+  const tr = gr === 2 ? { ...BEAM, c: 0x4a3425 } : TRIM[gr]!; g.m(tr); for (const s of [-1, 1]) if (m & (s < 0 ? 1 : 2)) g.box(0.045, 0.2, LL + 0.02, 0.01, { x: s < 0 ? x0 : x1, y: -0.185, z: cz }); if (m & 8 && gr !== 3) { g.box(W, 0.13, 0.04, 0.008, { x: cx, y: -0.17, z: z0 + 0.01 }); if (gr === 2 || gr === 4) { g.m({ c: 0x2f353b, m: true, r: 0.5 }); g.push().t(cx, -0.07, z0 - 0.06).rz(HP).cyl(0.055, 0.055, W, 8, { y: -W / 2, cap: 'both' }); g.pop(); } }
+  if (gr === 2) { g.m({ c: 0x9a4630, l: 'flat', r: 0.8 }); const n = Math.round(W / 0.375); for (let i = 0; i < n; i++) { g.push().t(x0 + (W * (i + 0.5)) / n, -0.03, z1 - 0.02).rz(HP).cyl(0.11, 0.125, W / n + 0.03, 8, { y: -W / n / 2 }); g.pop(); } } else if (gr !== 3) { g.m(gr === 1 ? { c: 0x4a3425, l: 'grain', r: 0.85 } : tr); g.box(W + 0.02, 0.04, 0.2, 0.01, { x: cx, y: 0, z: z1 - 0.07 }); }
   g.pop();
 }
 function ramp(g: Geo, gr: number, r: Rng): void { // höjden är 1 och skalas
@@ -95,8 +115,9 @@ function ramp(g: Geo, gr: number, r: Rng): void { // höjden är 1 och skalas
 }
 
 const cache = new Map<string, THREE.BufferGeometry>();
-export function pieceGeo(k: PieceKind, gr: number): THREE.BufferGeometry {
-  const key = k + gr, hit = cache.get(key); if (hit) return hit; const g = new Geo(), r = new Rng(77 + gr * 31 + k.length * 7 + k.charCodeAt(0)); const tri = isTri(k), H = WALL_H;
+/** m gäller bara tak: vilka sidor som är stängda (roofMask). */
+export function pieceGeo(k: PieceKind, gr: number, m = 0): THREE.BufferGeometry {
+  const key = `${k}${gr}.${m}`, hit = cache.get(key); if (hit) return hit; const g = new Geo(), r = new Rng(77 + gr * 31 + k.length * 7 + k.charCodeAt(0)); const tri = isTri(k), H = WALL_H;
   switch (k) {
     case 'fsq': case 'ftri': deck(g, gr, tri, r, false); for (const e of edgesOf(tri)) { g.push().ry(e.yaw).t(0, 0, e.d); skirt(g, gr, r); g.pop(); } break;
     case 'floor': case 'floortri': deck(g, gr, tri, r); break;
@@ -105,7 +126,7 @@ export function pieceGeo(k: PieceKind, gr: number): THREE.BufferGeometry {
     case 'door': panel(g, gr, -APO, -0.55, 0, H, r); panel(g, gr, 0.55, APO, 0, H, r); panel(g, gr, -0.55, 0.55, 2.2, H, r); frame(g, gr, -0.55, 0.55, 0, 2.2, false); for (const x of [-APO, APO]) post(g, gr, x, 0, H); g.m(TRIM[gr]!); g.box(1.1, 0.012, 0.24, 0.002, { y: 0 }); break;
     case 'garage': panel(g, gr, -APO, -1.25, 0, H, r); panel(g, gr, 1.25, APO, 0, H, r); panel(g, gr, -1.25, 1.25, 2.5, H, r); frame(g, gr, -1.25, 1.25, 0, 2.5, false); for (const x of [-APO, APO]) post(g, gr, x, 0, H); break;
     case 'win': panel(g, gr, -APO, APO, 0, 0.9, r); panel(g, gr, -APO, APO, 2.0, H, r); panel(g, gr, -APO, -0.65, 0.9, 2, r); panel(g, gr, 0.65, APO, 0.9, 2, r); frame(g, gr, -0.65, 0.65, 0.9, 2, true); for (const x of [-APO, APO]) post(g, gr, x, 0, H); break;
-    case 'stairs': stairs(g, gr, r); break; case 'roof': roof(g, gr, r); break; case 'ramp': ramp(g, gr, r); break;
+    case 'stairs': stairs(g, gr, r); break; case 'roof': roof(g, gr, r, m); break; case 'ramp': ramp(g, gr, r); break;
   }
   const b = g.build(); b.computeBoundingSphere(); cache.set(key, b); return b;
 }

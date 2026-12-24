@@ -8,7 +8,7 @@ const fs = (uniforms: Uniforms, src: string, extra: Partial<THREE.ShaderMaterial
 const u = <T>(value: T) => ({ value });
 
 export class PostFX {
-  hdr!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private ups: THREE.WebGLRenderTarget[] = []; private ldr!: THREE.WebGLRenderTarget; private dofT!: THREE.WebGLRenderTarget;
+  hdr!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget; private mips: THREE.WebGLRenderTarget[] = []; private ups: THREE.WebGLRenderTarget[] = []; private ldr!: THREE.WebGLRenderTarget; private dofT!: THREE.WebGLRenderTarget; private dofP!: THREE.WebGLRenderTarget;
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private scene = new THREE.Scene(); private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   w = 0; h = 0; opt = { ao: true, vol: true, bloom: true, msaa: 4, sharpen: true };
   /** Skärpedjup: avstånd i skarpt läge, marginal bakom det och oskärpans storlek (andel av bildhöjden). r = 0 stänger av. */
@@ -16,7 +16,7 @@ export class PostFX {
   /** Speleffekter */
   fx = { uHurt: u(0), uDown: u(0), uFlash: u(0), uVig: u(0.2), uScope: u(0), uChroma: u(0.0), uFade: u(0), uFadeCol: u(new THREE.Vector3(0, 0, 0)), uFlashbang: u(0) };
   private uInv = u(new THREE.Matrix4()); private uProj = u(new THREE.Vector4()); private uCam = u(new THREE.Vector3()); private uRes = u(new THREE.Vector2());
-  private mAO; private mBlur; private mVol; private mVolB; private mDown; private mUp; private mComp; private mFin; private mDof; private uF = u(new THREE.Vector4());
+  private mAO; private mBlur; private mVol; private mVolB; private mDown; private mUp; private mComp; private mFin; private mDof; private mDofP; private mDofB; private uF = u(new THREE.Vector4());
 
   constructor(private r: THREE.WebGLRenderer) {
     this.scene.add(this.quad); this.quad.frustumCulled = false;
@@ -53,11 +53,17 @@ export class PostFX {
     this.mDown = fs({ uT: u(null), uD: u(new THREE.Vector2()), uFirst: u(0) }, `uniform sampler2D uT; uniform vec2 uD; uniform float uFirst; vec3 S(float x,float y){ return min(texture2D(uT,vUv+vec2(x,y)*uD).rgb,vec3(24.)); }
       void main(){ vec3 a=S(-1.,-1.)+S(1.,-1.)+S(-1.,1.)+S(1.,1.), b=S(-2.,-2.)+S(2.,-2.)+S(-2.,2.)+S(2.,2.), c=S(-2.,0.)+S(2.,0.)+S(0.,-2.)+S(0.,2.), d=S(0.,0.); vec3 r=a*.125+b*.03125+c*.0625+d*.125; if(uFirst>.5){ float l=max(r.r,max(r.g,r.b)); r*=smoothstep(.85,2.4,l)*.9+.03; r/=1.+l*.05; } gl_FragColor=vec4(r,1.); }`);
     this.mUp = fs({ uT: u(null), uB: u(null), uD: u(new THREE.Vector2()), uK: u(0.7) }, 'uniform sampler2D uT,uB; uniform vec2 uD; uniform float uK; vec3 S(float x,float y){ return texture2D(uT,vUv+vec2(x,y)*uD).rgb; } void main(){ vec3 r=(S(0.,0.)*4.+(S(-1.,0.)+S(1.,0.)+S(0.,-1.)+S(0.,1.))*2.+S(-1.,-1.)+S(1.,-1.)+S(-1.,1.)+S(1.,1.))/16.; gl_FragColor=vec4(texture2D(uB,vUv).rgb+r*uK,1.); }');
-    this.mDof = fs({ uT: u(null), uDepth: u(null), uP: this.uProj, uF: this.uF }, /* glsl */ `
-      uniform sampler2D uT,uDepth; uniform vec4 uP,uF; float coc(vec2 q){ float z=uP.w/(texture2D(uDepth,q).r*2.-1.+uP.z); return smoothstep(0.,1.,(z-uF.x-uF.y)/(uF.x*1.3+1.5)); }
+    // Bakgrundsoskärpa i tre steg: 1) halv storlek där figurens kant skalas bort, 2) bokeh, 3) utjämning
+    this.mDofP = fs({ uT: u(null), uDepth: u(null), uP: this.uProj, uF: this.uF, uD: u(new THREE.Vector2()) }, /* glsl */ `
+      uniform sampler2D uT,uDepth; uniform vec4 uP,uF; uniform vec2 uD; float coc(vec2 q){ float z=uP.w/(texture2D(uDepth,q).r*2.-1.+uP.z); return smoothstep(0.,1.,(z-uF.x-uF.y)/(uF.x*1.3+1.5)); }
       vec3 L(vec2 q){ vec3 t=texture2D(uT,q).rgb; float m=max(t.r,max(t.g,t.b)); return t*(m>1.6?(1.6+(m-1.6)*.18)/m:1.); } // skyltar i oskärpa ska inte flyta ut till en vit klump
-      void main(){ float c0=coc(vUv), w=c0+.03; vec3 s=L(vUv)*w; float a0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;
-        for(int i=0;i<34;i++){ float f=sqrt((float(i)+.5)/34.), a=a0+float(i)*2.39996; vec2 q=vUv+vec2(cos(a)*uF.w,sin(a))*f*uF.z*max(c0,.35); float c=coc(q); vec3 t=L(q); float k=c*smoothstep(f-.25,f,c+.12)*(1.+.12*max(t.r,max(t.g,t.b))); s+=t*k; w+=k; } gl_FragColor=vec4(s/w,c0); }`);
+      void main(){ float m=1.,w=0.; vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vUv+vec2(i==0||i==2?-.5:.5,i<2?-.5:.5)*uD; float c=coc(o); m=min(m,c); s+=L(o)*(c+.002); w+=c+.002; }
+        m=min(m,min(min(coc(vUv+vec2(2.,0.)*uD),coc(vUv-vec2(2.,0.)*uD)),min(coc(vUv+vec2(0.,2.)*uD),coc(vUv-vec2(0.,2.)*uD)))); gl_FragColor=vec4(s/w,m); }`);
+    this.mDof = fs({ uT: u(null), uF: this.uF }, /* glsl */ `
+      uniform sampler2D uT; uniform vec4 uF;
+      void main(){ vec4 p=texture2D(uT,vUv); float c0=p.a, w=c0*.5+.02; vec3 s=p.rgb*w; float a0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;
+        for(int i=0;i<44;i++){ float f=sqrt((float(i)+.5)/44.), a=a0+float(i)*2.39996; vec4 t=texture2D(uT,vUv+vec2(cos(a)*uF.w,sin(a))*f*uF.z*max(c0,.35)); float k=t.a*smoothstep(f-.25,f,t.a+.12)*(1.+.12*max(t.r,max(t.g,t.b))); s+=t.rgb*k; w+=k; } gl_FragColor=vec4(s/w,c0); }`);
+    this.mDofB = fs({ uT: u(null), uD: u(new THREE.Vector2()) }, 'uniform sampler2D uT; uniform vec2 uD; void main(){ vec4 s=texture2D(uT,vUv)*4.; for(int i=0;i<4;i++){ vec2 a=i<2?vec2(float(i)*2.-1.,0.):vec2(0.,float(i)*2.-5.); vec2 b=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.); s+=texture2D(uT,vUv+a*uD)*2.+texture2D(uT,vUv+b*uD); } gl_FragColor=s/16.; }');
     this.mComp = fs({ uDof: u(null), uDepth: u(null), uP: this.uProj, uF: this.uF, uT: u(null), uAO: u(null), uVol: u(null), uBloom: u(null), uOn: u(new THREE.Vector3(1, 1, 1)), uTime: G.uTime, uExp: GRADE.exposure, uSat: GRADE.sat, uTint: GRADE.tint, uNight: G.uNight, ...this.fx, uAsp: u(1) }, /* glsl */ `
       uniform sampler2D uT,uAO,uVol,uBloom,uDof,uDepth; uniform vec4 uP,uF; uniform vec3 uOn,uTint,uFadeCol; uniform float uTime,uExp,uSat,uHurt,uDown,uFlash,uVig,uAsp,uNight,uFade,uFlashbang,uScope,uChroma;
       vec3 film(vec3 x){ // mjuk filmkurva som behåller mättnad i högdagrar
@@ -96,11 +102,11 @@ export class PostFX {
 
   setSize(w: number, h: number): void {
     w = Math.max(64, Math.floor(w)); h = Math.max(64, Math.floor(h)); if (w === this.w && h === this.h && this.hdr.samples === this.opt.msaa) return; this.w = w; this.h = h; this.uRes.value.set(w, h);
-    for (const t of [this.hdr, this.ao, this.ao2, this.vol, this.vol2, this.ldr, this.dofT, ...this.mips, ...this.ups]) t?.dispose();
+    for (const t of [this.hdr, this.ao, this.ao2, this.vol, this.vol2, this.ldr, this.dofT, this.dofP, ...this.mips, ...this.ups]) t?.dispose();
     const mk = (a: number, b: number, type: THREE.TextureDataType = THREE.HalfFloatType, o: Partial<THREE.RenderTargetOptions> = {}) => new THREE.WebGLRenderTarget(Math.max(1, Math.floor(a)), Math.max(1, Math.floor(b)), { type, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
     const d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter;
     this.hdr = mk(w, h, THREE.HalfFloatType, { depthBuffer: true, depthTexture: d, samples: this.opt.msaa });
-    this.ao = mk(w / 2, h / 2); this.ao2 = mk(w / 2, h / 2); this.vol = mk(w / 4, h / 4); this.vol2 = mk(w / 4, h / 4); this.ldr = mk(w, h, THREE.UnsignedByteType); this.dofT = mk(w / 2, h / 2);
+    this.ao = mk(w / 2, h / 2); this.ao2 = mk(w / 2, h / 2); this.vol = mk(w / 4, h / 4); this.vol2 = mk(w / 4, h / 4); this.ldr = mk(w, h, THREE.UnsignedByteType); this.dofT = mk(w / 2, h / 2); this.dofP = mk(w / 2, h / 2);
     this.mips = []; this.ups = []; let a = w / 2, b = h / 2; for (let i = 0; i < 6 && a > 6 && b > 6; i++) { this.mips.push(mk(a, b)); this.ups.push(mk(a, b)); a /= 2; b /= 2; }
   }
 
@@ -112,13 +118,13 @@ export class PostFX {
     // lin(d) = P32/(ndc*1 + P22) där ndc=2d-1; tecknen gör z positivt framåt
     if (this.opt.ao) { this.mAO.uniforms.uDepth!.value = depth; this.pass(this.mAO, this.ao); this.mBlur.uniforms.uT!.value = this.ao.texture; (this.mBlur.uniforms.uD!.value as THREE.Vector2).set(2 / this.w, 0); this.pass(this.mBlur, this.ao2); this.mBlur.uniforms.uT!.value = this.ao2.texture; (this.mBlur.uniforms.uD!.value as THREE.Vector2).set(0, 2 / this.h); this.pass(this.mBlur, this.ao); }
     if (this.opt.vol) { this.mVol.uniforms.uDepth!.value = depth; this.pass(this.mVol, this.vol); this.mVolB.uniforms.uT!.value = this.vol.texture; (this.mVolB.uniforms.uD!.value as THREE.Vector2).set(4 / this.w, 4 / this.h); this.pass(this.mVolB, this.vol2); }
-    const D = this.dof; this.uF.value.set(D.focus, D.range, D.r, this.h / this.w); if (D.r > 0) { this.mDof.uniforms.uT!.value = this.hdr.texture; this.mDof.uniforms.uDepth!.value = depth; this.pass(this.mDof, this.dofT); }
+    const D = this.dof; this.uF.value.set(D.focus, D.range, D.r, this.h / this.w); if (D.r > 0) { const P = this.mDofP.uniforms; P.uT!.value = this.hdr.texture; P.uDepth!.value = depth; (P.uD!.value as THREE.Vector2).set(1 / this.w, 1 / this.h); this.pass(this.mDofP, this.dofP); this.mDof.uniforms.uT!.value = this.dofP.texture; this.pass(this.mDof, this.dofT); this.mDofB.uniforms.uT!.value = this.dofT.texture; (this.mDofB.uniforms.uD!.value as THREE.Vector2).set(2 / this.w, 2 / this.h); this.pass(this.mDofB, this.dofP); }
     if (this.opt.bloom) {
       let src = this.hdr.texture, w = this.w, h = this.h; this.mips.forEach((m, i) => { this.mDown.uniforms.uT!.value = src; this.mDown.uniforms.uFirst!.value = i ? 0 : 1; (this.mDown.uniforms.uD!.value as THREE.Vector2).set(1 / w, 1 / h); this.pass(this.mDown, m); src = m.texture; w = m.width; h = m.height; });
       let up = this.mips[this.mips.length - 1]!; for (let i = this.mips.length - 2; i >= 0; i--) { this.mUp.uniforms.uT!.value = up.texture; this.mUp.uniforms.uB!.value = this.mips[i]!.texture; (this.mUp.uniforms.uD!.value as THREE.Vector2).set(1 / up.width, 1 / up.height); this.mUp.uniforms.uK!.value = 0.86; this.pass(this.mUp, this.ups[i]!); up = this.ups[i]!; }
       this.mComp.uniforms.uBloom!.value = up.texture;
     }
-    const cu = this.mComp.uniforms; cu.uT!.value = this.hdr.texture; cu.uAO!.value = this.ao.texture; cu.uVol!.value = this.vol2.texture; cu.uDof!.value = this.dofT.texture; cu.uDepth!.value = depth; (cu.uOn!.value as THREE.Vector3).set(+this.opt.ao, +this.opt.vol, +this.opt.bloom); cu.uAsp!.value = this.w / this.h; this.pass(this.mComp, this.ldr);
+    const cu = this.mComp.uniforms; cu.uT!.value = this.hdr.texture; cu.uAO!.value = this.ao.texture; cu.uVol!.value = this.vol2.texture; cu.uDof!.value = this.dofP.texture; cu.uDepth!.value = depth; (cu.uOn!.value as THREE.Vector3).set(+this.opt.ao, +this.opt.vol, +this.opt.bloom); cu.uAsp!.value = this.w / this.h; this.pass(this.mComp, this.ldr);
     this.mFin.uniforms.uT!.value = this.ldr.texture; (this.mFin.uniforms.uD!.value as THREE.Vector2).set(1 / this.w, 1 / this.h); this.mFin.uniforms.uSh!.value = this.opt.sharpen ? 0.35 : 0; this.pass(this.mFin, target);
     r.autoClear = oa;
   }

@@ -3,7 +3,8 @@ import { getMap } from '../shared/world/map.ts';
 import { PROTO, type Hello, type RoomOpt, type ToClient } from '../shared/net/proto.ts';
 import { Game } from './game/game.ts';
 import { Input2 } from './game/input.ts';
-import { WorkerLink, WsLink, type Link } from './game/link.ts';
+import { HostLink, PeerLink, WorkerLink, WsLink, type Link } from './game/link.ts';
+import { Reply } from './game/p2p.ts';
 import { getSave, loadSettings, putSave, saveSettings } from './game/settings.ts';
 import { Sfx } from './game/sfx.ts';
 import { desk } from './desk.ts';
@@ -12,7 +13,7 @@ import { Gfx, type Quality } from './render/gfx.ts';
 import { buildIcons } from './ui/icons3d.ts';
 import { Ingame } from './ui/ingame.ts';
 import { mapImage } from './ui/mapview.ts';
-import { Menu, type SaveHead } from './ui/menu.ts';
+import { Menu, type HostSave, type SaveHead } from './ui/menu.ts';
 import { Portraits } from './ui/portrait.ts';
 import { Stage } from './ui/stage.ts';
 import { btn, h, set as fill } from './ui/dom.ts';
@@ -45,11 +46,14 @@ async function main(): Promise<void> {
   const store = (g: Game) => { g.link.send({ t: 'save' }); };
   const menu = new Menu({ set, inp, stage, por, live, tick, save: () => getSave<SaveHead>('solo').then((s) => (s && s.data && s.opt ? s : null)),
     solo: (opt, team, save) => { last = { opt, team }; void play(new WorkerLink(hello(team, { opt, save: save?.data })), 'Startar Norrhamn'); },
-    connect: (url, room, team, opt) => { link?.close(); const l = new WsLink(url, hello(team, { room, opt: opt as RoomOpt })); link = l; const lost = (t: string) => { if (link === l) link = null; menu.note(t); }; l.lost = lost; l.on = (m) => online(l, m, lost); }, hangup: () => { link?.close(); link = null; } }); ui.append(menu.el); inp.onKey = (c, e) => menu.key(c, e);
+    connect: (url, room, team, opt) => { link?.close(); attach(new WsLink(url, hello(team, { room, opt: opt as RoomOpt }))); }, hangup: () => { link?.close(); link = null; },
+    host: (team, opt, save) => { link?.close(); const l = new HostLink(hello(team, { room: save ? 'EGET' : '', opt }), save); l.keep = (d) => { void putSave('host', { at: Date.now(), ...(d as object) }); }; attach(l); }, hosted: () => getSave<HostSave>('host').then((s) => (s && s.data && s.opt ? s : null)), hosting: () => link?.host ?? null, direct: () => !!link && !(link instanceof WsLink),
+    reply: (k) => new Reply(k, set.name || 'Spelare', (p) => { link?.close(); attach(new PeerLink(p, hello(0, { room: k.room }))); }) }); ui.append(menu.el); inp.onKey = (c, e) => menu.key(c, e);
+  function attach(l: Link): void { link = l; const lost = (t: string) => { if (link === l) link = null; menu.note(t); }; l.lost = lost; l.on = (m) => online(l, m, lost); }
   /** Meddelanden från servern när man inte är inne i en match. */
-  const online = (l: WsLink, m: ToClient, lost: (t: string) => void): void => { if (m.t === 'lobby') menu.setLobby(m, (q) => l.send(q)); else if (m.t === 'chat') menu.chat(m); else if (m.t === 'err') { l.close(); lost(m.txt); } else if (m.t === 'welcome') void play(l, 'Går in i rummet', m); };
+  const online = (l: Link, m: ToClient, lost: (t: string) => void): void => { if (m.t === 'lobby') menu.setLobby(m, (q) => l.send(q)); else if (m.t === 'chat') menu.chat(m); else if (m.t === 'err') { l.close(); lost(m.txt); } else if (m.t === 'welcome') void play(l, 'Går in i rummet', m); };
   async function play(l: Link, title: string, first?: ToClient): Promise<void> {
-    if (busy) return; busy = true; link = l; const early: ToClient[] = first ? [first] : []; l.on = (m) => early.push(m); /* världens första bild kan komma innan allt är byggt */ tip(); prog(title, 0); load.classList.remove('hide'); await paint(); stage.leave(); menu.el.style.display = 'none'; sfx.music?.setMenu(false); const g = new Game(gfx, l, inp, sfx, set); game = g; let dead = ''; const inner = l.on; l.on = (m) => { if (m.t === 'lobby') { leave(); const w = l as WsLink; const lost = (t: string) => { link = null; menu.note(t); }; w.lost = lost; w.on = (q) => online(w, q, lost); link = l; menu.setLobby(m, (q) => w.send(q)); return; } inner(m); };
+    if (busy) return; busy = true; link = l; const early: ToClient[] = first ? [first] : []; l.on = (m) => early.push(m); /* världens första bild kan komma innan allt är byggt */ tip(); prog(title, 0); load.classList.remove('hide'); await paint(); stage.leave(); menu.el.style.display = 'none'; sfx.music?.setMenu(false); const g = new Game(gfx, l, inp, sfx, set); game = g; let dead = ''; const inner = l.on; l.on = (m) => { if (m.t === 'lobby') { leave(); attach(l); menu.setLobby(m, (q) => l.send(q)); return; } inner(m); };
     for (const m of early) l.on(m); g.onLost = (t) => { dead = t; if (g.ready && game === g) { leave(); menu.go(l.local ? 'home' : 'online'); menu.note(t); } }; g.onSaved = (d) => { const w = g.s.W, head: SaveHead = { at: Date.now(), team: g.s.team as 1 | 2, opt: last?.opt ?? { mode: 'match', days: 3, target: 300, size: 2, bots: true, solo: true }, day: w.day, pts: w.pts, data: d }; if (!w.over) void putSave('solo', head); };
     try { await g.begin((n, of) => prog(title, 0.1 + 0.8 * (n / Math.max(1, of)))); } catch (e) { dead ||= String((e as Error)?.message ?? e); console.error(e); } if (dead || game !== g) { busy = false; if (game === g) { leave(); menu.go(l.local ? 'home' : 'online'); menu.note(dead || 'Kunde inte starta.'); } load.classList.add('hide'); return; }
     gui = new Ingame(g, { ...live, leave: () => { const loc = l.local; leave(); if (!loc) { l.close(); link = null; } menu.go('home'); }, again: () => { if (!l.local) { l.send({ t: 'again' }); return; } const q = last; leave(); if (q) { last = q; void play(new WorkerLink(hello(q.team, { opt: q.opt })), 'Startar en ny match'); } }, save: store }); g.ui = gui; ui.append(gui.root); inp.on = true; prog(title, 0.95); await paint(); for (let i = 0; i < 3; i++) { g.frame(1 / 60); await paint(); } prog('Klart', 1); load.classList.add('hide'); saveT = 0; busy = false; if (l.local) inp.lock();

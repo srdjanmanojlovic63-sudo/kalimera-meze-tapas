@@ -1,15 +1,17 @@
 /** Placeringsregler, kollisionsformer och stabilitet för spelarbyggda hus. Körs både på servern och i klientens förhandsvisning. */
 import { APO, APO3, DEPLOY, FLOOR_T, GRADES, PIECES, S, WALL_H, WALL_T, type DepDef, type PieceKind } from '../data/build.ts';
-import { boxShape, CollisionWorld, F_MOVE, F_SHOT, F_SOLID, rampShape, triShape, type Shape } from '../world/collide.ts';
+import { boxShape, CollisionWorld, F_GLASS, F_MOVE, F_SHOT, F_SOLID, rampShape, triShape, type Shape } from '../world/collide.ts';
 import { CITY, groundHeight } from '../world/map.ts';
 import type { MapData } from '../world/types.ts';
 import { segDist } from '../math.ts';
 
-export interface Piece { id: number; k: PieceKind; x: number; y: number; z: number; yaw: number; g: number; hp: number; st: number; b: number; /** ramp: fallhöjd */ h?: number }
+export interface Piece { id: number; k: PieceKind; x: number; y: number; z: number; yaw: number; g: number; hp: number; st: number; b: number; /** ramp: fallhöjd, tak: vilka sidor som är stängda (se roofMask) */ h?: number }
 export interface Dep { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: number; own: number; /** öppen/på */ on?: boolean; txt?: string; v?: number; pid?: number }
 export interface Spot { x: number; y: number; z: number; yaw: number; ok: boolean; why?: string; h?: number; pid?: number }
 export interface Edge { x: number; z: number; y: number; yaw: number }
 
+/** Hur högt ett sluttande tak stiger över en ruta. */
+export const ROOF_H = 2.1;
 const TRI = [-1.5, -APO3, 1.5, -APO3, 0, 1.7320508];
 export const isCell = (k: PieceKind) => k === 'fsq' || k === 'ftri' || k === 'floor' || k === 'floortri';
 export const isTri = (k: PieceKind) => k === 'ftri' || k === 'floortri';
@@ -37,14 +39,25 @@ export function pieceShapes(p: Piece): Shape[] {
     case 'garage': loc(-1.375, 0, WALL_H, 0.125); loc(1.375, 0, WALL_H, 0.125); loc(0, 2.5, WALL_H, 1.25); break;
     case 'win': loc(0, 0, 0.9, APO); loc(0, 2, WALL_H, APO); loc(-1.075, 0.9, 2, 0.425); loc(1.075, 0.9, 2, 0.425); break;
     case 'stairs': o.push(rampShape(p.x - 0.8 * c, p.z + 0.8 * s, p.y, p.y + WALL_H, 0.68, APO, p.yaw, 0.35, F_SOLID, mt, own)); break;
-    case 'roof': o.push(rampShape(p.x, p.z, p.y, p.y + 2.1, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own)); break;
+    case 'roof': { const m = p.h ?? 0; o.push(rampShape(p.x, p.z, p.y, p.y + ROOF_H, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own)); for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H, APO, p.yaw, 0, F_SOLID, mt, own)); if (m & 4) loc(0, 0, ROOF_H, APO, H, APO); break; }
     case 'ramp': o.push(rampShape(p.x, p.z, p.y - (p.h ?? 1), p.y, APO, APO, p.yaw, 0, F_SOLID, mt, own)); break;
   }
   return o;
 }
+/** Taket stänger sina egna gavlar, som i RUST. 1 = vänster gavel, 2 = höger gavel, 4 = vägg på höga sidan, 8 = fritt utanför takfoten. */
+export function roofMask(p: Piece, all: Iterable<Piece>): number {
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw); let m = 15; const at = (q: Piece, x: number, z: number, e = 0.4) => Math.abs(q.x - p.x - x) < e && Math.abs(q.z - p.z - z) < e, same = (q: Piece, o: number) => Math.cos(q.yaw - p.yaw - o) > 0.9;
+  for (const q of all) {
+    if (q.id === p.id || Math.abs(q.y - p.y) > 0.3 || Math.abs(q.x - p.x) > 3.6 || Math.abs(q.z - p.z) > 3.6) continue;
+    if (q.k === 'roof') { if (same(q, 0)) { if (at(q, -S * c, S * s)) m &= ~1; else if (at(q, S * c, -S * s)) m &= ~2; } else if (same(q, Math.PI) && at(q, S * s, S * c)) m &= ~4; if (at(q, -S * s, -S * c)) m &= ~8; }
+    else if (isWall(q.k) && q.k !== 'half') { if (at(q, -APO * c, APO * s)) m &= ~1; else if (at(q, APO * c, -APO * s)) m &= ~2; else if (at(q, APO * s, APO * c)) m &= ~4; else if (at(q, -APO * s, -APO * c)) m &= ~8; }
+    else if (isCell(q.k) && at(q, -S * s, -S * c, 1)) m &= ~8;
+  }
+  return m;
+}
 export function depShape(d: Dep, def: DepDef = DEPLOY[d.k]!): Shape | null {
   if (!def.solid && def.at !== 'door') return null; if (def.use === 'door' && d.on) return null;
-  const f = def.at === 'win' ? F_MOVE | (d.k === 'shut' ? F_SHOT | 4 : 0) : F_SOLID; const y0 = def.at === 'ceil' ? d.y - def.h : def.at === 'wall' ? d.y - def.h / 2 : d.y;
+  const f = def.at === 'win' ? F_MOVE | (d.k === 'shut' ? F_SHOT | 4 : d.k === 'pane' ? F_SHOT | F_GLASS : 0) : F_SOLID; const y0 = def.at === 'ceil' ? d.y - def.h : def.at === 'wall' ? d.y - def.h / 2 : d.y;
   return boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === 'glass' ? 'glass' : def.mat) ?? 'wood', d.id);
 }
 
