@@ -4238,6 +4238,7 @@ var RECIPES = [
   Rc("radio", 1, 20, 2, "r\xE5n", { metal: 120, tech: 24 }),
   Rc("charge", 1, 22, 3, "r\xE5n", { powder: 180, tech: 10, metal: 60, fuel: 20 })
 ];
+var SNACK = { frukt: { n: "ett \xE4pple", p: 20, hp: 6, t: 40 }, ost: { n: "en ostmacka", p: 45, hp: 12, t: 80 }, fisk: { n: "r\xF6kt makrill", p: 60, hp: 15, t: 90 }, honung: { n: "en honungskaka", p: 35, hp: 10, t: 60 }, icecart: { n: "en glass", p: 30, hp: 8, t: 50 } };
 var SHOPS = {
   bjorkby: { sells: [["seed", 4, 200], ["soil", 10, 250], ["potato", 40, 300], ["sugar", 20, 240], ["can", 1, 200], ["cloth", 50, 250], ["axe", 1, 350]] },
   tallmo: { sells: [["seed", 4, 220], ["soil", 10, 250], ["hunter", 1, 5200], ["a308", 10, 500], ["a12", 10, 380], ["pick", 1, 400], ["wood", 300, 450], ["powder", 60, 420]] },
@@ -5130,6 +5131,623 @@ function furnish(m) {
   }
 }
 
+// src/shared/data/props.ts
+var B = (x, z, y0, y1, hx, hz, m, f) => ["b", x, z, y0, y1, hx, hz, m, f];
+var C2 = (x, z, y0, y1, r, m, f) => ["c", x, z, y0, y1, r, m, f];
+var MESH = F_MOVE;
+var LOW = F_MOVE | F_SHOT;
+var PROP_COL = {
+  airpump: [B(0, 0, 0, 1.4, 0.25, 0.2, "metal")],
+  antenna: [C2(0, 0, 0, 9, 0.1, "metal", LOW)],
+  atm: [B(0, 0, 0, 1.7, 0.4, 0.3, "metal")],
+  barcounter: (p) => [B(0, 0, 0, 1.12, (p.w ?? 6) / 2, 0.38, "wood")],
+  barrel: [C2(0, 0, 0, 0.92, 0.31, "metal")],
+  barrelfire: [C2(0, 0, 0, 0.92, 0.3, "metal")],
+  barrier: (p) => [B(0, 0, 0, 1.1, (p.w ?? 2) / 2, 0.08, "metal", LOW)],
+  barshelf: (p) => [B(0, 0, 0, 2.6, (p.w ?? 6) / 2, 0.18, "wood")],
+  bed: [B(0, 0, 0, 0.5, 0.65, 1.02, "cloth")],
+  bench: [B(0, 0, 0, 0.46, 0.88, 0.26, "wood", LOW), B(0, -0.26, 0.4, 0.92, 0.88, 0.05, "wood", LOW)],
+  bikerack: [B(0, 0.1, 0, 0.8, 1.35, 0.14, "metal", LOW)],
+  billboard: [C2(-2.4, 0, 0, 7.4, 0.12, "metal", LOW), C2(2.4, 0, 0, 7.4, 0.12, "metal", LOW), B(0, 0, 3.2, 7.2, 3.15, 0.15, "metal")],
+  bitt: [C2(0, 0, 0, 0.6, 0.23, "metal", LOW)],
+  bollard: [C2(0, 0, 0, 0.85, 0.14, "metal", LOW)],
+  booth: [B(0, -0.3, 0, 0.45, 1, 0.3, "cloth", LOW), B(0, -0.56, 0.4, 1.15, 1, 0.1, "cloth", LOW), C2(0, 0.45, 0, 0.72, 0.38, "wood", LOW)],
+  box: [B(0, 0, 0, 0.5, 0.3, 0.25, "wood", LOW)],
+  boxcar: [B(0, 0, 0.3, 3.77, 1.48, 5.5, "metal")],
+  bunk: [B(0, 0, 0.3, 0.55, 0.44, 0.98, "cloth", LOW), B(0, 0, 1.35, 1.55, 0.44, 0.98, "cloth", LOW)],
+  buoys: [C2(0, 0, 0, 0.7, 0.5, "wood", LOW)],
+  busstop: [B(0, -0.66, 0, 2.6, 1.75, 0.06, "glass", F_MOVE | F_SHOT), B(-1.7, -0.15, 0, 2.6, 0.05, 0.5, "glass", F_MOVE | F_SHOT), B(0, -0.35, 0, 0.45, 1.2, 0.2, "wood", LOW), B(0, -0.1, 2.6, 2.85, 1.9, 0.75, "metal")],
+  cabinet: [B(0, 0, 0, 1.2, 0.53, 0.25, "metal")],
+  cafetable: [C2(0, 0, 0, 0.74, 0.38, "metal", LOW)],
+  candy: [B(0, 0, 0, 1.2, 0.4, 0.28, "metal")],
+  canopy: (p) => {
+    const w2 = p.w ?? 12, d = p.d ?? 7, h = p.h ?? 5;
+    const o2 = [B(0, 0, h, h + 0.7, w2 / 2, d / 2, "metal")];
+    for (const x of [-w2 / 2 + 2.6, w2 / 2 - 2.6]) o2.push(C2(x, 0, 0, h, 0.22, "metal"));
+    return o2;
+  },
+  carlift: [B(-1.5, 0, 0, 2.7, 0.15, 0.18, "metal"), B(1.5, 0, 0, 2.7, 0.15, 0.18, "metal")],
+  caseboard: [B(0, 0, 0.8, 2.4, 1.5, 0.05, "wood")],
+  cashreg: [],
+  cashtrolley: [B(0, 0, 0, 1.05, 0.55, 0.33, "metal", LOW)],
+  chair: [C2(0, 0, 0, 0.5, 0.24, "cloth", LOW)],
+  coffee: [B(0, 0, 0, 1.45, 0.35, 0.25, "metal")],
+  column: (p) => [C2(0, 0, 0, p.h ?? 5, 0.36, "stone")],
+  cone: [],
+  container: [B(0, 0, 0, 2.59, 3.05, 1.22, "metal")],
+  corr: (p) => [B(0, 0, 0, p.h ?? 2.6, (p.w ?? 6) / 2, 0.06, "metal")],
+  couch: [B(0, 0, 0, 0.45, 1, 0.42, "cloth", LOW), B(0, -0.32, 0.4, 0.9, 1, 0.13, "cloth", LOW)],
+  counter: (p) => [B(0, 0, 0, 1.04, (p.w ?? 3) / 2, 0.35, "wood")],
+  crate: [B(0, 0, 0, 0.99, 0.5, 0.5, "wood")],
+  dancefloor: [],
+  desk: [B(0, 0, 0, 0.77, 0.75, 0.38, "wood", LOW)],
+  discoball: [],
+  dish: [C2(0, 0, 0, 2.2, 0.35, "metal")],
+  display: [B(0, 0, 0, 1.15, 0.97, 0.37, "glass", LOW)],
+  djbooth: [B(0, 0, 0, 1.12, 1.5, 0.4, "metal")],
+  dumpster: [B(0, 0, 0, 1.3, 0.67, 0.95, "metal")],
+  evcrate: [B(0, 0, 0, 0.7, 0.6, 0.4, "metal", LOW)],
+  evshelf: (p) => [B(0, 0, 0, 2.1, (p.w ?? 3) / 2, 0.28, "metal")],
+  fence: (p) => [B(0, 0, 0, p.h ?? 2, (p.w ?? 6) / 2, 0.05, "metal", MESH)],
+  ferry: [B(0, 0, -2, 1.6, 3.3, 14.5, "metal"), B(0, 1, 1.6, 8, 2.8, 9, "metal")],
+  firestairs: [],
+  fishboat: [B(0, 0, -1, 0.8, 1.2, 3.3, "wood"), B(0, -0.9, 0.8, 2.6, 0.8, 0.9, "wood")],
+  fishbox: [B(0, 0, 0, 0.41, 0.4, 0.25, "wood", LOW)],
+  flag: [],
+  flagpole: [C2(0, 0, 0, 8, 0.1, "metal", LOW)],
+  foodtruck: [B(0, 0.1, 0.3, 2.6, 1.05, 2.7, "metal")],
+  forklift: [B(0, -0.3, 0, 2.2, 0.58, 0.85, "metal")],
+  fountain: [C2(0, 0, 0, 0.55, 2.36, "stone", LOW), C2(0, 0, 0.5, 2.1, 0.4, "stone")],
+  fridge: (p) => [B(0, 0, 0, 2.2, (p.w ?? 2) / 2, 0.38, "glass")],
+  gantry: (p) => {
+    const w2 = (p.w ?? 16) / 2;
+    return [B(-w2, 0, 0, 7.4, 0.35, 0.35, "metal"), B(w2, 0, 0, 7.4, 0.35, 0.35, "metal")];
+  },
+  gantrycrane: [B(-7, -7, 0, 13, 0.65, 0.65, "metal"), B(7, -7, 0, 13, 0.65, 0.65, "metal"), B(-7, 6, 0, 13, 0.65, 0.65, "metal"), B(7, 6, 0, 13, 0.65, 0.65, "metal")],
+  goldrack: [B(0, 0, 0, 1.2, 0.81, 0.3, "metal")],
+  graffiti: [],
+  ac: [],
+  graves: [B(0, 0, 0, 0.9, 1.3, 4.4, "stone", 0)],
+  gunrack: [B(-0.15, 0, 0, 2, 1.1, 0.16, "metal")],
+  hay: [C2(0, 0.28, 0, 1, 0.56, "grass")],
+  hoop: [C2(0, -0.4, 0, 3.6, 0.09, "metal", LOW)],
+  hydrant: [C2(0, 0, 0, 0.8, 0.2, "metal", LOW)],
+  kiosk: [B(0, 0, 0, 2.7, 1.45, 1.15, "wood")],
+  lamp: [C2(0, 0, 0, 6, 0.12, "metal", LOW)],
+  lamp_park: [C2(0, 0, 0, 3.6, 0.1, "metal", LOW)],
+  lamp_village: [C2(0, 0, 0, 4.2, 0.1, "wood", LOW)],
+  laundry: [C2(-1.5, 0, 0, 1.9, 0.07, "wood", LOW), C2(1.5, 0, 0, 1.9, 0.07, "wood", LOW)],
+  lighthouse: [C2(0, 0, 0, 1.2, 5.9, "stone"), C2(0, 0, 1, 20, 2.6, "stone")],
+  lockers: (p) => [B(0, 0, 0, 1.95, (p.w ?? 2) / 2, 0.26, "metal")],
+  loco: [B(0, 0, 0.24, 4, 1.47, 6.1, "metal")],
+  logs: [B(0, 0, 0, 1.2, 1.5, 3, "wood")],
+  magnetcrane: [B(0, -0.3, 0, 3, 1.4, 1.9, "metal")],
+  mailboxes: [B(0, 0, 0, 1.4, 1, 0.18, "metal")],
+  mast: [C2(0, 0, 0, 9.8, 0.24, "metal", LOW)],
+  maypole: [C2(0, 0, 0, 8, 0.14, "wood", LOW)],
+  mezz: (p) => {
+    const w2 = p.w, d = p.d, h = p.h;
+    const o2 = [B(0, 0, h - 0.18, h, w2 / 2, d / 2, "metal"), B(-1.3, d / 2 - 0.05, h, h + 1.05, w2 / 2 - 1.3, 0.04, "metal", MESH)];
+    for (let x = -w2 / 2 + 0.2; x <= w2 / 2; x += 3.6) o2.push(B(x, d / 2 - 0.15, 0, h, 0.08, 0.08, "metal", LOW));
+    return o2;
+  },
+  netrack: [B(0, 0, 0, 2, 2.3, 0.08, "cloth", MESH)],
+  newsbox: [B(0, 0, 0, 1.07, 0.25, 0.2, "metal")],
+  pallet: [B(0, 0, 0, 0.14, 0.6, 0.6, "wood", LOW)],
+  parkdeck: (p) => {
+    const w2 = p.w, d = p.d, h = p.h, z1 = d / 2, zs = -d / 2 + 8;
+    const o2 = [B(0, (zs + z1) / 2, h - 0.3, h, w2 / 2, (z1 - zs) / 2, "stone"), ["r", -w2 / 2 + 3.2, -d / 2 + 4, 0, h, 2.9, 4, 0, "stone"]];
+    for (const x of [-w2 / 2 + 0.1, w2 / 2 - 0.1]) o2.push(B(x, (zs + z1) / 2, h, h + 0.95, 0.1, (z1 - zs) / 2, "stone"));
+    o2.push(B(0, z1 - 0.1, h, h + 0.95, w2 / 2, 0.1, "stone"), B(3, zs + 0.1, h, h + 0.95, w2 / 2 - 3, 0.1, "stone"));
+    for (let z = zs + 1; z <= z1; z += 7.5) for (const x of [-w2 / 2 + 0.6, 0, w2 / 2 - 0.6]) o2.push(B(x, z, 0, h - 0.3, 0.22, 0.22, "stone"));
+    return o2;
+  },
+  parkmeter: [C2(0, 0, 0, 1.5, 0.1, "metal", LOW)],
+  pavilion: [C2(0, 0, 0, 0.35, 3.4, "wood"), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => C2(Math.sin(i / 8 * 6.283) * 3.05, Math.cos(i / 8 * 6.283) * 3.05, 0.3, 3, 0.09, "wood", LOW))],
+  pier: (p) => [B(0, 0, -0.25, 0.02, (p.w ?? 4) / 2, (p.d ?? 20) / 2, "wood")],
+  plant: [C2(0, 0, 0, 0.42, 0.24, "stone", LOW)],
+  planter: [B(0, 0, 0, 0.55, 0.75, 0.3, "wood", LOW)],
+  pole: [C2(0, 0, 0, 8.8, 0.15, "wood", LOW)],
+  pool: [B(0, 0, 0, 0.92, 1.25, 0.7, "wood", LOW)],
+  propplane: [B(0, -0.3, 0, 1.9, 0.75, 3.2, "metal"), B(0, 0.5, 1.5, 1.9, 5.2, 0.8, "metal")],
+  pump: [B(0, 0, 0, 1.95, 0.45, 0.32, "metal")],
+  rack: (p) => {
+    const n3 = p.h ?? 3, w2 = (p.w ?? 3.6) / 2;
+    return [B(0, 0, 0, n3 * 1.55 + 0.3, w2 + 0.05, 0.53, "wood")];
+  },
+  radiotower: [...[-1, 1].flatMap((x) => [C2(x, -0.6, 0, 6, 0.1, "metal", LOW), C2(x, 0.9, 0, 6, 0.1, "metal", LOW)]), B(3.4, 0, 0, 2.2, 0.8, 0.8, "metal")],
+  rails: [],
+  reception: (p) => [B(0, 0, 0, 1.15, (p.w ?? 5) / 2, 0.42, "wood")],
+  roadwork: [],
+  ropes: [],
+  rowboat: [B(0, 0, -0.1, 0.4, 0.62, 1.75, "wood", LOW)],
+  runway: [],
+  rwlight: [],
+  safe: [B(0, 0, 0, 0.95, 0.38, 0.33, "metal")],
+  sandbox: [],
+  scale: [],
+  scrapheap: [C2(0, 0, 0, 1, 2.6, "metal"), C2(0, 0, 0.8, 2.2, 1.4, "metal")],
+  shelf: (p) => [B(0, 0, 0, 1.75, (p.w ?? 3) / 2, 0.33, "metal")],
+  shieldrack: [B(0, 0, 0, 1.4, 0.85, 0.12, "metal")],
+  skerry: [C2(-1, 1, -4, -0.2, 6.4, "stone"), C2(-1, 1, -1, 0.9, 4, "stone")],
+  smallcrane: [C2(0, 0, 0, 4.4, 0.4, "metal")],
+  speaker: [B(0, 0, 0, 1.9, 0.4, 0.3, "wood")],
+  stairs: (p) => [["r", 0, 0, 0, p.h, p.w / 2, p.d / 2, 0, "metal"], B(-p.w / 2, 0, 0, 0, 0.03, 0.03, "metal", 0)],
+  statue: [C2(0, 0, 0, 2, 1.1, "stone"), C2(0, 0, 2, 6, 0.5, "stone")],
+  steeple: [B(0, 0, 0, 22, 2.4, 2.4, "wood")],
+  stringlights: [],
+  swing: [C2(-1.5, 0, 0, 2.3, 0.1, "wood", LOW), C2(1.5, 0, 0, 2.3, 0.1, "wood", LOW)],
+  table: (p) => [B(0, 0, 0, 0.78, (p.w ?? 2) / 2, 0.5, "wood", LOW)],
+  tankcar: [B(0, 0, 0.26, 4, 1.3, 5.5, "metal")],
+  techcrate: [B(0, 0, 0, 0.74, 0.55, 0.4, "metal", LOW)],
+  teller: (p) => [B(0, 0, 0, 1.1, (p.w ?? 6) / 2, 0.36, "wood"), B(0, 0, 1.1, 2.1, (p.w ?? 6) / 2, 0.03, "glass", 0)],
+  tires: [C2(0, 0, 0, 1.04, 0.39, "cloth")],
+  toilet: [B(0, -0.05, 0, 0.5, 0.22, 0.3, "stone", LOW)],
+  toolrack: [B(0, 0.28, 0, 0.93, 1.1, 0.3, "wood", LOW)],
+  totem: [B(0, 0, 0, 6.4, 0.8, 0.2, "metal")],
+  tractor: [B(0, 0, 0, 1.6, 0.95, 1.4, "metal")],
+  traffic: [C2(0, 0, 0, 4.8, 0.1, "metal", LOW)],
+  trampoline: [C2(0, 0, 0, 0.8, 1.7, "cloth", LOW)],
+  transformer: [B(0, 0, 0, 3, 1.5, 1.2, "metal")],
+  trashbags: [C2(0, 0, 0, 0.5, 0.45, "cloth", LOW)],
+  trashcan: [C2(0, 0, 0, 0.92, 0.3, "metal", LOW)],
+  treebox: [],
+  truck: [B(0, -1.2, 0.4, 3.75, 1.25, 3.4, "metal"), B(0, 3.2, 0, 2.9, 1.2, 1.05, "metal")],
+  tunnel: [B(-5.2, 0, 0, 11, 1.8, 0.8, "stone"), B(5.2, 0, 0, 11, 1.8, 0.8, "stone"), B(0, 0, 7.4, 11, 7, 0.8, "stone")],
+  tv: [B(0, 0, 0, 1.18, 0.7, 0.21, "metal", LOW)],
+  vending: [B(0, 0, 0, 1.9, 0.5, 0.4, "metal")],
+  waitbench: (p) => [B(0, -0.05, 0, 0.46, (p.w ?? 3) / 2, 0.25, "cloth", LOW)],
+  wall: (p) => [B(0, 0, 0, p.h ?? 1.2, (p.w ?? 6) / 2, 0.2, "stone")],
+  walllamp: [],
+  well: [C2(0, 0, 0, 0.9, 0.8, "stone")],
+  windsock: [C2(0, 0, 0, 5, 0.06, "metal", LOW)],
+  woodpile: [B(0, 0, 0, 1.2, 1.3, 0.5, "wood")],
+  wrecks: (p) => [B(0, 0, 0, (p.h ?? 2) * 0.9, 0.98, 2, "metal")],
+  tree_city: [C2(0, 0, 0, 4, 0.2, "wood", LOW)],
+  bush: [],
+  boulder: (p) => [C2(0, 0, -0.5, 0.95 * p.s, 0.95 * p.s, "stone")],
+  // Rummens möbler (props_rum.ts). Det som sitter på vägg, i tak eller är platt på golvet saknar kollision.
+  pillar: (p) => [B(0, 0, 0, p.h ?? 4.2, (p.w ?? 0.55) / 2, (p.w ?? 0.55) / 2, "stone")],
+  filecab: (p) => [B(0, 0, 0, 1.36, (p.w ?? 0.92) / 2, 0.31, "metal")],
+  binders: (p) => [B(0, 0, 0, p.h ?? 2.05, (p.w ?? 1.6) / 2, 0.19, "wood")],
+  cooler: [B(0, 0, 0, 1.4, 0.18, 0.18, "metal", LOW)],
+  copier: [B(0, 0, 0, 1, 0.4, 0.31, "metal")],
+  station: [B(0, 0, 0, 0.76, 0.8, 0.8, "wood", LOW), B(0, 0, 0.7, 1.24, 0.8, 0.05, "cloth", LOW)],
+  sofa: (p) => [B(0, 0, 0, 0.47, (p.w ?? 2.2) / 2, 0.44, "cloth", LOW), B(0, -0.32, 0.4, 0.85, (p.w ?? 2.2) / 2, 0.12, "cloth", LOW)],
+  armchair: [B(0, 0, 0, 0.5, 0.43, 0.4, "cloth", LOW), B(0, -0.32, 0.4, 0.92, 0.42, 0.12, "cloth", LOW)],
+  lowtable: (p) => [B(0, 0, 0, 0.45, (p.w ?? 1.1) / 2, 0.3, "wood", LOW)],
+  plantbig: [C2(0, 0, 0, 0.5, 0.28, "stone", LOW)],
+  gate: [B(-0.56, 0, 0, 2.4, 0.06, 0.3, "metal", LOW), B(0.56, 0, 0, 2.4, 0.06, 0.3, "metal", LOW)],
+  belt: [B(0, 0, 0, 0.76, 0.37, 1.45, "metal"), B(0, 0, 0, 1.38, 0.46, 0.6, "metal")],
+  ticket: [C2(0, 0, 0, 1.3, 0.14, "metal", LOW)],
+  vests: [B(0, 0, 0, 1.75, 0.9, 0.25, "cloth")],
+  lockbench: (p) => [B(0, 0, 0, 0.47, (p.w ?? 2.4) / 2, 0.2, "wood", LOW)],
+  gunbench: [B(0, 0, 0, 0.92, 1.2, 0.48, "wood")],
+  ammo: (p) => [B(0, 0, 0, 1.9, (p.w ?? 1.6) / 2, 0.27, "metal")],
+  workbench: (p) => [B(0, 0, 0, 0.92, (p.w ?? 2.6) / 2, 0.38, "wood")],
+  toolcab: [B(0, 0, 0, 1, 0.42, 0.26, "metal")],
+  hoist: [B(0, 0.1, 0, 0.18, 0.46, 0.85, "metal", LOW), B(0, -0.65, 0, 1.7, 0.1, 0.1, "metal", LOW), B(0, 0.86, 0.5, 1.2, 0.3, 0.3, "metal", LOW)],
+  shelving: (p) => [B(0, 0, 0, 2, (p.w ?? 1.7) / 2, 0.25, "metal")],
+  retrofridge: [B(0, 0, 0, 1.6, 0.34, 0.31, "metal")],
+  kitchen: (p) => [B(0, 0, 0, 0.92, (p.w ?? 2) / 2, 0.31, "wood")],
+  plantable: [B(0, 0, 0, 0.82, 1.05, 0.6, "wood", LOW)],
+  stool: [C2(0, 0, 0, 0.58, 0.2, "metal", LOW)],
+  punchbag: [C2(0, 0, 0.6, 1.9, 0.2, "cloth", LOW)],
+  worklight: [C2(0, 0, 0, 1.8, 0.1, "metal", LOW)],
+  project: [B(0, 0, 1.32, 2.42, 0.86, 2.05, "metal")],
+  bike: [B(0, 0, 0, 1, 0.28, 0.85, "metal", LOW)],
+  stashbox: [B(0, 0, 0, 0.68, 0.66, 0.33, "metal", LOW)],
+  jerries: [B(0, 0.1, 0, 0.45, 0.5, 0.25, "metal", LOW)],
+  baskets: [B(0, 0, 0, 0.5, 0.25, 0.18, "metal", LOW)],
+  freezer: (p) => [B(0, 0, 0, 0.95, (p.w ?? 1.8) / 2, 0.4, "metal")],
+  magrack: (p) => [B(0, 0, 0, 1.75, (p.w ?? 1.5) / 2, 0.2, "metal")],
+  cans: [B(0, 0, 0, 0.7, 0.45, 0.45, "metal", LOW)],
+  fruit: (p) => [B(0, 0, 0, 0.95, (p.w ?? 2) / 2, 0.38, "wood")],
+  bread: [B(0, 0, 0, 1.7, 0.7, 0.26, "wood")],
+  deposit: [],
+  writedesk: [B(0, 0, 0, 1.03, 0.78, 0.33, "wood")],
+  bust: [B(0, 0, 0, 1.75, 0.23, 0.23, "stone")],
+  vitrine: (p) => [B(0, 0, 0, 2.14, (p.w ?? 1) / 2, 0.24, "glass")],
+  hightable: [C2(0, 0, 0, 1.08, 0.24, "metal", LOW)],
+  wrapped: (p) => [B(0, 0, 0, 0.13 + (3 + Math.floor(p.v * 2)) * 0.345, 0.6, 0.58, "wood")],
+  drums: [B(0, 0, 0, 1, 0.6, 0.58, "metal")],
+  jack: [B(0, 0.1, 0, 0.42, 0.28, 0.75, "metal", LOW)],
+  stove: (p) => [B(0, 0, 0, 0.85, 0.42, 0.32, "metal"), C2(0, -0.12, 0.8, p.h ?? 3, 0.09, "metal", LOW)],
+  sacks: [B(0, 0, 0, 0.55, 0.6, 0.28, "cloth", LOW)],
+  applebarrel: [C2(0, 0, 0, 0.7, 0.32, "wood", LOW)],
+  clothes: (p) => [B(0, 0, 0, 1.6, (p.w ?? 1.6) / 2, 0.22, "cloth")],
+  // Hamnen, torget och parken (props_hamn.ts). Sådant som är platt eller mycket litet saknar kollision.
+  fishstack: [B(0, 0.1, 0, 0.75, 0.85, 0.55, "wood", LOW)],
+  nethill: [C2(0, 0, 0, 0.45, 0.8, "cloth", LOW)],
+  lifebuoy: [B(0, 0, 0, 1.9, 0.12, 0.08, "wood", LOW)],
+  upturned: [B(0, 0, 0, 0.95, 0.66, 1.75, "wood", LOW)],
+  boatstand: [B(0, 0, 0, 1.55, 0.72, 1.9, "wood")],
+  fishrack: [B(-1.7, 0, 0, 2.1, 0.07, 0.6, "wood", LOW), B(1.7, 0, 0, 2.1, 0.07, 0.6, "wood", LOW), B(0, 0, 1.05, 2.1, 1.65, 0.3, "cloth", MESH)],
+  cabledrum: (p) => p.v > 0.6 ? [C2(0, 0, 0, 0.84, 0.7, "wood", LOW)] : [B(0, 0, 0, 1.44, 0.7, 0.42, "wood")],
+  pipestack: [B(0, 0, 0, 0.86, 1.28, 1.3, "stone"), B(0, 0, 0.86, 1.58, 0.85, 1.3, "stone")],
+  palletstack: (p) => [B(0, 0, 0, [1.22, 0.88, 1.28][Math.floor(p.v * 3)], 0.6, 0.5, "wood")],
+  tarp: [B(0, 0, 0, 1.15, 1.25, 0.75, "cloth"), B(-0.3, 0, 1.1, 1.45, 0.75, 0.6, "cloth")],
+  trailerboat: [B(0, -0.2, 0, 1.7, 0.95, 2.3, "wood"), B(0, 2.9, 0, 0.6, 0.3, 0.8, "metal", LOW)],
+  lobster: [B(-0.05, 0.1, 0, 0.6, 0.85, 0.45, "wood", LOW)],
+  anchor: [C2(0, 0, 0, 0.5, 1.05, "stone", LOW), B(0, 0.1, 0.5, 2.8, 0.2, 0.2, "metal", LOW)],
+  reachstacker: [B(0, -0.2, 0, 1.6, 1.45, 2.7, "metal"), B(-0.3, -0.5, 1.5, 3.15, 0.6, 0.75, "metal"), B(0.62, 3.95, 3.9, 4.6, 3.1, 1, "metal")],
+  freighter: [B(0, -3, -4, 3.2, 4.35, 19, "metal"), B(0, 17, -4, 3.4, 1.9, 2.6, "metal"), B(0, -17, 3, 10.8, 3.7, 3.2, "metal"), B(0, -3.7, 3, 7.8, 3.7, 9.4, "metal")],
+  stall: [B(0, 0.14, 0, 0.9, 1.3, 0.62, "wood", LOW), B(0, 0.05, 2.25, 2.62, 1.45, 0.95, "cloth", 0)],
+  parasol: [C2(0, 0, 0, 0.75, 0.42, "stone", LOW)],
+  flowerbed: (p) => [C2(0, 0, 0, 0.42, (p.w ?? 3) / 2, "stone", LOW)],
+  phonebooth: [B(0, 0, 0, 2.6, 0.51, 0.51, "metal")],
+  postbox: [B(0, 0, 0, 1.33, 0.24, 0.17, "metal", LOW)],
+  infoboard: [B(0, 0, 0, 2.05, 0.9, 0.07, "wood")],
+  scooters: [B(-0.05, 0, 0, 1, 0.75, 0.45, "metal", LOW)],
+  icecart: [B(0, 0, 0, 1.08, 0.56, 0.72, "metal", LOW)],
+  townclock: [C2(0, 0, 0, 3.2, 0.2, "metal", LOW)],
+  adpillar: [C2(0, 0, 0, 3.4, 0.68, "stone")],
+  bikerow: [B(0, 0, 0, 1, 1.45, 0.75, "metal", LOW)],
+  rosearch: [B(-0.96, 0, 0, 2, 0.12, 0.34, "wood", LOW), B(0.96, 0, 0, 2, 0.12, 0.34, "wood", LOW)],
+  sculpture: [B(0, 0, 0, 0.5, 0.75, 0.75, "stone", LOW), C2(0, 0, 0.5, 2.8, 0.6, "metal")],
+  // Byarna (props_by.ts)
+  roundpole: (p) => [B(0, 0, 0, 1.1, (p.w ?? 6) / 2, 0.09, "wood", LOW)],
+  picket: (p) => [B(0, 0, 0, 0.92, (p.w ?? 6) / 2, 0.05, "wood", LOW)],
+  ortsskylt: [C2(-0.72, -0.05, 0, 2.2, 0.06, "metal", LOW), C2(0.72, -0.05, 0, 2.2, 0.06, "metal", LOW)],
+  vagvisare: [C2(0, 0, 0, 2.8, 0.07, "metal", LOW)],
+  bunting: (p) => [C2(-(p.w ?? 10) / 2, 0, 0, p.h ?? 3.2, 0.07, "wood", LOW), C2((p.w ?? 10) / 2, 0, 0, p.h ?? 3.2, 0.07, "wood", LOW)],
+  greenhouse: [B(-1.24, 0, 0, 1.8, 0.1, 1.8, "glass", LOW), B(1.24, 0, 0, 1.8, 0.1, 1.8, "glass", LOW), B(0, -1.8, 0, 2.2, 1.3, 0.08, "glass", LOW), B(-0.9, 0, 0, 0.6, 0.4, 1.7, "wood", LOW), B(0.9, 0, 0, 0.6, 0.4, 1.7, "wood", LOW)],
+  veggies: [],
+  scarecrow: [C2(0, 0, 0, 1.9, 0.2, "cloth", LOW)],
+  beehives: (p) => [B(0, 0, 0, 1, ((p.w ?? 3) * 0.86 - 0.3) / 2, 0.28, "wood", LOW)],
+  outhouse: [B(0, 0, 0, 2.5, 0.68, 0.68, "wood")],
+  henhouse: [B(0, 0, 0, 1.5, 0.76, 0.56, "wood")],
+  milkstand: [B(0, 0, 0, 0.85, 0.85, 0.52, "wood", LOW), B(0, 0, 0.85, 1.55, 0.7, 0.2, "metal", LOW)],
+  longtable: (p) => [B(0, 0, 0, 0.77, (p.w ?? 5) / 2, 0.42, "wood", LOW), B(0, -0.86, 0, 0.47, (p.w ?? 5) / 2, 0.15, "wood", LOW), B(0, 0.86, 0, 0.47, (p.w ?? 5) / 2, 0.15, "wood", LOW)],
+  wheelbarrow: [B(0, 0, 0, 0.68, 0.32, 0.5, "metal", LOW)],
+  windmill: [C2(0, 0, 0, 0.72, 1.45, "stone"), C2(0, 0, 0.7, 2, 0.35, "wood"), B(0, 0, 2, 5.4, 1.37, 1.52, "wood")],
+  runestone: [B(0, 0, 0, 2.3, 0.72, 0.24, "stone")],
+  dalahorse: [B(0, 0, 0, 0.67, 2.1, 1.15, "stone"), B(-0.15, 0, 0.67, 3.3, 1.65, 0.62, "wood"), B(1.3, 0, 3.2, 4.7, 0.8, 0.55, "wood")],
+  campfire: [C2(0, 0, 0, 0.3, 0.6, "stone", LOW)],
+  lean: [B(0, -1, 0, 2.6, 1.7, 0.14, "wood"), B(-1.7, 0, 0, 1.15, 0.12, 1, "wood", LOW), B(1.7, 0, 0, 1.15, 0.12, 1, "wood", LOW), B(0, 0, 0, 0.38, 1.7, 1, "wood", LOW)],
+  huntstand: [...[-1, 1].flatMap((x) => [-1, 1].map((z) => C2(x * 0.8, z * 0.8, 0, 3.6, 0.1, "wood", LOW))), B(0, 0, 3.55, 4.5, 0.8, 0.8, "wood")],
+  sawbench: [B(0.1, 0, 0, 0.86, 1.2, 0.45, "wood", LOW), B(0.1, -1.4, 0, 0.27, 1.3, 0.35, "wood", LOW)],
+  stump: [C2(0, 0, 0, 0.47, 0.34, "wood", LOW)],
+  tent: [B(0, 0, 0, 0.7, 0.85, 1.25, "cloth"), B(0, 0, 0.7, 1.3, 0.35, 1.25, "cloth")],
+  swimpool: (p) => {
+    const w2 = (p.w ?? 7) / 2, d = (p.d ?? 4) / 2;
+    return [B(0, d + 0.22, 0, 0.26, w2 + 0.45, 0.22, "stone", LOW), B(0, -d - 0.22, 0, 0.26, w2 + 0.45, 0.22, "stone", LOW), B(w2 + 0.22, 0, 0, 0.26, 0.22, d, "stone", LOW), B(-w2 - 0.22, 0, 0, 0.26, 0.22, d, "stone", LOW)];
+  },
+  lounger: [B(0, 0.1, 0, 0.4, 0.32, 0.85, "cloth", LOW)],
+  grill: [C2(0, 0, 0, 1.1, 0.3, "metal", LOW)],
+  evcharger: [B(0, 0, 0, 1.42, 0.16, 0.12, "metal", LOW)],
+  caravan: [B(0, 0, 0.3, 2.42, 1, 2.2, "metal"), B(0, -2.7, 0, 0.55, 0.3, 0.5, "metal", LOW)],
+  sauna: [B(0, 0, 0, 2.3, 1.55, 1.35, "wood"), B(0, 0, 2.3, 3, 0.9, 1.35, "wood")],
+  hottub: [C2(0, 0, 0, 0.97, 1.05, "wood", LOW), B(1.38, 0, 0, 1, 0.22, 0.22, "metal", LOW)],
+  beachhut: [B(0, 0, 0, 2.3, 0.88, 0.92, "wood"), B(0, 1.05, 0, 0.31, 0.9, 0.35, "wood", LOW)],
+  smokehouse: [B(0, 0, 0, 2.7, 1.02, 0.98, "wood")],
+  picnic: [B(0, 0, 0, 0.77, 0.9, 0.38, "wood", LOW), B(0, -0.72, 0, 0.47, 0.9, 0.14, "wood", LOW), B(0, 0.72, 0, 0.47, 0.9, 0.14, "wood", LOW)],
+  kayaks: [B(0, 0, 0, 1.5, 1.7, 0.45, "wood", LOW)],
+  deckchairs: [B(-0.62, 0, 0, 0.6, 0.3, 0.45, "cloth", LOW), B(0.62, 0, 0, 0.6, 0.3, 0.45, "cloth", LOW)],
+  guardtower: [...[-1, 1].flatMap((x) => [-1, 1].map((z) => C2(x * 0.82, z * 0.72, 0, 1.7, 0.09, "wood", LOW))), B(0, 0, 1.65, 1.78, 0.85, 0.75, "wood"), B(0, -0.66, 1.74, 3.1, 0.75, 0.05, "wood")],
+  bigrowboat: [B(0, 0, 0, 0.55, 0.62, 1.7, "wood", LOW)],
+  sandcastle: [],
+  mower: [],
+  gnome: []
+};
+
+// src/shared/world/exterior.ts
+var H2 = Math.PI / 2;
+var U3 = Math.PI;
+var SIZE = {
+  stall: [1.5, 1.3],
+  parasol: [1.15, 1.15],
+  nethill: [1.1, 0.9],
+  ropecoil: [0.42, 0.42],
+  fishstack: [0.9, 0.7],
+  chess: [2.2, 2.2],
+  pigeons: [1.4, 1.2],
+  gulls: [1.2, 0.8],
+  sandcastle: [0.7, 0.7],
+  gnome: [0.25, 0.25],
+  mower: [0.45, 0.8],
+  icecart: [0.95, 1],
+  pond: [3.8, 3],
+  bunting: (p) => [(p.w ?? 10) / 2 + 0.2, 0.3],
+  veggies: (p) => [(p.w ?? 4) / 2, (p.d ?? 3) / 2],
+  greenhouse: [1.45, 2],
+  longtable: (p) => [(p.w ?? 5) / 2 + 0.1, 1.2],
+  windmill: [2.2, 3],
+  henhouse: [0.95, 1.4],
+  lean: [1.9, 1.3],
+  huntstand: [1.1, 1.9],
+  sawbench: [1.3, 1.5],
+  tent: [1.15, 1.45],
+  swimpool: (p) => [(p.w ?? 7) / 2 + 0.6, (p.d ?? 4) / 2 + 0.6],
+  lounger: [0.45, 1.05],
+  grill: [0.5, 0.5],
+  caravan: [1.4, 3.2],
+  picnic: [1, 1],
+  deckchairs: [1.1, 0.7],
+  guardtower: [1.1, 1.6],
+  campfire: [1.9, 1.9],
+  reachstacker: [2, 4.4],
+  trailerboat: [1.2, 3.4],
+  smokehouse: [1.15, 1.15],
+  beachhut: [1, 1.4],
+  hottub: [1.6, 1.15],
+  sauna: [1.65, 1.6],
+  bush: [0.4, 0.4],
+  hens: [0.1, 0.1],
+  ducks: [0.1, 0.1],
+  sheep: [0.1, 0.1],
+  cows: [0.1, 0.1],
+  ortsskylt: [0.9, 0.25],
+  roundpole: (p) => [(p.w ?? 6) / 2, 0.14],
+  picket: (p) => [(p.w ?? 6) / 2, 0.1]
+};
+var half = (T, p) => {
+  const q = T[p.t];
+  return !q ? null : typeof q === "function" ? q(p) : q;
+};
+var Box = class {
+  constructor(x, z, hx, hz, yaw, soft = 0) {
+    this.x = x;
+    this.z = z;
+    this.hx = hx;
+    this.hz = hz;
+    this.soft = soft;
+    this.c = Math.cos(yaw);
+    this.n = Math.sin(yaw);
+    this.r = Math.hypot(hx, hz);
+  }
+  x;
+  z;
+  hx;
+  hz;
+  soft;
+  c;
+  n;
+  r;
+};
+function apart(a, b, ux, uz) {
+  return Math.abs((b.x - a.x) * ux + (b.z - a.z) * uz) > a.hx * Math.abs(ux * a.c - uz * a.n) + a.hz * Math.abs(ux * a.n + uz * a.c) + b.hx * Math.abs(ux * b.c - uz * b.n) + b.hz * Math.abs(ux * b.n + uz * b.c);
+}
+function hits(a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z, R2 = a.r + b.r;
+  return dx * dx + dz * dz < R2 * R2 && !apart(a, b, a.c, -a.n) && !apart(a, b, a.n, a.c) && !apart(a, b, b.c, -b.n) && !apart(a, b, b.n, b.c);
+}
+var Yard = class {
+  g = /* @__PURE__ */ new Map();
+  add(b) {
+    for (let i = Math.floor((b.x - b.r) / 8); i <= Math.floor((b.x + b.r) / 8); i++) for (let k = Math.floor((b.z - b.r) / 8); k <= Math.floor((b.z + b.r) / 8); k++) {
+      const q = i * 4096 + k, L = this.g.get(q);
+      if (L) L.push(b);
+      else this.g.set(q, [b]);
+    }
+  }
+  /** soft: 0 = allt räknas, 1 = träd och lampor får stå i vägen. */
+  free(b, soft = 0) {
+    for (let i = Math.floor((b.x - b.r) / 8); i <= Math.floor((b.x + b.r) / 8); i++) for (let k = Math.floor((b.z - b.r) / 8); k <= Math.floor((b.z + b.r) / 8); k++) for (const o2 of this.g.get(i * 4096 + k) ?? []) if (o2.soft <= (soft ? 0 : 9) && hits(b, o2)) return false;
+    return true;
+  }
+};
+function foot(p) {
+  const s = half(SIZE, p), k = p.t === "bush" || p.t === "tree_city" ? p.s : 1;
+  if (s) return [0, 0, s[0] * k, s[1] * k];
+  const q = PROP_COL[p.t], L = !q ? [] : typeof q === "function" ? q(p) : q;
+  if (!L.length) return [0, 0, 0.3, 0.3];
+  let a = 9e9, b = -9e9, c = 9e9, d = -9e9;
+  for (const e of L) {
+    if (e[3] > 2.4) continue;
+    const hx = e[5], hz = e[0] === "c" ? e[5] : e[6];
+    a = Math.min(a, e[1] - hx);
+    b = Math.max(b, e[1] + hx);
+    c = Math.min(c, e[2] - hz);
+    d = Math.max(d, e[2] + hz);
+  }
+  return a > b ? [0, 0, 0.3, 0.3] : [(a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2];
+}
+var boxOf = (p, pad = 0) => {
+  const [ox, oz, hx, hz] = foot(p), c = Math.cos(p.r), n3 = Math.sin(p.r);
+  return new Box(p.x + ox * c + oz * n3, p.z - ox * n3 + oz * c, Math.max(0.03, hx + pad), Math.max(0.03, hz + pad), p.r);
+};
+var FLAT = /* @__PURE__ */ new Set(["rails", "runway", "manhole", "graffiti", "puddle", "walllamp", "ac", "treebox", "pier", "skerry", "rwlight"]);
+var MISS = [];
+function dress(m, S3) {
+  const Y = new Yard();
+  let id = 95e4;
+  MISS.length = 0;
+  for (const s of S3.streets) Y.add(new Box(s.x, s.z, s.hx, s.hz, 0));
+  for (const r of m.roads) for (let i = 0; i < r.pts.length - 1; i++) {
+    const a = r.pts[i], b = r.pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+    Y.add(new Box((a.x + b.x) / 2, (a.z + b.z) / 2, L / 2 + 0.3, r.w / 2 + 0.35, Math.atan2(-dz, dx)));
+  }
+  for (const b of m.buildings) if (!b.lift) Y.add(new Box(b.x, b.z, b.w / 2 + 0.25, b.d / 2 + 0.25, b.yaw));
+  for (const s of m.shells) Y.add(new Box(s.x, s.z, s.w / 2 + 0.25, s.d / 2 + 0.25, s.yaw));
+  for (const d of m.doors) Y.add(new Box(d.x, d.z, d.w / 2 + 0.3, 2.3, d.yaw));
+  for (const c of m.cars) Y.add(new Box(c.x, c.z, 1.3, 2.9, c.yaw));
+  for (const p of m.peds) p.pts.forEach((a, i) => {
+    const b = p.pts[(i + 1) % p.pts.length], dx = b.x - a.x, dz = b.z - a.z;
+    Y.add(new Box((a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(dx, dz) / 2 + 0.4, 0.55, Math.atan2(-dz, dx)));
+  });
+  for (const p of m.props) if (!FLAT.has(p.t) && p.id < 9e5 && !(p.t === "fishboat" || p.t === "ferry" || p.t === "rowboat")) {
+    const b = boxOf(p);
+    if (p.t.startsWith("lamp") || p.t === "bush" || p.t === "tree_city") b.soft = 1;
+    Y.add(b);
+  }
+  for (const t of m.trees) Y.add(new Box(t.x, t.z, 0.45 * t.s, 0.45 * t.s, 0, 1));
+  for (const r of m.rocks) Y.add(new Box(r.x, r.z, r.s, r.s, 0));
+  for (const s of m.scraps) Y.add(new Box(s.x, s.z, 0.9, 0.9, 0));
+  for (const p of m.poles) Y.add(new Box(p.x, p.z, 0.4, 0.4, 0));
+  for (const l of m.loot) Y.add(new Box(l.x, l.z, 0.9, 0.9, 0));
+  for (const n3 of m.npcs) Y.add(new Box(n3.x, n3.z, 0.7, 0.7, 0));
+  for (const c of m.clearings) Y.add(new Box(c.x, c.z, c.r * 0.75, c.r * 0.75, 0));
+  for (const s of [...m.spawns.police, ...m.spawns.crime]) Y.add(new Box(s.x, s.z, 0.9, 0.9, 0));
+  const make = (t, x, z, r, o2) => ({ id, t, r, s: 1, v: hash2(id, 77), ...o2, x, z, y: o2.y ?? S3.height(x, z) });
+  const push = (p) => {
+    p.id = id++;
+    m.props.push(p);
+    return p;
+  };
+  const put = (t, x, z, r = 0, o2 = {}, pad = 0.4, reach = 5) => {
+    for (let q = 0; q <= reach; q += 0.5) {
+      const n3 = q ? Math.max(6, Math.round(q * 7)) : 1;
+      for (let i = 0; i < n3; i++) {
+        const a = i / n3 * U3 * 2, p = make(t, x + Math.sin(a) * q, z + Math.cos(a) * q, r, o2);
+        if (!Y.free(boxOf(p, pad))) continue;
+        Y.add(boxOf(p));
+        return push(p);
+      }
+    }
+    MISS.push(`${t} ${x.toFixed(0)},${z.toFixed(0)}`);
+    return null;
+  };
+  const fell = (b) => {
+    m.trees = m.trees.filter((t) => !hits(b, new Box(t.x, t.z, 0.35 * t.s, 0.35 * t.s, 0)));
+  };
+  const nail = (t, x, z, r = 0, o2 = {}) => {
+    const p = make(t, x, z, r, o2), b = boxOf(p);
+    if (!Y.free(boxOf(p, -0.16), 1)) return null;
+    fell(b);
+    Y.add(b);
+    return push(p);
+  };
+  const all = (L) => {
+    for (const [t, x, z, r, o2] of L) put(t, x, z, r, o2);
+  };
+  const fence = (t, pts, seg = 3, o2 = {}) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n3 = Math.max(1, Math.round(L / seg)), r = Math.atan2(az - bz, bx - ax);
+      for (let k = 0; k < n3; k++) {
+        const f = (k + 0.5) / n3;
+        nail(t, ax + (bx - ax) * f, az + (bz - az) * f, r, { ...o2, w: L / n3 });
+      }
+    }
+  };
+  const hedge = (ax, az, bx, bz, s = 0.8) => {
+    const L = Math.hypot(bx - ax, bz - az), n3 = Math.max(1, Math.round(L / (0.85 * s)));
+    for (let k = 0; k <= n3; k++) {
+      const f = k / n3, p = make("bush", ax + (bx - ax) * f, az + (bz - az) * f, 0, { s: s * (0.92 + hash2(id, 5) * 0.16) });
+      if (Y.free(boxOf(p, -0.1))) {
+        push(p);
+        Y.add(boxOf(p));
+      } else id++;
+    }
+  };
+  const glow = (p, c, i, r, h, k = "street") => {
+    if (p) m.lights.push({ x: p.x, y: p.y + h, z: p.z, c, i, r, k });
+  };
+  const seller2 = (p, lx, lz) => {
+    if (!p) return;
+    const c = Math.cos(p.r), n3 = Math.sin(p.r);
+    m.npcs.push({ x: p.x + lx * c + lz * n3, y: p.y, z: p.z - lx * n3 + lz * c, yaw: p.r + U3, k: "seller", shell: -1, key: p.txt ?? p.t });
+  };
+  torget();
+  parken();
+  fiskhamnen();
+  containerhamnen();
+  bjorkby();
+  tallmo();
+  ostervik();
+  strandnas();
+  vagar();
+  function torget() {
+    const K = [["frukt", 14172975], ["blom", 14178958], ["ost", 14722618], ["fisk", 3112880], ["honung", 3967578], ["stick", 8018600]];
+    [18.2, 22, 25.8, 38.2, 42, 45.8].forEach((x, i) => {
+      const p = put("stall", x, 123.2, U3, { txt: K[i][0], c: K[i][1] }, 0.25, 3);
+      seller2(p, 0.1, -0.75);
+      glow(p, 16761466, 0.55, 6, 2.1);
+    });
+    for (const [x, z, c] of [[19.2, 109.6, 14172975], [19.8, 117.2, 14172975], [44.4, 108.8, 3112880], [43.6, 116.6, 3112880], [23, 113.2, 14172975]]) glow(put("parasol", x, z, hash2(x, z) * 3, { c }), 16763024, 0.35, 5, 2.1);
+    all([["flowerbed", 24.6, 101.6, 0, { w: 2.8 }], ["flowerbed", 39.4, 101.6, 0, { w: 2.8 }], ["chess", 50.4, 106.6, 0], ["infoboard", 36.4, 98.4, 0], ["phonebooth", 53.6, 119.4, -H2], ["postbox", 53.8, 103.2, -H2], ["townclock", 32, 119.4, 0], ["bikerow", 11.2, 106.6, H2], ["adpillar", 52.8, 99.2], ["adpillar", 11, 122.6], ["pigeons", 28.4, 108.6, 0.4, { w: 9 }], ["pigeons", 36.6, 116.6, 1.4, { w: 7 }], ["scooters", 11.4, 101.6, H2]]);
+    seller2(put("icecart", 36.6, 107.2, 0.5), 0, -1);
+  }
+  function parken() {
+    const w2 = put("pond", 45.4, 57.4, 0.3);
+    if (w2) push(make("ducks", w2.x, w2.z, 0, { w: 4, d: 2, y: w2.y }));
+    all([["picnic", 22, 49.4, 0.5], ["picnic", 40.6, 39, 1.2], ["picnic", 24.6, 60.6, 0.1], ["sculpture", 24.4, 26.4, 0.4], ["flowerbed", 44, 32.4, 0, { w: 2.4 }], ["flowerbed", 51, 32.4, 0, { w: 2.4 }], ["flowerbed", 14.4, 34, 0, { w: 2.4 }], ["pigeons", 22.4, 30.2, 0.8, { w: 7 }], ["bikerow", 11.4, 47, H2], ["infoboard", 12.4, 26, H2], ["chess", 38.4, 55, 0]]);
+    const a = put("rosearch", 32, 52.4, 0);
+    if (a) for (const s of [-1, 1]) hedge(a.x + s * 1.5, a.z, a.x + s * 5.6, a.z, 0.8);
+    const b = put("rosearch", 32, 35.6, 0);
+    if (b) for (const s of [-1, 1]) hedge(b.x + s * 1.5, b.z, b.x + s * 5.6, b.z, 0.8);
+    hedge(13, 23, 29, 23, 0.8);
+    hedge(36, 23, 52, 23, 0.8);
+    hedge(13, 65, 27, 65, 0.8);
+  }
+  function fiskhamnen() {
+    seller2(put("stall", -102.6, 162.2, 0, { txt: "fisk", c: 3112880 }, 0.3), 0.1, -0.75);
+    all([["fishstack", -113.4, 160.4, 0.1], ["fishstack", -106.6, 160.2, -0.1], ["fishstack", -86, 158.4, H2], ["nethill", -97.6, 171.4, 0.4], ["nethill", -104.6, 171.8, 1.9], ["nethill", -87.2, 171.6, 0.9], ["fishrack", -114.6, 169.4, 0.1], ["boatstand", -85.4, 164.8, H2, { c: 15789280 }], ["upturned", -72.8, 175, 0.15, { c: 12075823 }], ["upturned", -72.6, 180, -0.1, { c: 3108764 }], ["trailerboat", -75, 169, 0.1, { c: 3112815 }], ["lobster", -118, 177, H2], ["cabledrum", -118.2, 165.6, 0.3, { v: 0.2 }], ["palletstack", -118.2, 152, -0.1], ["icecart", -69.6, 159, H2]]);
+    all([["anchor", -72, 186, 0.3], ["gulls", -103, 200.9, 0, { w: 4 }], ["gulls", -76, 200.9, 0, { w: 3 }], ["gulls", -100, 172, 0.5, { w: 4 }]]);
+    for (const x of [-112.5, -83.5, -57.5, -30.5, 14.5, 104.5]) put("lifebuoy", x, 200.9, U3, {}, 0, 1);
+    for (const x of [-107.6, -80.4, -44.4, -8.6, 9.6, 45.4, 81.4]) put("ropecoil", x, 200.8, 0, {}, 0, 1);
+    nail("gulls", -94.6, 236, 0.4, { w: 4, y: 0.12 });
+    nail("ropecoil", -92.2, 220, 0, { y: 0.1 });
+    nail("lobster", -95.2, 228, H2, { y: 0.1 });
+    nail("lifebuoy", -91.7, 224, -H2, { y: 0.1 });
+    nail("fishbox", -95.4, 216, 0.3, { y: 0.1 });
+  }
+  function containerhamnen() {
+    all([["reachstacker", 79.4, 181.6, H2], ["cabledrum", 70.4, 153.6, 0, { v: 0.2 }], ["cabledrum", 70.4, 156, 0, { v: 0.9 }], ["cabledrum", 70.4, 163.6, 0.1, { v: 0.3 }], ["pipestack", 100, 183.8, 0], ["pipestack", 104.6, 184, 0.1], ["palletstack", 108.6, 178, 0.1], ["palletstack", 117.6, 165, 0.3], ["palletstack", 88.6, 184.6, 0], ["tarp", 92, 184, 0.1], ["tarp", 116.6, 152, 1.6], ["trailerboat", 70.6, 183, 0]]);
+    nail("freighter", 62, 208.4, H2, { y: S3.water });
+    for (const x of [47, 62, 77]) m.lights.push({ x, y: 7.5, z: 204, c: 16767392, i: 1, r: 14, k: "street" });
+  }
+  function bjorkby() {
+    const c = { c: 16183518 };
+    void c;
+    for (const [x, z, r] of [[-174.4, -106.4, 0.2], [-157.6, -102.4, H2 + 0.1], [-164.6, -95.4, 0.05]]) put("longtable", x, z, r, { w: 5 });
+    for (const [x, z, r, w2] of [[-166.4, -109.6, 0.05, 11], [-172.8, -100.4, 1.2, 9]]) glow(put("bunting", x, z, r, { w: w2, h: 3.3 }), 16761466, 0.6, 9, 2.8);
+    all([["windmill", -205, -123, 0.9], ["runestone", -164.4, -124.6, 0.15], ["milkstand", -180.4, -110.8, U3], ["veggies", -156.6, -91.6, 0, { w: 4.4, d: 3.4 }], ["veggies", -151, -90.4, 0, { w: 3.6, d: 3.4 }], ["greenhouse", -157.2, -85.4, 0], ["scarecrow", -153.6, -86.6, 0.3], ["wheelbarrow", -153.4, -94, 0.7], ["beehives", -150.6, -83.6, 0.1, { w: 4 }], ["henhouse", -172.4, -84.2, 0.3], ["hens", -170, -81.6, 0, { w: 6, d: 2.6 }], ["outhouse", -165.4, -85.4, 0.2], ["wheelbarrow", -178, -83.4, 2.2], ["gnome", -189.8, -121.6, 0.4], ["gnome", -149.8, -128.8, 0.2], ["picnic", -199.4, -106.4, 0.9], ["grill", -145.2, -127.4, 0.4], ["cows", -188, -72.4, 0, { w: 4, d: 6.5 }], ["stump", -198.6, -130.2], ["infoboard", -168, -124.6, 0]]);
+    fence("roundpole", [[-200, -81.4], [-188, -80.4], [-176, -78.6], [-176, -64], [-200, -64], [-200, -81.4]], 3);
+    fence("roundpole", [[-206, -116.4], [-200.6, -119.4]], 3);
+    fence("roundpole", [[-146, -92.6], [-146, -80.6], [-161, -80.6], [-161, -96]], 3);
+    fence("picket", [[-184, -118.6], [-197, -115.4]], 2.6);
+  }
+  function tallmo() {
+    all([["dalahorse", 73.4, -198.4, -H2], ["infoboard", 69.6, -193.2, -H2], ["sawbench", 30.4, -198.8, H2], ["stump", 28.6, -195.8], ["stump", 39.4, -196.4], ["tarp", 40.4, -203.6, 0.2], ["huntstand", 26.6, -212.6, -H2], ["wheelbarrow", 32.4, -196.6, 1], ["picnic", 69.6, -185.4, 0.3], ["grill", 48.6, -204.6, 0.3], ["sauna", 88.6, -213.4, -H2], ["hottub", 87.6, -208.6, 0], ["runestone", 74.6, -190, -H2], ["gnome", 70.6, -178.4, 1], ["beehives", 28.8, -178, H2, { w: 3 }], ["outhouse", 36.4, -172.6, 0.4], ["woodpile", 91.6, -215, H2], ["caravan", 52.4, -222.6, 0.5], ["mower", 71.4, -216, 0.7], ["sheep", 94, -186, 0, { w: 5, d: 4.4 }]]);
+    const f = put("campfire", 84, -160.6);
+    glow(f, 16747066, 1.3, 11, 0.7, "always");
+    if (f) {
+      put("lean", f.x + 0.2, f.z - 4.2, 0);
+      put("tent", f.x - 4.6, f.z - 0.6, H2);
+      put("tent", f.x + 4.6, f.z + 0.4, -H2 - 0.2);
+      put("stump", f.x - 1.2, f.z + 2.6);
+      put("stump", f.x + 1.6, f.z + 2.4);
+      put("kayaks", f.x - 5.4, f.z - 5, 0.4);
+    }
+    fence("picket", [[75.6, -178.8], [75.6, -203.6], [89.4, -203.6], [89.4, -178.8]], 2.7);
+    fence("roundpole", [[90.2, -192], [100, -192], [100, -179.6], [90.2, -179.6]], 3);
+  }
+  function ostervik() {
+    const p = put("swimpool", 241.4, -51, 0.27, { w: 7, d: 4 }, 0.4, 8);
+    if (p) {
+      const at = (lx, lz) => [p.x + lx * Math.cos(p.r) + lz * Math.sin(p.r), p.z - lx * Math.sin(p.r) + lz * Math.cos(p.r)];
+      for (const lx of [-2.4, -0.9, 0.6]) put("lounger", ...at(lx, -3.9), p.r, { c: 16052452 }, 0.1, 2);
+      put("parasol", ...at(2.9, -4.2), 0.4, { c: 14715450 }, 0.1, 3);
+      put("grill", ...at(-5, 2.4), 0.4);
+      m.lights.push({ x: p.x, y: p.y + 0.5, z: p.z, c: 5232895, i: 0.9, r: 8, k: "street" });
+    }
+    all([["hottub", 236.4, -84.4, 0.4], ["evcharger", 218.8, -74, -0.6], ["evcharger", 191.6, -42.4, 0.3], ["caravan", 175.6, -62.6, 0.2], ["mower", 190.6, -63, 0.5], ["gnome", 186.4, -64.4, 0.3], ["gnome", 224.4, -84.2, 1.2], ["gnome", 201.4, -34.6, 0.4], ["sculpture", 201.6, -79.4, 0], ["scooters", 203.4, -47.4, 0.9], ["bikerow", 200.4, -60.4, 0.6], ["picnic", 211.4, -32.6, 0.2], ["grill", 205.4, -31.4, 0.2], ["parasol", 178, -50.4, 0, { c: 3967578 }], ["postbox", 206.2, -53.2, 0.9], ["infoboard", 206.6, -55.6, 0.9], ["cabledrum", 198.2, -91.6, 0.2, { v: 0.2 }], ["pipestack", 200, -95, 0.1], ["flowerbed", 184.4, -68, 0, { w: 2.2 }], ["flowerbed", 232.6, -70.4, 0, { w: 2.2 }]]);
+    fence("picket", [[176.6, -71.4], [188, -66], [194, -62]], 2.6, { c: 16052454 });
+    fence("picket", [[222.6, -66.4], [236.6, -69.4], [238.4, -84]], 2.6, { c: 16052454 });
+    hedge(177.6, -48.6, 177.6, -66, 0.9);
+    hedge(236.4, -43.4, 249, -46.8, 0.9);
+    hedge(249, -46.8, 246.6, -57.4, 0.9);
+    hedge(186.4, -92.6, 199, -92.6, 0.9);
+  }
+  function strandnas() {
+    all([["smokehouse", -238, 104, 0.9], ["fishrack", -232.6, 113.8, 0.1], ["fishrack", -226.4, 116, 0.2], ["anchor", -206.4, 92.6, 0.4], ["nethill", -221.4, 114.4, 0.4], ["nethill", -209.6, 115, 1.4], ["lobster", -199.8, 113, H2], ["upturned", -214.4, 118.4, 0.3, { c: 12075823 }], ["upturned", -211.8, 119, 0.5, { c: 4164202 }], ["boatstand", -196.6, 104.6, 0.1, { c: 3108764 }], ["trailerboat", -184.8, 103.8, 0.4, { c: 15789280 }], ["ropecoil", -205, 113.6], ["picnic", -209, 98.6, 0.4], ["infoboard", -201.6, 90, 0], ["fishstack", -223, 102.6, 0.1], ["fishstack", -214.8, 102.6, 0], ["cabledrum", -195.6, 112, 0, { v: 0.2 }], ["bigrowboat", -220.6, 126.2, 2.9, { c: 14197050 }], ["bigrowboat", -226, 127.4, 3.3, { c: 3108764 }], ["gulls", -216, 124.4, 0.4, { w: 5 }], ["gulls", -234.6, 129.4, 1, { w: 4 }], ["bikerow", -243.2, 116.4, 0], ["icecart", -238.6, 117.6, 0]]);
+    const B2 = [14172975, 3112880, 14722618, 3967578, 14178958, 5935022];
+    for (let i = 0; i < 6; i++) put("beachhut", -258 + i * 2.7, 121, 0, { c: B2[i], v: i / 6 }, 0.1, 3);
+    all([["guardtower", -247, 127.4, 0], ["kayaks", -240.4, 123, 0], ["deckchairs", -254.6, 128.2, 0.1], ["deckchairs", -251, 128.6, -0.1], ["deckchairs", -243, 128.6, 0.1], ["sandcastle", -248.8, 130.6, 0.3], ["sandcastle", -240, 130.4, 1.3], ["parasol", -253, 125.4, 0, { c: 14178958 }], ["picnic", -243.4, 119.4, 0]]);
+    fence("roundpole", [[-198, 100.6], [-186, 103], [-178, 98]], 3);
+  }
+  function vagar() {
+    for (const v of m.villages) for (const r of m.roads) for (let i = 0; i < r.pts.length - 1; i++) {
+      const a = r.pts[i], b = r.pts[i + 1], R2 = v.r + 4, da = Math.hypot(a.x - v.x, a.z - v.z), db = Math.hypot(b.x - v.x, b.z - v.z);
+      if (da > R2 === db > R2) continue;
+      const s = da > R2 ? 1 : -1, L = Math.hypot(b.x - a.x, b.z - a.z), hx = s * (b.x - a.x) / L, hz = s * (b.z - a.z) / L;
+      put("ortsskylt", b.x - hz * (r.w / 2 + 1.5), b.z + hx * (r.w / 2 + 1.5), Math.atan2(-hx, -hz), { txt: v.name.toUpperCase() }, 0.1, 3);
+    }
+    all([["vagvisare", -2.6, -63.6, 0, { txt: "TALLMO|<BJ\xD6RKBY|\xD6STERVIK" }], ["vagvisare", -96.6, -106.4, H2, { txt: "BJ\xD6RKBY|<STRANDN\xC4S" }], ["vagvisare", 97, -96.4, -H2, { txt: "\xD6STERVIK|S\xC5GEN" }], ["vagvisare", 70.2, -201.6, U3, { txt: "<FLYGF\xC4LT|STATION" }], ["vagvisare", -154.4, -116.8, H2, { txt: "STRANDN\xC4S|STATION" }], ["vagvisare", 206.4, -66.6, -H2, { txt: "<FLYGF\xC4LT|HAMN" }]]);
+  }
+}
+
 // src/shared/world/types.ts
 var GROUNDS = ["grass", "forest", "dirt", "gravel", "sand", "rock", "asphalt", "walk", "cobble", "field", "concrete"];
 var GROUND_SOUND = {
@@ -5182,10 +5800,10 @@ var MapBuilder = class {
   constructor(seed = 20261224) {
     this.seed = seed;
     this.rng = new Rng(seed);
-    const half = 300, step = 2, n3 = half * 2 / step + 1;
+    const half2 = 300, step = 2, n3 = half2 * 2 / step + 1;
     this.m = {
       seed,
-      half,
+      half: half2,
       step,
       n: n3,
       heights: new Float32Array(n3 * n3),
@@ -5237,6 +5855,7 @@ var MapBuilder = class {
     this.groundTypes();
     this.navGraph();
     furnish(this.m);
+    dress(this.m, { height: (x, z) => this.H(x, z), water: WATER_Y, streets: [...STREETS_V.map((q) => ({ x: q.x, z: (CITY.z0 + CITY.z1) / 2, hx: q.w / 2, hz: (CITY.z1 - CITY.z0) / 2 })), ...STREETS_H.map((q) => ({ x: 0, z: q.z, hx: 131, hz: q.w / 2 }))] });
     return this.m;
   }
   // ------------------------------------------------------------------ hjälpare
@@ -5326,14 +5945,14 @@ var MapBuilder = class {
     return h;
   }
   terrain() {
-    const { n: n3, step, half, heights } = this.m;
-    for (let j = 0; j < n3; j++) for (let i = 0; i < n3; i++) heights[j * n3 + i] = this.baseHeight(i * step - half, j * step - half);
+    const { n: n3, step, half: half2, heights } = this.m;
+    for (let j = 0; j < n3; j++) for (let i = 0; i < n3; i++) heights[j * n3 + i] = this.baseHeight(i * step - half2, j * step - half2);
     const acc2 = new Float32Array(n3 * n3), wgt = new Float32Array(n3 * n3);
     const stamp = (x, z, y, r0, r12) => {
-      const i0 = Math.max(0, Math.floor((x - r12 + half) / step)), i1 = Math.min(n3 - 1, Math.ceil((x + r12 + half) / step));
-      const j0 = Math.max(0, Math.floor((z - r12 + half) / step)), j1 = Math.min(n3 - 1, Math.ceil((z + r12 + half) / step));
+      const i0 = Math.max(0, Math.floor((x - r12 + half2) / step)), i1 = Math.min(n3 - 1, Math.ceil((x + r12 + half2) / step));
+      const j0 = Math.max(0, Math.floor((z - r12 + half2) / step)), j1 = Math.min(n3 - 1, Math.ceil((z + r12 + half2) / step));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const d = Math.hypot(i * step - half - x, j * step - half - z);
+        const d = Math.hypot(i * step - half2 - x, j * step - half2 - z);
         if (d > r12) continue;
         const w2 = 1 - smooth(r0, r12, d);
         const k = j * n3 + i;
@@ -5344,7 +5963,7 @@ var MapBuilder = class {
       }
     };
     const maxw = new Float32Array(n3 * n3);
-    const bh = (x, z) => sampleGrid(heights, n3, step, half, x, z);
+    const bh = (x, z) => sampleGrid(heights, n3, step, half2, x, z);
     const flat = (x, z, r, soft, minY = 0.9) => {
       let s = 0, c = 0;
       for (let a = 0; a < 12; a++) {
@@ -5417,7 +6036,7 @@ var MapBuilder = class {
     for (let k = 0; k < n3 * n3; k++) if (wgt[k] > 0) heights[k] = lerp(heights[k], acc2[k] / wgt[k], maxw[k]);
     const ry = 3.4;
     for (let j = 0; j < n3; j++) for (let i = 0; i < n3; i++) {
-      const x = i * step - half, z = j * step - half, d = Math.abs(z + 268);
+      const x = i * step - half2, z = j * step - half2, d = Math.abs(z + 268);
       if (x > -290 && x < 290) {
         const w2 = 1 - smooth(5, 15, d);
         if (w2 > 0) heights[j * n3 + i] = lerp(heights[j * n3 + i], ry, w2);
@@ -6454,13 +7073,13 @@ var MapBuilder = class {
   }
   /** Marktyp per kvadratmeter – styr textur, fotsteg och var man får bygga. */
   groundTypes() {
-    const m = this.m, half = m.half, n3 = half * 2;
+    const m = this.m, half2 = m.half, n3 = half2 * 2;
     m.gn = n3;
     m.ground = new Uint8Array(n3 * n3);
     const G2 = (k) => GROUNDS.indexOf(k);
     const g = m.ground;
     for (let j = 0; j < n3; j++) for (let i = 0; i < n3; i++) {
-      const x = i - half + 0.5, z = j - half + 0.5;
+      const x = i - half2 + 0.5, z = j - half2 + 0.5;
       const y = this.H(x, z);
       let k = G2("grass");
       const f = fbm2(x * 0.012, z * 0.012, 3, 41);
@@ -6473,12 +7092,12 @@ var MapBuilder = class {
     }
     const disc = (cx, cz, r, k, noise = 0) => {
       for (let z = Math.floor(cz - r - 3); z <= cz + r + 3; z++) for (let x = Math.floor(cx - r - 3); x <= cx + r + 3; x++) {
-        if (x < -half || z < -half || x >= half || z >= half) continue;
-        if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) < r + noise * noise2(x * 0.22, z * 0.22, 3)) g[(z + half) * n3 + x + half] = G2(k);
+        if (x < -half2 || z < -half2 || x >= half2 || z >= half2) continue;
+        if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) < r + noise * noise2(x * 0.22, z * 0.22, 3)) g[(z + half2) * n3 + x + half2] = G2(k);
       }
     };
     for (const [x, z] of [[-214, -146], [-130, -140], [-222, -40], [176, -96]]) for (let dz = -13; dz <= 13; dz++) for (let dx = -18; dx <= 18; dx++) {
-      const i = (z + dz + half) * n3 + x + dx + half;
+      const i = (z + dz + half2) * n3 + x + dx + half2;
       if (g[i] === G2("grass") || g[i] === G2("forest")) g[i] = G2("field");
     }
     for (const v of m.villages) disc(v.x, v.z, 10, "gravel", 4);
@@ -6496,7 +7115,7 @@ var MapBuilder = class {
           k = !inner ? "walk" : b === 2 ? "grass" : b === 6 ? "cobble" : b === 1 ? "grass" : "concrete";
         }
       }
-      g[(z + half) * n3 + x + half] = G2(k);
+      g[(z + half2) * n3 + x + half2] = G2(k);
     }
   }
   /** Vägnät för bottar och kartritning. */
@@ -6561,8 +7180,8 @@ function catmull(p, step) {
   out.push(p[p.length - 1]);
   return out;
 }
-function sampleGrid(h, n3, step, half, x, z) {
-  const fx = clamp((x + half) / step, 0, n3 - 1.001), fz = clamp((z + half) / step, 0, n3 - 1.001);
+function sampleGrid(h, n3, step, half2, x, z) {
+  const fx = clamp((x + half2) / step, 0, n3 - 1.001), fz = clamp((z + half2) / step, 0, n3 - 1.001);
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * n3 + i;
   const a = h[k], b = h[k + 1], c = h[k + n3], d = h[k + n3 + 1];
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
@@ -6622,233 +7241,6 @@ var Transports = class {
       this.on.delete(i);
     }
   }
-};
-
-// src/shared/data/props.ts
-var B = (x, z, y0, y1, hx, hz, m, f) => ["b", x, z, y0, y1, hx, hz, m, f];
-var C2 = (x, z, y0, y1, r, m, f) => ["c", x, z, y0, y1, r, m, f];
-var MESH = F_MOVE;
-var LOW = F_MOVE | F_SHOT;
-var PROP_COL = {
-  airpump: [B(0, 0, 0, 1.4, 0.25, 0.2, "metal")],
-  antenna: [C2(0, 0, 0, 9, 0.1, "metal", LOW)],
-  atm: [B(0, 0, 0, 1.7, 0.4, 0.3, "metal")],
-  barcounter: (p) => [B(0, 0, 0, 1.12, (p.w ?? 6) / 2, 0.38, "wood")],
-  barrel: [C2(0, 0, 0, 0.92, 0.31, "metal")],
-  barrelfire: [C2(0, 0, 0, 0.92, 0.3, "metal")],
-  barrier: (p) => [B(0, 0, 0, 1.1, (p.w ?? 2) / 2, 0.08, "metal", LOW)],
-  barshelf: (p) => [B(0, 0, 0, 2.6, (p.w ?? 6) / 2, 0.18, "wood")],
-  bed: [B(0, 0, 0, 0.5, 0.65, 1.02, "cloth")],
-  bench: [B(0, 0, 0, 0.46, 0.88, 0.26, "wood", LOW), B(0, -0.26, 0.4, 0.92, 0.88, 0.05, "wood", LOW)],
-  bikerack: [B(0, 0.1, 0, 0.8, 1.35, 0.14, "metal", LOW)],
-  billboard: [C2(-2.4, 0, 0, 7.4, 0.12, "metal", LOW), C2(2.4, 0, 0, 7.4, 0.12, "metal", LOW), B(0, 0, 3.2, 7.2, 3.15, 0.15, "metal")],
-  bitt: [C2(0, 0, 0, 0.6, 0.23, "metal", LOW)],
-  bollard: [C2(0, 0, 0, 0.85, 0.14, "metal", LOW)],
-  booth: [B(0, -0.3, 0, 0.45, 1, 0.3, "cloth", LOW), B(0, -0.56, 0.4, 1.15, 1, 0.1, "cloth", LOW), C2(0, 0.45, 0, 0.72, 0.38, "wood", LOW)],
-  box: [B(0, 0, 0, 0.5, 0.3, 0.25, "wood", LOW)],
-  boxcar: [B(0, 0, 0.3, 3.77, 1.48, 5.5, "metal")],
-  bunk: [B(0, 0, 0.3, 0.55, 0.44, 0.98, "cloth", LOW), B(0, 0, 1.35, 1.55, 0.44, 0.98, "cloth", LOW)],
-  buoys: [C2(0, 0, 0, 0.7, 0.5, "wood", LOW)],
-  busstop: [B(0, -0.66, 0, 2.6, 1.75, 0.06, "glass", F_MOVE | F_SHOT), B(-1.7, -0.15, 0, 2.6, 0.05, 0.5, "glass", F_MOVE | F_SHOT), B(0, -0.35, 0, 0.45, 1.2, 0.2, "wood", LOW), B(0, -0.1, 2.6, 2.85, 1.9, 0.75, "metal")],
-  cabinet: [B(0, 0, 0, 1.2, 0.53, 0.25, "metal")],
-  cafetable: [C2(0, 0, 0, 0.74, 0.38, "metal", LOW)],
-  candy: [B(0, 0, 0, 1.2, 0.4, 0.28, "metal")],
-  canopy: (p) => {
-    const w2 = p.w ?? 12, d = p.d ?? 7, h = p.h ?? 5;
-    const o2 = [B(0, 0, h, h + 0.7, w2 / 2, d / 2, "metal")];
-    for (const x of [-w2 / 2 + 2.6, w2 / 2 - 2.6]) o2.push(C2(x, 0, 0, h, 0.22, "metal"));
-    return o2;
-  },
-  carlift: [B(-1.5, 0, 0, 2.7, 0.15, 0.18, "metal"), B(1.5, 0, 0, 2.7, 0.15, 0.18, "metal")],
-  caseboard: [B(0, 0, 0.8, 2.4, 1.5, 0.05, "wood")],
-  cashreg: [],
-  cashtrolley: [B(0, 0, 0, 1.05, 0.55, 0.33, "metal", LOW)],
-  chair: [C2(0, 0, 0, 0.5, 0.24, "cloth", LOW)],
-  coffee: [B(0, 0, 0, 1.45, 0.35, 0.25, "metal")],
-  column: (p) => [C2(0, 0, 0, p.h ?? 5, 0.36, "stone")],
-  cone: [],
-  container: [B(0, 0, 0, 2.59, 3.05, 1.22, "metal")],
-  corr: (p) => [B(0, 0, 0, p.h ?? 2.6, (p.w ?? 6) / 2, 0.06, "metal")],
-  couch: [B(0, 0, 0, 0.45, 1, 0.42, "cloth", LOW), B(0, -0.32, 0.4, 0.9, 1, 0.13, "cloth", LOW)],
-  counter: (p) => [B(0, 0, 0, 1.04, (p.w ?? 3) / 2, 0.35, "wood")],
-  crate: [B(0, 0, 0, 0.99, 0.5, 0.5, "wood")],
-  dancefloor: [],
-  desk: [B(0, 0, 0, 0.77, 0.75, 0.38, "wood", LOW)],
-  discoball: [],
-  dish: [C2(0, 0, 0, 2.2, 0.35, "metal")],
-  display: [B(0, 0, 0, 1.15, 0.97, 0.37, "glass", LOW)],
-  djbooth: [B(0, 0, 0, 1.12, 1.5, 0.4, "metal")],
-  dumpster: [B(0, 0, 0, 1.3, 0.67, 0.95, "metal")],
-  evcrate: [B(0, 0, 0, 0.7, 0.6, 0.4, "metal", LOW)],
-  evshelf: (p) => [B(0, 0, 0, 2.1, (p.w ?? 3) / 2, 0.28, "metal")],
-  fence: (p) => [B(0, 0, 0, p.h ?? 2, (p.w ?? 6) / 2, 0.05, "metal", MESH)],
-  ferry: [B(0, 0, -2, 1.6, 3.3, 14.5, "metal"), B(0, 1, 1.6, 8, 2.8, 9, "metal")],
-  firestairs: [],
-  fishboat: [B(0, 0, -1, 0.8, 1.2, 3.3, "wood"), B(0, -0.9, 0.8, 2.6, 0.8, 0.9, "wood")],
-  fishbox: [B(0, 0, 0, 0.41, 0.4, 0.25, "wood", LOW)],
-  flag: [],
-  flagpole: [C2(0, 0, 0, 8, 0.1, "metal", LOW)],
-  foodtruck: [B(0, 0.1, 0.3, 2.6, 1.05, 2.7, "metal")],
-  forklift: [B(0, -0.3, 0, 2.2, 0.58, 0.85, "metal")],
-  fountain: [C2(0, 0, 0, 0.55, 2.36, "stone", LOW), C2(0, 0, 0.5, 2.1, 0.4, "stone")],
-  fridge: (p) => [B(0, 0, 0, 2.2, (p.w ?? 2) / 2, 0.38, "glass")],
-  gantry: (p) => {
-    const w2 = (p.w ?? 16) / 2;
-    return [B(-w2, 0, 0, 7.4, 0.35, 0.35, "metal"), B(w2, 0, 0, 7.4, 0.35, 0.35, "metal")];
-  },
-  gantrycrane: [B(-7, -7, 0, 13, 0.65, 0.65, "metal"), B(7, -7, 0, 13, 0.65, 0.65, "metal"), B(-7, 6, 0, 13, 0.65, 0.65, "metal"), B(7, 6, 0, 13, 0.65, 0.65, "metal")],
-  goldrack: [B(0, 0, 0, 1.2, 0.81, 0.3, "metal")],
-  graffiti: [],
-  ac: [],
-  graves: [B(0, 0, 0, 0.9, 1.3, 4.4, "stone", 0)],
-  gunrack: [B(-0.15, 0, 0, 2, 1.1, 0.16, "metal")],
-  hay: [C2(0, 0.28, 0, 1, 0.56, "grass")],
-  hoop: [C2(0, -0.4, 0, 3.6, 0.09, "metal", LOW)],
-  hydrant: [C2(0, 0, 0, 0.8, 0.2, "metal", LOW)],
-  kiosk: [B(0, 0, 0, 2.7, 1.45, 1.15, "wood")],
-  lamp: [C2(0, 0, 0, 6, 0.12, "metal", LOW)],
-  lamp_park: [C2(0, 0, 0, 3.6, 0.1, "metal", LOW)],
-  lamp_village: [C2(0, 0, 0, 4.2, 0.1, "wood", LOW)],
-  laundry: [C2(-1.5, 0, 0, 1.9, 0.07, "wood", LOW), C2(1.5, 0, 0, 1.9, 0.07, "wood", LOW)],
-  lighthouse: [C2(0, 0, 0, 1.2, 5.9, "stone"), C2(0, 0, 1, 20, 2.6, "stone")],
-  lockers: (p) => [B(0, 0, 0, 1.95, (p.w ?? 2) / 2, 0.26, "metal")],
-  loco: [B(0, 0, 0.24, 4, 1.47, 6.1, "metal")],
-  logs: [B(0, 0, 0, 1.2, 1.5, 3, "wood")],
-  magnetcrane: [B(0, -0.3, 0, 3, 1.4, 1.9, "metal")],
-  mailboxes: [B(0, 0, 0, 1.4, 1, 0.18, "metal")],
-  mast: [C2(0, 0, 0, 9.8, 0.24, "metal", LOW)],
-  maypole: [C2(0, 0, 0, 8, 0.14, "wood", LOW)],
-  mezz: (p) => {
-    const w2 = p.w, d = p.d, h = p.h;
-    const o2 = [B(0, 0, h - 0.18, h, w2 / 2, d / 2, "metal"), B(-1.3, d / 2 - 0.05, h, h + 1.05, w2 / 2 - 1.3, 0.04, "metal", MESH)];
-    for (let x = -w2 / 2 + 0.2; x <= w2 / 2; x += 3.6) o2.push(B(x, d / 2 - 0.15, 0, h, 0.08, 0.08, "metal", LOW));
-    return o2;
-  },
-  netrack: [B(0, 0, 0, 2, 2.3, 0.08, "cloth", MESH)],
-  newsbox: [B(0, 0, 0, 1.07, 0.25, 0.2, "metal")],
-  pallet: [B(0, 0, 0, 0.14, 0.6, 0.6, "wood", LOW)],
-  parkdeck: (p) => {
-    const w2 = p.w, d = p.d, h = p.h, z1 = d / 2, zs = -d / 2 + 8;
-    const o2 = [B(0, (zs + z1) / 2, h - 0.3, h, w2 / 2, (z1 - zs) / 2, "stone"), ["r", -w2 / 2 + 3.2, -d / 2 + 4, 0, h, 2.9, 4, 0, "stone"]];
-    for (const x of [-w2 / 2 + 0.1, w2 / 2 - 0.1]) o2.push(B(x, (zs + z1) / 2, h, h + 0.95, 0.1, (z1 - zs) / 2, "stone"));
-    o2.push(B(0, z1 - 0.1, h, h + 0.95, w2 / 2, 0.1, "stone"), B(3, zs + 0.1, h, h + 0.95, w2 / 2 - 3, 0.1, "stone"));
-    for (let z = zs + 1; z <= z1; z += 7.5) for (const x of [-w2 / 2 + 0.6, 0, w2 / 2 - 0.6]) o2.push(B(x, z, 0, h - 0.3, 0.22, 0.22, "stone"));
-    return o2;
-  },
-  parkmeter: [C2(0, 0, 0, 1.5, 0.1, "metal", LOW)],
-  pavilion: [C2(0, 0, 0, 0.35, 3.4, "wood"), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => C2(Math.sin(i / 8 * 6.283) * 3.05, Math.cos(i / 8 * 6.283) * 3.05, 0.3, 3, 0.09, "wood", LOW))],
-  pier: (p) => [B(0, 0, -0.25, 0.02, (p.w ?? 4) / 2, (p.d ?? 20) / 2, "wood")],
-  plant: [C2(0, 0, 0, 0.42, 0.24, "stone", LOW)],
-  planter: [B(0, 0, 0, 0.55, 0.75, 0.3, "wood", LOW)],
-  pole: [C2(0, 0, 0, 8.8, 0.15, "wood", LOW)],
-  pool: [B(0, 0, 0, 0.92, 1.25, 0.7, "wood", LOW)],
-  propplane: [B(0, -0.3, 0, 1.9, 0.75, 3.2, "metal"), B(0, 0.5, 1.5, 1.9, 5.2, 0.8, "metal")],
-  pump: [B(0, 0, 0, 1.95, 0.45, 0.32, "metal")],
-  rack: (p) => {
-    const n3 = p.h ?? 3, w2 = (p.w ?? 3.6) / 2;
-    return [B(0, 0, 0, n3 * 1.55 + 0.3, w2 + 0.05, 0.53, "wood")];
-  },
-  radiotower: [...[-1, 1].flatMap((x) => [C2(x, -0.6, 0, 6, 0.1, "metal", LOW), C2(x, 0.9, 0, 6, 0.1, "metal", LOW)]), B(3.4, 0, 0, 2.2, 0.8, 0.8, "metal")],
-  rails: [],
-  reception: (p) => [B(0, 0, 0, 1.15, (p.w ?? 5) / 2, 0.42, "wood")],
-  roadwork: [],
-  ropes: [],
-  rowboat: [B(0, 0, -0.1, 0.4, 0.62, 1.75, "wood", LOW)],
-  runway: [],
-  rwlight: [],
-  safe: [B(0, 0, 0, 0.95, 0.38, 0.33, "metal")],
-  sandbox: [],
-  scale: [],
-  scrapheap: [C2(0, 0, 0, 1, 2.6, "metal"), C2(0, 0, 0.8, 2.2, 1.4, "metal")],
-  shelf: (p) => [B(0, 0, 0, 1.75, (p.w ?? 3) / 2, 0.33, "metal")],
-  shieldrack: [B(0, 0, 0, 1.4, 0.85, 0.12, "metal")],
-  skerry: [C2(-1, 1, -4, -0.2, 6.4, "stone"), C2(-1, 1, -1, 0.9, 4, "stone")],
-  smallcrane: [C2(0, 0, 0, 4.4, 0.4, "metal")],
-  speaker: [B(0, 0, 0, 1.9, 0.4, 0.3, "wood")],
-  stairs: (p) => [["r", 0, 0, 0, p.h, p.w / 2, p.d / 2, 0, "metal"], B(-p.w / 2, 0, 0, 0, 0.03, 0.03, "metal", 0)],
-  statue: [C2(0, 0, 0, 2, 1.1, "stone"), C2(0, 0, 2, 6, 0.5, "stone")],
-  steeple: [B(0, 0, 0, 22, 2.4, 2.4, "wood")],
-  stringlights: [],
-  swing: [C2(-1.5, 0, 0, 2.3, 0.1, "wood", LOW), C2(1.5, 0, 0, 2.3, 0.1, "wood", LOW)],
-  table: (p) => [B(0, 0, 0, 0.78, (p.w ?? 2) / 2, 0.5, "wood", LOW)],
-  tankcar: [B(0, 0, 0.26, 4, 1.3, 5.5, "metal")],
-  techcrate: [B(0, 0, 0, 0.74, 0.55, 0.4, "metal", LOW)],
-  teller: (p) => [B(0, 0, 0, 1.1, (p.w ?? 6) / 2, 0.36, "wood"), B(0, 0, 1.1, 2.1, (p.w ?? 6) / 2, 0.03, "glass", 0)],
-  tires: [C2(0, 0, 0, 1.04, 0.39, "cloth")],
-  toilet: [B(0, -0.05, 0, 0.5, 0.22, 0.3, "stone", LOW)],
-  toolrack: [B(0, 0.28, 0, 0.93, 1.1, 0.3, "wood", LOW)],
-  totem: [B(0, 0, 0, 6.4, 0.8, 0.2, "metal")],
-  tractor: [B(0, 0, 0, 1.6, 0.95, 1.4, "metal")],
-  traffic: [C2(0, 0, 0, 4.8, 0.1, "metal", LOW)],
-  trampoline: [C2(0, 0, 0, 0.8, 1.7, "cloth", LOW)],
-  transformer: [B(0, 0, 0, 3, 1.5, 1.2, "metal")],
-  trashbags: [C2(0, 0, 0, 0.5, 0.45, "cloth", LOW)],
-  trashcan: [C2(0, 0, 0, 0.92, 0.3, "metal", LOW)],
-  treebox: [],
-  truck: [B(0, -1.2, 0.4, 3.75, 1.25, 3.4, "metal"), B(0, 3.2, 0, 2.9, 1.2, 1.05, "metal")],
-  tunnel: [B(-5.2, 0, 0, 11, 1.8, 0.8, "stone"), B(5.2, 0, 0, 11, 1.8, 0.8, "stone"), B(0, 0, 7.4, 11, 7, 0.8, "stone")],
-  tv: [B(0, 0, 0, 1.18, 0.7, 0.21, "metal", LOW)],
-  vending: [B(0, 0, 0, 1.9, 0.5, 0.4, "metal")],
-  waitbench: (p) => [B(0, -0.05, 0, 0.46, (p.w ?? 3) / 2, 0.25, "cloth", LOW)],
-  wall: (p) => [B(0, 0, 0, p.h ?? 1.2, (p.w ?? 6) / 2, 0.2, "stone")],
-  walllamp: [],
-  well: [C2(0, 0, 0, 0.9, 0.8, "stone")],
-  windsock: [C2(0, 0, 0, 5, 0.06, "metal", LOW)],
-  woodpile: [B(0, 0, 0, 1.2, 1.3, 0.5, "wood")],
-  wrecks: (p) => [B(0, 0, 0, (p.h ?? 2) * 0.9, 0.98, 2, "metal")],
-  tree_city: [C2(0, 0, 0, 4, 0.2, "wood", LOW)],
-  bush: [],
-  boulder: (p) => [C2(0, 0, -0.5, 0.95 * p.s, 0.95 * p.s, "stone")],
-  // Rummens möbler (props_rum.ts). Det som sitter på vägg, i tak eller är platt på golvet saknar kollision.
-  pillar: (p) => [B(0, 0, 0, p.h ?? 4.2, (p.w ?? 0.55) / 2, (p.w ?? 0.55) / 2, "stone")],
-  filecab: (p) => [B(0, 0, 0, 1.36, (p.w ?? 0.92) / 2, 0.31, "metal")],
-  binders: (p) => [B(0, 0, 0, p.h ?? 2.05, (p.w ?? 1.6) / 2, 0.19, "wood")],
-  cooler: [B(0, 0, 0, 1.4, 0.18, 0.18, "metal", LOW)],
-  copier: [B(0, 0, 0, 1, 0.4, 0.31, "metal")],
-  station: [B(0, 0, 0, 0.76, 0.8, 0.8, "wood", LOW), B(0, 0, 0.7, 1.24, 0.8, 0.05, "cloth", LOW)],
-  sofa: (p) => [B(0, 0, 0, 0.47, (p.w ?? 2.2) / 2, 0.44, "cloth", LOW), B(0, -0.32, 0.4, 0.85, (p.w ?? 2.2) / 2, 0.12, "cloth", LOW)],
-  armchair: [B(0, 0, 0, 0.5, 0.43, 0.4, "cloth", LOW), B(0, -0.32, 0.4, 0.92, 0.42, 0.12, "cloth", LOW)],
-  lowtable: (p) => [B(0, 0, 0, 0.45, (p.w ?? 1.1) / 2, 0.3, "wood", LOW)],
-  plantbig: [C2(0, 0, 0, 0.5, 0.28, "stone", LOW)],
-  gate: [B(-0.56, 0, 0, 2.4, 0.06, 0.3, "metal", LOW), B(0.56, 0, 0, 2.4, 0.06, 0.3, "metal", LOW)],
-  belt: [B(0, 0, 0, 0.76, 0.37, 1.45, "metal"), B(0, 0, 0, 1.38, 0.46, 0.6, "metal")],
-  ticket: [C2(0, 0, 0, 1.3, 0.14, "metal", LOW)],
-  vests: [B(0, 0, 0, 1.75, 0.9, 0.25, "cloth")],
-  lockbench: (p) => [B(0, 0, 0, 0.47, (p.w ?? 2.4) / 2, 0.2, "wood", LOW)],
-  gunbench: [B(0, 0, 0, 0.92, 1.2, 0.48, "wood")],
-  ammo: (p) => [B(0, 0, 0, 1.9, (p.w ?? 1.6) / 2, 0.27, "metal")],
-  workbench: (p) => [B(0, 0, 0, 0.92, (p.w ?? 2.6) / 2, 0.38, "wood")],
-  toolcab: [B(0, 0, 0, 1, 0.42, 0.26, "metal")],
-  hoist: [B(0, 0.1, 0, 0.18, 0.46, 0.85, "metal", LOW), B(0, -0.65, 0, 1.7, 0.1, 0.1, "metal", LOW), B(0, 0.86, 0.5, 1.2, 0.3, 0.3, "metal", LOW)],
-  shelving: (p) => [B(0, 0, 0, 2, (p.w ?? 1.7) / 2, 0.25, "metal")],
-  retrofridge: [B(0, 0, 0, 1.6, 0.34, 0.31, "metal")],
-  kitchen: (p) => [B(0, 0, 0, 0.92, (p.w ?? 2) / 2, 0.31, "wood")],
-  plantable: [B(0, 0, 0, 0.82, 1.05, 0.6, "wood", LOW)],
-  stool: [C2(0, 0, 0, 0.58, 0.2, "metal", LOW)],
-  punchbag: [C2(0, 0, 0.6, 1.9, 0.2, "cloth", LOW)],
-  worklight: [C2(0, 0, 0, 1.8, 0.1, "metal", LOW)],
-  project: [B(0, 0, 1.32, 2.42, 0.86, 2.05, "metal")],
-  bike: [B(0, 0, 0, 1, 0.28, 0.85, "metal", LOW)],
-  stashbox: [B(0, 0, 0, 0.68, 0.66, 0.33, "metal", LOW)],
-  jerries: [B(0, 0.1, 0, 0.45, 0.5, 0.25, "metal", LOW)],
-  baskets: [B(0, 0, 0, 0.5, 0.25, 0.18, "metal", LOW)],
-  freezer: (p) => [B(0, 0, 0, 0.95, (p.w ?? 1.8) / 2, 0.4, "metal")],
-  magrack: (p) => [B(0, 0, 0, 1.75, (p.w ?? 1.5) / 2, 0.2, "metal")],
-  cans: [B(0, 0, 0, 0.7, 0.45, 0.45, "metal", LOW)],
-  fruit: (p) => [B(0, 0, 0, 0.95, (p.w ?? 2) / 2, 0.38, "wood")],
-  bread: [B(0, 0, 0, 1.7, 0.7, 0.26, "wood")],
-  deposit: [],
-  writedesk: [B(0, 0, 0, 1.03, 0.78, 0.33, "wood")],
-  bust: [B(0, 0, 0, 1.75, 0.23, 0.23, "stone")],
-  vitrine: (p) => [B(0, 0, 0, 2.14, (p.w ?? 1) / 2, 0.24, "glass")],
-  hightable: [C2(0, 0, 0, 1.08, 0.24, "metal", LOW)],
-  wrapped: (p) => [B(0, 0, 0, 0.13 + (3 + Math.floor(p.v * 2)) * 0.345, 0.6, 0.58, "wood")],
-  drums: [B(0, 0, 0, 1, 0.6, 0.58, "metal")],
-  jack: [B(0, 0.1, 0, 0.42, 0.28, 0.75, "metal", LOW)],
-  stove: (p) => [B(0, 0, 0, 0.85, 0.42, 0.32, "metal"), C2(0, -0.12, 0.8, p.h ?? 3, 0.09, "metal", LOW)],
-  sacks: [B(0, 0, 0, 0.55, 0.6, 0.28, "cloth", LOW)],
-  applebarrel: [C2(0, 0, 0, 0.7, 0.32, "wood", LOW)],
-  clothes: (p) => [B(0, 0, 0, 1.6, (p.w ?? 1.6) / 2, 0.22, "cloth")]
 };
 
 // src/shared/world/solid.ts
@@ -7006,11 +7398,11 @@ function stepMove(m, i, col, mod = MOD0, dt = TICK) {
       m.st = Math.max(0, m.st - 0.05);
     }
   }
-  const v = Math.hypot(m.vx, m.vz), steps = Math.max(1, Math.ceil(v * dt / 0.22)), sd = dt / steps, H2 = bodyH(m.cr, mod.down);
+  const v = Math.hypot(m.vx, m.vz), steps = Math.max(1, Math.ceil(v * dt / 0.22)), sd = dt / steps, H3 = bodyH(m.cr, mod.down);
   for (let k = 0; k < steps; k++) {
     m.x += m.vx * sd;
     m.z += m.vz * sd;
-    if (col.pushOut(m, R, m.y + STEP, m.y + H2, n, mod.own)) {
+    if (col.pushOut(m, R, m.y + STEP, m.y + H3, n, mod.own)) {
       const nl = Math.hypot(n.x, n.z);
       if (nl > 0.01) {
         const nx = n.x / nl, nz = n.z / nl, d = m.vx * nx + m.vz * nz;
@@ -7040,8 +7432,8 @@ function stepMove(m, i, col, mod = MOD0, dt = TICK) {
   m.gr = false;
   if (m.vy > 0) {
     const c = col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own);
-    if (m.y + H2 > c) {
-      m.y = c - H2;
+    if (m.y + H3 > c) {
+      m.y = c - H3;
       m.vy = 0;
     }
   }
@@ -7331,8 +7723,8 @@ var cellSpot = (e, tri, out, y) => {
   return { x: e.x + Math.sin(n3) * d, z: e.z + Math.cos(n3) * d, y, yaw: n3, ok: true };
 };
 function pieceShapes(p) {
-  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H2 = WALL_T / 2, own3 = p.id;
-  const loc = (lx, y0, y1, hx, hz = H2, lz = 0) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, mt, own3));
+  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H3 = WALL_T / 2, own3 = p.id;
+  const loc = (lx, y0, y1, hx, hz = H3, lz = 0) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, mt, own3));
   switch (p.k) {
     case "fsq":
       loc(0, -2.6, 0, APO, APO);
@@ -7374,8 +7766,8 @@ function pieceShapes(p) {
     case "roof": {
       const m = p.h ?? 0;
       o2.push(rampShape(p.x, p.z, p.y, p.y + ROOF_H, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own3));
-      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H2, APO, p.yaw, 0, F_SOLID, mt, own3));
-      if (m & 4) loc(0, 0, ROOF_H, APO, H2, APO);
+      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H3, APO, p.yaw, 0, F_SOLID, mt, own3));
+      if (m & 4) loc(0, 0, ROOF_H, APO, H3, APO);
       break;
     }
     case "ramp":
@@ -8171,17 +8563,17 @@ function grow(w2, dt) {
     for (let i = 0; i < 4; i++) {
       const p = d.pl[i];
       if (!p) continue;
-      const T2 = gn(p, "T"), H2 = gn(p, "H");
+      const T2 = gn(p, "T"), H3 = gn(p, "H");
       const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
-      p.w -= dt / 170 * (1 + 0.32 * T2) * Math.max(0.4, 1 - 0.13 * H2);
+      p.w -= dt / 170 * (1 + 0.32 * T2) * Math.max(0.4, 1 - 0.13 * H3);
       if (sp && tank && p.w < 0.75) {
         p.w += 0.05 * dt * sp.p;
         tank.wtr -= 0.22 * dt;
       }
       if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
       p.w = clamp(p.w, 0, 1);
-      const lt = Math.min(1, light * (1 + 0.1 * H2));
-      if (p.w < 0.03) p.hp -= dt / (70 + H2 * 15);
+      const lt = Math.min(1, light * (1 + 0.1 * H3));
+      if (p.w < 0.03) p.hp -= dt / (70 + H3 * 15);
       else p.hp = Math.min(1, p.hp + dt / 90);
       if (p.gr < 1) {
         p.gr = Math.min(1, p.gr + dt / 330 * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
@@ -8745,15 +9137,15 @@ var WalkGrid = class {
     this.heap.length = 0;
     this.hf.length = 0;
     const tx = b % G, tz = Math.floor(b / G);
-    const H2 = (k) => {
+    const H3 = (k) => {
       const dx = Math.abs(k % G - tx), dz = Math.abs(Math.floor(k / G) - tz);
       return (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)) * 1.25;
     };
     this.g[a] = 0;
     this.st[a] = st2;
     this.from[a] = -1;
-    this.push(a, H2(a));
-    let n3 = 0, best = a, bh = H2(a), ok = false;
+    this.push(a, H3(a));
+    let n3 = 0, best = a, bh = H3(a), ok = false;
     const cl = this.cl;
     while (this.heap.length) {
       const k = this.pop();
@@ -8765,7 +9157,7 @@ var WalkGrid = class {
       if (cl[k] === st2) continue;
       cl[k] = st2;
       if (++n3 > max) break;
-      const hk = H2(k);
+      const hk = H3(k);
       if (hk < bh) {
         bh = hk;
         best = k;
@@ -8787,7 +9179,7 @@ var WalkGrid = class {
           this.st[q] = st2;
           this.g[q] = c;
           this.from[q] = k;
-          this.push(q, c + H2(q));
+          this.push(q, c + H3(q));
         }
       }
     }
@@ -9942,8 +10334,10 @@ function findUse(w2, a, want) {
       else add("ask", b.id, "Fr\xE5ga ut", 2.5, p.x, y, p.z, 3.4, 1);
     } else if (b.kind === "desk" && cop) add("desk", b.id, "L\xE4gesrapport", 0, p.x, y, p.z, 3, 0.9);
     else if (b.kind === "bartender") add("beer", b.id, "K\xF6p en l\xE4tt\xF6l, 60 kr", 0, p.x, y, p.z, 2.9, 0.9);
-    else if (b.kind === "ped" || b.kind === "dancer") {
-      if (cop) add("ask", b.id, "Fr\xE5ga ut vittne", 2, p.x, y, p.z, 2.6, 0.8);
+    else if (b.kind === "ped" || b.kind === "dancer" || b.kind === "seller") {
+      const s = b.kind === "seller" && !b.npc?.mood && !w2.armed(a) ? SNACK[b.key] : void 0;
+      if (s) add("snack", b.id, `K\xF6p ${s.n}, ${s.p} kr`, 0, p.x, y, p.z, 3.3, 1);
+      else if (cop) add("ask", b.id, "Fr\xE5ga ut vittne", 2, p.x, y, p.z, 2.6, 0.8);
       else if (crime && b.npc && b.npc.robbed < w2.t && (w2.armed(a) || heldK(a) === "knife" || heldK(a) === "bat")) add("mug", b.id, "R\xE5na", 2.5, p.x, y, p.z, 2.6, 0.8, { bad: true });
     }
   }
@@ -10426,6 +10820,20 @@ function finish(w2, a, k, id, arg2) {
         w2.snd("vend", p.x, p.y, p.z, 12);
       }
       break;
+    case "snack": {
+      const s = SNACK[b?.key ?? ""];
+      if (!s) break;
+      if (a.food > 60) {
+        w2.toast(a, "Du \xE4r redan m\xE4tt", "info");
+        break;
+      }
+      if (a.team === COP ? w2.budget >= s.p && (w2.budget -= s.p, true) : w2.pay(a, s.p)) {
+        a.hp = Math.min(100, a.hp + s.hp);
+        a.food = Math.max(a.food, s.t);
+        w2.snd("munch", p.x, p.y + 1.4, p.z, 8);
+      }
+      break;
+    }
     case "beer":
       if (a.team === COP) {
         w2.toast(a, "Inte i tj\xE4nsten!", "bad");
@@ -10808,9 +11216,9 @@ function rayActor(w2, a, ox, oy, oz, d, rt) {
   }
   if (a.st === DOWN) return { t: raySphere(ox, oy, oz, d, x, y + 0.3, z, 0.42), head: false };
   if (Math.hypot(x - ox, z - oz) > 400) return { t: -1, head: false };
-  const H2 = bodyH(cr);
-  const hd = raySphere(ox, oy, oz, d, x + fwdX(a.yaw) * 0.04, y + H2 - 0.15, z + fwdZ(a.yaw) * 0.04, 0.155);
-  const to = rayCyl(ox, oy, oz, d, x, y + H2 * 0.45, y + H2 - 0.3, z, 0.27), lg = rayCyl(ox, oy, oz, d, x, y, y + H2 * 0.45, z, 0.21);
+  const H3 = bodyH(cr);
+  const hd = raySphere(ox, oy, oz, d, x + fwdX(a.yaw) * 0.04, y + H3 - 0.15, z + fwdZ(a.yaw) * 0.04, 0.155);
+  const to = rayCyl(ox, oy, oz, d, x, y + H3 * 0.45, y + H3 - 0.3, z, 0.27), lg = rayCyl(ox, oy, oz, d, x, y, y + H3 * 0.45, z, 0.21);
   let t = -1, head = false;
   if (to >= 0) t = to;
   if (lg >= 0 && (t < 0 || lg < t)) t = lg;
@@ -11276,7 +11684,7 @@ function stepFires(w2, dt) {
 var MEN = ["G\xF6ran", "Lennart", "Kjell", "Olle", "Stig", "Ahmed", "Micke", "Tobbe", "Sven", "Hassan", "Jocke", "Urban", "Bosse", "Ali", "Elias"];
 var WOMEN = ["Berit", "Gunilla", "Anneli", "Fatima", "Siv", "Maja", "Linda", "\xC5sa", "Ingrid", "Samira", "Ebba", "Kerstin", "Yasmin", "Tove", "Stina"];
 var st = (x, y, z, yaw, shell) => ({ home: { x, y, z, yaw }, shell, path: -1, pi: 0, dir: 1, mood: 0, t: 0, fx: 0, fz: 0, tgt: 0, robbed: 0, talk: 0, hold: 0 });
-function dress(k, l) {
+function dress2(k, l, key = "") {
   if (k === "guard") {
     l.top = 3;
     l.topC = 0;
@@ -11340,12 +11748,27 @@ function dress(k, l) {
     l.topP = 0;
     l.jack = 7;
     l.jackC = 7;
+  } else if (k === "seller") {
+    const [top, topC, topP, jack, jackC, hat, hatC, shoe] = SELL[key] ?? SELL.frukt;
+    l.top = top;
+    l.topC = topC;
+    l.topP = topP;
+    l.jack = jack;
+    l.jackC = jackC;
+    l.hat = hat;
+    l.hatC = hatC;
+    l.shoe = shoe;
+    l.leg = 0;
+    l.legC = 19;
+    l.glass = 0;
+    l.mask = 0;
   }
 }
+var SELL = { frukt: [5, 6, 2, 7, 10, 8, 16, 2], blom: [9, 14, 0, 0, 0, 4, 15, 0], ost: [5, 1, 0, 7, 11, 8, 0, 4], fisk: [6, 3, 1, 7, 8, 1, 3, 6], honung: [6, 9, 0, 0, 0, 4, 15, 2], stick: [6, 7, 1, 0, 0, 6, 6, 5], icecart: [9, 1, 1, 0, 0, 2, 14, 0] };
 function initNpcs(w2) {
   for (const s of w2.m.npcs) {
     const l = randomLook(w2.rng.int(1, 1e6), true);
-    dress(s.k, l);
+    dress2(s.k, l, s.key);
     const a = w2.addActor(s.k, s.k === "guard" ? GUARD : CIV, s.k === "guard" ? "Vakt" : s.k === "dealer" ? "Rostig" : w2.rng.pick(l.sex ? WOMEN : MEN), l, s.x, s.y, s.z, s.yaw);
     a.npc = st(s.x, s.y, s.z, s.yaw, s.shell);
     a.key = s.key;
@@ -11501,6 +11924,21 @@ function stepNpc(w2, a, dt) {
         a.emote = 1;
         a.emT = 1e9;
       }
+    }
+    return;
+  }
+  if (a.kind === "seller") {
+    const d = dist2(a.mv.x, a.mv.z, n3.home.x, n3.home.z);
+    if (d > 0.5) {
+      n3.t += dt;
+      if (!near4 || d < 1.3 || n3.t > 30) {
+        a.mv = newMove(n3.home.x, n3.home.y, n3.home.z);
+        n3.t = 0;
+      } else follow(w2, a, n3.home.x, n3.home.z, false);
+    } else {
+      n3.t = 0;
+      a.yaw = dampAngle(a.yaw, n3.home.yaw, 4, dt);
+      a.mv.vx = a.mv.vz = 0;
     }
     return;
   }
@@ -11685,7 +12123,7 @@ function openDoors(w2, a) {
 }
 function spawnGuard(w2, x, y, z, tgt) {
   const l = randomLook(w2.rng.int(1, 1e6), true);
-  dress("guard", l);
+  dress2("guard", l);
   const a = w2.addActor("guard", GUARD, "V\xE4rdetransportvakt", l, x, y, z, 0);
   a.npc = st(x, y, z, 0, -1);
   a.key = "vakt";
@@ -12805,16 +13243,16 @@ var Bot = class {
   *travel(x, z, r = 2, o2 = {}) {
     const { w: w2, a } = this;
     for (let q = 0; q < 3; q++) {
-      const d = this.dist(x, z), R2 = onRoad(w2.m, x, z), foot = dist2(R2.x, R2.z, x, z);
+      const d = this.dist(x, z), R2 = onRoad(w2.m, x, z), foot2 = dist2(R2.x, R2.z, x, z);
       let c = this.car();
-      if (!o2.walk && a.seat === 0 && c && d > 28 + foot * 0.5) {
+      if (!o2.walk && a.seat === 0 && c && d > 28 + foot2 * 0.5) {
         if (o2.siren && !c.siren) command(w2, a, "siren", []);
         yield* this.drive(R2.x, R2.z, o2.park ?? 7, { fast: o2.fast, stop: o2.stop });
         if (o2.stop?.()) return false;
         if (a.car) yield* this.alight();
         continue;
       }
-      if (!o2.walk && !a.car && d > 95 && d > foot * 1.4) {
+      if (!o2.walk && !a.car && d > 95 && d > foot2 * 1.4) {
         c = this.findCar(d > 200 ? 70 : 42) ?? void 0;
         if (c && (yield* this.board(c))) continue;
       }
@@ -13242,10 +13680,10 @@ function* craft(b, k, n3 = 1) {
   return b.n(k) > had;
 }
 function node(b, k) {
-  const { w: w2 } = b, H2 = home(b);
+  const { w: w2 } = b, H3 = home(b);
   let o2 = null, bs = 1e9;
   const add = (id, x, y, z, r, ow, key) => {
-    const d = b.dist(x, z), s = d + (H2 ? dist2(x, z, H2.x, H2.z) * 0.35 : 0) + (inCity2(x, z) ? 70 : 0);
+    const d = b.dist(x, z), s = d + (H3 ? dist2(x, z, H3.x, H3.z) * 0.35 : 0) + (inCity2(x, z) ? 70 : 0);
     if (s >= bs || b.shunned(key)) return;
     const c = b.mind.claims.get(key);
     if (c && c.by !== b.a.id && c.t > w2.t) return;
@@ -13955,24 +14393,24 @@ function* rob(b, s) {
     return false;
   }
   b.say("Klart! Vi drar!", 30, "crime");
-  const H2 = home(b) ?? w2.m.hideout, c = b.findCar(60);
+  const H3 = home(b) ?? w2.m.hideout, c = b.findCar(60);
   if (c) yield* b.board(c);
   b.mem.masked = w2.t - 3;
   if (worth(a.inv) > 12e3 && !taken(b, "wash")) return yield* wash(b);
-  yield* b.travel(H2.x, H2.z + 6, 8, { fast: true });
+  yield* b.travel(H3.x, H3.z + 6, 8, { fast: true });
   return true;
 }
 function away(b) {
   const { w: w2, a } = b, G2 = w2.grid, dx = a.mv.x - b.fx, dz = a.mv.z - b.fz, an = Math.atan2(dz, dx);
   let o2 = [a.mv.x + dx, a.mv.z + dz], bs = -1e9;
-  const H2 = home(b) ?? w2.m.hideout;
+  const H3 = home(b) ?? w2.m.hideout;
   for (let i = 0; i < 16; i++) {
     const t = an + (i % 8 - 3.5) / 3.5 * 1.9, r = i < 8 ? 24 : 42, x = a.mv.x + Math.cos(t) * r, z = a.mv.z + Math.sin(t) * r;
     const p = G2.spot(x, z, 3);
     if (!p) continue;
     const h = G2.h[G2.idx(p[0], p[1])];
     const seen = w2.col.los(b.fx, b.fy + 1.6, b.fz, p[0], h + 1.2, p[1], F_SIGHT);
-    const s = dist2(p[0], p[1], b.fx, b.fz) + (seen ? 0 : 26) + (inCity2(p[0], p[1]) ? 0 : 8) - dist2(p[0], p[1], H2.x, H2.z) * 0.12 + b.rnd(0, 8);
+    const s = dist2(p[0], p[1], b.fx, b.fz) + (seen ? 0 : 26) + (inCity2(p[0], p[1]) ? 0 : 8) - dist2(p[0], p[1], H3.x, H3.z) * 0.12 + b.rnd(0, 8);
     if (s > bs) {
       bs = s;
       o2 = p;
@@ -14125,9 +14563,9 @@ function* evacuate(b, x, z) {
 }
 function* lieLow(b) {
   const { a } = b;
-  const H2 = home(b) ?? b.w.m.hideout;
+  const H3 = home(b) ?? b.w.m.hideout;
   b.mask(false);
-  yield* b.travel(H2.x, H2.z + 7, 6, { fast: true });
+  yield* b.travel(H3.x, H3.z + 7, 6, { fast: true });
   if (!inCity2(a.mv.x, a.mv.z)) return true;
   return yield* b.idle(8);
 }
