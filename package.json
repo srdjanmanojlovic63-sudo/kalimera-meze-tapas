@@ -1,0 +1,31 @@
+{
+  "name": "razzia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RAZZIA – stylized 2v2 extraction shooter för PC. Kriminella mot polis i hamnstaden Norrhamn.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {},
+  "dependencies": {
+    "three": "0.188.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/bungee": "5.3.1",
+    "@fontsource/chakra-petch": "5.3.1",
+    "@fontsource/monoton": "5.3.1",
+    "@fontsource/permanent-marker": "5.3.1",
+    "@fontsource/unifrakturcook": "5.3.1",
+    "@fontsource/yellowtail": "5.3.1",
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,207 @@
+/** Gemensamma GLSL-block: ljusmodell, skuggor, dimma, brus. Allt i världen ljussätts av samma kod → enhetlig stil. */
+import * as THREE from 'three';
+
+export const MAX_DL = 14;
+
+const u = <T>(value: T) => ({ value });
+
+/** Globala uniforms – delas (samma objektreferens) av alla material. */
+export const G = {
+  uTime: u(0),
+  uNight: u(0),          // 0 dag → 1 gatubelysning tänd
+  uWet: u(0),
+  uRain: u(0),
+  uPass: u(0),           // 0 huvudbild, 1 spegling
+  uClipY: u(-9999),
+  uLow: u(0),
+  uSunDir: u(new THREE.Vector3(0.4, 0.8, 0.3)),
+  uSunCol: u(new THREE.Vector3(3, 2.8, 2.4)),
+  uSky: u(new THREE.Vector3(0.4, 0.6, 0.9)),
+  uHor: u(new THREE.Vector3(0.6, 0.7, 0.8)),
+  uGnd: u(new THREE.Vector3(0.25, 0.22, 0.2)),
+  uZen: u(new THREE.Vector3(0.2, 0.4, 0.8)),
+  uHaze: u(new THREE.Vector3(0.7, 0.8, 0.9)),
+  uFogCol: u(new THREE.Vector3(0.6, 0.7, 0.8)),
+  uFogSun: u(new THREE.Vector3(1, 0.8, 0.6)),
+  uFog: u(new THREE.Vector4(0.002, 0.03, 0, 0.6)),
+  uCloud: u(0.3),
+  uVolN: u<THREE.Texture | null>(null),
+  uVolA: u<THREE.Texture | null>(null),
+  uVolMin: u(new THREE.Vector3()),
+  uVolInv: u(new THREE.Vector3(1, 1, 1)),
+  uShadow: u<THREE.Texture | null>(null),
+  uShM: u([new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]),
+  uShS: u(new THREE.Vector4(12, 34, 90, 220)),
+  uShT: u(new THREE.Vector4(0.01, 0.03, 0.08, 0.2)),
+  uShPx: u(1 / 4096),
+  uShOn: u(1),
+  uCamF: u(new THREE.Vector3(0, 0, -1)), // huvudkamerans framåtriktning (för kaskadval)
+  uCamP: u(new THREE.Vector3()),
+  uRefl: u<THREE.Texture | null>(null),
+  uReflM: u(new THREE.Matrix4()),
+  uReflOn: u(0),
+  uNoise: u<THREE.Texture | null>(null),
+  uAlb: u<THREE.Texture | null>(null),
+  uNrm: u<THREE.Texture | null>(null),
+  uTile: u<number[]>([]),
+  uDLn: u(0),
+  uDLp: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
+  uDLc: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
+  uDLd: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
+  uAurora: u(0),
+};
+export type Uniforms = Record<string, { value: unknown }>;
+
+export const GLSL_COMMON = /* glsl */ `
+precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DArray;
+#define PI 3.14159265
+uniform float uTime, uNight, uWet, uRain, uPass, uClipY, uLow, uCloud, uShPx, uShOn, uReflOn, uAurora;
+uniform vec3 uSunDir, uSunCol, uSky, uHor, uGnd, uZen, uHaze, uFogCol, uFogSun, uVolMin, uVolInv, uCamF, uCamP;
+uniform vec4 uFog, uShS, uShT;
+uniform sampler3D uVolN, uVolA;
+uniform sampler2D uNoise;
+float sat(float x){ return clamp(x,0.,1.); }
+vec3 sat3(vec3 x){ return clamp(x,0.,1.); }
+float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec3 toLin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+`;
+
+export const GLSL_LIGHT = /* glsl */ `
+uniform highp sampler2DShadow uShadow;
+uniform mat4 uShM[4];
+uniform int uDLn;
+uniform vec4 uDLp[${MAX_DL}], uDLc[${MAX_DL}], uDLd[${MAX_DL}];
+
+struct Surf { vec3 a; vec3 n; vec3 ng; float r; float m; float ao; vec3 e; float sss; float rim; float spec; };
+
+float shadowAt(vec3 P, vec3 N){
+  if(uShOn<.5) return 1.;
+  float vz = dot(P-uCamP,uCamF);
+  // Dithrad övergång mellan kaskader döljer skarvarna
+  float dz = vz*(1.+(ign(gl_FragCoord.xy)-.5)*.12);
+  int i = dz<uShS.x?0:dz<uShS.y?1:dz<uShS.z?2:3;
+  if(vz>uShS.w) return 1.;
+  float tx = i==0?uShT.x:i==1?uShT.y:i==2?uShT.z:uShT.w;
+  float sl = 1.-sat(dot(N,uSunDir));
+  vec4 q = uShM[i]*vec4(P+N*tx*(1.1+2.2*sl)+uSunDir*tx*.6,1.);
+  if(q.x<.003||q.x>.997||q.y<.003||q.y>.997||q.z>1.) return 1.;
+  vec2 uv = q.xy*.5+vec2(float(i&1),float(i>>1))*.5;
+  float s=0.;
+  if(uLow>.5||uPass>.5){ s=texture(uShadow,vec3(uv,q.z)); }
+  else { for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) s+=texture(uShadow,vec3(uv+vec2(x,y)*uShPx*1.15,q.z)); s/=9.; }
+  return mix(s,1.,smoothstep(uShS.w*.85,uShS.w,vz));
+}
+float cloudShadow(vec3 P){
+  vec2 p=(P.xz+uSunDir.xz/max(uSunDir.y,.2)*60.)*.0016+uTime*.0011;
+  float n=texture(uNoise,p).r*.65+texture(uNoise,p*2.7+.3).g*.35;
+  return mix(1.,smoothstep(.3,.62,n)*.75+.25,uCloud);
+}
+vec3 skyCol(vec3 d){
+  float y=max(d.y,0.);
+  vec3 c=mix(uHaze,uHor,smoothstep(0.,.16,y)); c=mix(c,uZen,smoothstep(.08,.75,y));
+  float s=max(dot(d,uSunDir),0.); c+=uFogSun*(pow(s,8.)*.25+pow(s,90.)*.8)*uFog.w;
+  return c;
+}
+vec3 ambientAt(vec3 n){
+  float h=n.y*.5+.5;
+  return mix(mix(uGnd,uHor,smoothstep(0.,.52,h)),uSky,smoothstep(.45,1.,h));
+}
+float D_ggx(float nh,float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d+1e-5); }
+
+/** Stylized men fysiskt förankrad ljussättning. */
+vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
+  vec3 L=uSunDir;
+  float nl=dot(s.n,L), gl=dot(s.ng,L);
+  float sh = gl>-.15 ? shadowAt(P,s.ng) : 0.;
+  if(uCloud>.01) sh*=cloudShadow(P);
+  // Mjuk toon-ramp: bred, ren ljuszon och tydlig skuggkant
+  float w=.10+.35*s.sss;
+  float lit=smoothstep(-w*.5,.34+w,nl);
+  lit=mix(lit,lit*lit*(3.-2.*lit),.5);
+  float direct=lit*sh;
+  vec3 vp=(P+s.ng*.85-uVolMin)*uVolInv;
+  vec4 va=texture(uVolA,vp), vn=texture(uVolN,vp);
+  if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))){ va=vec4(0.); vn=vec4(0.,0.,0.,1.); }
+  skyv=vn.a;
+  vec3 lampL=(va.rgb+vn.rgb*uNight);
+  // Riktningskänsla för de bakade lamporna: jämför ljuset framför och bakom normalen
+  vec3 vp2=(P+s.n*2.1-uVolMin)*uVolInv;
+  vec3 l2=texture(uVolA,vp2).rgb+texture(uVolN,vp2).rgb*uNight;
+  lampL=mix(lampL,l2,.45)*(.62+.38*sat(s.n.y*.5+.75));
+  vec3 amb=ambientAt(s.n)*mix(.1,1.,skyv)*s.ao;
+  // Lyft skuggor mot kallt, ljus mot varmt
+  vec3 dif=amb+lampL*s.ao+uSunCol*direct;
+  // Varm terminator (ger hudton och målad känsla)
+  float term=smoothstep(-.25,.12,nl)*(1.-smoothstep(.12,.55,nl))*sh;
+  dif+=uSunCol*term*vec3(.34,.10,.04)*(.25+s.sss*1.3);
+  vec3 F0=mix(vec3(.045),s.a,s.m);
+  float nv=sat(dot(s.n,V));
+  float a=max(s.r*s.r,.02);
+  vec3 spec=vec3(0.);
+  { vec3 H=normalize(L+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);
+    spec+=uSunCol*sh*sat(nl*4.)*min(D_ggx(nh,a)*.25,6.)*(F0+(1.-F0)*f); }
+  for(int i=0;i<uDLn;i++){
+    vec4 lp=uDLp[i], lc=uDLc[i], ld=uDLd[i];
+    vec3 d=lp.xyz-P; float d2=dot(d,d); float r=lp.w;
+    if(d2>r*r) continue;
+    float dl=sqrt(d2); d/=dl;
+    float att=1.-d2/(r*r); att=att*att/(1.+d2*.18);
+    if(ld.w>-1.5) att*=smoothstep(ld.w,mix(ld.w,1.,.45),dot(-d,ld.xyz));
+    if(att<.002) continue;
+    float n0=dot(s.n,d);
+    dif+=lc.rgb*att*sat((n0+.28)/1.28);
+    vec3 H=normalize(d+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);
+    spec+=lc.rgb*att*sat(n0*3.)*min(D_ggx(nh,a)*.22,5.)*(F0+(1.-F0)*f);
+  }
+  float fr=pow(1.-nv,4.);
+  vec3 R=reflect(-V,s.n);
+  vec3 F=F0+(max(vec3(1.-s.r),F0)-F0)*fr;
+  // Omgivningsspegling: himmel + bakade lampor i speglingsriktningen
+  vec3 vr=(P+R*2.6-uVolMin)*uVolInv;
+  vec3 env=mix(ambientAt(R),skyCol(R),1.-s.r)*mix(.08,1.,skyv)+(texture(uVolA,vr).rgb+texture(uVolN,vr).rgb*uNight)*.8;
+  vec3 c=s.a*(1.-s.m*.85)*dif + (spec+env*F*(1.-s.r*.65))*s.spec*mix(.4,1.,s.ao);
+  // Rim: separerar figurer från bakgrunden
+  float rim=pow(1.-nv,3.)*sat(s.n.y*.6+.6);
+  c+=(uHor*.55*skyv+lampL*.8+uSunCol*.10*sh)*rim*s.rim*(.25+s.a);
+  return c+s.e;
+}
+vec3 fogged(vec3 c, vec3 P, vec3 cam){
+  vec3 d=P-cam; float l=length(d); vec3 v=d/max(l,1e-4);
+  float k=uFog.y, fy=k*d.y;
+  float in1=abs(fy)>1e-3?(1.-exp(-fy))/fy:1.;
+  float f=1.-exp(-uFog.x*exp(-k*max(cam.y-uFog.z,0.))*l*in1);
+  vec3 fc=mix(uFogCol,uFogSun,pow(max(dot(v,uSunDir),0.),5.)*uFog.w*.7);
+  return mix(c,fc,sat(f));
+}
+`;
+
+/** Vertexhuvud som klarar vanliga, instansierade och skinnade nät. */
+export const GLSL_VERT_PARS = /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+`;
+
+/** Bakgrundsbrus: 256² RGBA, sömlöst. r,g,b = fbm med olika frön, a = vitt brus. */
+export function makeNoiseTexture(): THREE.DataTexture {
+  const N = 256, d = new Uint8Array(N * N * 4);
+  const rnd = (x: number, y: number, s: number) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vn = (x: number, y: number, p: number, s: number) => {
+    const xi = Math.floor(x), yi = Math.floor(y); let u0 = x - xi, v0 = y - yi; u0 = u0 * u0 * (3 - 2 * u0); v0 = v0 * v0 * (3 - 2 * v0);
+    const m = (a: number) => ((a % p) + p) % p;
+    const a = rnd(m(xi), m(yi), s), b = rnd(m(xi + 1), m(yi), s), c = rnd(m(xi), m(yi + 1), s), e = rnd(m(xi + 1), m(yi + 1), s);
+    return a + (b - a) * u0 + (c - a) * v0 + (a - b - c + e) * u0 * v0;
+  };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      let s = 0, a = 0.5, f = 4 << (c === 2 ? 1 : 0), n = 0;
+      for (let o = 0; o < 5; o++) { s += a * vn((x / N) * f, (y / N) * f, f, c * 31 + o * 7 + 1); n += a; a *= 0.5; f *= 2; }
+      d[i + c] = Math.max(0, Math.min(255, Math.round(((s / n - 0.5) * 1.5 + 0.5) * 255)));
+    }
+    d[i + 3] = Math.floor(rnd(x, y, 99) * 256);
+  }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
