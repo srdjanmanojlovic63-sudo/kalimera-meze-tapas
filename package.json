@@ -7,7 +7,13 @@
   "engines": {
     "node": ">=20"
   },
-  "scripts": {},
+  "scripts": {
+    "dev": "node tools/build.mjs --dev && node dist/server.mjs",
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs --if-missing && node dist/server.mjs",
+    "test": "vitest run",
+    "check": "tsc -p ."
+  },
   "dependencies": {
     "three": "0.188.0",
     "ws": "8.23.4"

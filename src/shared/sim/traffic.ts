@@ -1,0 +1,33 @@
+/** Civila bilar som kör runt i stan, och värdetransporten. */
+import { dist2, fwdX, fwdZ, wrapAngle } from '../math.ts';
+import { CARS } from '../data/cars.ts';
+import { TICK } from './move.ts';
+import { stepCar } from './drive.ts';
+import { nearestNode, roadPath, steerCar } from './nav.ts';
+import type { Car } from './types.ts';
+import type { World } from './world.ts';
+
+export interface AutoDrive { car: number; path: number[]; i: number; spd: number; k: 'civ' | 'van'; wait: number; stuck: number; honk: number }
+/** Punkt i höger körfält mellan två noder. */
+function lane(w: World, a: number, b: number, t: number, off = 2.3): [number, number] { const p = w.m.nav[a]!, q = w.m.nav[b]!, dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; const k = Math.min(1, t / l); return [p.x + dx * k - (dz / l) * off, p.z + dz * k + (dx / l) * off]; }
+const inCity = (w: World, n: number) => { const q = w.m.nav[n]!; return Math.abs(q.x) < 128 && q.z > 10 && q.z < 200; };
+export function spawnTraffic(w: World, near = false): void {
+  const nodes = w.m.nav.filter((n) => inCity(w, n.id) && n.links.length > 1); for (let q = 0; q < 12; q++) { const n = w.rng.pick(nodes), l = w.rng.pick(n.links); if (!inCity(w, l)) continue; const [x, z] = lane(w, n.id, l, 6); if (!near && w.players().some((p) => dist2(p.mv.x, p.mv.z, x, z) < 70)) continue; if ([...w.cars.values()].some((c) => dist2(c.x, c.z, x, z) < 9)) continue; const o = w.m.nav[l]!; const c = w.addCar(w.rng.pick(['sedan', 'hatch', 'wagon', 'taxi', 'van', 'hatch', 'pickup']), x, z, Math.atan2(-(o.x - n.x), -(o.z - n.z)), w.rng.int(0, 9)); c.ev = true; c.engine = true; c.t = w.t; w.auto.push({ car: c.id, path: [n.id, l], i: 1, spd: 9 + w.rng.next() * 3, k: 'civ', wait: 0, stuck: 0, honk: 0 }); return; }
+}
+export function spawnVan(w: World): void { const a = nearestNode(w.m, w.rng.chance(0.5) ? -125 : 125, 14), mid = nearestNode(w.m, 32, 106), e = nearestNode(w.m, w.rng.chance(0.5) ? -62 : 62, 194); const p = roadPath(w.m, a, mid), q = roadPath(w.m, mid, e); if (p.length < 2) return; const path = [...p, ...q.slice(1)]; const [x, z] = lane(w, path[0]!, path[1]!, 3); const o = w.m.nav[path[1]!]!; const c = w.addCar('armored', x, z, Math.atan2(-(o.x - x), -(o.z - z)), 0, true); c.ev = true; c.engine = true; c.t = w.t; w.auto.push({ car: c.id, path, i: 1, spd: 8.5, k: 'van', wait: 0, stuck: 0, honk: 0 }); w.van = { car: c.id, t: 0, st: 1 }; w.mark('w', 0); }
+
+export function stepTraffic(w: World): void {
+  for (let q = w.auto.length - 1; q >= 0; q--) {
+    const A = w.auto[q]!, c = w.cars.get(A.car); if (!c || c.hp <= 0 || c.seats[0]) { w.auto.splice(q, 1); if (c) { c.ev = A.k === 'van'; c.t = w.t; } continue; } if (A.k === 'van' && w.van.st !== 1) { w.auto.splice(q, 1); continue; } const stop = c.flat || (A.k === 'van' && c.hp < CARS.armored!.hp * 0.45);
+    if (stop || (w.t - c.hit < 0.2 && c.hp < CARS[c.k]!.hp * 0.75 && A.k === 'civ')) { if (A.k === 'civ') { abandon(w, c); w.auto.splice(q, 1); continue; } c.engine = false; stepCar(c, 0, 0, 1, w.col, TICK); if (Math.hypot(c.vx, c.vz) < 1) { w.emit({ e: '_vanstop', id: c.id }); w.auto.splice(q, 1); } continue; }
+    const a = A.path[A.i - 1]!, b = A.path[A.i]!; const p = w.m.nav[a]!, n = w.m.nav[b]!; const dx = n.x - p.x, dz = n.z - p.z, l = Math.hypot(dx, dz) || 1; const s = ((c.x - p.x) * dx + (c.z - p.z) * dz) / l; const look = 6 + Math.hypot(c.vx, c.vz) * 0.45; let tx: number, tz: number, want = A.spd; const nx = A.path[A.i + 1];
+    if (s + look > l && nx !== undefined) { [tx, tz] = lane(w, b, nx, Math.max(0, s + look - l)); const o = w.m.nav[nx]!; const turn = Math.abs(wrapAngle(Math.atan2(-(o.x - n.x), -(o.z - n.z)) - Math.atan2(-dx, -dz))); if (turn > 0.5) want = 4.6; } else [tx, tz] = lane(w, a, b, s + look); if (nx !== undefined && l - s < 16 && want > 7) { const o = w.m.nav[nx]!; const turn = Math.abs(wrapAngle(Math.atan2(-(o.x - n.x), -(o.z - n.z)) - Math.atan2(-dx, -dz))); if (turn > 0.5) want = 6; }
+    // Hinder framför
+    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), hl = CARS[c.k]!.hl; let block = false; const chk = (x: number, z: number, r: number) => { const ex = x - c.x, ez = z - c.z, f = ex * fx + ez * fz, sd = Math.abs(ex * -fz + ez * fx); if (f > 0 && f < hl + 3 + Math.hypot(c.vx, c.vz) * 0.75 + r && sd < 1.25 + r * 0.5) block = true; }; for (const o of w.actors.values()) if (!o.gone && !o.car && Math.abs(o.mv.x - c.x) < 16 && Math.abs(o.mv.z - c.z) < 16) chk(o.mv.x, o.mv.z, 0.4); for (const o of w.cars.values()) if (o !== c && Math.abs(o.x - c.x) < 18 && Math.abs(o.z - c.z) < 18) { const same = Math.cos(o.yaw - c.yaw) > -0.4; if (same || Math.hypot(o.vx, o.vz) < 0.6) chk(o.x, o.z, 1.6); if (o.siren && dist2(o.x, o.z, c.x, c.z) < 26) want = Math.min(want, 2.5); }
+    if (block) { want = 0; A.wait += TICK; if (A.wait > 3 && w.t > A.honk) { A.honk = w.t + 5; w.snd('horn', c.x, c.y + 1, c.z, 60, 0.6); } if (A.wait > 9) { want = A.spd * 0.5; if (A.wait > 14) A.wait = 0; } } else A.wait = 0;
+    const st = want > 0 ? steerCar(c, tx, tz, want) : { mx: 0, mz: -1, b: 1 }; const vf = c.vx * fx + c.vz * fz; if (want === 0 && vf < 0.4) { c.vx = c.vz = 0; c.yr = 0; } else { const h = stepCar(c, st.mx, st.mz, want === 0 && vf > 0 ? 0 : st.b, w.col, TICK); if (h && h.v > 3) w.crash(c, h.v * 0.5, h.x, h.z, null); } c.t = w.t; if (want > 1 && Math.abs(vf) < 0.4) { A.stuck += TICK; if (A.stuck > 5) { if (A.k === 'van') { const o = w.m.nav[b]!; c.x = o.x; c.z = o.z; A.stuck = 0; } else if (!w.actorNear(c.x, c.z, 40)) { w.removeCar(c); w.auto.splice(q, 1); continue; } else if (A.stuck > 9) { abandon(w, c); w.auto.splice(q, 1); continue; } } } else A.stuck = Math.max(0, A.stuck - TICK);
+    if (s > l - 2.5) { A.i++; if (A.k === 'civ') { const pr = a, opts = w.m.nav[b]!.links.filter((k) => k !== pr && inCity(w, k)); A.path = [a, b, opts.length ? w.rng.pick(opts) : pr]; A.i = 2; } else if (A.i >= A.path.length) { w.emit({ e: '_vandone', id: c.id }); w.auto.splice(q, 1); } }
+  }
+  if (w.tick % 60 === 31) { const n = w.auto.filter((a) => a.k === 'civ').length; if (n < 6) spawnTraffic(w); for (const A of [...w.auto]) { if (A.k !== 'civ') continue; const c = w.cars.get(A.car); if (c && !w.actorNear(c.x, c.z, 170) && w.rng.chance(0.05)) { w.removeCar(c); w.auto.splice(w.auto.indexOf(A), 1); } } for (const c of [...w.cars.values()]) if (c.ev && c.k !== 'armored' && !w.auto.some((a) => a.car === c.id) && !c.seats.some((s) => s) && w.t - c.t > 150 && !w.actorNear(c.x, c.z, 60)) w.removeCar(c); }
+}
+function abandon(w: World, c: Car): void { c.engine = false; c.t = w.t; w.mark('V', c.id); w.emit({ e: '_driverout', id: c.id }); }
