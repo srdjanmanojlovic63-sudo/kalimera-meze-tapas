@@ -12,7 +12,9 @@ import { Geo } from './geo.ts';
 import { signMaterial, worldMaterial } from './materials.ts';
 import type { DynLight, Gfx } from './gfx.ts';
 import { plantPos } from '../../shared/sim/uses.ts';
-import { posterAtlas, posterGeo, neonTexture } from './posters.ts';
+import { NEON_LIGHT, posterAtlas, posterGeo, neonTexture } from './posters.ts';
+/** Ljusfärgen: neon lyser i skyltens egen färg. */
+const glow = (d: DepInfo): number => (d.k === 'neon' ? NEON_LIGHT[(d.v ?? d.id) % 5]! : DEPLOY[d.k]!.light!.c);
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), COL = new THREE.Color();
 const mat = (x: number, y: number, z: number, ry: number, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0): THREE.Matrix4 => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz));
@@ -76,12 +78,12 @@ export class Structures {
   private touch(x?: number, z?: number): void { if (x === undefined || z === undefined) return; const r = this.region; if (!r) this.region = { x0: x - 5, z0: z - 5, x1: x + 5, z1: z + 5 }; else { r.x0 = Math.min(r.x0, x - 5); r.z0 = Math.min(r.z0, z - 5); r.x1 = Math.max(r.x1, x + 5); r.z1 = Math.max(r.z1, z + 5); } this.volT = 0.35; }
   private bakeRegion(): void {
     const r = this.region; if (!r) return; this.region = null; const ps = [...this.pieces.values()].filter((p) => p.x > r.x0 - 8 && p.x < r.x1 + 8 && p.z > r.z0 - 8 && p.z < r.z1 + 8), ds = [...this.deps.values()].filter((d) => d.p > 0.3 && DEPLOY[d.k]!.light && d.x > r.x0 - 9 && d.x < r.x1 + 9 && d.z > r.z0 - 9 && d.z < r.z1 + 9);
-    const lamps = ds.map((d) => { const l = DEPLOY[d.k]!.light!, ce = DEPLOY[d.k]!.at === 'ceil'; return { x: d.x + (DEPLOY[d.k]!.at === 'wall' ? Math.sin(d.yaw) * 0.5 : 0), y: d.y + (ce ? -0.5 : l.y ?? 0.4), z: d.z + (DEPLOY[d.k]!.at === 'wall' ? Math.cos(d.yaw) * 0.5 : 0), c: l.c, i: l.i * 0.75, r: l.r + 2, k: 'player' as const }; });
+    const lamps = ds.map((d) => { const l = DEPLOY[d.k]!.light!, ce = DEPLOY[d.k]!.at === 'ceil'; return { x: d.x + (DEPLOY[d.k]!.at === 'wall' ? Math.sin(d.yaw) * 0.5 : 0), y: d.y + (ce ? -0.5 : l.y ?? 0.4), z: d.z + (DEPLOY[d.k]!.at === 'wall' ? Math.cos(d.yaw) * 0.5 : 0), c: glow(d), i: l.i * 0.75, r: l.r + 2, k: 'player' as const }; });
     let y0 = 1e9, y1 = -1e9; for (const p of ps) { y0 = Math.min(y0, p.y - 1); y1 = Math.max(y1, p.y + 4); } for (const l of lamps) { y0 = Math.min(y0, l.y - 4); y1 = Math.max(y1, l.y + 3); } if (y0 > y1) { y0 = 0; y1 = 8; } this.g.vol.region(r.x0, r.z0, r.x1, r.z1, y0, y1, ps.length > 0, (x, y, z, X, Y, Z) => this.col.los(x, y, z, X, Y, Z, F_SIGHT), lamps);
   }
   /** Lampor nära kameran som riktiga ljuskällor. */
   lights(cam: THREE.Vector3, out: DynLight[]): void {
-    for (const d of this.deps.values()) { const f = DEPLOY[d.k]!; if (!f.light || d.p <= 0.3 || Math.abs(d.x - cam.x) > 45 || Math.abs(d.z - cam.z) > 45) continue; const l = f.light, ce = f.at === 'ceil', w = f.at === 'wall'; const q = (s: number) => (((l.c >> s) & 255) / 255) ** 2.2 * l.i * 2.4;
+    for (const d of this.deps.values()) { const f = DEPLOY[d.k]!; if (!f.light || d.p <= 0.3 || Math.abs(d.x - cam.x) > 45 || Math.abs(d.z - cam.z) > 45) continue; const l = f.light, ce = f.at === 'ceil', w = f.at === 'wall'; const lc = glow(d), q = (s: number) => (((lc >> s) & 255) / 255) ** 2.2 * l.i * 2.4;
       if (d.k === 'disco') { for (let i = 0; i < 3; i++) { const a = this.time * 1.4 + i * 2.1, c = [[4, 0.4, 2.4], [0.4, 2.6, 4], [3.4, 2.4, 0.3]][i]!; out.push({ x: d.x, y: d.y - 0.4, z: d.z, r: 8, c: c as [number, number, number], dir: [Math.cos(a), -0.75, Math.sin(a)], cos: 0.88 }); } continue; }
       out.push({ x: d.x + (w ? Math.sin(d.yaw) * 0.35 : 0), y: d.y + (ce ? -0.42 : l.y ?? 0.4), z: d.z + (w ? Math.cos(d.yaw) * 0.35 : 0), r: l.r, c: [q(16) * d.p, q(8) * d.p, q(0) * d.p], ...(ce ? { dir: [0, -1, 0] as [number, number, number], cos: 0.25 } : {}) }); }
   }

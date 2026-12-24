@@ -3,6 +3,7 @@ import type { Game } from '../game/game.ts';
 import type { Action } from '../game/input.ts';
 import type { Mark } from './mapview.ts';
 import { PIECES } from '../../shared/data/build.ts';
+import { CARS } from '../../shared/data/cars.ts';
 
 export interface Step { id: string; t: string; /** {use} byts mot knappen, {item:plan} mot bältesplatsen */ x: string; done: (c: Ctx) => boolean; p?: (c: Ctx) => number; at?: (c: Ctx) => Mark | null }
 export interface Ctx { g: Game; pc: Record<string, number>; up: number; dep: (k: string) => number; grown: boolean; flags: Set<string>; earn: number; seized: number }
@@ -20,7 +21,7 @@ const CRIME: Step[] = [
   { id: 'wash', t: 'Tvätta pengarna', x: 'Svarta pengar ger inga poäng förrän de lämnat stan. Åk till en hämtplats, ring in transporten med {use} och håll ut.', done: (c) => c.g.s.W.pts[0] >= 5, at: (c) => { const g = c.g; if (g.p.count('dirty') < 1000) return null; const q = near(g, g.s.m.extracts); return mk('wash', q, 'boat', 'Hämtplats'); } },
 ];
 const COPS: Step[] = [
-  { id: 'car', t: 'Hämta en polisbil', x: 'Bilarna står i garaget bakom stationen. Sätt dig vid ratten med {use}. Sirenerna slås på med {siren}.', done: (c) => c.flags.has('car'), at: (c) => mk('car', c.g.s.m.hq.garage, 'car', 'Garaget') },
+  { id: 'car', t: 'Hämta en polisbil', x: 'Bilarna står på gården bredvid stationen. Sätt dig vid ratten med {use}. Sirenerna slås på med {siren}.', done: (c) => c.flags.has('car'), at: (c) => { const l = c.g.s.m.cars.filter((q) => CARS[q.k]?.cop), s = [...c.g.s.cars.values()].filter((q) => q.info && CARS[q.info.k]?.cop && !q.info.seats.some((n) => n)); return mk('car', s.length ? near(c.g, s) : l.length ? near(c.g, l) : c.g.s.m.hq.garage, 'car', 'Polisbil'); } },
   { id: 'call', t: 'Ta en utryckning', x: 'Larm och samtal syns som gula märken. Åk dit och tryck {use}. Det ger anslag till bättre utrustning.', done: (c) => c.flags.has('pts') },
   { id: 'ev', t: 'Hitta gömstället', x: 'Lukt, värme, elstölder och vittnen lämnar spår i skogarna. Värmekameran från vapenförrådet ser genom väggar.', done: (c) => (c.g.s.eco?.bases ?? []).some((b) => b.ev >= 25), p: (c) => Math.max(0, ...(c.g.s.eco?.bases ?? []).map((b) => b.ev)) / 25 },
   { id: 'war', t: 'Få fram en husrannsakan', x: 'Vid 60 bevis kan du begära husrannsakan vid tavlan på stationen. Fortsätt spana runt adressen.', done: (c) => c.flags.has('raid'), p: (c) => Math.max(0, ...(c.g.s.eco?.bases ?? []).map((b) => b.ev)) / 60, at: (c) => ((c.g.s.eco?.bases ?? []).some((b) => b.state === 'ready') ? mk('war', c.g.s.m.hq.board, 'badge', 'Tavlan') : null) },

@@ -63,14 +63,16 @@ export function terrainMeshes(m: MapData): THREE.Mesh[] {
 
 /** Grästuvor som följer kameran. */
 export class GrassField {
-  meshes: THREE.InstancedMesh[] = []; private cx = 1e9; private cz = 1e9; radius = 44; private step = 0.82;
+  meshes: THREE.InstancedMesh[] = []; private cx = 1e9; private cz = 1e9; radius = 44; private step = 0.82; /** sant där något är byggt på marken, så att gräset inte växer genom golvet */ cut: ((x: number, y: number, z: number) => boolean) | null = null;
   constructor(private m: MapData, mat: THREE.Material, scene: THREE.Object3D) { for (let v = 0; v < 2; v++) { const im = new THREE.InstancedMesh(grassGeometry(v), mat, 9000); im.frustumCulled = false; im.count = 0; this.meshes.push(im); scene.add(im); } }
   setRadius(r: number) { this.radius = r; this.cx = 1e9; for (const m of this.meshes) m.visible = r > 0; }
+  /** Något byggdes eller revs: rita om vid nästa bildruta. */
+  refresh(): void { this.cx = 1e9; }
   update(x: number, z: number): void {
     if (this.radius <= 0 || Math.hypot(x - this.cx, z - this.cz) < 6) return; this.cx = x; this.cz = z; const S = this.step, R = this.radius, n = [0, 0], M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
     for (let k = Math.floor((z - R) / S); k <= (z + R) / S; k++) for (let i = Math.floor((x - R) / S); i <= (x + R) / S; i++) {
       const r1 = hash2(i, k, 1), r2 = hash2(i, k, 2), px = (i + r1) * S, pz = (k + r2) * S, d = Math.hypot(px - x, pz - z); if (d > R) continue; const g = groundKindAt(this.m, px, pz); const r3 = hash2(i, k, 3); if (!(g === 'grass' ? r3 < 0.9 : g === 'forest' ? r3 < 0.3 : g === 'field' ? r3 < 0.5 : false)) continue;
-      const y = groundHeight(this.m, px, pz); if (y < 0 && y > -0.02) { /* park */ } if (y < -0.3) continue; const v = r3 < 0.45 ? 0 : 1; if (n[v]! >= 9000) continue; const sc = (0.7 + r1 * 0.7) * (1 - Math.max(0, d - R * 0.72) / (R * 0.28)) * (g === 'field' ? 1.3 : 1); p.set(px, y - 0.02, pz); e.set(0, r2 * 6.28, 0); q.setFromEuler(e); s.set(sc, sc * (0.7 + r2 * 0.6), sc); M.compose(p, q, s); const im = this.meshes[v]!; im.setMatrixAt(n[v]!, M); const t = hash2(Math.floor(px / 9), Math.floor(pz / 9), 7); if (g === 'field') col.setRGB(1.35, 1.1, 0.62); else col.setRGB(0.80 + t * 0.30, 0.84 + r3 * 0.18, 0.80 + t * 0.15); im.setColorAt(n[v]!, col); n[v]!++;
+      const y = groundHeight(this.m, px, pz); if (y < 0 && y > -0.02) { /* park */ } if (y < -0.3 || this.cut?.(px, y, pz)) continue; const v = r3 < 0.45 ? 0 : 1; if (n[v]! >= 9000) continue; const sc = (0.7 + r1 * 0.7) * (1 - Math.max(0, d - R * 0.72) / (R * 0.28)) * (g === 'field' ? 1.3 : 1); p.set(px, y - 0.02, pz); e.set(0, r2 * 6.28, 0); q.setFromEuler(e); s.set(sc, sc * (0.7 + r2 * 0.6), sc); M.compose(p, q, s); const im = this.meshes[v]!; im.setMatrixAt(n[v]!, M); const t = hash2(Math.floor(px / 9), Math.floor(pz / 9), 7); if (g === 'field') col.setRGB(1.35, 1.1, 0.62); else col.setRGB(0.80 + t * 0.30, 0.84 + r3 * 0.18, 0.80 + t * 0.15); im.setColorAt(n[v]!, col); n[v]!++;
     }
     this.meshes.forEach((im, v) => { im.count = n[v]!; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; });
   }

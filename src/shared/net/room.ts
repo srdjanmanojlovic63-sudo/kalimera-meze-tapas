@@ -3,6 +3,7 @@ import { clamp, dist2 } from '../math.ts';
 import { sanitizeLook, randomLook, cleanText } from '../data/look.ts';
 import { DEPLOY } from '../data/build.ts';
 import { CARS } from '../data/cars.ts';
+import { ITEMS } from '../data/items.ts';
 import { pieceHp, type PieceKind } from '../data/build.ts';
 import { World } from '../sim/world.ts';
 import { B_AIM, B_FIRE, type Input } from '../sim/move.ts';
@@ -62,7 +63,7 @@ export class Room {
       default: break;
     }
   }
-  private debug(a: Actor, c: string, v: unknown[]): void { const w = this.w, n = (i: number) => Number(v[i]) || 0; if (c === 'give') w.giveOrDrop(a, String(v[0]), n(1) || 1, v[2] === undefined ? undefined : n(2), v[3] as string | undefined); else if (c === 'tp') { a.mv.x = n(0); a.mv.z = n(1); a.mv.y = v[2] === undefined ? w.col.ground(n(0), n(1), 0.3, 60).y : n(2); a.mv.vx = a.mv.vz = a.mv.vy = 0; } else if (c === 'time') w.time = n(0) * 720; else if (c === 'rain') { w.rainW = n(0); w.rain = n(0); w.wet = n(0) > 0 ? 1 : 0; w.rainT = 400; w.cloud = n(0) > 0 ? 0.95 : 0.25; } else if (c === 'run') (v[0] as unknown as (w: World, a: Actor) => void)(w, a); }
+  private debug(a: Actor, c: string, v: unknown[]): void { const w = this.w, n = (i: number) => Number(v[i]) || 0; if (c === 'give') { if (ITEMS[String(v[0])]) w.giveOrDrop(a, String(v[0]), n(1) || 1, v[2] === undefined ? undefined : n(2), v[3] as string | undefined); } else if (c === 'tp') { a.mv.x = n(0); a.mv.z = n(1); a.mv.y = v[2] === undefined ? w.col.ground(n(0), n(1), 0.3, 60).y : n(2); a.mv.vx = a.mv.vz = a.mv.vy = 0; } else if (c === 'time') w.time = n(0) * 720; else if (c === 'rain') { w.rainW = n(0); w.rain = n(0); w.wet = n(0) > 0 ? 1 : 0; w.rainT = 400; w.cloud = n(0) > 0 ? 0.95 : 0.25; } else if (c === 'run') (v[0] as unknown as (w: World, a: Actor) => void)(w, a); }
 
   // ---------- Loop ----------
   /** Kör ett steg. Anropas 30 gånger i sekunden. */

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 
 const tex = (cv: HTMLCanvasElement): THREE.CanvasTexture => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
 const NEON = [['#ff4fb0', '#ffd6ee'], ['#3fe0ff', '#e2fbff'], ['#ffb02e', '#fff0cc'], ['#59ff9a', '#e4ffee'], ['#b06bff', '#f0e2ff']] as const;
+/** Skenet från skylten, samma ordning som färgerna ovan. */
+export const NEON_LIGHT = [0xff3fa8, 0x2fc4ff, 0xff9a2e, 0x3fff8a, 0x9a5bff];
 export function neonTexture(txt: string, v: number): THREE.CanvasTexture {
   const cv = document.createElement('canvas'); cv.width = 768; cv.height = 256; const c = cv.getContext('2d')!; const [a, b] = NEON[v % 5]!; const f = v % 2 ? 'Yellowtail' : 'Bungee'; let s = v % 2 ? 190 : 150; c.font = `${s}px "${f}"`; while (c.measureText(txt).width > 660 && s > 30) { s -= 6; c.font = `${s}px "${f}"`; }
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; for (const [w, al] of [[34, 0.10], [22, 0.18], [13, 0.4]] as const) { c.strokeStyle = a; c.globalAlpha = al; c.lineWidth = w; c.strokeText(txt, 384, 136); } c.globalAlpha = 1; c.strokeStyle = a; c.lineWidth = 9; c.strokeText(txt, 384, 136); c.strokeStyle = b; c.lineWidth = 3.4; c.strokeText(txt, 384, 136); return tex(cv);
