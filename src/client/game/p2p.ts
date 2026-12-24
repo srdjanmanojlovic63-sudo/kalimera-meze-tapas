@@ -50,10 +50,13 @@ export class Pipe {
   /** Stänger utan att meddela den egna sidan. */
   close(): void { if (this.done) return; this.done = true; clearTimeout(this.t); try { this.ch.close(); setTimeout(() => this.pc.close(), 400); } catch { /* redan stängd */ } }
 }
-const open = (): RTCPeerConnection => { if (typeof RTCPeerConnection === 'undefined') throw new Error('Den här sidan tillåter inte direktkontakt. Ladda ner spelet och öppna RAZZIA.html i stället.'); return new RTCPeerConnection(ICE); };
+const BLOCKED = 'Den här sidan släpper inte fram direktkontakt. Ladda ner spelet och öppna filen RAZZIA.html i stället.';
+/** Visas spelet inuti en annan sida? */
+const framed = () => { try { return window.top !== window; } catch { return true; } };
+const open = (): RTCPeerConnection => { if (typeof RTCPeerConnection === 'undefined') throw new Error(BLOCKED); return new RTCPeerConnection(ICE); };
 /** Väntar tills datorn vet sina adresser. Den publika adressen brukar komma inom en halv sekund; kommer den inte alls duger den lokala. */
 const gather = (pc: RTCPeerConnection) => new Promise<void>((ok) => { let t = window.setTimeout(ok, 12000), any = false; const by = (ms: number) => { clearTimeout(t); t = window.setTimeout(ok, ms); }; pc.onicecandidate = (e) => { if (!e.candidate) { clearTimeout(t); ok(); } else if (/ typ srflx /.test(e.candidate.candidate)) by(500); else if (!any) { any = true; by(3000); } }; });
-const mine = (pc: RTCPeerConnection, o: Pick<Card, 'answer' | 'id' | 'room' | 'name'>): string => { const k = card(pc.localDescription?.sdp ?? '', o); if (!k.c.length || !k.pwd) throw new Error('Datorn hittar ingen väg ut på nätet. Är du uppkopplad?'); return pack(k); };
+const mine = (pc: RTCPeerConnection, o: Pick<Card, 'answer' | 'id' | 'room' | 'name'>): string => { const k = card(pc.localDescription?.sdp ?? '', o); if (!k.c.length || !k.pwd) throw new Error(framed() ? BLOCKED : 'Datorn hittar ingen väg ut på nätet. Är du uppkopplad?'); return pack(k); };
 
 /** Värdens inbjudan till en kompis. */
 export class Invite {

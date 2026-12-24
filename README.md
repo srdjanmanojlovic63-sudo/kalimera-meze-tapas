@@ -20,23 +20,26 @@ Inget behöver installeras och spelet fungerar utan internet. Du behöver tangen
 
 ## Spela 2 mot 2
 
-En av er är värd. Alla ska vara på samma nätverk, till exempel samma wifi.
+Alla behöver filen **RAZZIA.html**. En av er är värd, och spelet körs på värdens dator.
 
-**Du som är värd**
+1. **Värden** väljer **Online → Skapa rum → Bjud in en kompis** och skickar koden, till exempel i Discord eller Messenger.
+2. **Kompisen** väljer **Online**, klistrar in koden under *Gå med* och skickar tillbaka svaret som kommer upp.
+3. **Värden** klistrar in svaret. Nu är ni i samma väntrum.
+
+Varje kompis behöver en egen kod. Det går också att bjuda in mitt i en match, från menyn (Esc).
+Koden innehåller datorns adress på nätet, så skicka den bara till någon du känner.
+
+### Om datorerna inte hittar varandra
+
+En del nätverk stoppar direktkontakt, till exempel på skolor och jobb. Pröva först att byta värd. Annars finns en egen server:
 
 1. Installera [Node.js](https://nodejs.org/en/download). Det behövs bara en gång.
 2. Dubbelklicka på **START-WINDOWS**. På Mac: högerklicka på **START-MAC.command** och välj Öppna.
 3. Om Windows frågar om brandväggen: tillåt på privata nätverk.
-4. Ett fönster visar adressen som de andra ska använda, till exempel `http://192.168.1.20:8080`.
-5. I spelet: välj **Online**, skapa ett rum och ge koden till de andra.
+4. Ett fönster visar adressen som alla på samma nätverk öppnar i webbläsaren, till exempel `http://192.168.1.20:8080`.
+5. Skapa ett rum under **Online** och ge rumskoden till de andra.
 
-**Ni andra**
-
-1. Öppna adressen i webbläsaren.
-2. Välj **Online** och skriv in koden.
-
-Sitter ni på olika ställen behöver ni ett gemensamt nätverk, till exempel med
-[Tailscale](https://tailscale.com), eller en server som alla når.
+Sitter ni på olika ställen kan [Tailscale](https://tailscale.com) ge er ett gemensamt nätverk.
 
 ## Kontroller
 

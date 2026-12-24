@@ -93,5 +93,8 @@ smycken, rånarmask och polisuniform.
 
 * `src/shared` – all spellogik i ren TypeScript. Samma kod körs på servern och i webbläsaren.
 * `src/server` – Node och WebSocket. Servern bestämmer, 30 gånger i sekunden.
+* Värd utan server: spelvärlden körs i en arbetstråd hos värden, med samma rum och samma kontroller som på servern.
+  Kompisarna kopplar upp sig direkt med WebRTC. Handskakningen packas till en kod på ungefär 120–200 tecken
+  (`src/client/game/p2p.ts`), så ingen mellanhand behövs. Två publika STUN-tjänster används bara för att ta reda på den egna adressen.
 * `src/client` – Three.js/WebGL2 med egen stylized ljusmodell.
 * Allt material (hus, figurer, vapen, texturer, ljud, musik) skapas av kod. Inga inköpta tillgångar.
