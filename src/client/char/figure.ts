@@ -14,7 +14,8 @@ import { makeSkeleton } from './skeleton.ts';
 import { Wardrobe } from './wear.ts';
 
 export interface FigOpt { cop?: boolean; q?: number; atlas?: number }
-export type Part = 'crown' | 'mask' | 'vest1' | 'vest2' | 'bag';
+/** hood = håret som det syns ihop med en mask som inte täcker det (utan skägg). */
+export type Part = 'crown' | 'hood' | 'mask' | 'vest1' | 'vest2' | 'bag';
 /** Hur mycket jackan bygger utåt: västar och väskor måste ligga utanpå. */
 const BULK = [0, 0.024, 0.014, 0.040, 0.014, 0.013, 0.018, 0.038, 0.012];
 
@@ -39,11 +40,14 @@ export class Figure {
   }
   /** Lösa delar som kan visas och döljas: hår och hatt, mask, väst och väska. */
   part(k: Part): THREE.BufferGeometry {
-    const { b, H, at, L } = this, q = this.o.q ?? 1, cop = !!this.o.cop; const g = new CG(), T = new Tailor(g, b, q); if (k === 'crown') { const gear = new Gear(g, b, H, at, q, T), uni = cop && L.uni !== 4; const hat = uni ? L.uhat : L.hat; const covers = uni ? (hat ? 1 : 0) : hat && hat !== 7 ? 1 : 0; const h = new Hair(g, H, q, covers); h.build(); h.beard(); if (uni) gear.policeHat(hat); else gear.hat(hat, L.hatC); gear.glasses(L.glass); }
+    const { b, H, at, L } = this, q = this.o.q ?? 1, cop = !!this.o.cop; const g = new CG(), T = new Tailor(g, b, q); if (k === 'crown' || k === 'hood') { const gear = new Gear(g, b, H, at, q, T), uni = cop && L.uni !== 4; const hat = uni ? L.uhat : L.hat; const covers = uni ? (hat ? 1 : 0) : hat && hat !== 7 ? 1 : 0; const h = new Hair(g, H, q, covers); h.build(); if (k === 'crown') h.beard(); if (uni) gear.policeHat(hat); else gear.hat(hat, L.hatC); if (k === 'crown' || L.mask !== 4) gear.glasses(L.glass); }
     else if (k === 'mask') new Gear(g, b, H, at, q, T).mask(L.mask); else if (k === 'bag') buildBag(g, T, b, cop, this.bulk + 0.004); else buildVest(g, T, b, at, k === 'vest1' ? 1 : 2, cop, this.bulk); at.tex.needsUpdate = true; this.verts += g.n; return g.build();
   }
   /** Behålls håret synligt när masken är på? */
   get maskKeepsHair(): boolean { return this.L.mask === 4 || this.L.mask === 6; }
+  private face: [Float32Array, Float32Array] | null = null; private under = false;
+  /** Trycker in ansiktet under masken så att inget sticker ut. */
+  masked(on: boolean): void { if (on === this.under) return; this.under = on; const [a, , e] = this.H.rng, at = this.main.getAttribute('position') as THREE.BufferAttribute, P = at.array as Float32Array; if (!this.face) { const s = P.slice(a * 3, e * 3); this.face = [s, this.H.squash(s, this.L.mask)]; } P.set(this.face[on ? 1 : 0], a * 3); at.addUpdateRange(a * 3, (e - a) * 3); at.needsUpdate = true; }
   mesh(geo: THREE.BufferGeometry, depth?: THREE.Material): THREE.SkinnedMesh { const m = new THREE.SkinnedMesh(geo, this.mat); m.bindMode = THREE.DetachedBindMode; m.bind(this.skel, I4); m.userData.depth = depth; return m; }
   dispose(): void { this.main.dispose(); this.mat.dispose(); this.at.tex.dispose(); this.skel.dispose(); }
 }

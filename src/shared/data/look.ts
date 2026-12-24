@@ -41,7 +41,7 @@ export const HAT = ['Ingen', 'Mössa', 'Keps', 'Bakvänd keps', 'Fiskarhatt', 'B
 export const GLASS = ['Inga', 'Solglasögon', 'Pilotglasögon', 'Runda', 'Läsglasögon', 'Snabba brillor', 'Skidglasögon'];
 export const GLOVE = ['Inga', 'Läderhandskar', 'Fingerlösa', 'Arbetshandskar'];
 export const MASK = ['Svart rånarluva', 'Dödskalle', 'Tomte', 'Älgmask', 'Hockeymask', 'Clown', 'Bandana', 'Gris'];
-export const UNI = ['Uniformsskjorta', 'Taktisk tröja', 'Uniformsjacka', 'Regnjacka med reflex', 'Civil spanare'];
+export const UNI = ['Uniforms­skjorta', 'Taktisk tröja', 'Uniforms­jacka', 'Regnjacka med reflex', 'Civil spanare'];
 export const UHAT = ['Ingen', 'Båtmössa', 'Skärmmössa', 'Keps POLIS', 'Taktisk hjälm', 'Mössa'];
 export const COL: [string, number][] = [['Svart', 0x23252b], ['Vit', 0xf2efe8], ['Grå', 0x8c9096], ['Marin', 0x27395a], ['Blå', 0x3a6cc0], ['Ljusblå', 0x8ab8e0], ['Röd', 0xc8323a], ['Vinröd', 0x7a2436], ['Orange', 0xe8762c], ['Gul', 0xf0c23c], ['Grön', 0x3f8a54], ['Oliv', 0x6a7044], ['Turkos', 0x2fa8a8], ['Lila', 0x7a4ab8], ['Rosa', 0xf08ab4], ['Beige', 0xd2ba94], ['Brun', 0x6e4a32], ['Neongrön', 0xa8f03c], ['Neonrosa', 0xff3fa4], ['Denim', 0x4a6890]];
 

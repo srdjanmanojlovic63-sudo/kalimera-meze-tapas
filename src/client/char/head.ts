@@ -40,7 +40,19 @@ export class Head {
   /** Hudton med varma partier. */
   tone(x: number, y: number, z: number): number { const c = this.skin; const warm = 0.34 * Math.exp(-(((Math.abs(x) - 0.042) / 0.018) ** 2 + ((y + 0.036) / 0.018) ** 2)) * (z > 0 ? 1 : 0) + 0.36 * Math.exp(-((x / 0.012) ** 2 + ((y + 0.034) / 0.012) ** 2)) * (z > 0.08 ? 1 : 0); return mixc(c, mixc(c, 0xd0493c, 0.5), warm * (this.b.L.skin > 6 ? 0.34 : 0.75)); }
 
-  build(g: CG, R: Region, q: number): void {
+  /** Hörn i figurens nät: [huvudets första, piercingens första, efter sista] och öronen. */
+  rng: [number, number, number] = [0, 0, 0]; private ears: [number, number][] = [];
+  /** Huvudet som det ligger under en mask: det som täcks trycks in, öron och smycken göms. */
+  squash(src: Float32Array, k: number): Float32Array {
+    const hc = this.b.hc, [a, m] = this.rng, o = src.slice();
+    for (let i = 0; i < src.length / 3; i++) {
+      const v = i + a, x = src[i * 3]! - hc[0], y = src[i * 3 + 1]! - hc[1], z = src[i * 3 + 2]! - hc[2]; let t: number, s: number;
+      if (k === 6) t = smooth(-0.006, -0.022, y) * smooth(-0.03, 0.01, z) * smooth(-0.150, -0.125, y); else if (k === 4) t = smooth(-0.005, 0.025, z) * smooth(-0.130, -0.110, y) * smooth(0.100, 0.082, y); else { t = smooth(-0.140, -0.115, y); if (k <= 1 && z > 0.02) t *= smooth(1.03, 1.3, Math.hypot(x / 0.064, (y - 0.002) / 0.0185)); }
+      if (k !== 4 && k !== 6 && (v >= m || this.ears.some(([p, q]) => v >= p && v < q))) s = 0; else s = 1 - 0.15 * t; o[i * 3] = hc[0] + x * s; o[i * 3 + 1] = hc[1] - 0.02 + (y + 0.02) * s; o[i * 3 + 2] = hc[2] + z * s;
+    }
+    return o;
+  }
+  build(g: CG, R: Region, q: number): void { this.rng[0] = g.n;
     const b = this.b, L = b.L, hc = b.hc, s = this.s, E = b.eye, uv: [number, number] = [0, 0]; const nu = Math.round(76 * q), nF = Math.round(54 * q), nN = 5, nv = nN + nF; const wh = wt(B.head, 1);
     const ang = (i: number) => { const u = -1 + (2 * i) / nu; return Math.PI * (0.42 * u + 0.58 * u * u * u); }; const oy = -0.055; const rowT = (j: number) => (j - nN) / (nF - 1);
     const phF = (t: number) => (t < 0.1 ? lerp(-50, -43, t / 0.1) : t < 0.74 ? lerp(-43, 48, (t - 0.1) / 0.64) : lerp(48, 90, (t - 0.74) / 0.26)) * (Math.PI / 180), phB = (t: number) => lerp(-8, 90, t) * (Math.PI / 180);
@@ -73,7 +85,7 @@ export class Head {
       const ne = Math.round(20 * q), me = Math.round(12 * q); g.m('flat', 0.08, C_EYE); g.grid(ne, me, true, (i, j, o) => { const ph = (j / (me - 1)) * 1.75, a = (i / ne) * Math.PI * 2; const u = Math.sin(ph) * Math.cos(a) * rr, v = Math.sin(ph) * Math.sin(a) * rr, w = Math.cos(ph) * rr + 0.0008 * Math.exp(-((ph / 0.42) ** 2)); W3(u, v, w, o); }, (i, j, _p, n, A) => { const ph = (j / (me - 1)) * 1.75, a = (i / ne) * Math.PI * 2; A.c = irisC; A.u = Math.sin(ph) * Math.cos(a); A.v = Math.sin(ph) * Math.sin(a); if (ph > 1.5) A.u *= 3; A.w.a = B.eyeL + o0; A.w.wa = 1; A.w.wb = 0; A.w.wc = 0; if (j === 0) { n[0] = N[0]; n[1] = 0; n[2] = N[2]; } });
       // Bryn
       if (L.brow !== 5) { const nb = Math.max(7, Math.round(15 * q)), thick = [0.0048, 0.0030, 0.0068, 0.0050, 0.0048, 0][L.brow]! * (s ? 0.78 : 1.08), arch = (L.brow === 3 ? 0.0005 : 0.0042) + 0.0022 * s; g.m('hair', 0.75, C_HAIR); const y0 = 0.0215 + 0.0018 * s; g.grid(nb, 5, false, (i, j, o) => { const k = i / (nb - 1), x = lerp(0.0115, 0.0525, k), cy = y0 + arch * Math.sin(Math.min(1, k * 1.35) * Math.PI * 0.62) - 0.0075 * smooth(0.55, 1, k) * (L.brow === 3 ? 0.5 : 1); let w2 = thick * (k < 0.18 ? lerp(0.32, 1, Math.sqrt(k / 0.18)) : lerp(1, 0.14, ((k - 0.18) / 0.82) ** 1.5)); if (L.brow === 4 && sg > 0 && k > 0.62 && k < 0.72) w2 *= 0.05; const t = (j / 4) * 2 - 1; const y = cy + t * w2; const z = this.zAt(x, y); o[0] = hc[0] + x * sg; o[1] = hc[1] + y; o[2] = hc[2] + z + 0.0024 * (1 - t * t) * (w2 / thick) - 0.0004; }, (i, j, _p, _n, A) => { void j; A.c = mixc(hairC, 0x1a1210, L.hc >= 10 ? 0.55 : 0.28); A.u = j * 0.004; A.v = i * 0.004; A.w.a = B.brow; A.w.wa = 0.75; A.w.b = B.head; A.w.wb = 0.25; A.w.wc = 0; }, { flip: sg < 0 }); }
-      this.ear(g, sg, q, skinAt);
+      const e0 = g.n; this.ear(g, sg, q, skinAt); this.ears.push([e0, g.n]);
     }
 
     // ---------- Mun ----------
@@ -84,7 +96,7 @@ export class Head {
     // Tänder och munhåla
     const zm = this.zAt(0, my); const nT = 8; for (const u of [1, 0]) { const W: Wt = wt(u ? B.head : B.jaw, 1); g.m('flat', 0.18, C_GLOSS); for (let k = 0; k < nT; k++) { const a0 = ((k - nT / 2) / nT) * 1.9, a1 = a0 + 1.9 / nT * 0.94; const gold = L.grill === 2 || (L.grill === 1 && u && k === 2); const c = gold ? METAL[L.jm]![1] : 0xf6f1e6; g.m('flat', gold ? 0.22 : 0.2, gold ? C_METAL : C_GLOSS); const r = 0.0225, yA = my + (u ? 0.0008 : -0.0022), yB = my + (u ? 0.0085 : -0.0095); g.grid(2, 2, false, (i, j, o) => { const a = i ? a1 : a0; o[0] = hc[0] + Math.sin(a) * r; o[1] = hc[1] + (j ? yB : yA); o[2] = hc[2] + zm - 0.0045 - r + Math.cos(a) * r; }, (_i, _j, _p, _n, A) => { A.c = c; A.w.a = W.a; A.w.wa = 1; A.w.wb = A.w.wc = 0; }); } }
     g.m('flat', 0.9, 0); g.grid(8, 5, false, (i, j, o) => { const a = (i / 7 - 0.5) * 2.4, r = 0.021; o[0] = hc[0] + Math.sin(a) * r * 1.05; o[1] = hc[1] + my + (j / 4 - 0.5) * 0.034; o[2] = hc[2] + zm - 0.0078 - r + Math.cos(a) * r - 0.004; }, (_i, j, _p, _n, A) => { A.c = 0x35100f; A.ao = 0.4; const k = j < 2 ? 0.8 : 0; A.w.a = B.head; A.w.wa = 1 - k; A.w.b = B.jaw; A.w.wb = k; A.w.wc = 0; });
-    this.pierce(g); void wh;
+    this.rng[1] = g.n; this.pierce(g); this.rng[2] = g.n; void wh;
   }
 
   /** Örats mittpunkt i huvudrymd. */
