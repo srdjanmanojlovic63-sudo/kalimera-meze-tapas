@@ -108,3 +108,5 @@ export const DEMAND: Record<string, Record<string, number>> = {
 };
 /** Polisens förråd: kostnad i anslag. */
 export const ARMORY: [string, number, number][] = [['a9', 30, 100], ['a12', 10, 150], ['a556', 30, 250], ['atz', 4, 80], ['bandage', 2, 60], ['medkit', 1, 250], ['vest2', 1, 500], ['pump', 1, 1200], ['smg', 1, 1500], ['rifle', 1, 3000], ['hunter', 1, 3200], ['a308', 10, 300], ['flash', 1, 200], ['smoke', 1, 150], ['scanner', 1, 800], ['ram', 1, 400], ['charge', 1, 2500], ['taser', 1, 300], ['bag', 1, 100], ['energy', 2, 60]];
+/** Det enda polisen tillverkar själv. */
+export const COP_CRAFT = new Set(['barricade', 'sandbag', 'spikes', 'bandage', 'axe', 'pick']);

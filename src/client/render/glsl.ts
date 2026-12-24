@@ -79,7 +79,11 @@ float shadowAt(vec3 P, vec3 N){
   if(uShOn<.5) return 1.;
   float vz = dot(P-uCamP,uCamF);
   // Dithrad övergång mellan kaskader döljer skarvarna
+#ifdef VTX
+  float dz = vz;
+#else
   float dz = vz*(1.+(ign(gl_FragCoord.xy)-.5)*.12);
+#endif
   int i = dz<uShS.x?0:dz<uShS.y?1:dz<uShS.z?2:3;
   if(vz>uShS.w) return 1.;
   float tx = i==0?uShT.x:i==1?uShT.y:i==2?uShT.z:uShT.w;

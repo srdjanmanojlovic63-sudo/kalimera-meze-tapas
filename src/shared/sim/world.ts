@@ -7,7 +7,7 @@ import { buildSolid, OWN_DOOR, type Solid } from '../world/solid.ts';
 import { F_SIGHT, type CollisionWorld, type Shape } from '../world/collide.ts';
 import type { MapData } from '../world/types.ts';
 import { DEFAULT_LOOK, randomLook, type Look } from '../data/look.ts';
-import { DEMAND, GUNS, ITEMS, RECIPES } from '../data/items.ts';
+import { DEMAND, GUNS, ITEMS, RECIPES, COP_CRAFT } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
 import { CARS } from '../data/cars.ts';
 import { bodyH, eyeH, MOD0, newMove, stepMove, TICK, B_CROUCH, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
@@ -250,6 +250,6 @@ export class World {
   hasBag(a: Actor): boolean { return hasBag(a) && !!a.inv[S_BAG]; }
 }
 const FREEZE = new Set(['revive', 'cuff', 'pick', 'drill', 'cut']);
-const COP_CRAFT = new Set(['barricade', 'sandbag', 'spikes', 'bandage', 'axe', 'pick']);
+
 export const nice = (s: string) => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/\b(It)\b/g, 'IT') : s;
 export { BELT, F_SIGHT, B_SPRINT };

@@ -15,6 +15,7 @@ const rnd = (a = 1, b?: number) => (b === undefined ? Math.random() * a : a + Ma
 type C3 = readonly [number, number, number];
 
 const PVERT = /* glsl */ `
+#define VTX
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
 attribute vec4 iP, iC, iK; attribute vec4 iV; // läge+storlek, färg+alfa, form/rotation/ålder/lyser, riktning+längd
