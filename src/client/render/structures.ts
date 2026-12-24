@@ -1,0 +1,94 @@
+/** Spelarnas hus i 3D: byggdelar och inredning som instanser, plus allt som rör sig (dörrar, fläktar, neon, plantor, kablar). */
+import * as THREE from 'three';
+import { DEPLOY, type PieceKind } from '../../shared/data/build.ts';
+import type { DepInfo, PieceInfo } from '../../shared/net/proto.ts';
+import type { CollisionWorld } from '../../shared/world/collide.ts';
+import { F_SIGHT } from '../../shared/world/collide.ts';
+import { damp } from '../../shared/math.ts';
+import { hash2 } from '../../shared/rng.ts';
+import { pieceGeo } from '../models/build.ts';
+import { depGeo, plantGeo, plantStage } from '../models/deps.ts';
+import { Geo } from './geo.ts';
+import { signMaterial, worldMaterial } from './materials.ts';
+import type { DynLight, Gfx } from './gfx.ts';
+import { plantPos } from '../../shared/sim/uses.ts';
+import { posterAtlas, posterGeo, neonTexture } from './posters.ts';
+
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), COL = new THREE.Color();
+const mat = (x: number, y: number, z: number, ry: number, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0): THREE.Matrix4 => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz));
+
+interface Pool { mesh: THREE.InstancedMesh; ids: string[]; dirty: boolean }
+/** Håller en InstancedMesh per modell och flyttar in/ut enskilda exemplar. */
+export class Instancer {
+  group = new THREE.Group(); private pools = new Map<string, Pool>(); private at = new Map<string, { key: string; i: number }>();
+  constructor(private depth: THREE.Material | null) { this.group.matrixAutoUpdate = false; }
+  private mk(geo: THREE.BufferGeometry, m: THREE.Material, cap: number): THREE.InstancedMesh { const me = new THREE.InstancedMesh(geo, m, cap); me.count = 0; me.matrixAutoUpdate = false; if (this.depth) me.userData.depth = this.depth; me.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); this.group.add(me); return me; }
+  set(id: string, key: string, geo: () => THREE.BufferGeometry, m: THREE.Material, mx: THREE.Matrix4, c?: THREE.Color): void {
+    const o = this.at.get(id); if (o && o.key !== key) this.del(id); let p = this.pools.get(key); if (!p) { p = { mesh: this.mk(geo(), m, 8), ids: [], dirty: true }; this.pools.set(key, p); } let i = this.at.get(id)?.i ?? -1;
+    if (i < 0) { i = p.ids.length; if (i >= p.mesh.instanceMatrix.count) { const n = this.mk(p.mesh.geometry, m, p.mesh.instanceMatrix.count * 2); (n.instanceMatrix.array as Float32Array).set(p.mesh.instanceMatrix.array); (n.instanceColor!.array as Float32Array).set(p.mesh.instanceColor!.array); this.group.remove(p.mesh); p.mesh.dispose(); p.mesh = n; } p.ids.push(id); p.mesh.count = p.ids.length; this.at.set(id, { key, i }); }
+    p.mesh.setMatrixAt(i, mx); p.mesh.setColorAt(i, c ?? COL.setRGB(1, 1, 1)); p.dirty = true;
+  }
+  del(id: string): void { const o = this.at.get(id); if (!o) return; this.at.delete(id); const p = this.pools.get(o.key)!; const l = p.ids.length - 1; if (o.i !== l) { const q = p.ids[l]!; p.mesh.getMatrixAt(l, M); p.mesh.setMatrixAt(o.i, M); p.mesh.getColorAt(l, COL); p.mesh.setColorAt(o.i, COL); p.ids[o.i] = q; this.at.get(q)!.i = o.i; } p.ids.pop(); p.mesh.count = l; p.dirty = true; }
+  has(id: string): boolean { return this.at.has(id); }
+  flush(): void { for (const p of this.pools.values()) if (p.dirty) { p.dirty = false; p.mesh.visible = p.ids.length > 0; if (p.ids.length) { p.mesh.instanceMatrix.needsUpdate = true; p.mesh.instanceColor!.needsUpdate = true; p.mesh.computeBoundingSphere(); } } }
+}
+
+interface Mover { k: string; g: THREE.Group; o: number; want: number; d: DepInfo; spin?: THREE.Object3D; hinge?: THREE.Object3D }
+export class Structures {
+  inst: Instancer; group = new THREE.Group(); private mov = new Map<number, Mover>(); private deps = new Map<number, DepInfo>(); private pieces = new Map<number, PieceInfo>(); private wires: THREE.Mesh | null = null; private wireT = -1; private volT = -1; private time = 0; private dbl: THREE.ShaderMaterial; private post = new THREE.Group(); private pmat: THREE.ShaderMaterial | null = null; private region: { x0: number; z0: number; x1: number; z1: number } | null = null;
+  constructor(private g: Gfx, private wm: THREE.Material, private dm: THREE.Material, private col: CollisionWorld) { this.inst = new Instancer(dm); this.dbl = worldMaterial({ double: true }); this.group.add(this.inst.group, this.post); g.scene.add(this.group); }
+
+  piece(p: PieceInfo | null, id: number): void {
+    const o = this.pieces.get(id); this.touch((p ?? o)?.x, (p ?? o)?.z); if (!p) { this.pieces.delete(id); this.inst.del('P' + id); return; } this.pieces.set(id, p);
+    const h = p.hp / 100, v = 0.94 + 0.1 * hash2(p.id, 3); COL.setRGB(v * (0.5 + 0.5 * h), v * (0.42 + 0.58 * h), v * (0.4 + 0.6 * h)); this.inst.set('P' + id, p.k + p.g, () => pieceGeo(p.k as PieceKind, p.g), this.wm, mat(p.x, p.y, p.z, p.yaw, 1, p.k === 'ramp' ? p.h ?? 1 : 1, 1), COL);
+  }
+  dep(d: DepInfo | null, id: number): void {
+    const old = this.deps.get(id); this.wireT = 0.15; if (!old || !d || (DEPLOY[d.k]!.light && (old.p > 0.3) !== (d.p > 0.3))) this.touch((d ?? old)?.x, (d ?? old)?.z); if (!d) { this.deps.delete(id); this.clear(id); return; } this.deps.set(id, d);
+    const f = DEPLOY[d.k]!; const pw = !f.pw || f.pw > 0 ? d.on : d.p > 0.3; let v = 0, on = pw; const k = d.k;
+    if (f.use === 'door' && k !== 'shut') { this.mover(d); return; }
+    if (k === 'rig') { v = Math.min(4, d.n?.gpu ?? 0); on = d.p > 0.3; } else if (k === 'tank') v = Math.round(Math.min(1, (d.wtr ?? 0) / 400) * 5) / 5; else if (k === 'battery') v = Math.round((d.chg ?? 0) * 5) / 5; else if (k === 'rug' || k === 'sofa') v = d.v ?? id % 5; else if (k === 'shut') { on = d.on; } else if (k === 'gen') on = d.p > 0.3;
+    if (!f.el && f.use !== 'door' && !f.light) on = true;
+    this.inst.set('D' + id, `${k}|${on}|${v}`, () => depGeo(k, on, v), this.wm, mat(d.x, d.y, d.z, d.yaw), COL.setScalar(0.55 + 0.45 * Math.min(1, d.hp / 100)));
+    if (k === 'fan' || k === 'disco') this.mover(d); else if (k === 'neon') this.neon(d); else if (k === 'poster') this.poster(d);
+    if (d.pl) d.pl.forEach((p, i) => { const q = `D${id}p${i}`; if (!p) { this.inst.del(q); return; } const st = plantStage(p.gr), sn = (p.g.charCodeAt(0) + p.g.charCodeAt(3)) % 4; const [x, z] = plantPos(d, i); const s = (0.88 + 0.24 * p.gr) * (0.93 + 0.14 * hash2(id, i)); const dry = p.w < 0.25 ? 0.72 : 1; this.inst.set(q, `pl${st}${sn}`, () => plantGeo(st, sn), this.dbl, mat(x, d.y + 0.375, z, hash2(id, i, 2) * 6.28, s, s * (p.w < 0.15 ? 0.86 : 1), s), COL.setRGB(dry * (p.w < 0.25 ? 1.25 : 1), dry, dry * 0.9)); });
+    if (k === 'dryer') { const b = (d.n?.bud ?? 0) + (d.n?.weed ?? 0), n = Math.min(24, Math.ceil(b / 2)), c = Math.cos(d.yaw), s = Math.sin(d.yaw); for (let i = 0; i < 24; i++) { const q = `D${id}b${i}`; if (i >= n) { this.inst.del(q); continue; } const lx = -0.65 + (i % 6) * 0.26, lz = i % 12 < 6 ? 0.17 : -0.17, y = i < 12 ? 1.6 : 1.0; const dried = i < (d.n?.weed ?? 0) / 2; this.inst.set(q, 'budd', () => depGeo('bud'), this.wm, mat(d.x + lx * c + lz * s, d.y + y, d.z - lx * s + lz * c, d.yaw + i, 1, 1, 1, 0, 0), COL.setRGB(dried ? 1.0 : 0.9, dried ? 0.85 : 1.1, dried ? 0.6 : 0.8)); } }
+    if (k === 'packer') { const n = Math.min(8, d.n?.pack ?? 0); void n; }
+  }
+  private clear(id: number): void { const q = 'D' + id; this.inst.del(q); for (let i = 0; i < 4; i++) this.inst.del(`${q}p${i}`); for (let i = 0; i < 24; i++) this.inst.del(`${q}b${i}`); const m = this.mov.get(id); if (m) { this.group.remove(m.g); m.g.traverse((o) => { const me = o as THREE.Mesh; if (me.userData.own) { me.geometry.dispose(); ((me.material as THREE.ShaderMaterial).uniforms.uTex?.value as THREE.Texture | undefined)?.dispose(); (me.material as THREE.Material).dispose(); } }); this.mov.delete(id); } }
+  private mover(d: DepInfo): Mover {
+    let m = this.mov.get(d.id); if (!m) {
+      const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.y = d.yaw; const mesh = (geo: THREE.BufferGeometry, x = 0) => { const me = new THREE.Mesh(geo, this.wm); me.userData.depth = this.dm; me.position.x = x; return me; }; m = { k: d.k, g, o: d.on ? 1 : 0, want: 0, d };
+      if (d.k === 'gdoor') { const h = mesh(depGeo('gdoor')); g.add(h); m.hinge = h; } else if (d.k === 'fan') { const s = mesh(depGeo('fanblade')); s.position.set(0, 0.94, 0.06); g.add(s); m.spin = s; } else if (d.k === 'disco') { const s = mesh(depGeo('ball')); s.position.y = -0.38; g.add(s); m.spin = s; } else { const h = new THREE.Group(); h.position.x = -0.53; h.add(mesh(depGeo(d.k), 0.53)); g.add(h); m.hinge = h; }
+      this.group.add(g); this.mov.set(d.id, m);
+    } m.d = d; m.want = d.on ? 1 : 0; return m;
+  }
+  private neon(d: DepInfo): void { const m = this.mov.get(d.id); if (m && m.d.txt === d.txt && m.d.on === d.on && (m.d.p > 0.3) === (d.p > 0.3)) { m.d = d; return; } if (m) { const s = this.inst; void s; this.group.remove(m.g); this.mov.delete(d.id); } const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.y = d.yaw; const tex = neonTexture(d.txt || 'RAZZIA', (d.v ?? d.id) % 5); const geo = new THREE.PlaneGeometry(1.52, 0.5); const n = geo.getAttribute('position').count; const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = d.p > 0.3 ? 6 : 0.12; a[i * 4 + 1] = d.hp < 50 ? 0.7 : 0; } geo.setAttribute('aSig', new THREE.BufferAttribute(a, 4)); const me = new THREE.Mesh(geo, signMaterial(tex)); me.position.z = 0.012; me.renderOrder = 21; me.userData.own = true; g.add(me); this.group.add(g); this.mov.set(d.id, { k: 'neon', g, o: 0, want: 0, d }); }
+  private poster(d: DepInfo): void { if (this.mov.has(d.id)) return; if (!this.pmat) this.pmat = signMaterial(posterAtlas()); const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.y = d.yaw; const me = new THREE.Mesh(posterGeo((d.v ?? 0) % 8), this.pmat); me.position.z = 0.004; me.renderOrder = 21; g.add(me); this.group.add(g); this.mov.set(d.id, { k: 'poster', g, o: 0, want: 0, d }); }
+
+  // ---------- Kablar ----------
+  private buildWires(): void {
+    if (this.wires) { this.group.remove(this.wires); this.wires.geometry.dispose(); this.wires = null; } const g = new Geo(); let any = false; const end = (d: DepInfo): number[] => { const f = DEPLOY[d.k]!; const y = f.at === 'ceil' ? d.y - 0.05 : f.at === 'wall' ? d.y : d.y + Math.min(0.5, f.h * 0.5); const b = f.at === 'wall' ? 0 : f.at === 'ceil' ? 0 : -f.dp * 0.4; return [d.x + Math.sin(d.yaw) * b, y, d.z + Math.cos(d.yaw) * b]; };
+    for (const d of this.deps.values()) for (const c of d.cn ?? []) { if (c < d.id) continue; const o = this.deps.get(c); if (!o) continue; const a = end(d), b = end(o); const L = Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!); const pts: number[][] = []; const sag = Math.min(0.5, L * 0.08); for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push([a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t - Math.sin(t * Math.PI) * sag, a[2]! + (b[2]! - a[2]!) * t]); } g.m({ c: d.p > 0.3 || o.p > 0.3 ? 0xd8661a : 0x2a2d31, l: 'rubber', r: 0.6 }); g.tube(pts, 0.012, 5); any = true; }
+    if (any) { this.wires = new THREE.Mesh(g.build(), this.wm); this.wires.userData.depth = this.dm; this.group.add(this.wires); }
+  }
+
+  // ---------- Ljus ----------
+  private touch(x?: number, z?: number): void { if (x === undefined || z === undefined) return; const r = this.region; if (!r) this.region = { x0: x - 5, z0: z - 5, x1: x + 5, z1: z + 5 }; else { r.x0 = Math.min(r.x0, x - 5); r.z0 = Math.min(r.z0, z - 5); r.x1 = Math.max(r.x1, x + 5); r.z1 = Math.max(r.z1, z + 5); } this.volT = 0.35; }
+  private bakeRegion(): void {
+    const r = this.region; if (!r) return; this.region = null; const ps = [...this.pieces.values()].filter((p) => p.x > r.x0 - 8 && p.x < r.x1 + 8 && p.z > r.z0 - 8 && p.z < r.z1 + 8), ds = [...this.deps.values()].filter((d) => d.p > 0.3 && DEPLOY[d.k]!.light && d.x > r.x0 - 9 && d.x < r.x1 + 9 && d.z > r.z0 - 9 && d.z < r.z1 + 9);
+    const lamps = ds.map((d) => { const l = DEPLOY[d.k]!.light!, ce = DEPLOY[d.k]!.at === 'ceil'; return { x: d.x + (DEPLOY[d.k]!.at === 'wall' ? Math.sin(d.yaw) * 0.5 : 0), y: d.y + (ce ? -0.5 : l.y ?? 0.4), z: d.z + (DEPLOY[d.k]!.at === 'wall' ? Math.cos(d.yaw) * 0.5 : 0), c: l.c, i: l.i * 0.75, r: l.r + 2, k: 'player' as const }; });
+    let y0 = 1e9, y1 = -1e9; for (const p of ps) { y0 = Math.min(y0, p.y - 1); y1 = Math.max(y1, p.y + 4); } for (const l of lamps) { y0 = Math.min(y0, l.y - 4); y1 = Math.max(y1, l.y + 3); } if (y0 > y1) { y0 = 0; y1 = 8; } this.g.vol.region(r.x0, r.z0, r.x1, r.z1, y0, y1, ps.length > 0, (x, y, z, X, Y, Z) => this.col.los(x, y, z, X, Y, Z, F_SIGHT), lamps);
+  }
+  /** Lampor nära kameran som riktiga ljuskällor. */
+  lights(cam: THREE.Vector3, out: DynLight[]): void {
+    for (const d of this.deps.values()) { const f = DEPLOY[d.k]!; if (!f.light || d.p <= 0.3 || Math.abs(d.x - cam.x) > 45 || Math.abs(d.z - cam.z) > 45) continue; const l = f.light, ce = f.at === 'ceil', w = f.at === 'wall'; const q = (s: number) => (((l.c >> s) & 255) / 255) ** 2.2 * l.i * 2.4;
+      if (d.k === 'disco') { for (let i = 0; i < 3; i++) { const a = this.time * 1.4 + i * 2.1, c = [[4, 0.4, 2.4], [0.4, 2.6, 4], [3.4, 2.4, 0.3]][i]!; out.push({ x: d.x, y: d.y - 0.4, z: d.z, r: 8, c: c as [number, number, number], dir: [Math.cos(a), -0.75, Math.sin(a)], cos: 0.88 }); } continue; }
+      out.push({ x: d.x + (w ? Math.sin(d.yaw) * 0.35 : 0), y: d.y + (ce ? -0.42 : l.y ?? 0.4), z: d.z + (w ? Math.cos(d.yaw) * 0.35 : 0), r: l.r, c: [q(16) * d.p, q(8) * d.p, q(0) * d.p], ...(ce ? { dir: [0, -1, 0] as [number, number, number], cos: 0.25 } : {}) }); }
+  }
+  update(dt: number): void {
+    this.time += dt; if (this.wireT > 0 && (this.wireT -= dt) <= 0) { this.wireT = -1; this.buildWires(); } if (this.volT > 0 && (this.volT -= dt) <= 0) { this.volT = -1; this.bakeRegion(); }
+    for (const m of this.mov.values()) { if (m.hinge) { const o = m.o; m.o = damp(m.o, m.want, m.k === 'gdoor' ? 4 : 9, dt); if (Math.abs(m.o - o) < 1e-5 && m.o !== o) m.o = m.want; if (m.k === 'gdoor') { m.hinge.position.y = m.o * 2.3; m.hinge.scale.y = 1 - m.o * 0.9; } else m.hinge.rotation.y = -m.o * 1.75; } if (m.spin) { if (m.k === 'fan') m.spin.rotation.z += dt * 22 * m.d.p; else m.spin.rotation.y += dt * 0.8 * (m.d.p > 0.3 ? 1 : 0); } }
+    this.inst.flush();
+  }
+  depMesh(id: number): DepInfo | undefined { return this.deps.get(id); }
+}

@@ -110,7 +110,7 @@ function bud(g: Geo, r: Rng, x: number, y: number, z: number, s: number, ripe: n
 export const PLANT_ST = 7;
 /** Steg 0–6: grodd, planta, tillväxt, buske, blomstart, blom, mogen. strain ger färg. */
 export function plantGeo(st: number, strain: number): THREE.BufferGeometry {
-  const key = `plant${st}|${strain}`, hit = cache.get(key); if (hit) return hit; const g = new Geo(), r = new Rng(400 + strain * 17); const leaf = [0x3f8a3c, 0x2f7a50, 0x5c8a34, 0x4a6a56][strain]!, bc = [0x6f9a40, 0x4f8a5a, 0x93a03a, 0x7a5596][strain]!; const H = [0.05, 0.16, 0.34, 0.56, 0.74, 0.88, 0.98][st]!, stem = [0.004, 0.006, 0.009, 0.013, 0.016, 0.018, 0.019][st]!;
+  const key = `plant${st}|${strain}`, hit = cache.get(key); if (hit) return hit; const g = new Geo(), r = new Rng(400 + strain * 17); const leaf = [0x3f8a3c, 0x2f7a50, 0x5c8a34, 0x4a6a56][strain]!, bc = [0x57802e, 0x3c7048, 0x7a852a, 0x633f80][strain]!; const H = [0.05, 0.16, 0.34, 0.56, 0.74, 0.88, 0.98][st]!, stem = [0.004, 0.006, 0.009, 0.013, 0.016, 0.018, 0.019][st]!;
   g.m({ c: 0x7a9a4e, r: 0.8 }); g.tube([[0, 0, 0], [0.01, H * 0.5, 0.006], [0, H, 0]], stem, 6, false, stem * 0.45);
   if (st === 0) { for (const s of [0, 1]) fan(g, r, 0, H, 0, s * Math.PI, 0.055, -0.05, 0x7ac050, 1 + 2); }
   else {

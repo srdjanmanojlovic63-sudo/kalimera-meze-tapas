@@ -121,6 +121,20 @@ export class LightVolume {
   /** Uppdaterar bara spelarens lampor (växtlampor m.m.) – anropas när basen ändras. */
   refreshAlways(): void { half(this.a, this.ha); this.ta.needsUpdate = true; }
 
+  private base = new Map<number, Float32Array>();
+  /** Räknar om himmelssikt och lampor där spelarna byggt. Bara den lilla rutan skickas till grafikkortet. */
+  region(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, walls: boolean, los: (x: number, y: number, z: number, X: number, Y: number, Z: number) => boolean, lamps: VolLight[]): void {
+    const i0 = Math.max(0, Math.floor((x0 + 300) / RES)), i1 = Math.min(NX - 1, Math.floor((x1 + 300) / RES)), k0 = Math.max(0, Math.floor((z0 + 300) / RES)), k1 = Math.min(NZ - 1, Math.floor((z1 + 300) / RES)), j0 = Math.max(0, Math.floor((y0 - Y0) / RES)), j1 = Math.min(NY - 1, Math.floor((y1 - Y0) / RES)); if (i1 < i0 || k1 < k0 || j1 < j0) return;
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const q = this.idx(i, j, k), x = i * RES - 299, y = Y0 + j * RES + 1, z = k * RES - 299; let b = this.base.get(q); if (!b) { b = new Float32Array(8); for (let c = 0; c < 4; c++) { b[c] = this.n[q * 4 + c]!; b[c + 4] = this.a[q * 4 + c]!; } this.base.set(q, b); }
+      let vis = 1; if (walls) { let n = 0, s = 0; for (const [dx, dy, dz, w] of HEMI) { s += w; if (los(x, y, z, x + dx * 9, y + dy * 9, z + dz * 9)) n += w; } vis = 0.03 + 0.97 * (n / s) ** 1.25; }
+      for (let c = 0; c < 3; c++) { this.n[q * 4 + c] = b[c]! * (0.12 + 0.88 * vis); this.a[q * 4 + c] = b[c + 4]!; } this.n[q * 4 + 3] = b[3]! * vis;
+      for (const l of lamps) { const d2 = (x - l.x) ** 2 + (y - l.y) ** 2 + (z - l.z) ** 2; if (d2 >= l.r * l.r) continue; let att = 1 - d2 / (l.r * l.r); att = (att * att) / (1 + d2 * 0.09); if (!los(l.x, l.y, l.z, x, y, z)) att *= 0.12; for (let c = 0; c < 3; c++) this.a[q * 4 + c]! += (((l.c >> (16 - c * 8)) & 255) / 255) ** 2.2 * l.i * 2.6 * att; }
+    }
+    const w = i1 - i0 + 1, h = j1 - j0 + 1, d = k1 - k0 + 1; for (const [src, dst, full] of [[this.n, this.tn, this.hn], [this.a, this.ta, this.ha]] as const) { const f = new Float32Array(w * h * d * 4); let o = 0; for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { const s = this.idx(i0, j, k) * 4; f.set(src.subarray(s, s + w * 4), o); o += w * 4; } const u = new Uint16Array(f.length); half(f, u); o = 0; for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { full.set(u.subarray(o, o + w * 4), this.idx(i0, j, k) * 4); o += w * 4; }
+      const t = new THREE.Data3DTexture(u, w, h, d); t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.unpackAlignment = 1; t.needsUpdate = true; this.renderer.copyTextureToTexture(t, dst, null, new THREE.Vector3(i0, j0, k0)); t.dispose(); }
+  }
+
   /** Ljusnivå på en punkt – används för HUD (hur synlig du är) och ansiktsljus. */
   sample(x: number, y: number, z: number, night: number): number {
     const i = Math.floor((x + 300) / RES), j = Math.floor((y - Y0) / RES), k = Math.floor((z + 300) / RES); if (i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ) return 1;
@@ -128,6 +142,8 @@ export class LightVolume {
   }
   skyAt(x: number, y: number, z: number): number { const i = Math.floor((x + 300) / RES), j = Math.floor((y - Y0) / RES), k = Math.floor((z + 300) / RES); if (i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ) return 1; return this.n[this.idx(i, j, k) * 4 + 3]!; }
 }
+/** Riktningar över halvklotet med vikt. */
+const HEMI: [number, number, number, number][] = [[0, 1, 0, 1.6], ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => [Math.cos(i * 1.047) * 0.6, 0.8, Math.sin(i * 1.047) * 0.6, 1]), ...Array.from({ length: 8 }, (_, i): [number, number, number, number] => [Math.cos(i * 0.785 + 0.3) * 0.94, 0.34, Math.sin(i * 0.785 + 0.3) * 0.94, 0.55])];
 const fb = new Float32Array(1), ib = new Uint32Array(fb.buffer);
 function half(s: Float32Array, d: Uint16Array): void {
   for (let i = 0; i < s.length; i++) { const v = s[i]!; if (v === 0) { d[i] = 0; continue; } if (v === 1) { d[i] = 0x3c00; continue; } fb[0] = v; const x = ib[0]!, e = ((x >>> 23) & 255) - 112; d[i] = e <= 0 ? 0 : e >= 31 ? 0x7bff : ((x >>> 16) & 0x8000) | (e << 10) | ((x >>> 13) & 0x3ff); }

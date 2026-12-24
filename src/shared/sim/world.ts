@@ -15,7 +15,7 @@ import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK,
 import { count, give, hasBag, heavy, heldK, mk, nItems, pay, take } from './inv.ts';
 import { stepWeapon, stepThrown, stepFires } from './combat.ts';
 import { stepAct } from './uses.ts';
-import { stepBase } from './base.ts';
+import { stepBase, type Net } from './base.ts';
 import { stepEcon } from './econ.ts';
 import { stepPolice } from './police.ts';
 import { initNpcs, stepNpc } from './npc.ts';
@@ -41,6 +41,8 @@ export class World {
   tipT = 0; baseDirty = false; stabDirty = false;
   match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
   onCmd: ((a: Actor, c: string, v: unknown[]) => void) | null = null;
+  /** Elnäten som finns just nu */ nets = new Map<number, Net>();
+  /** Bottarnas skicklighet: 0 lugn, 1 normal, 2 tuff. */ skill = 1; onChat: ((a: Actor, txt: string) => void) | null = null; actorIn: ((a: Actor) => void) | null = null;
 
   constructor(o: WorldOpts = {}) {
     this.m = getMap(); this.sol = buildSolid(this.m); this.col = this.sol.col; this.rng = new Rng(o.seed ?? 7);
@@ -235,7 +237,7 @@ export class World {
   private second(): void {
     this.doors.forEach((d, i) => { if (d.open && this.t > d.t) { const q = this.m.doors[i]!; if (q.look === 'vault') return; for (const a of this.actors.values()) if (!a.gone && dist2(a.mv.x, a.mv.z, q.x, q.z) < 2.6) return; for (const c of this.cars.values()) if (dist2(c.x, c.z, q.x, q.z) < 6) return; this.setDoor(i, false); } });
     this.panes.forEach((p, i) => { if (p && this.t > p) { const q = this.m.panes[i]!; if (this.players().some((a) => dist2(a.mv.x, a.mv.z, q.x, q.z) < 18)) { this.panes[i] = this.t + 20; return; } this.panes[i] = 0; this.col.add(this.sol.panes[i]!); this.mark('g', i); } });
-    const back = (m: Map<number, NodeS>, k: string, shapes: Map<number, Shape> | null) => { for (const [id, n] of m) if (n.left <= 0 && this.t > n.t) { const s = shapes?.get(id); if (s) { if (this.actorNear(s.x, s.z, 6)) { n.t = this.t + 10; continue; } let blocked = false; for (const p of this.pieces.values()) if (dist2(p.x, p.z, s.x, s.z) < 4.5) { blocked = true; break; } if (blocked) { n.t = this.t + 60; continue; } this.col.add(s); } m.delete(id); this.mark(k, id); } };
+    const back = (m: Map<number, NodeS>, k: string, shapes: Map<number, Shape> | null) => { for (const [id, n] of m) if (n.left <= 0 && this.t > n.t) { const s = shapes?.get(id); if (s) { if (this.actorNear(s.x, s.z, 6)) { n.t = this.t + 10; continue; } let blocked = false; for (const p of this.pieces.values()) if (dist2(p.x, p.z, s.x, s.z) < 4.5) { blocked = true; break; } if (blocked) { n.t = this.t + 60; continue; } this.col.add(s); this.grid.dirty(s.x, s.z, 2); } m.delete(id); this.mark(k, id); } };
     back(this.trees, 't', this.sol.trees); back(this.rocks, 'r', this.sol.rocks); back(this.scraps, 'k', null);
     for (const c of this.conts.values()) { if (c.k === 'loot' && c.t && this.t > c.t && !this.actorNear(c.x, c.z, 14)) { c.t = 0; this.fillLoot(c); this.mark('C', c.id); } if (c.k === 'loot' && !c.t && nItems(c.s) === 0) { c.t = this.t + 240 + this.rng.next() * 80; this.mark('C', c.id); } if (c.k === 'bag' && (nItems(c.s) === 0 || (this.t > c.t && !c.ev))) this.dropCont(c.id); }
     this.jam = this.jam.filter((j) => j.t > this.t); if (this.tick % 300 < 30) this.stepRate();
