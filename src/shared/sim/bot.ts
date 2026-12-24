@@ -1,4 +1,43 @@
-import { noInput, type Input } from './move.ts';
-import type { Actor } from './types.ts';
+/** Bottarna: en uppgift i taget, avbryts när något viktigare händer. Lyder också order från lagkamrater. */
+import { dist2 } from '../math.ts';
+import type { Input } from './move.ts';
+import { COP, CRIME, DOWN, OK, type Actor } from './types.ts';
+import { Bot, type Gen, type Order, type Want } from './botcore.ts';
+import { crimePlan, crimeScan, construct, fight, harvest, home, rob, scavenge, sell, site, wash } from './botcrime.ts';
+import { chase, copPlan, copScan, raid } from './botcop.ts';
+import { fitSite } from './blueprint.ts';
+import { requestWarrant } from './police.ts';
 import type { World } from './world.ts';
-export function stepBot(w: World, a: Actor, dt: number): Input { void w; void dt; const i = noInput(); i.yaw = a.yaw; i.ay = a.yaw; return i; }
+
+export function brain(w: World, a: Actor): Bot { let b = a.ai as Bot | null; if (!(b instanceof Bot) || b.w !== w || b.a !== a) { b = new Bot(w, a); a.ai = b; } if (!w.onChat) w.onChat = (p, txt) => hear(w, p, txt); return b; }
+export function stepBot(w: World, a: Actor, dt: number): Input {
+  void dt; const b = brain(w, a); b.begin(); if (a.st !== OK) { if (b.task) b.quit(); b.foe = 0; b.vis = false; return b.end(); } if (w.match.over || a.stun > 0) return b.end(); const crime = a.team === CRIME;
+  if ((w.tick + a.id) % 6 === 0) { if (crime) crimeScan(b); else copScan(b); if (crime && a.mask && b.name !== 'rånar' && !b.vis && w.t - (b.mem.masked ?? -99) > 6) b.mask(false); }
+  if (!b.task || (w.tick + a.id) % 9 === 0) { const min = b.task ? b.pr + 1 : 0; let n: Want | null = null; if (b.order && min < 81) n = follow(b); n ??= (crime ? crimePlan : copPlan)(b, min); if (n && n.pr >= min && (!b.task || n.n !== b.name)) { if (n.pr <= 88 || n.n !== b.name) b.start(n.n, n.pr, n.g(), Math.max(n.pr, n.hold ?? 0)); } }
+  if (b.task) { try { const r = b.task.next(); if (r.done) { b.trace(`${r.value ? '✓' : '✗'} ${b.name} (${(w.t - b.since).toFixed(0)} s)`); const f = r.value ? 0 : 1; b.task = null; b.pr = 0; if (f && w.t - b.since < 0.5) b.start('väntar', 1, b.idle(0.8)); else b.name = ''; } } catch (e) { b.trace('FEL ' + String((e as Error)?.stack ?? e)); if (w.botLog) throw e; b.quit(); } } return b.end();
+}
+
+// ---------- Order från lagkamrater ----------
+const WORDS: [RegExp, string][] = [[/\b(avbryt|glöm|fortsätt|sluta|fri)\b/, 'cancel'], [/\b(följ|följ med|häng på|kom med|follow)\b/, 'follow'], [/\b(kom|hit|hjälp|help|backup|förstärkning)\b/, 'come'], [/\b(stanna|vänta|vakta|håll|stay)\b/, 'stay'], [/\b(råna|rån|rob)\b/, 'rob'], [/\b(trä|virke|ved|wood)\b/, 'wood'], [/\b(sten|stone)\b/, 'stone'], [/\b(metall|malm|skrot|metal)\b/, 'metal'], [/\b(bygg|hus|build)\b/, 'build'], [/\b(odla|farm|skörda|plantera)\b/, 'farm'], [/\b(sälj|sell)\b/, 'sell'], [/\b(tvätta|extrahera|lämna|wash)\b/, 'wash'], [/\b(leta|loota|plocka|loot)\b/, 'loot'], [/\b(razzia|storma|raid)\b/, 'raid'], [/\b(patrullera|patrull|patrol)\b/, 'patrol'], [/\b(spana|kolla|undersök)\b/, 'look']];
+const PLACES: [RegExp, string][] = [[/närlivs|affär/, 'narlivs'], [/mack|bensin/, 'mack'], [/guld|smycke/, 'guld'], [/bank/, 'bank'], [/klubb/, 'klubb'], [/lager/, 'lager']];
+/** En människa skrev i lagchatten. Närmaste botten (eller den som nämns vid namn) svarar. */
+export function hear(w: World, p: Actor, txt: string): void {
+  const s = ' ' + txt.toLowerCase() + ' ', k = WORDS.find(([r]) => new RegExp(r.source.replace(/\\b/g, '(?:^|[^a-zåäö]|$)')).test(s))?.[1]; if (!k) return; const all = /\b(alla|allihop|ni|all)\b/.test(s); const l = w.players(p.team).filter((q) => q.bot && q.st === OK).sort((q, r) => dist2(q.mv.x, q.mv.z, p.mv.x, p.mv.z) - dist2(r.mv.x, r.mv.z, p.mv.x, p.mv.z)); const named = l.filter((q) => q.name.toLowerCase().split(/[\s.*]+/).some((n) => n.length > 2 && s.includes(n))); command(w, p, k, named.length ? named : all ? l : l.slice(0, 1), PLACES.find(([r]) => r.test(s))?.[1]);
+}
+const YES: Record<string, string> = { cancel: 'Okej, jag kör mitt eget.', follow: 'Jag är rakt bakom dig.', come: 'Kommer!', stay: 'Jag håller platsen.', rob: 'Då kör vi.', wood: 'Jag hugger virke.', stone: 'Jag bryter sten.', metal: 'Jag letar metall.', build: 'Jag bygger ett hus.', farm: 'Jag tar hand om odlingen.', sell: 'Jag säljer det jag har.', wash: 'Jag tvättar pengarna.', loot: 'Jag letar grejer.', raid: 'Uppfattat, vi går in.', patrol: 'Jag patrullerar.', look: 'Jag kollar upp det.' };
+export function command(w: World, p: Actor, k: string, l: Actor[], arg?: string): void {
+  const crimeOnly = ['rob', 'build', 'farm', 'sell', 'wash'], copOnly = ['raid', 'patrol', 'look']; if ((p.team === COP && crimeOnly.includes(k)) || (p.team === CRIME && copOnly.includes(k))) return; const g = [...w.pings].reverse().find((q) => q.k === 'mate' && q.a === p.id && w.t - q.t < 20); for (const q of l) { const b = brain(w, q); if (b.task && b.pr < 84) b.quit(); if (k === 'cancel') b.order = null; else b.order = { k, by: p.id, x: g?.x ?? p.mv.x, z: g?.z ?? p.mv.z, t: w.t, arg }; w.team(p.team, YES[k] ?? 'Okej.', 'info', q.name); }
+}
+/** Gör om en order till en uppgift. */
+function follow(b: Bot): Want | null {
+  const { w, a } = b, o = b.order as Order, p = w.actors.get(o.by); const mk = (n: string, g: () => Gen): Want => ({ n: 'order: ' + n, pr: 80, g }); if (!p || w.t - o.t > 900) { b.order = null; return null; } const once = (g: () => Gen) => function* (): Gen { const r = yield* g(); if (b.order === o) b.order = null; return r; };
+  switch (o.k) {
+    case 'follow': return mk('följer', function* () { while (b.order === o && w.actors.has(o.by)) { const d = b.dist(p.mv.x, p.mv.z); if (p.st === DOWN) return true; if (p.car && !a.car) { const c = w.cars.get(p.car); if (c && d < 12 && c.seats.includes(0)) { const s = c.seats.indexOf(0); if (Math.hypot(c.vx, c.vz) < 2 && (yield* b.board(c, s))) continue; } } if (a.car && a.car === p.car) { yield; continue; } if (a.car && a.seat !== 0) { yield* b.alight(); continue; } if (d > 110) { yield* b.travel(p.mv.x, p.mv.z, 7, { fast: true, stop: () => b.dist(p.mv.x, p.mv.z) < 12 }); continue; } if (a.car) { yield* b.alight(); continue; } if (d > 4.5) { const x = p.mv.x, z = p.mv.z; yield* b.walk(x, z, 3.4, { t: 6, run: d > 9, stop: () => dist2(x, z, p.mv.x, p.mv.z) > 6 }); continue; } b.look(p.yaw + Math.sin(w.t * 0.6 + a.id) * 1.2, 0, 2.5); yield; } return true; });
+    case 'come': return mk('kommer', once(function* () { const ok = yield* b.travel(o.x, o.z, 3, { fast: true }); yield* b.idle(12); return ok; })); case 'stay': return mk('håller platsen', function* () { if (b.dist(o.x, o.z) > 5) yield* b.travel(o.x, o.z, 2.5, { fast: true }); while (b.order === o) yield* b.idle(3); return true; });
+    case 'wood': case 'stone': case 'metal': return mk('samlar', once(function* () { yield* harvest(b, o.k as 'wood', b.n(o.k) + 700); if (dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 260 && (yield* b.travel(p.mv.x, p.mv.z, 3))) { yield* b.wait(0.4, () => b.lookAt(p.mv.x, p.mv.y + 1.2, p.mv.z)); for (let i = 0; i < a.inv.length; i++) if (a.inv[i]?.k === o.k) { w.dropBag([a.inv[i]!], a.mv.x + (p.mv.x - a.mv.x) * 0.5, a.mv.y, a.mv.z + (p.mv.z - a.mv.z) * 0.5, a.team); a.inv[i] = null; } b.say('Här, ta det här.', 5, 'good'); } return true; }));
+    case 'build': return mk('bygger', once(function* () { if (!b.mind.site?.own) { const l = [...w.m.clearings].sort((q, r) => dist2(q.x, q.z, o.x, o.z) - dist2(r.x, r.z, o.x, o.z)); let s = null; for (const c of [[o.x, o.z], ...l.map((q) => [q.x, q.z])] as [number, number][]) { for (const q of [0, 1, 2, 3]) { s = fitSite(w, c[0], c[1], q); if (s) break; } if (s) break; } if (s) b.mind.site = s; } else site(b); b.mem.build = w.t; yield* construct(b); return true; }));
+    case 'farm': return mk('sköter huset', once(function* () { const h = home(b); if (h) yield* b.travel(h.x, h.z + 6, 5); return true; })); case 'sell': return mk('säljer', once(() => sell(b))); case 'wash': return mk('tvättar', once(() => wash(b))); case 'loot': return mk('letar', once(() => scavenge(b, undefined, 5)));
+    case 'rob': { const s = w.m.shells.filter((q) => (o.arg ? q.kind === o.arg : ['narlivs', 'mack', 'guld', 'bank', 'klubb', 'lager'].includes(q.kind))).sort((q, r) => dist2(q.x, q.z, o.x, o.z) - dist2(r.x, r.z, o.x, o.z))[0]; if (!s) return null; return mk('rånar', once(() => rob(b, s))); }
+    case 'raid': { const r = w.bases.find((q) => q.state === 'ready'); if (r) requestWarrant(w, a, r.id); const q = w.bases.find((s) => s.state === 'raid'); if (q) return mk('razzia', once(() => raid(b, q.id))); b.order = null; return null; } case 'look': return mk('kollar', once(function* () { const ok = yield* b.travel(o.x, o.z, 4, { fast: true }); yield* b.idle(8); return ok; })); case 'patrol': b.order = null; return null;
+  } void fight; void chase; b.order = null; return null;
+}

@@ -12,14 +12,15 @@ import { BELT, COP, CRIME, DEAD, DOWN, JAIL, MAIN, OK, S_BAG, S_MASK, S_VEST, ty
 import { addTo, count, moveSlot } from './inv.ts';
 import { command, startUse, store } from './uses.ts';
 import { toggleDoor } from './base.ts';
-import { BUILT, FREE, nearestNode, roadPath, steerCar } from './nav.ts';
+import { BUILT, FREE, nearestNode, roadPath } from './nav.ts';
+import { driveTo } from './botdrive.ts';
 import { carSpeed } from './drive.ts';
 import type { World } from './world.ts';
 
 /** En uppgift är en generator: varje yield är ett steg i världen. Sant = lyckades. */
 export type Gen = Generator<void, boolean, void>;
 export interface Order { k: string; by: number; x: number; z: number; t: number; arg?: string }
-export interface Want { n: string; pr: number; g: () => Gen }
+export interface Want { n: string; pr: number; g: () => Gen; /** hur viktig uppgiften är när den väl är igång */ hold?: number }
 export interface WalkOpt { run?: boolean; t?: number; tick?: () => void; stop?: () => boolean; breach?: boolean; y?: number }
 export interface DriveOpt { fast?: boolean; t?: number; stop?: () => boolean; goal?: () => [number, number] | null; chase?: () => Actor | null }
 
@@ -41,7 +42,7 @@ function roadEdges(m: MapData): RoadEdge[] {
 }
 interface OnRoad { e: RoadEdge; t: number; d: number; x: number; z: number }
 export function onRoad(m: MapData, x: number, z: number): OnRoad { let b!: OnRoad, bd = 1e9; for (const e of roadEdges(m)) { const p = m.nav[e.a]!, q = m.nav[e.b]!, s = segDist(x, z, p.x, p.z, q.x, q.z); if (s.d < bd) { bd = s.d; b = { e, t: s.t, d: s.d, x: p.x + (q.x - p.x) * s.t, z: p.z + (q.z - p.z) * s.t }; } } return b; }
-const edgeW = (m: MapData, a: number, b: number) => roadEdges(m).find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))?.w ?? 6;
+export const edgeW = (m: MapData, a: number, b: number) => roadEdges(m).find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))?.w ?? 6;
 
 const D3 = { x: 0, y: 0, z: 0 };
 const SKILL = { react: [0.95, 0.55, 0.28], noise: [0.052, 0.03, 0.017], lag: [0.24, 0.15, 0.08], turn: [4.2, 6.5, 9.5], see: [62, 82, 104] };
@@ -81,7 +82,7 @@ export class Bot {
   /** Glöm något som inte gick en stund. */
   shun(k: string, s = 60): void { this.bad.set(k, this.w.t + s); }
   shunned(k: string): boolean { return (this.bad.get(k) ?? 0) > this.w.t; }
-  start(n: string, pr: number, g: Gen): void { if (this.task) this.quit(); this.task = g; this.name = n; this.pr = pr; this.since = this.w.t; this.path = null; this.trace('→ ' + n); }
+  start(n: string, pr: number, g: Gen, hold = pr): void { if (this.task) this.quit(); this.task = g; this.name = n; this.pr = hold; this.since = this.w.t; this.path = null; this.trace('→ ' + n); }
   quit(): void { const t = this.task; this.task = null; this.pr = 0; this.name = ''; try { t?.return(false); } catch { /* färdig */ } if (this.a.open) command(this.w, this.a, 'close', []); if (this.a.act && this.a.act.k !== 'heal') this.a.act = null; }
   *wait(s: number, f?: () => void): Gen { const t = this.w.t + s; while (this.w.t < t) { f?.(); yield; } return true; }
   /** Står still och ser sig omkring. */
@@ -154,9 +155,10 @@ export class Bot {
   *use(k: string, id: number, x: number, y: number, z: number, r = 1.9, o: { own?: number; fx?: number; fz?: number; tick?: () => void; t?: number; breach?: boolean } = {}): Gen {
     const { w, a } = this; const e0 = w.eye(a); const near = Math.hypot(e0.x - x, e0.z - z) < r && !a.car; let free = near; if (near) { const l = Math.hypot(x - e0.x, y - e0.y, z - e0.z), h = w.col.raycast(e0.x, e0.y, e0.z, (x - e0.x) / l, (y - e0.y) / l, (z - e0.z) / l, l, F_MOVE, o.own ?? 0); free = !h || h.t > l - 0.8; }
     if (!free) { const s = this.stand(x, y, z, r, o.own ?? 0, o.fx ?? 0, o.fz ?? 0); if (!(yield* this.walk(s?.[0] ?? x, s?.[1] ?? z, s ? 0.45 : r * 0.8, { tick: o.tick, t: o.t, breach: o.breach }))) return false; }
-    const t = w.t + 1.5; while (w.t < t) { this.lookAt(x, y, z, 8); if (this.off(x, z) < 0.25) break; yield; } if (!startUse(w, a, k, id, true)) return false; if (!a.act) { yield; return true; }
-    const dur = a.act.dur; let last = 0; while (a.act && a.act.k === k) { last = a.act.t; this.lookAt(x, y, z); yield; } return last > dur - 0.1;
+    const t = w.t + 1.5; while (w.t < t) { this.lookAt(x, y, z, 8); if (this.off(x, z) < 0.25) break; yield; } return yield* this.act(k, id, () => this.lookAt(x, y, z));
   }
+  /** Gör handgreppet där vi står och väntar tills det är klart. */
+  *act(k: string, id: number, tick?: () => void): Gen { const { w, a } = this; if (!startUse(w, a, k, id, true)) return false; if (!a.act) { yield; return true; } const dur = a.act.dur; let last = 0; while (a.act && a.act.k === k) { last = a.act.t; tick?.(); yield; } return last > dur - 0.1; }
   *open(d: DepS): Gen { const f = DEPLOY[d.k]!; return yield* this.use('open', d.id, d.x, d.y + Math.min(1.1, f.h * 0.6), d.z, 2, { own: d.id, fx: Math.sin(d.yaw), fz: Math.cos(d.yaw) }); }
 
   // ---------- Bil ----------
@@ -170,36 +172,7 @@ export class Bot {
     for (let q = 0; q < 2; q++) { const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), s = (seat === 1 ? -1 : 1) * (q ? -1 : 1), p: [number, number] = [c.x + fz * (D.hw + 0.7) * s, c.z - fx * (D.hw + 0.7) * s]; if (!(yield* this.walk(p[0], p[1], 0.8, { t: 6 + this.dist(p[0], p[1]) * 0.45, stop: () => Math.hypot(c.vx, c.vz) > 5 || (seat === 0 && !!c.seats[0] && c.seats[0] !== a.id) })) && this.dist(c.x, c.z) > 3) continue; if (c.hp <= 0 || Math.hypot(c.vx, c.vz) > 4 || this.dist(c.x, c.z) > D.hl + 2) continue; const st = c.seats[seat] ? c.seats.indexOf(0) : seat; if (st < 0) return false; if (w.enterCar(a, c, st)) { yield; return true; } }
     this.shun('car' + c.id, 90); return false;
   }
-  /** Körbana i höger fil från bilen till målet. */
-  private route(c: Car, x: number, z: number): [number, number][] {
-    const M = this.w.m, N = M.nav, S = onRoad(M, c.x, c.z), T = onRoad(M, x, z); let pts: { x: number; z: number; n: number }[] = [];
-    if (S.e === T.e) pts = [{ x: S.x, z: S.z, n: -1 }, { x: T.x, z: T.z, n: -1 }]; else { let bc = 1e9; for (const u of [S.e.a, S.e.b]) for (const v of [T.e.a, T.e.b]) { const p = roadPath(M, u, v); if (!p.length) continue; let q = dist2(S.x, S.z, N[u]!.x, N[u]!.z) + dist2(T.x, T.z, N[v]!.x, N[v]!.z); for (let i = 1; i < p.length; i++) q += dist2(N[p[i]!]!.x, N[p[i]!]!.z, N[p[i - 1]!]!.x, N[p[i - 1]!]!.z); if (Math.abs(wrapAngle(yawTo(S.x, S.z, N[u]!.x, N[u]!.z) - c.yaw)) > 1.8) q += 14; if (q < bc) { bc = q; pts = [{ x: S.x, z: S.z, n: -1 }, ...p.map((n) => ({ x: N[n]!.x, z: N[n]!.z, n })), { x: T.x, z: T.z, n: -1 }]; } } }
-    const o: [number, number][] = []; for (let i = 0; i < pts.length - 1; i++) { const p = pts[i]!, q = pts[i + 1]!, l = dist2(p.x, p.z, q.x, q.z); if (l < 0.5) continue; const dx = (q.x - p.x) / l, dz = (q.z - p.z) / l, w = p.n >= 0 && q.n >= 0 ? edgeW(M, p.n, q.n) : i === 0 ? S.e.w : T.e.w, off = Math.min(2.3, w * 0.24), c1 = i === 0 ? 0 : Math.min(6, l * 0.3), c2 = i === pts.length - 2 ? 0 : Math.min(6, l * 0.3); o.push([p.x + dx * c1 - dz * off, p.z + dz * c1 + dx * off], [q.x - dx * c2 - dz * off, q.z - dz * c2 + dx * off]); }
-    return o.length ? o : [[c.x, c.z], [x, z]];
-  }
-  *drive(x: number, z: number, r = 9, o: DriveOpt = {}): Gen {
-    const { w, a } = this; let c = this.car(); if (!c || a.seat !== 0) return false; let P = this.route(c, x, z), i = 0, lat = 0, slow = 0, back = 0, tries = 0, re = 0, end = w.t + (o.t ?? 25 + dist2(c.x, c.z, x, z) / 4), side = 1;
-    for (;;) {
-      c = this.car(); if (!c || c.hp <= 0 || a.seat !== 0 || a.st !== OK) return false; if (w.t > end || tries > 5 || c.y < WATER_Y + 0.25) { yield* this.alight(); return false; } if (o.stop?.()) return true; if (w.night && !c.lights) command(w, a, 'lights', []);
-      const g = o.goal?.(); if (g && w.t > re && dist2(g[0], g[1], x, z) > 9) { x = g[0]; z = g[1]; P = this.route(c, x, z); i = 0; re = w.t + 1.2; end = Math.max(end, w.t + 20); }
-      const v = carSpeed(c), sp = Math.abs(v), top = CARS[c.k]!.top; if (back > 0) { back -= TICK; this.i.mz = -0.85; this.i.mx = side; if (back <= 0) lat = 0; yield; continue; }
-      let tx: number, tz: number, want: number; const ch = o.chase?.(); const cd = ch ? dist2(ch.mv.x, ch.mv.z, c.x, c.z) : 0;
-      if (ch && cd < 75 && w.col.los(c.x, c.y + 0.9, c.z, ch.mv.x, ch.mv.y + 0.9, ch.mv.z, F_MOVE, ch.car || c.id)) { tx = ch.mv.x + ch.mv.vx * 0.55; tz = ch.mv.z + ch.mv.vz * 0.55; const tv = Math.hypot(ch.mv.vx, ch.mv.vz); want = ch.car ? Math.min(top, tv + 3 + cd * 0.35) : Math.min(20, cd * 0.9); re = Math.min(re, w.t); x = ch.mv.x + 99; end = w.t + 20; }
-      else {
-        if (ch && x > 400) { x = ch.mv.x; z = ch.mv.z; P = this.route(c, x, z); i = 0; }
-        const near = dist2(c.x, c.z, x, z); let s = 0, rest = 0; for (;;) { const p = P[i]!, q = P[i + 1]; if (!q) break; const l = dist2(p[0], p[1], q[0], q[1]) || 0.01; s = ((c.x - p[0]) * (q[0] - p[0]) + (c.z - p[1]) * (q[1] - p[1])) / l; if (s > l - 1 && i < P.length - 2) { i++; continue; } rest = l - s; break; } let ahead = Math.max(0, rest); for (let j = i + 1; j < P.length - 1; j++) ahead += dist2(P[j]![0], P[j]![1], P[j + 1]![0], P[j + 1]![1]);
-        if (near < r || ahead < 2.5) { if (sp < 1.4) return true; this.i.mz = v > 0 ? -1 : 0.7; yield; continue; }
-        // Siktpunkt längs banan och högsta fart före kurvor
-        const out = !inCity(c.x, c.z); want = Math.min(top * 0.92, o.fast ? (out ? 25 : 18) : out ? 17 : 12); let L = 4.5 + sp * 0.5, j = i, at = Math.max(0, s); tx = P[P.length - 1]![0]; tz = P[P.length - 1]![1]; let far = -at, set = false; for (; j < P.length - 1; j++) { const p = P[j]!, q = P[j + 1]!, l = dist2(p[0], p[1], q[0], q[1]) || 0.01; if (!set && at + L <= l) { tx = p[0] + ((q[0] - p[0]) * (at + L)) / l; tz = p[1] + ((q[1] - p[1]) * (at + L)) / l; set = true; } else if (!set) { L -= l - at; at = 0; } far += l; const n = P[j + 2]; if (n) { const turn = Math.abs(wrapAngle(yawTo(q[0], q[1], n[0], n[1]) - yawTo(p[0], p[1], q[0], q[1]))); if (turn > 0.18) { const vt = turn > 0.62 ? 6.4 : turn > 0.38 ? 9 : 14; want = Math.min(want, Math.sqrt(vt * vt + 13 * Math.max(0, far - 2))); } } if (far > 70) break; } want = Math.min(want, Math.sqrt(9 + 11 * ahead));
-      }
-      // Hinder: byt sida om det går, bromsa annars
-      const dl = dist2(c.x, c.z, tx, tz) || 1, ux = (tx - c.x) / dl, uz = (tz - c.z) / dl, reach = CARS[c.k]!.hl + 3 + sp * 0.95; const obs: [number, number, number, boolean][] = []; for (const q of w.cars.values()) { if (q === c || (ch && q.id === ch.car)) continue; const f = (q.x - c.x) * ux + (q.z - c.z) * uz; if (f < 0.5 || f > reach + 2.5) continue; const vf = q.vx * ux + q.vz * uz; if (vf > sp - 0.5 && vf > 4) continue; obs.push([f - CARS[q.k]!.hl * 0.7, -(q.x - c.x) * uz + (q.z - c.z) * ux, 0.95 + Math.abs(Math.sin(q.yaw - c.yaw)) * 1.3, false]); } for (const q of w.actors.values()) { if (q.gone || q.car || q === a || q.st === DEAD || (ch && q === ch)) continue; const f = (q.mv.x - c.x) * ux + (q.mv.z - c.z) * uz; if (f > 0.5 && f < reach) obs.push([f, -(q.mv.x - c.x) * uz + (q.mv.z - c.z) * ux, 0.45, true]); }
-      let pick = 0, hitF = 1e9, man = false; if (obs.length) { const free = (l: number) => { let m = 1e9; for (const [f, s, hw, p] of obs) { const at = l * Math.min(1, f / Math.max(6, dl)); if (Math.abs(s - at) < hw + CARS[c!.k]!.hw + 0.25 && f < m) { m = f; man = p; } } return m; }; hitF = -1; for (const l of [lat, 0, -2.7, 1.8, -4.4]) { const f = free(l); if (f > hitF + 3) { hitF = f; pick = l; } if (f > 1e8) break; } free(pick); }
-      lat += clamp(pick - lat, -5 * TICK, 5 * TICK); if (Math.abs(lat) > 0.05) { tx += -uz * lat; tz += ux * lat; } if (hitF < 1e8) { want = Math.min(want, Math.max(0, (hitF - 2.2) * (man ? 0.9 : 1.1))); if (man && hitF < 9 && w.tick % 40 < 8) this.i.b |= B_HORN; }
-      const st = steerCar(c, tx, tz, want); this.i.mx = st.mx; this.i.mz = want < 0.5 ? (v > 0.5 ? -1 : 0) : st.mz; if (want > 1.5 && sp < 0.6) { slow += TICK; if (slow > 1.3) { slow = 0; tries++; back = 1.1 + tries * 0.25; side = wrapAngle(yawTo(c.x, c.z, tx, tz) - c.yaw) > 0 ? 1 : -1; if (tries % 2 === 0) side = -side; } } else if (want <= 1.5) { slow += TICK * 0.35; if (slow > 4) { slow = 0; tries++; back = 1.4; side = w.rng.sign(); } } else { slow = Math.max(0, slow - TICK); if (sp > 6) tries = Math.max(0, tries - TICK * 0.15); }
-      yield;
-    }
-  }
+  *drive(x: number, z: number, r = 9, o: DriveOpt = {}): Gen { return yield* driveTo(this, x, z, r, o); }
   /** Tar sig dit på bästa sätt: bil om det är långt, annars till fots. */
   *travel(x: number, z: number, r = 2, o: { fast?: boolean; siren?: boolean; tick?: () => void; stop?: () => boolean; walk?: boolean; park?: number } = {}): Gen {
     const { w, a } = this;

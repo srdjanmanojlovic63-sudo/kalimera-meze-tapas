@@ -132,7 +132,7 @@ export function stability(ps: Piece[]): Piece[] {
 }
 
 /** Placering av föremål: golv, vägg, tak, dörrkarm eller mark. */
-export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rot: number, reach = 5): Spot | null {
+export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rot: number, reach = 5, /** exakt vridning (servern kontrollerar spelarens val) */ want?: number): Spot | null {
   const def = DEPLOY[k]; if (!def) return null; const face = Math.atan2(-dx, -dz); // vänd mot spelaren
   if (def.at === 'door' || def.at === 'garage' || def.at === 'win') {
     const pk = def.at; let best: Spot | null = null, bs = 1.6; for (const p of c.pieces) { if (p.k !== pk || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue; const cy = p.y + (pk === 'win' ? 1.45 : 1.1); const vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz); const q = Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z); if (q >= bs) continue; let taken = false; for (const d of c.deps) if (d.pid === p.id) { taken = true; break; } const flip = Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 ? Math.PI : 0; bs = q; best = { x: p.x, y: p.y + (pk === 'win' ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken, why: taken ? 'Öppningen är redan fylld' : undefined, pid: p.id }; } return best;
@@ -147,6 +147,7 @@ export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: 
     s.yaw = hit.ny >= 0.7 ? snapYaw(face + rot, hit.shape) : s.yaw;
     if (def.at === 'floor' && !indoor && hit.shape) bad('Bygg en grund först'); if (def.at === 'ground' && hit.shape) bad('Måste grävas ner i mark');
   }
+  if (want !== undefined && (def.at === 'ceil' || (def.at !== 'wall' && hit.ny >= 0.7))) s.yaw = want;
   if (!indoor) { const z = zoneOk(c.m, s.x, s.z); if (z && !def.cop) bad(z); if (def.at === 'floor' && !hit.shape && !['box1', 'bedroll', 'wb1', 'planter', 'cupboard', 'dryer'].includes(k)) bad('Bygg en grund först'); }
   const y0 = def.at === 'ceil' ? s.y - def.h : def.at === 'wall' ? s.y - def.h / 2 : s.y; const o = c.col.overlapBox(s.x, s.z, y0 + 0.06, y0 + Math.max(0.12, def.h - 0.05), def.w / 2 - 0.04, Math.max(0.02, def.dp / 2 - 0.04), s.yaw, F_MOVE); if (o && def.at !== 'wall') bad('Något är i vägen');
   if (def.solid) for (const d of c.deps) { const e = DEPLOY[d.k]!; if (e.solid || Math.abs(d.y - s.y) > 0.3 || e.at !== def.at) continue; void e; }

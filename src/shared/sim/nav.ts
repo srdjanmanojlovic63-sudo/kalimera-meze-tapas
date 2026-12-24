@@ -1,5 +1,5 @@
 /** Vägfinning: vägnätet för långa sträckor och ett rutnät på en meter för resten. */
-import { dist2, fwdX, fwdZ, wrapAngle, yawTo } from '../math.ts';
+import { dist2, fwdX, fwdZ, segDist, wrapAngle, yawTo } from '../math.ts';
 import { F_MOVE, type Shape } from '../world/collide.ts';
 import { OWN_DOOR, OWN_PANE } from '../world/solid.ts';
 import { WATER_Y } from '../world/map.ts';
@@ -8,6 +8,8 @@ import { DEPLOY } from '../data/build.ts';
 import type { World } from './world.ts';
 
 export function nearestNode(m: MapData, x: number, z: number): number { let b = 0, d = 1e9; for (const n of m.nav) { const q = dist2(n.x, n.z, x, z); if (q < d) { d = q; b = n.id; } } return b; }
+/** Avstånd till närmaste körbanekant, negativt inne på vägen. */
+export function roadEdge(m: MapData, x: number, z: number): number { let b = 1e9; for (const r of m.roads) for (let i = 0; i < r.pts.length - 1; i++) { const p = r.pts[i]!, q = r.pts[i + 1]!, d = segDist(x, z, p.x, p.z, q.x, q.z).d - r.w / 2; if (d < b) b = d; } return b; }
 /** A* på vägnätet. Returnerar nod-id. */
 export function roadPath(m: MapData, a: number, b: number): number[] {
   const N = m.nav.length, g = new Float64Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N); g[a] = 0; const open = [a]; const T = m.nav[b]!;
@@ -64,6 +66,13 @@ export class WalkGrid {
     while (this.heap.length) { const k = this.pop(); if (k === b) { ok = true; best = b; break; } if (cl[k] === st) continue; cl[k] = st; if (++n > max) break; const hk = H(k); if (hk < bh) { bh = hk; best = k; } const x = k % G, z = Math.floor(k / G), hy = this.h[k]!, gk = this.g[k]!;
       for (let d = 0; d < 8; d++) { const dx = DX[d]!, dz = DZ[d]!, X = x + dx, Z = z + dz; if (X < 1 || Z < 1 || X >= G - 1 || Z >= G - 1) continue; const q = Z * G + X; if (cl[q] === st) continue; const s = this.cell(q); if (s === WALL || (s === POL && !cop) || (s === BUILT && !breach)) continue; const dh = this.h[q]! - hy; if (dh > 0.62 || dh < -2.2) continue; const e = this.pass(k, dx, dz); if (e === WALL || (e === POL && !cop) || (e === BUILT && !breach)) continue; const c = gk + (dx && dz ? 1.414 : 1) + Math.abs(dh) * 1.5 + (s === BUILT || e === BUILT ? 26 : s >= DOOR || e >= DOOR ? doorCost : 0); if (this.st[q] !== st || c < this.g[q]!) { this.st[q] = st; this.g[q] = c; this.from[q] = k; this.push(q, c + H(q)); } } }
     this.full = ok; if (!ok && bh > 26) return null; const cells: number[] = []; for (let k = best; k >= 0; k = this.from[k]!) { cells.push(k); if (k === a) break; } cells.reverse(); return this.smooth(cells, ok ? [bx, bz] : null);
+  }
+  private wide(k: number): boolean { const y = this.cell(k) === FREE ? this.h[k]! : 1e9; if (y > 1e8) return false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = k + j * G + i; if (q < 0 || q >= G * G || this.cell(q) !== FREE || Math.abs(this.h[q]! - y) > 0.55) return false; } return true; }
+  /** Bilbar väg från en parkering ut till närmaste gata. busy = rutor där andra bilar står. */
+  exit(x: number, z: number, busy: Set<number>, road: (x: number, z: number) => boolean, max = 5000): [number, number][] | null {
+    const a = this.idx(x, z); if (a < 0) return null; const st = ++this.stamp; this.heap.length = 0; this.hf.length = 0; this.g[a] = 0; this.st[a] = st; this.from[a] = -1; this.push(a, 0); let n = 0;
+    while (this.heap.length) { const k = this.pop(); if (this.cl[k] === st) continue; this.cl[k] = st; if (++n > max) return null; const i = k % G, j = Math.floor(k / G); if (n > 1 && road(i - O + 0.5, j - O + 0.5)) { const l: number[] = []; for (let q = k; q >= 0; q = this.from[q]!) { l.push(q); if (q === a) break; } l.reverse(); const o: [number, number][] = []; for (let q = 3; q < l.length + 2; q += 3) { const m = l[Math.min(q, l.length - 1)]!; o.push([(m % G) - O + 0.5, Math.floor(m / G) - O + 0.5]); } return o.length ? o : [[i - O + 0.5, j - O + 0.5]]; }
+      for (let d = 0; d < 8; d++) { const X = i + DX[d]!, Z = j + DZ[d]!; if (X < 2 || Z < 2 || X >= G - 2 || Z >= G - 2) continue; const q = Z * G + X; if (this.cl[q] === st) continue; const far = Math.abs(X - (a % G)) + Math.abs(Z - Math.floor(a / G)) > 3; if (this.cell(q) === WALL || (far && !this.wide(q))) continue; const c = this.g[k]! + (DX[d] && DZ[d] ? 1.414 : 1) * (busy.has(q) ? 9 : this.wide(q) ? 1 : 3); if (this.st[q] !== st || c < this.g[q]!) { this.st[q] = st; this.g[q] = c; this.from[q] = k; this.push(q, c); } } } return null;
   }
   private step(p: number, q: number): boolean { if (p === q) return true; const dx = (q % G) - (p % G), dz = Math.floor(q / G) - Math.floor(p / G); return Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && this.pass(p, dx, dz) === FREE; }
   private clear(a: number, b: number): boolean { const ax = (a % G) + 0.5, az = Math.floor(a / G) + 0.5, bx = (b % G) + 0.5, bz = Math.floor(b / G) + 0.5; const n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2.5); let ph = this.h[a]!, pk = a; for (let i = 1; i <= n; i++) { const t = i / n; const X = ax + (bx - ax) * t, Z = az + (bz - az) * t; const k = Math.floor(Z) * G + Math.floor(X); if (this.cell(k) !== FREE || Math.abs(this.h[k]! - ph) > 0.55 || !this.step(pk, k)) return false; ph = this.h[k]!; pk = k; for (const [ox, oz] of OFF) if (!this.step(k, Math.floor(Z + oz) * G + Math.floor(X + ox))) return false; } return true; }

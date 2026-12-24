@@ -129,15 +129,15 @@ export class MapBuilder {
     R('asphalt', 7, [-10, -72], [8, -108], [34, -146], [56, -182], [66, -214], [48, -240], [2, -250], [-46, -248]);
     R('asphalt', 7, [-10, -72], [40, -84], [104, -92], [160, -84], [206, -64], [230, -20], [218, 34], [176, 66], [130, 74]);
     R('dirt', 5, [66, -205], [120, -212], [168, -206], [206, -190]);
-    R('dirt', 5, [214, -168], [228, -130], [214, -84]);
-    R('dirt', 4.5, [-46, -248], [-96, -226], [-140, -180], [-160, -128]);
+    R('dirt', 5, [214, -168], [229, -130], [221, -92], [211.5, -58.5]);
+    R('dirt', 4.5, [-46, -248], [-96, -226], [-140, -180], [-155, -140], [-158, -120.5]);
     R('dirt', 4.5, [-104, -104], [-112, -58], [-150, -24], [-196, -8], [-233, -4]);
     R('dirt', 4.5, [104, -92], [118, -50], [146, -18], [186, 2], [224, 14]);
   }
 
   private defineSites(): void {
     const c = this.m.clearings;
-    for (const [x, z, r] of [[-86, -52, 15], [-152, -196, 15], [-58, -186, 15], [118, -160, 15], [84, -34, 14], [-190, 28, 15], [182, -34, 14], [-252, -168, 14], [12, -196, 14], [150, -128, 14], [-140, -66, 14], [186, 104, 13]] as const)
+    for (const [x, z, r] of [[-86, -52, 15], [-152, -196, 15], [-58, -186, 15], [118, -160, 15], [84, -34, 14], [-190, 28, 15], [160, -46, 14], [-252, -168, 14], [12, -196, 14], [150, -128, 14], [-140, -66, 14], [186, 104, 13]] as const)
       c.push({ x, z, y: 0, r });
   }
 
@@ -635,10 +635,19 @@ export class MapBuilder {
 
   // ------------------------------------------------------------------ byar
 
+  /** Knuffar undan ett hus (halva måtten hw×hd) tills det står fritt från vägar och andra hus. */
+  private clear(x: number, z: number, hw: number, hd: number, yaw: number, pad = 1.7, air = 0.95): [number, number] {
+    const c = Math.cos(yaw), s = Math.sin(yaw), R = Math.hypot(hw, hd); for (let it = 0; it < 80; it++) {
+      let worst = 0.02, dx = 0, dz = 0; for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, -0.5, 0, 0.5, 1]) { const X = x + u * hw * c + v * hd * s, Z = z - u * hw * s + v * hd * c; for (const r of this.m.roads) for (let i = 0; i < r.pts.length - 1; i++) { const p = r.pts[i]!, q = r.pts[i + 1]!; if (Math.abs(p.x - X) > 24 || Math.abs(p.z - Z) > 24) continue; const g = segDist(X, Z, p.x, p.z, q.x, q.z), def = r.w / 2 + pad - g.d; if (def > worst) { const rx = p.x + (q.x - p.x) * g.t, rz = p.z + (q.z - p.z) * g.t, l = Math.hypot(x - rx, z - rz) || 1; worst = def; dx = (x - rx) / l; dz = (z - rz) / l; } } }
+      for (const b of this.m.buildings) { const d = dist2(x, z, b.x, b.z), m = (R + Math.hypot(b.w, b.d) / 2) * air; if (d < m && m - d > worst) { worst = m - d; dx = (x - b.x) / (d || 1); dz = (z - b.z) / (d || 1); } } if (worst <= 0.02) break; const k = Math.min(0.5, worst + 0.05); x += dx * k; z += dz * k;
+    } return [x, z];
+  }
+
   private villages(): void {
-    const r = this.rng;
-    const house = (x: number, z: number, yaw: number, style: BuildingStyle, w0 = 9, d0 = 6.6, floors = 1, o0: Partial<Building> = {}) => this.bld(x, z, w0, d0, floors, style, { yaw, y0: this.H(x, z), ...o0 });
+    const r = this.rng; const first = this.m.props.length;
+    const house = (x: number, z: number, yaw: number, style: BuildingStyle, w0 = 9, d0 = 6.6, floors = 1, o0: Partial<Building> = {}) => { const [X, Z] = this.clear(x, z, w0 / 2 + 0.4, d0 / 2 + 0.4, yaw, 1.7, style === 'boat' ? 0.7 : 0.95); return this.bld(X, Z, w0, d0, floors, style, { yaw, y0: this.H(X, Z), ...o0 }); };
     const store = (v: Village, x: number, z: number, yaw: number, style: BuildingStyle, tint: number, name: string, c: number) => {
+      [x, z] = this.clear(x, z, 5, 4.6, yaw, 2.4);
       const sh = this.shell('handel', 'handel-' + v.key, name, x, z, yaw, 9, 7, 3.1, {
         S: [o(2.1, 2.4, 0.8, 2.2, 'win'), o(5, 1.5, 0, 2.25, 'door'), o(7.6, 1.6, 0.8, 2.2, 'win')], N: [o(7.6, 1.2, 0, 2.2, 'door')], doors: [[0.5, 3.5, 0, 1.5, 2.25, 'wood', 'none'], [3.1, -3.5, 0, 1.2, 2.2, 'wood', 'none']],
         style, tint, trim: 0xf4f0e6, inTint: 0xc9a878, floor: 'wood', roofed: true, lights: [[0, 0.4, 0xffc88a, 1.25]],
@@ -650,7 +659,7 @@ export class MapBuilder {
       const q = sh.at(0.5, 5); this.light(q[0], sh.s.y + 2.4, q[1], 0xffc27a, 1.1, 9);
       return sh;
     };
-    const lamp = (x: number, z: number, yaw = 0) => { const y = this.H(x, z); this.prop('lamp_village', x, z, yaw); this.light(x, y + 3.9, z, 0xffbe78, 1.05, 12); };
+    const lamp = (x: number, z: number, yaw = 0) => { [x, z] = this.clear(x, z, 0.2, 0.2, 0, 0.9); const y = this.H(x, z); this.prop('lamp_village', x, z, yaw); this.light(x, y + 3.9, z, 0xffbe78, 1.05, 12); };
     const [bj, ta, os, st] = this.m.villages as [Village, Village, Village, Village];
     // Björkby: röda stugor runt en midsommarstång
     {
@@ -664,7 +673,7 @@ export class MapBuilder {
     {
       const { x, z } = ta;
       store(ta, x - 14, z + 2, HP, 'falu', 0x7a4a2a, 'TALLMO JAKT & FISKE', 0xffe2a0);
-      this.bld(x + 21, z + 2, 9, 17, 1, 'church', { y0: this.H(x + 21, z + 2), gh: 6, h: 6, ridge: 'z', roof: 'gable', roofTint: 0x33383f }); this.prop('steeple', x + 21, z - 9.4, 0);
+      const [kx, kz] = this.clear(x + 21, z - 0.8, 4.9, 11.6, 0); this.bld(kx, kz + 2.8, 9, 17, 1, 'church', { y0: this.H(kx, kz + 2.8), gh: 6, h: 6, ridge: 'z', roof: 'gable', roofTint: 0x33383f }); this.prop('steeple', kx, kz - 8.6, 0);
       house(x - 13, z - 15, 1.2, 'falu', 9, 6.6); house(x + 14, z + 21, Math.PI - 0.2, 'falu', 9, 6.6); house(x - 14, z + 20, 1.9, 'falu', 8, 6.4); house(x + 14, z - 22, -0.4, 'villa', 9, 7, 2); house(x - 26, z + 9, HP, 'barn', 12, 8, 1, { gh: 4, h: 4 });
       for (const [dx, dz, a] of [[-24, -4, 0.1], [-25, -9, 0.15], [25, 20, 1.4]] as const) this.prop('logs', x + dx, z + dz, a); this.prop('graves', x + 27, z + 5, 0); this.prop('bench', x + 13, z + 3, -HP); this.prop('well', x + 11, z + 12);
       lamp(x - 6.4, z - 8); lamp(x + 10, z + 7); this.m.cars.push({ x: x - 9, z: z + 13.5, yaw: 0.3, k: 'pickup' }); this.m.loot.push({ x: x - 23, y: ta.y, z: z + 17, r: 0, k: 'tool' }, { x: x + 18, y: ta.y, z: z - 16, r: 1, k: 'weapon' });
@@ -674,7 +683,7 @@ export class MapBuilder {
       const { x, z } = os;
       store(os, x - 12, z + 13, HP + 0.3, 'villa', 0xb7c6d0, 'ÖSTERVIK IT & RADIO', 0xbfe8ff);
       house(x + 17, z - 16, -0.5, 'villa', 10, 7.4, 2); house(x - 17, z - 15, 0.6, 'villa', 10, 7.4, 2); house(x + 21, z + 13, -1.3, 'villa', 10, 7.4, 2); house(x - 24, z + 4, 1.5, 'villa', 9, 7, 1); house(x - 1, z + 24, Math.PI, 'villa', 10, 7.4, 2);
-      this.bld(x + 2, z - 24, 12, 7, 1, 'modern', { y0: this.H(x + 2, z - 24), h: 3.6, tint: 0xb4bcc2, roof: 'flat', name: 'Datahall' }); this.prop('ac', x + 6, z - 20.2, 0, { y: this.H(x, z - 20) + 1.2 }); this.prop('dish', x - 3, z - 24, 0.4, { y: this.H(x + 2, z - 24) + 3.6 }); this.prop('trampoline', x + 12, z + 19); this.prop('bench', x - 6, z + 6, 1.8); this.prop('flagpole', x + 10, z - 10);
+      const [dx, dz] = this.clear(x - 2, z - 27, 6.4, 4.2, 0); this.bld(dx, dz, 12, 7, 1, 'modern', { y0: this.H(dx, dz), h: 3.6, tint: 0xb4bcc2, roof: 'flat', name: 'Datahall' }); this.prop('ac', dx + 4, dz + 3.8, 0, { y: this.H(dx, dz) + 1.2 }); this.prop('dish', dx - 5, dz, 0.4, { y: this.H(dx, dz) + 3.6 }); this.prop('trampoline', x + 12, z + 19); this.prop('bench', x - 6, z + 6, 1.8); this.prop('flagpole', x + 10, z - 10);
       lamp(x - 7, z - 8.6); lamp(x + 12, z + 4); this.m.cars.push({ x: x + 13, z: z - 9.6, yaw: -0.6, k: 'wagon' }, { x: x - 13.5, z: z + 21, yaw: 0.3, k: 'hatch' }); this.m.loot.push({ x: x - 4.5, y: os.y, z: z - 20, r: 0, k: 'tech' }, { x: x + 26, y: os.y, z: z + 6, r: 1, k: 'crate' });
     }
     // Strandnäs: sjöbodar och brygga
@@ -686,6 +695,8 @@ export class MapBuilder {
       this.prop('pier', x + 13, cz + 14, 0, { w: 3.6, d: 30, y: -0.1 }); this.prop('fishboat', x + 18.6, cz + 18, 0.05, { y: WATER_Y, c: 0x2f7f6f }); this.prop('rowboat', x + 9.4, cz + 11, 0.2, { y: WATER_Y }); this.prop('netrack', x - 8, z + 7, 0.3); this.prop('fishbox', x - 3, z + 11, 0.2); this.prop('fishbox', x - 2, z + 11.6, 0.8); this.prop('buoys', x + 11, z + 10, 0);
       lamp(x - 4, z - 6); lamp(x + 10, z + 7); this.m.cars.push({ x: x + 11, z: z - 11, yaw: 0.2, k: 'van' }, { x: x - 10, z: z + 11, yaw: 2, k: 'epa' }); this.m.loot.push({ x: x + 14, y: st.y, z: z + 14, r: 0, k: 'crate' }, { x: x - 20, y: st.y, z: z + 10, r: 1, k: 'tool' });
     }
+    const big: Record<string, number> = { trampoline: 2.2, tractor: 2, hay: 1.2, woodpile: 1.4, logs: 2.6, well: 1.2, mailboxes: 0.8, flagpole: 0.3, bench: 0.9, netrack: 1.6, fishbox: 0.6, buoys: 0.8, maypole: 1, graves: 3 };
+    for (const p of this.m.props.slice(first)) { const R = big[p.t]; if (!R) continue; const [x, z] = this.clear(p.x, p.z, R, R, 0, 0.7); if (x !== p.x || z !== p.z) { p.x = x; p.z = z; p.y = this.H(x, z); } }
   }
 
   // ------------------------------------------------------------------ landsbygd

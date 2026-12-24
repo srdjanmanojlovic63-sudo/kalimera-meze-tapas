@@ -4,14 +4,14 @@ import { clamp, damp, dist2, fwdX, fwdZ, kr, wrapAngle } from '../math.ts';
 import { Rng } from '../rng.ts';
 import { getMap, groundHeight, groundKindAt, WATER_Y } from '../world/map.ts';
 import { buildSolid, OWN_DOOR, type Solid } from '../world/solid.ts';
-import { F_SIGHT, type CollisionWorld, type Shape } from '../world/collide.ts';
+import { F_MOVE, F_SIGHT, type CollisionWorld, type Shape } from '../world/collide.ts';
 import type { MapData } from '../world/types.ts';
 import { DEFAULT_LOOK, randomLook, type Look } from '../data/look.ts';
 import { DEMAND, GUNS, ITEMS, RECIPES, COP_CRAFT } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
 import { CARS } from '../data/cars.ts';
 import { bodyH, eyeH, MOD0, newMove, stepMove, TICK, B_CROUCH, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
-import { carShape, carSpeed, seatPos, stepCar } from './drive.ts';
+import { carCircles, carShape, carSpeed, seatPos, stepCar } from './drive.ts';
 import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK, S_VEST, type Actor, type ActorKind, type Alarm, type Base, type Call, type Car, type Cont, type ContK, type DepS, type DoorS, type Ev, type Extract, type Fire, type HeistS, type MatchState, type PieceS, type Slot, type Smoke, type Team, type Thrown, type Tone, type VillageS } from './types.ts';
 import { count, give, hasBag, heavy, heldK, mk, nItems, pay, take } from './inv.ts';
 import { stepWeapon, stepThrown, stepFires } from './combat.ts';
@@ -22,7 +22,7 @@ import { stepPolice } from './police.ts';
 import { initNpcs, stepNpc } from './npc.ts';
 import { stepBot } from './bot.ts';
 import { stepTraffic, type AutoDrive } from './traffic.ts';
-import { WalkGrid } from './nav.ts';
+import { roadEdge, WalkGrid } from './nav.ts';
 import { signals } from './signals.ts';
 
 export const DAY_LEN = 720;
@@ -52,7 +52,7 @@ export class World {
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' && d.lock !== 'staff', hp: d.look === 'vault' ? 2000 : d.look === 'steel' || d.look === 'bars' ? 500 : 160, t: 0, amt: 0 })); this.panes = new Float64Array(this.m.panes.length);
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
-    for (const c of this.m.cars) this.addCar(c.k, c.x, c.z, c.yaw, c.c ?? this.rng.int(0, 9), !!c.lock);
+    for (const c of this.m.cars) { const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw); this.addCar(c.k, x, z, c.yaw, c.c ?? this.rng.int(0, 9), !!c.lock); }
     for (const l of this.m.loot) { const c = this.addCont('loot', l.x, l.y, l.z, l.r, 10, CIV); c.lk = l.k; c.t = 0; this.fillLoot(c); }
     for (let i = 0; i < 60; i++) this.stepRate(); initNpcs(this);
   }
@@ -96,6 +96,12 @@ export class World {
   look(a: Actor): Look { return a.look ?? DEFAULT_LOOK; }
 
   // ---------- Bilar ----------
+  /** Närmaste lediga plats för en parkerad bil, så att den inte står i en vägg eller på en bänk. */
+  private fitCar(k: string, x: number, z: number, yaw: number): [number, number] {
+    const d = CARS[k]!, cs = carCircles(k), fx = fwdX(yaw), fz = fwdZ(yaw), edge = Math.min(1.5, roadEdge(this.m, x, z));
+    const free = (X: number, Z: number) => { const y = groundHeight(this.m, X, Z); if (y < 0 || roadEdge(this.m, X, Z) < edge || this.col.overlapBox(X, Z, y + 0.3, y + d.h * 0.9, d.hw + 0.3, d.hl + 0.35, yaw, F_MOVE)) return false; for (const c of this.cars.values()) if (dist2(c.x, c.z, X, Z) < 8) for (const o of cs) for (const q of carCircles(c.k)) if (Math.hypot(X + fx * o - c.x - fwdX(c.yaw) * q, Z + fz * o - c.z - fwdZ(c.yaw) * q) < d.hw + CARS[c.k]!.hw + 0.35) return false; return true; };
+    if (free(x, z)) return [x, z]; for (let r = 0.4; r < 9; r += 0.4) for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (free(X, Z)) return [X, Z]; } return [x, z];
+  }
   addCar(k: string, x: number, z: number, yaw: number, col: number, lock = false, y?: number): Car {
     const d = CARS[k]!; const c: Car = { id: this.id(), k, col, x, y: y ?? this.col.ground(x, z, 0.4, 60).y, z, yaw, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, yr: 0, steer: 0, gr: true, hp: d.hp, seats: d.seats.map(() => 0), lock, siren: false, lights: false, team: d.cop ? COP : CIV, cont: 0, home: { x, z, yaw }, q: [], seq: 0, idle: 0, own: 0, flat: false, t: 0, hit: 0, engine: false, horn: false, thr: 0, hist: [], burn: 0 };
     if (y === undefined) c.y = groundHeight(this.m, x, z) + 0.02; this.cars.set(c.id, c); if (d.trunk) { const t = this.addCont('trunk', x, c.y, z, yaw, d.trunk, c.team); t.ref = c.id; c.cont = t.id; } this.mark('V', c.id); return c;
