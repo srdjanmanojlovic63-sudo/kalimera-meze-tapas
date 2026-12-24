@@ -1,4 +1,5 @@
 /** Världen: allt tillstånd och huvudloopen. Körs på servern, eller i en arbetstråd när man spelar själv. */
+import { Transports } from './transport.ts';
 import { clamp, damp, dist2, fwdX, fwdZ, kr, wrapAngle } from '../math.ts';
 import { Rng } from '../rng.ts';
 import { getMap, groundHeight, groundKindAt, WATER_Y } from '../world/map.ts';
@@ -36,7 +37,7 @@ export class World {
   actors = new Map<number, Actor>(); cars = new Map<number, Car>(); conts = new Map<number, Cont>(); pieces = new Map<number, PieceS>(); deps = new Map<number, DepS>();
   shp = new Map<number, Shape[]>(); thrown: Thrown[] = []; fires: Fire[] = []; smokes: Smoke[] = [];
   doors: DoorS[]; panes: Float64Array; trees = new Map<number, NodeS>(); rocks = new Map<number, NodeS>(); scraps = new Map<number, NodeS>();
-  heists: HeistS[]; villages: VillageS[]; bases: Base[] = []; ext: Extract[]; calls: Call[] = []; callT = 45; alarms = new Map<number, Alarm>(); atms = new Map<number, number>();
+  trans!: Transports; heists: HeistS[]; villages: VillageS[]; bases: Base[] = []; ext: Extract[]; calls: Call[] = []; callT = 45; alarms = new Map<number, Alarm>(); atms = new Map<number, number>();
   coins = 0; rate = 1000; rateH: number[] = []; budget = 600; jam: { x: number; z: number; t: number }[] = []; van: { car: number; t: number; st: number } = { car: 0, t: 260, st: 0 };
   tipT = 0; baseDirty = false; stabDirty = false;
   match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
@@ -48,7 +49,7 @@ export class World {
     this.m = getMap(); this.sol = buildSolid(this.m); this.col = this.sol.col; this.rng = new Rng(o.seed ?? 7);
     this.match = { mode: o.mode ?? 'match', days: o.days ?? 3, target: o.target ?? 300, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' && d.lock !== 'staff', hp: d.look === 'vault' ? 2000 : d.look === 'steel' || d.look === 'bars' ? 500 : 160, t: 0, amt: 0 })); this.panes = new Float64Array(this.m.panes.length);
-    this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 }));
+    this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
     for (const c of this.m.cars) this.addCar(c.k, c.x, c.z, c.yaw, c.c ?? this.rng.int(0, 9), !!c.lock);
     for (const l of this.m.loot) { const c = this.addCont('loot', l.x, l.y, l.z, l.r, 10, CIV); c.lk = l.k; c.t = 0; this.fillLoot(c); }

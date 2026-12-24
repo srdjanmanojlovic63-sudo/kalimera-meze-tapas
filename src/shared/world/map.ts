@@ -708,12 +708,12 @@ export class MapBuilder {
     }
     // Flygfältet
     {
-      const y = this.H(206, -182); this.prop('runway', 206, -182, -0.4 - HP, { w: 10, d: 62, y: y + 0.02 }); this.prop('propplane', 213, -186, -0.4 - HP, { y }); this.bld(186, -166, 13, 10, 1, 'ind', { y0: this.H(186, -166), h: 5, roof: 'gable', tint: 0x8d9a98, yaw: 0.6, name: 'Hangar' });
+      const y = this.H(206, -182); this.prop('runway', 206, -182, -0.4 - HP, { w: 10, d: 62, y: y + 0.02 }); this.bld(186, -166, 13, 10, 1, 'ind', { y0: this.H(186, -166), h: 5, roof: 'gable', tint: 0x8d9a98, yaw: 0.6, name: 'Hangar' });
       this.prop('windsock', 196, -170); this.prop('barrel', 194, -164); this.prop('barrel', 194.8, -164.6); this.m.loot.push({ x: 192, y: this.H(192, -162), z: -162, r: 0.6, k: 'weapon' }, { x: 180, y: this.H(180, -174), z: -174, r: 2, k: 'tool' });
       for (let i = -2; i <= 2; i++) { const a = -0.4 - HP; for (const sd of [-1, 1]) { const lx = sd * 5.6, lz = i * 13; const px = 206 + lx * Math.cos(a) + lz * Math.sin(a), pz = -182 - lx * Math.sin(a) + lz * Math.cos(a); this.prop('rwlight', px, pz); if (i % 2 === 0) this.light(px, this.H(px, pz) + 0.5, pz, 0x59c8ff, 0.35, 5, 'always'); } }
     }
     // Järnvägen
-    this.prop('rails', 0, -268, HP, { d: 580, y: 3.4 }); for (const [x, k] of [[-96, 'loco'], [-82, 'boxcar'], [-69, 'boxcar'], [-56, 'tankcar'], [-43, 'boxcar']] as const) this.prop(k, x, -268, HP, { y: 3.4 }); this.prop('tunnel', -284, -268, HP, { y: 3.4 }); this.prop('tunnel', 284, -268, -HP, { y: 3.4 });
+    this.prop('rails', 0, -268, HP, { d: 580, y: 3.4 }); this.prop('tunnel', -284, -268, HP, { y: 3.4 }); this.prop('tunnel', 284, -268, -HP, { y: 3.4 });
     this.prop('lamp_village', -60, -257); this.light(-60, this.H(-60, -257) + 3.9, -257, 0xffbe78, 1, 12); this.m.loot.push({ x: -52, y: 3.4, z: -262, r: 0.3, k: 'tech' }, { x: -84, y: 3.4, z: -260.5, r: 0.1, k: 'crate' });
     // Kraftledning från ställverket längs vägarna till byarna
     const line = (pts: [number, number][]) => {

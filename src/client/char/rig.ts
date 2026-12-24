@@ -57,6 +57,8 @@ export class Rig {
     const mx = d.x * ca + po.x * sa, my = d.y * ca + po.y * sa, mz = d.z * ca + po.z * sa; const ex = d.x * L - mx * l1, ey = d.y * L - my * l1, ez = d.z * L - mz * l1; const bx = -po.x, by = -po.y, bz = -po.z; end.set(R.x + d.x * L, R.y + d.y * L, R.z + d.z * L); this.p[ib]!.set(R.x + mx * l1, R.y + my * l1, R.z + mz * l1);
     frame(U1.set(mx, my, mz), U2.set(bx, by, bz), this.q[ia]!).multiply(bu); frame(U1.set(ex, ey, ez), U2.set(bx, by, bz), this.q[ib]!).multiply(bd);
   }
+  /** Var i stegcykeln figuren är (0–1), för fotsteg. */
+  get stepPhase(): number { return this.ph; }
   /** Skott: ger vapnet en knuff bakåt och uppåt. */
   shoot(k = 1): void { this.kickV += 9 * k; }
 
