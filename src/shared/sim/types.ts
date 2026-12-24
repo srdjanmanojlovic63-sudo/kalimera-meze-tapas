@@ -7,7 +7,7 @@ export interface Item { k: string; n: number; /** laddning, hållbarhet eller m�
 export type Slot = Item | null;
 export const CIV = 0, CRIME = 1, COP = 2, GUARD = 3;
 export type Team = 0 | 1 | 2 | 3;
-export type ActorKind = 'pl' | 'ped' | 'clerk' | 'guard' | 'dealer' | 'buyer' | 'desk' | 'dancer' | 'bartender' | 'elk';
+export type ActorKind = 'pl' | 'ped' | 'clerk' | 'guard' | 'dealer' | 'buyer' | 'desk' | 'dancer' | 'bartender' | 'seller' | 'elk';
 export const OK = 0, DOWN = 1, DEAD = 2, JAIL = 3;
 
 /** Platser i ett förråd: 0–5 bälte, 6–29 ryggsäck, 30 väst, 31 mask, 32 väska, 33–44 väskans extra platser. */

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import type { MapData, Prop } from '../../shared/world/types.ts';
 import { CHUNK, CityBuilder, type Chunk } from './city.ts';
 import { SignAtlas } from './signs.ts';
-import { OUT } from './props_out.ts';
+import { Critters, HERDS } from './critters.ts';
+import { OUTSIDE } from './props_all.ts';
 import { IN } from './props_in.ts';
 import { reindex } from './geo.ts';
 import { CAST } from './shadow.ts';
@@ -29,14 +30,15 @@ export class WorldView {
   trees = new Map<number, TreeInst>(); rocks = new Map<number, { mesh: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }>();
   private cells: { x: number; z: number; near: THREE.InstancedMesh[]; far: THREE.InstancedMesh[] }[] = [];
   private tiles: Tile[] = [];
+  critters!: Critters; chimneys: CityBuilder['chimneys'] = [];
   stats = { verts: 0, chunks: 0, tri: [0, 0, 0] };
 
   constructor(public m: MapData) { this.scene.matrixWorldAutoUpdate = true; }
 
   build(progress?: (t: string) => void): void {
     progress?.('Bygger staden');
-    const cb = new CityBuilder(this.m, this.signs); cb.build();
-    for (const p of this.m.props) if (!NATURE.has(p.t)) this.prop(cb, p);
+    const cb = new CityBuilder(this.m, this.signs); cb.build(); this.chimneys = cb.chimneys;
+    for (const p of this.m.props) if (!NATURE.has(p.t) && !HERDS.has(p.t)) this.prop(cb, p);
     this.wires(cb);
     this.mat.sig = signMaterial(this.signs.tex);
     for (const c of cb.chunks.values()) this.addChunk(c);
@@ -45,12 +47,13 @@ export class WorldView {
     this.nature();
     this.terrain = terrainMeshes(this.m); for (const t of this.terrain) { this.scene.add(t); }
     this.grass = new GrassField(this.m, foliageMaterial(leaf, GRASS_COL), this.scene);
+    this.critters = new Critters(this.m, this.scene, this.mat.world, this.mat.depth);
     this.scene.add(this.sky, this.water, this.rain);
   }
 
   private prop(cb: CityBuilder, p: Prop): void {
-    const f = OUT[p.t] ?? IN[p.t]; if (!f) { console.warn('prop saknas', p.t); return; }
-    const ch = cb.chunk(p.x, p.z), g = ch.geo, n0 = g.n; g.mask = OUT[p.t] ? 7 : 3; /* inredning syns inte på långt håll */ g.push().t(p.x, p.y, p.z).ry(p.r);
+    const f = OUTSIDE[p.t] ?? IN[p.t]; if (!f) { console.warn('prop saknas', p.t); return; }
+    const ch = cb.chunk(p.x, p.z), g = ch.geo, n0 = g.n; g.mask = OUTSIDE[p.t] ? 7 : 3; /* inredning syns inte på långt håll */ g.push().t(p.x, p.y, p.z).ry(p.r);
     f(g, p, { sig: ch.sig, win: ch.win, signs: this.signs, r: new Rng(Math.floor(p.v * 1e6) + p.id) }); g.pop(); g.mask = 7;
     // Kontaktskugga nederst
     if (p.t !== 'ac' && p.t !== 'graffiti') for (let i = n0; i < g.n; i++) { if (g.nor[i * 4 + 1]! > 90 || g.mat[i * 4 + 1]! > 10) continue; const t = Math.min(1, Math.max(0, (g.pos[i * 3 + 1]! - p.y) / 0.45)); g.col[i * 4 + 3] = Math.round(g.col[i * 4 + 3]! * (1 - 0.42 * (1 - t) * (1 - t))); }

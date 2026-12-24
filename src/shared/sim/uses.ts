@@ -1,6 +1,6 @@
 /** Allt man kan göra med E: hitta målet, starta, avbryta och slutföra. Plus kommandon från gränssnittet. */
 import { clamp, dirFrom, dist2, fwdX, fwdZ, kr } from '../math.ts';
-import { ARMORY, GUNS, itemName, ITEMS, SHOPS } from '../data/items.ts';
+import { ARMORY, GUNS, itemName, ITEMS, SHOPS, SNACK } from '../data/items.ts';
 import { DEPLOY, type PieceKind } from '../data/build.ts';
 import { CARS } from '../data/cars.ts';
 import { boxShape, F_MOVE } from '../world/collide.ts';
@@ -23,7 +23,7 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
   for (const b of w.actors.values()) {
     if (b === a || b.gone || b.st === JAIL || Math.abs(b.mv.x - me.x) > 4 || Math.abs(b.mv.z - me.z) > 4) continue; const y = b.mv.y + (b.st === DOWN || b.st === DEAD ? 0.35 : 1.2), p = b.mv;
     if (b.kind === 'pl') { if (b.car) continue; if (b.team === a.team && b.st === DOWN) add('revive', b.id, `Hjälp upp ${b.name}`, 4, p.x, y, p.z, 2.4, 1.1); else if (cop && b.team === CRIME && (b.st === DOWN || b.stun > 0 || b.hands)) add('cuff', b.id, `Grip ${b.name}`, b.st === DOWN ? 2 : 1.6, p.x, y, p.z, 2.4, 1.2); else if (crime && b.team === COP && b.st === DOWN) add('strip', b.id, 'Ta polisens utrustning', 3, p.x, y, p.z, 2.3, 1); continue; }
-    if (b.st !== OK) continue; if (b.kind === 'dealer' && crime) add('shop', b.id, 'Handla med Rostig', 0, p.x, y, p.z, 3.4, 1); else if (b.kind === 'buyer') { if (crime) add('trade', b.id, 'Handla med byn', 0, p.x, y, p.z, 3.6, 1.1); else add('ask', b.id, 'Fråga ut', 2.5, p.x, y, p.z, 3.4, 1); } else if (b.kind === 'desk' && cop) add('desk', b.id, 'Lägesrapport', 0, p.x, y, p.z, 3, 0.9); else if (b.kind === 'bartender') add('beer', b.id, 'Köp en lättöl, 60 kr', 0, p.x, y, p.z, 2.9, 0.9); else if (b.kind === 'ped' || b.kind === 'dancer') { if (cop) add('ask', b.id, 'Fråga ut vittne', 2, p.x, y, p.z, 2.6, 0.8); else if (crime && b.npc && b.npc.robbed < w.t && (w.armed(a) || heldK(a) === 'knife' || heldK(a) === 'bat')) add('mug', b.id, 'Råna', 2.5, p.x, y, p.z, 2.6, 0.8, { bad: true }); }
+    if (b.st !== OK) continue; if (b.kind === 'dealer' && crime) add('shop', b.id, 'Handla med Rostig', 0, p.x, y, p.z, 3.4, 1); else if (b.kind === 'buyer') { if (crime) add('trade', b.id, 'Handla med byn', 0, p.x, y, p.z, 3.6, 1.1); else add('ask', b.id, 'Fråga ut', 2.5, p.x, y, p.z, 3.4, 1); } else if (b.kind === 'desk' && cop) add('desk', b.id, 'Lägesrapport', 0, p.x, y, p.z, 3, 0.9); else if (b.kind === 'bartender') add('beer', b.id, 'Köp en lättöl, 60 kr', 0, p.x, y, p.z, 2.9, 0.9); else if (b.kind === 'ped' || b.kind === 'dancer' || b.kind === 'seller') { const s = b.kind === 'seller' && !b.npc?.mood && !w.armed(a) ? SNACK[b.key] : undefined; if (s) add('snack', b.id, `Köp ${s.n}, ${s.p} kr`, 0, p.x, y, p.z, 3.3, 1); else if (cop) add('ask', b.id, 'Fråga ut vittne', 2, p.x, y, p.z, 2.6, 0.8); else if (crime && b.npc && b.npc.robbed < w.t && (w.armed(a) || heldK(a) === 'knife' || heldK(a) === 'bat')) add('mug', b.id, 'Råna', 2.5, p.x, y, p.z, 2.6, 0.8, { bad: true }); }
   }
   w.m.doors.forEach((q, i) => { if (Math.abs(q.x - me.x) > 4.5 || Math.abs(q.z - me.z) > 4.5) return; const d = w.doors[i]!, y = q.y + 1.15, W = Math.max(0.85, q.w * 0.5); if (d.open) { if (q.look !== 'vault') add('door', i, 'Stäng', 0, q.x, y, q.z, 2.6, W); return; }
     if (!d.lock || (cop && q.lock !== 'vault')) { if (q.lock === 'cell' && cop && [...w.actors.values()].some((b) => b.st === JAIL)) return; add('door', i, q.lock === 'staff' && crime ? 'Öppna (personal)' : 'Öppna', 0, q.x, y, q.z, 2.9, W + 0.2); return; } if (!crime) return;
@@ -104,6 +104,7 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
     case 'evid': depositEvidence(w, a); break; case 'job': callDone(w, a, id); break;
     case 'fuel': if (w.pay(a, 120)) { w.giveOrDrop(a, 'fuel', 10); w.snd('pour', p.x, p.y, p.z, 10); } break;
     case 'soda': if (a.team === COP ? w.budget >= 40 && ((w.budget -= 40), true) : w.pay(a, 40)) { w.giveOrDrop(a, 'energy', 1); w.snd('vend', p.x, p.y, p.z, 12); } break;
+    case 'snack': { const s = SNACK[b?.key ?? '']; if (!s) break; if (a.food > 60) { w.toast(a, 'Du är redan mätt', 'info'); break; } if (a.team === COP ? w.budget >= s.p && ((w.budget -= s.p), true) : w.pay(a, s.p)) { a.hp = Math.min(100, a.hp + s.hp); a.food = Math.max(a.food, s.t); w.snd('munch', p.x, p.y + 1.4, p.z, 8); } break; }
     case 'beer': if (a.team === COP) { w.toast(a, 'Inte i tjänsten!', 'bad'); break; } if (w.pay(a, 60)) { a.hp = Math.min(100, a.hp + 8); w.emit({ e: 'drunk', to: a.id }); w.snd('can', p.x, p.y, p.z, 8); } break;
   }
 }

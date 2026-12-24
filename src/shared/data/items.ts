@@ -90,6 +90,8 @@ export const RECIPES: Recipe[] = [
   Rc('pickset', 1, 5, 1, 'rån', { metal: 40, tech: 2 }), Rc('drill', 1, 18, 2, 'rån', { metal: 260, tech: 14 }), Rc('radio', 1, 20, 2, 'rån', { metal: 120, tech: 24 }), Rc('charge', 1, 22, 3, 'rån', { powder: 180, tech: 10, metal: 60, fuel: 20 }),
 ];
 
+/** Mat i torgstånden: vad, pris, läkning och hur länge man är pigg (sekunder). */
+export const SNACK: Record<string, { n: string; p: number; hp: number; t: number }> = { frukt: { n: 'ett äpple', p: 20, hp: 6, t: 40 }, ost: { n: 'en ostmacka', p: 45, hp: 12, t: 80 }, fisk: { n: 'rökt makrill', p: 60, hp: 15, t: 90 }, honung: { n: 'en honungskaka', p: 35, hp: 10, t: 60 }, icecart: { n: 'en glass', p: 30, hp: 8, t: 50 } };
 /** Utgångspris i handelsbodar och hos skroten. */
 export interface Shop { sells: [string, number, number][] /* vara, antal, pris */; }
 export const SHOPS: Record<string, Shop> = {

@@ -74,7 +74,7 @@ export interface Clearing { x: number; z: number; y: number; r: number }
 export interface LootSpot { x: number; y: number; z: number; r: number; k: 'trash' | 'crate' | 'tool' | 'weapon' | 'tech' }
 export interface CarSpot { x: number; z: number; yaw: number; k: string; c?: number; lock?: boolean }
 export interface PedPath { pts: { x: number; z: number }[] }
-export interface NpcSpot { x: number; y: number; z: number; yaw: number; k: 'clerk' | 'guard' | 'dealer' | 'buyer' | 'desk' | 'dancer' | 'bartender'; shell: number; key: string }
+export interface NpcSpot { x: number; y: number; z: number; yaw: number; k: 'clerk' | 'guard' | 'dealer' | 'buyer' | 'desk' | 'dancer' | 'bartender' | 'seller'; shell: number; key: string }
 
 export interface Wire { ax: number; ay: number; az: number; bx: number; by: number; bz: number }
 

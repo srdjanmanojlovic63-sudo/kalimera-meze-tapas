@@ -8,6 +8,7 @@ import { count, give, mk } from '../src/shared/sim/inv.ts';
 import { COP, CRIME, DOWN, JAIL, OK, type Actor } from '../src/shared/sim/types.ts';
 import { yawTo } from '../src/shared/math.ts';
 import { addEv, requestWarrant } from '../src/shared/sim/police.ts';
+import { panic } from '../src/shared/sim/npc.ts';
 
 const run = (w: World, s: number, f?: (t: number) => void) => { for (let i = 0; i < s * 30; i++) { f?.(i); w.step(); } };
 const input = (a: Actor, o: Partial<Input>): Input => ({ ...noInput(), s: a.seq + 1, yaw: a.yaw, pitch: a.pitch, ay: a.ay, ap: a.ap, ...o });
@@ -70,6 +71,13 @@ describe('polisen', () => {
 describe('användknappen', () => {
   it('plockar upp en ensam tappad sak direkt', () => { const { w, c } = mkWorld(); put(c, 0, w.col.height(0, -60), -60); run(w, 0.5); const n = count(c.inv, 'rock'); command(w, c, 'drop', [c.inv.findIndex((q) => q?.k === 'rock'), 1]); run(w, 1.5); expect(count(c.inv, 'rock')).toBe(n - 1); const b = [...w.conts.values()].find((q) => q.k === 'bag')!; aim(w, c, b.x, b.y + 0.1, b.z); const u = findUse(w, c); expect(u?.k).toBe('grab'); command(w, c, 'use', [u!.k, u!.id]); run(w, 1); expect(count(c.inv, 'rock')).toBe(n); expect(w.conts.has(b.id)).toBe(false); });
   it('sätter dig vid ratten om den är ledig, annars på en annan plats', () => { const { w, c, p } = mkWorld(); const q = [...w.cars.values()].find((v) => v.k === 'police')!; for (const [i, a] of [p, c].entries()) { put(a, q.x + Math.cos(q.yaw) * 1.7, q.y, q.z - Math.sin(q.yaw) * 1.7); aim(w, a, q.x, q.y + 0.8, q.z); const u = findUse(w, a); expect(u?.k).toBe('car'); command(w, a, 'use', [u!.k, u!.id]); run(w, 1.5); const st = q.seats.indexOf(a.id); if (i) expect(st).toBeGreaterThan(0); else expect(st).toBe(0); } });
+});
+describe('torget', () => {
+  it('säljer mat i stånden, och försäljaren kommer tillbaka efter skrämseln', () => {
+    const { w, c } = mkWorld(); const q = [...w.actors.values()].find((x) => x.kind === 'seller' && x.key === 'ost')!; expect(q).toBeDefined(); put(c, q.mv.x, 0.14, q.mv.z - 2.4); give(c, 'dirty', 100); const kr = count(c.inv, 'dirty'); c.hp = 50; aim(w, c, q.mv.x, q.mv.y + 1.2, q.mv.z);
+    expect(findUse(w, c)?.k).toBe('snack'); command(w, c, 'use', ['snack', q.id]); run(w, 0.2); expect(c.hp).toBeGreaterThan(60); expect(count(c.inv, 'dirty')).toBe(kr - 45); command(w, c, 'use', ['snack', q.id]); expect(count(c.inv, 'dirty')).toBe(kr - 45);
+    const h = q.npc!.home; panic(w, q, c.mv.x, c.mv.z, 5); run(w, 4); expect(Math.hypot(q.mv.x - h.x, q.mv.z - h.z)).toBeGreaterThan(4); run(w, 45); expect(Math.hypot(q.mv.x - h.x, q.mv.z - h.z)).toBeLessThan(0.6); expect(Math.abs(Math.sin((q.yaw - h.yaw) / 2))).toBeLessThan(0.1);
+  });
 });
 describe('kartan', () => { it('har inga fordon inne i husen', () => { const { w } = mkWorld(); const inne = (x: number, z: number) => [...w.m.shells, ...w.m.buildings].some((s) => { const c = Math.cos(s.yaw ?? 0), n = Math.sin(s.yaw ?? 0), dx = x - s.x, dz = z - s.z; return Math.abs(dx * c - dz * n) < s.w / 2 && Math.abs(dx * n + dz * c) < s.d / 2; }); expect([...w.cars.values()].filter((c) => inne(c.x, c.z)).map((c) => `${c.k} ${c.x} ${c.z}`)).toEqual([]); }); });
 describe('bilar', () => { it('går att köra och kliva ur', () => { const { w, p } = mkWorld(); const c = [...w.cars.values()].find((q) => q.k === 'police')!; put(p, c.x, c.y, c.z + 1.5); w.enterCar(p, c, 0); const x = c.x, z = c.z; run(w, 3, () => p.q.push(input(p, { mz: 1, b: B_SPRINT }))); expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThan(8); command(w, p, 'exit', []); expect(p.car).toBe(0); }); });

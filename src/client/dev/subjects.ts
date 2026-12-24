@@ -16,7 +16,7 @@ import { ghostMaterial, signMaterial, windowMaterial, worldMaterial } from '../r
 import { Geo } from '../render/geo.ts';
 import { SigGeo, WinGeo } from '../render/city.ts';
 import { SignAtlas } from '../render/signs.ts';
-import { OUT } from '../render/props_out.ts';
+import { OUTSIDE } from '../render/props_all.ts';
 import { IN } from '../render/props_in.ts';
 import { Rng } from '../../shared/rng.ts';
 import { PROP_COL } from '../../shared/data/props.ts';
@@ -45,7 +45,7 @@ export const KINDS: Record<string, Kind> = {
   /** Rekvisita ur stan. o.list = [{t,s,w,d,h,c,txt,ry,sc}], o.cols, o.gap */
   prop(c, o) {
     const L = o.list as any[], cols = o.cols ?? 6, gap = o.gap ?? 3, signs = new SignAtlas(); const S: SigGeo[] = [];
-    L.forEach((e, i) => { const g = new Geo(), sig = new SigGeo(), win = new WinGeo(), p = { id: i, t: e.t, x: 0, y: 0, z: 0, r: 0, s: 1, v: 0.37, ...e } as Prop; (OUT[e.t] ?? IN[e.t])!(g, p, { sig, win, signs, r: new Rng(7 + i) }); S.push(sig); const G2 = new THREE.Group(); if (g.n) { const m = new THREE.Mesh(g.build(), c.wm); m.userData.depth = c.dm; G2.add(m); const b = m.geometry.boundingBox!; console.log('mått', e.t, (['x', 'y', 'z'] as const).map((k) => `${k} ${b.min[k].toFixed(2)}..${b.max[k].toFixed(2)}`).join('  '), g.idx.length / 3, 'trianglar'); } if (win.pos.length) G2.add(new THREE.Mesh(win.build(), windowMaterial())); G2.position.set(((i % cols) - (Math.min(cols, L.length) - 1) / 2) * gap, e.y ?? 0, -Math.floor(i / cols) * (o.sz ?? gap)); G2.rotation.y = e.ry ?? o.ry ?? 0.5; G2.scale.setScalar(e.sc ?? 1); c.holder.add(G2); });
+    L.forEach((e, i) => { const g = new Geo(), sig = new SigGeo(), win = new WinGeo(); g.lod = true; const p = { id: i, t: e.t, x: 0, y: 0, z: 0, r: 0, s: 1, v: 0.37, ...e } as Prop; (OUTSIDE[e.t] ?? IN[e.t])!(g, p, { sig, win, signs, r: new Rng(7 + i) }); S.push(sig); const G2 = new THREE.Group(); if (g.n) { const lv = g.levels(), m = new THREE.Mesh(lv[(e.lv ?? o.lv ?? 0) as 0], c.wm); m.userData.depth = c.dm; G2.add(m); const b = lv[0].boundingBox!; console.log('mått', e.t, (['x', 'y', 'z'] as const).map((k) => `${k} ${b.min[k].toFixed(2)}..${b.max[k].toFixed(2)}`).join('  '), lv.map((q) => q.index!.count / 3).join('/'), 'trianglar'); } if (win.pos.length) G2.add(new THREE.Mesh(win.build(), windowMaterial())); G2.position.set(((i % cols) - (Math.min(cols, L.length) - 1) / 2) * gap, e.y ?? 0, -Math.floor(i / cols) * (o.sz ?? gap)); G2.rotation.y = e.ry ?? o.ry ?? 0.5; G2.scale.setScalar(e.sc ?? 1); c.holder.add(G2); });
     const sm = signMaterial(signs.tex); S.forEach((q, i) => { if (q.pos.length) c.holder.children[i]!.add(new THREE.Mesh(q.build(), sm)); });
   },
   /** Fordon. o.list = [{k,c,ry,v,steer,lights,siren,who}] */

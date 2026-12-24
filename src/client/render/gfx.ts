@@ -69,7 +69,7 @@ export class Gfx {
   }
   render(dt: number): void {
     this.time += dt; G.uTime.value = this.time; setEnvironment(this.hour, this.rain, this.wet, this.cloud); this.cam.updateMatrixWorld(true); G.uCamP.value.copy(this.cam.position); this.cam.getWorldDirection(G.uCamF.value); this.pickLights(); this.world.rain.visible = this.rain > 0.02;
-    this.r.info.reset(); this.world.update(this.cam.position); this.scene.updateMatrixWorld(); this.shadow.render(this.scene, this.cam); this.reflect();
+    this.r.info.reset(); this.world.update(this.cam.position); this.world.critters.update(dt, this.cam.position, this.hour); this.scene.updateMatrixWorld(); this.shadow.render(this.scene, this.cam); this.reflect();
     this.r.setRenderTarget(this.post.hdr); this.r.clear(true, true, false); this.r.render(this.scene, this.cam); this.post.render(this.cam);
     if (this.dynamic && dt > 0) { this.ft += (Math.min(dt, 0.1) * 1000 - this.ft) * 0.04; if (this.ft > 22 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.06); this.ft = 17; this.fit(); } else if (this.ft < 12.5 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.04); this.ft = 15; this.fit(); } }
   }

@@ -6,6 +6,7 @@
  */
 import { Rng, fbm2, noise2, hash2 } from '../rng.ts';
 import { furnish } from './interior.ts';
+import { dress } from './exterior.ts';
 import { clamp, dist2, lerp, segDist, smooth, yawTo, TAU } from '../math.ts';
 import {
   GROUNDS, type Building, type BuildingStyle, type CarSpot, type Clearing, type DoorDef, type ExtractPoint, type GroundKind, type HeistPoint,
@@ -80,6 +81,7 @@ export class MapBuilder {
     this.groundTypes();
     this.navGraph();
     furnish(this.m);
+    dress(this.m, { height: (x, z) => this.H(x, z), water: WATER_Y, streets: [...STREETS_V.map((q) => ({ x: q.x, z: (CITY.z0 + CITY.z1) / 2, hx: q.w / 2, hz: (CITY.z1 - CITY.z0) / 2 })), ...STREETS_H.map((q) => ({ x: 0, z: q.z, hx: 131, hz: q.w / 2 }))] });
     return this.m;
   }
 

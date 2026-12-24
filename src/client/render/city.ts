@@ -57,6 +57,8 @@ export class SigGeo {
 export interface Chunk { key: string; x: number; z: number; geo: Geo; win: WinGeo; sig: SigGeo }
 
 export class CityBuilder {
+  /** Pipornas mynningar i världen, för röken. */
+  chimneys: { x: number; y: number; z: number; s: number }[] = [];
   chunks = new Map<string, Chunk>();
   /** Takhöjd per 2 m-ruta: används av ljusbakning, regn och karta. */
   constructor(public m: MapData, public signs: SignAtlas) {}
@@ -373,7 +375,7 @@ export class CityBuilder {
     const g = ch.geo; if (b.floors < 2) return; for (const ry of [0, Math.PI]) { const n = Math.floor((hw * 2 - 2) / 3.6); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 3.6; const z = hd * (1 - at), y = H + hd * at * k; g.push().ry(ry).t(x, y, z); g.m({ c: b.trim, l: 'plaster' }); g.box(1.2, 1.35, 1.6, 0.02, { z: -0.7, y: -0.1, skip: 'bnt' }); g.m({ c: b.roofTint, l: 'seam' }); g.quad([-0.8, 1.22, 0.24], [0.8, 1.22, 0.24], [0.8, 1.62, -1.9], [-0.8, 1.62, -1.9]); ch.win.add(g.M, 0, 0.12, 0.112, 0.86, 0.95, r.next() * 90, 0); g.m({ c: 0xf7f4ec, l: 'grain' }); g.box(0.05, 0.95, 0.04, 0, { y: 0.12, z: 0.13 }); g.box(1.06, 0.08, 0.14, 0.01, { y: 0.04, z: 0.16 }); g.box(1.7, 0.12, 0.12, 0.01, { y: 1.14, z: 0.2 }); g.pop(); } }
   }
   private chimney(g: Geo, x: number, y: number, z: number, r: Rng, small: boolean) {
-    const w = small ? 0.62 : 0.8; g.m({ c: small ? 0xe8e2d4 : 0x7d4336, l: small ? 'plaster' : 'brick' }); g.box(w, 1.75, w * 0.8, 0.02, { x, y, z, skip: 'b' }); g.m({ c: 0x4a4d50, l: 'concrete' }); g.box(w + 0.16, 0.12, w * 0.8 + 0.16, 0.02, { x, y: y + 1.72, z }); g.m({ c: 0x9a5a40, l: 'ceramic' }); for (const s of small ? [0] : [-0.2, 0.2]) g.cyl(0.11, 0.09, 0.35, 8, { x: x + s, y: y + 1.82, z }); void r;
+    const w = small ? 0.62 : 0.8, e = g.M.elements, Y = y + 2.2; this.chimneys.push({ x: e[0]! * x + e[4]! * Y + e[8]! * z + e[12]!, y: e[1]! * x + e[5]! * Y + e[9]! * z + e[13]!, z: e[2]! * x + e[6]! * Y + e[10]! * z + e[14]!, s: w }); g.m({ c: small ? 0xe8e2d4 : 0x7d4336, l: small ? 'plaster' : 'brick' }); g.box(w, 1.75, w * 0.8, 0.02, { x, y, z, skip: 'b' }); g.m({ c: 0x4a4d50, l: 'concrete' }); g.box(w + 0.16, 0.12, w * 0.8 + 0.16, 0.02, { x, y: y + 1.72, z }); g.m({ c: 0x9a5a40, l: 'ceramic' }); for (const s of small ? [0] : [-0.2, 0.2]) g.cyl(0.11, 0.09, 0.35, 8, { x: x + s, y: y + 1.82, z }); void r;
   }
 
   // ------------------------------------------------------------------ öppna hus med interiör

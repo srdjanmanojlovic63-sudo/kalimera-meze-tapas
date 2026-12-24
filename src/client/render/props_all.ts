@@ -1,0 +1,6 @@
+/** All rekvisita utomhus på ett ställe: staden (props_out), hamn, torg och park (props_hamn) och byarna (props_by). */
+import { BY } from './props_by.ts';
+import { HAMN } from './props_hamn.ts';
+import { OUT, type PropFn } from './props_out.ts';
+
+export const OUTSIDE: Record<string, PropFn> = { ...OUT, ...HAMN, ...BY };
