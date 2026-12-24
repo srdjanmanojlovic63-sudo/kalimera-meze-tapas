@@ -13,7 +13,7 @@ import type { Stage } from './stage.ts';
 export interface SaveHead { at: number; team: 1 | 2; opt: RoomOpt; day: number; pts: [number, number]; data: unknown }
 export interface MenuHost { set: Settings; inp: Input2; stage: Stage; por: Portraits; live: { quality: () => void; volume: () => void; hud: () => void; auto: string }; tick: (k: string) => void; solo: (opt: RoomOpt, team: 1 | 2, save?: SaveHead) => void; connect: (url: string, room: string, team: 0 | 1 | 2, opt?: Partial<RoomOpt>) => void; hangup: () => void; save: () => Promise<SaveHead | null> }
 export type Page = 'home' | 'solo' | 'online' | 'lobby' | 'creator' | 'settings' | 'how';
-const LEN: [string, string, number, number][] = [['kort', 'Kort', 150, 1], ['normal', 'Normal', 300, 3], ['lang', 'Lång', 600, 5]];
+const LEN: [string, string, number, number][] = [['kort', 'Kort', 80, 1], ['normal', 'Normal', 200, 3], ['lang', 'Lång', 400, 5]];
 
 export class Menu {
   el = h('div'); page: Page = 'home'; private pg = h('div', 'pg'); private shade = h('div', 'shade'); private cr: Creator; private team: 1 | 2 = 1; private o = { mode: 'match' as 'match' | 'sandbox', len: 'normal', skill: 1, bots: true }; private lob: LobbyMsg | null = null; private send: (m: ToServer) => void = () => {}; private lines: HTMLElement[] = []; private msg = h('div', 'note'); private rooms: HTMLElement | null = null; private roomT = 0; private err = '';

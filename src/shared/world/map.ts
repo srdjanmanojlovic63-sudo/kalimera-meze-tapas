@@ -303,8 +303,8 @@ export class MapBuilder {
       const sh = this.shell('mack', 'mack', 'TANKA 24', -93.75, 60.4, Math.PI, 14, 9, 4, {
         S: [o(2.6, 3.8, 0.7, 2.9, 'shop'), o(6.2, 1.8, 0, 2.5, 'door'), o(10.2, 4.8, 0.7, 2.9, 'shop')],
         N: [o(11.6, 1.2, 0, 2.3, 'door')],
-        inner: [w(-7, -1.6, 7, -1.6, 4, [o(11.4, 1.2, 0, 2.3, 'door')])],
-        doors: [[-0.8, 4.5, 0, 1.8, 2.5, 'glass', 'none'], [4.6, -4.5, 0, 1.2, 2.3, 'steel', 'locked'], [4.4, -1.6, 0, 1.2, 2.3, 'wood', 'staff']],
+        inner: [w(-7, -1.6, 7, -1.6, 4, [o(11.75, 1.2, 0, 2.3, 'door')])],
+        doors: [[-0.8, 4.5, 0, 1.8, 2.5, 'glass', 'none'], [4.6, -4.5, 0, 1.2, 2.3, 'steel', 'locked'], [4.75, -1.6, 0, 1.2, 2.3, 'wood', 'staff']],
         style: 'modern', tint: 0xe8e4da, trim: 0xd8432f, inTint: 0xe6e2d6, floor: 'checker', roofed: true,
         lights: [[-3, 1.5, 0xfff0d8, 1.15], [3.5, 1.5, 0xfff0d8, 1.15], [0, -3.2, 0xffd9a0, 0.6]],
       });
@@ -384,7 +384,7 @@ export class MapBuilder {
         tint: 0xe0c08a, inTint: 0xe9e4d4, floor: 'checker', lights: [[-2.5, 2, 0xf4fbff, 1.2], [2.8, 2, 0xf4fbff, 1.2], [0, -4.2, 0xffd9a0, 0.6]],
       });
       live.P('counter', -4.1, 2.6, HP, { w: 3.6 }); live.P('cashreg', -3.9, 2.2, HP, { y: 1.02 });
-      live.P('shelf', 1.5, 3.2, 0, { w: 4 }); live.P('shelf', 1.5, 1.4, 0, { w: 4 }); live.P('shelf', 1.5, -0.4, 0, { w: 4 }); live.P('fridge', 5.5, 1.6, -HP, { w: 5 }); live.P('candy', -4.4, -1.1, 0.2);
+      live.P('shelf', 1.4, 3.4, 0, { w: 4 }); live.P('shelf', 1.4, 0.9, 0, { w: 4 }); live.P('fridge', 5.5, 1.6, -HP, { w: 5 }); live.P('candy', -4.4, -1.1, 0.2);
       live.P('safe', -5, -5.2, 0); live.P('crate', -1.5, -5, 0); live.P('box', -0.2, -5.1, 0.3); live.P('box', -0.1, -5, 0.1, { y: 0.55 }); live.P('crate', 5, -4.6, 0.1);
       this.npc(live, 'clerk', -5.2, 2.6, -HP); this.heist(live, 'register', -4, 2.3); this.heist(live, 'safe', -4.8, -4.4);
       this.bld(-15.6, 87.6, 12, 12, 3, 'plaster', { lift: 3.9, tint: 0xe0c08a, roof: 'mansard' });
@@ -667,7 +667,7 @@ export class MapBuilder {
       store(bj, x - 2, z - 15, 0, 'falu', 0x8e2f24, 'BJÖRKBY LANTHANDEL', 0xf4e6c0);
       house(x - 20, z - 12, 0.5, 'falu'); house(x + 15, z - 17, -0.3, 'falu', 8, 6.4); house(x + 25, z + 13, -1.2, 'falu', 9, 6.6); house(x - 24, z + 14, 1.1, 'villa', 9.6, 7, 2); house(x + 2, z + 22, Math.PI, 'falu', 10, 7); house(x - 10, z + 24.5, 2.9, 'barn', 13, 9, 1, { gh: 4.4, h: 4.4 });
       this.prop('maypole', x + 7, z + 11.5); this.prop('well', x - 8, z + 10); this.prop('flagpole', x + 14, z - 7, 0); this.prop('bench', x + 3, z + 13.5, 0.4); this.prop('tractor', x - 17, z + 18, 0.6); this.prop('hay', x - 21, z + 23, 0.2); this.prop('hay', x - 19, z + 24.6, 1.1); this.prop('mailboxes', x + 11, z - 4.6, 0); for (let i = 0; i < 4; i++) this.prop('woodpile', x + r.range(-26, 26), z + r.pick([-24, 27]) + r.range(-1, 1), r.range(0, 3));
-      lamp(x + 8, z - 5.4); lamp(x - 12, z + 5.8); this.m.cars.push({ x: x + 8, z: z - 12, yaw: 0.3, k: 'epa' }, { x: x - 14, z: z - 7, yaw: 1.4, k: 'pickup' }); this.m.loot.push({ x: x - 15, y: bj.y, z: z + 26, r: 0, k: 'tool' }, { x: x + 19, y: bj.y, z: z - 12, r: 1, k: 'crate' });
+      lamp(x + 8, z - 5.4); lamp(x - 12, z + 5.8); this.m.cars.push({ x: x + 8, z: z - 12, yaw: 0.3, k: 'epa' }, { x: x - 14, z: z - 7, yaw: 1.4, k: 'pickup' }); this.m.loot.push({ x: x - 20.4, y: bj.y, z: z + 25.5, r: -HP, k: 'tool' }, { x: x + 19, y: bj.y, z: z - 12, r: 1, k: 'crate' });
     }
     // Tallmo: kyrka, timmer
     {

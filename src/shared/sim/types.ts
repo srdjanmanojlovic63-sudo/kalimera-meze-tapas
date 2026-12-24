@@ -47,7 +47,7 @@ export interface Car {
 export interface DoorS { open: boolean; lock: boolean; hp: number; t: number; amt: number }
 export interface HeistS { st: number; cool: number; amt: number; by: number }
 export interface VillageS { rep: number; dem: Record<string, number>; warn: number; order: { k: string; n: number; bonus: number; t: number } | null; orderT: number; stock: Record<string, number>; sold: number }
-export interface Base { id: number; x: number; y: number; z: number; r: number; ev: number; hot: number; smell: number; pow: number; state: 'none' | 'ready' | 'wait' | 'raid' | 'cool'; t: number; seized: number; scan: number; ox: number; oz: number; imm: number; src: Record<string, number> }
+export interface Base { id: number; x: number; y: number; z: number; r: number; ev: number; hot: number; smell: number; pow: number; state: 'none' | 'ready' | 'wait' | 'raid' | 'cool'; t: number; seized: number; scan: number; ox: number; oz: number; imm: number; /** när huset började byggas */ born: number; src: Record<string, number> }
 export interface Extract { st: 'idle' | 'called' | 'here' | 'cool'; t: number; by: number; sum: number }
 export interface Call { id: number; k: string; x: number; y: number; z: number; t: number; txt: string; npc: number; shell: number }
 export interface Alarm { shell: number; t: number; jam: number; told: boolean }

@@ -18,7 +18,7 @@ export function loadWorld(w: World, d: unknown): boolean {
   for (const p of s.pieces) if (PIECES[p.k]) { p.hurt = -99; w.pieces.set(p.id, p); const q = pieceShapes(p); for (const x of q) w.col.add(x); w.shp.set(p.id, q); }
   for (const q of s.deps) { const f = DEPLOY[q.k]; if (!f) continue; q.t = f.use === 'door' ? 0 : q.t > 1000 ? 0 : q.t; q.hurt = -99; if (q.s) q.s = slots(q.s, f.store ?? q.s.length); w.deps.set(q.id, q); const sh = depShape(q); if (sh) w.shp.set(q.id, [w.col.add(sh)]); }
   for (const c of s.conts) { c.s = slots(c.s, c.s.length); c.t = c.k === 'bag' ? w.t + 200 : 0; w.conts.set(c.id, c); }
-  s.vil.forEach((v, i) => { if (w.villages[i]) Object.assign(w.villages[i]!, v, { order: null }); }); w.bases = s.bases.map((b) => ({ ...b, state: b.state === 'raid' || b.state === 'wait' ? 'ready' : b.state, scan: -99, imm: 0 }));
+  s.vil.forEach((v, i) => { if (w.villages[i]) Object.assign(w.villages[i]!, v, { order: null }); }); w.bases = s.bases.map((b) => ({ ...b, state: b.state === 'raid' || b.state === 'wait' ? 'ready' : b.state, scan: -99, imm: 0, born: -999 }));
   for (const p of s.pl) { const a = w.addPlayer(p.team as 1 | 2, p.name, sanitizeLook(p.look), true); a.key = p.key; a.slot = p.slot; a.inv = slots(p.inv, INV); a.mv.x = p.x; a.mv.y = p.y + 0.02; a.mv.z = p.z; a.yaw = p.yaw; a.hp = Math.max(30, p.hp); a.bed = p.bed; Object.assign(a.stats, p.stats); }
   w.baseDirty = w.stabDirty = true; return true;
 }

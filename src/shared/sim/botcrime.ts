@@ -1,20 +1,19 @@
 /** De kriminella bottarna: bygger, odlar, rånar, säljer, tvättar pengar och håller sig undan. */
 import { clamp, dist2 } from '../math.ts';
-import { GUNS, ITEMS, RECIPES, SHOPS } from '../data/items.ts';
+import { ITEMS, RECIPES, SHOPS } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
-import { CARS } from '../data/cars.ts';
 import { F_SIGHT } from '../world/collide.ts';
 import { OWN_ROCK, OWN_TREE } from '../world/solid.ts';
 import type { Shell } from '../world/types.ts';
 import { B_CROUCH, B_FIRE } from './move.ts';
-import { COP, CRIME, DOWN, OK, S_BAG, S_VEST, type Actor, type Cont, type DepS, type Slot } from './types.ts';
+import { COP, CRIME, DOWN, OK, type Actor, type Cont, type DepS, type Slot } from './types.ts';
 import { canPay, count, nItems, recipeFor } from './inv.ts';
 import { command, plantPos } from './uses.ts';
 import { findDepSpot, pieceShapes } from './building.ts';
 import { buildCtx } from './base.ts';
 import { EXPORT, heistUse, unitPrice } from './econ.ts';
-import { DEPS, depSpot, findSite, nextSteps, pickSite, pieceAt, stepCost, stepDone, toWorld, type Step } from './blueprint.ts';
-import { inCity, onRoad, type Bot, type Gen, type Site, type Want } from './botcore.ts';
+import { depSpot, findSite, nextSteps, pickSite, pieceAt, stepCost, stepDone, toWorld, type Step } from './blueprint.ts';
+import { inCity, type Bot, type Gen, type Site, type Want } from './botcore.ts';
 import type { World } from './world.ts';
 
 const own = (w: World, k: string): DepS[] => [...w.deps.values()].filter((d) => d.team === CRIME && d.k === k);
@@ -104,22 +103,32 @@ export function* construct(b: Bot): Gen {
 const taken = (b: Bot, k: string) => { const c = b.mind.claims.get(k); return !!c && c.by !== b.a.id && c.t > b.w.t && b.w.actors.has(c.by); };
 /** Vad som fattas till de närmaste stegen. */
 export function lack(b: Bot, n = 6): Record<string, number> { const S = site(b); if (!S) return {}; const need: Record<string, number> = {}; for (const t of nextSteps(b.w, S, n, (q) => b.shunned('s' + q.id) || taken(b, 's' + q.id))) { if (t.t === 'd' && b.n(t.d.k)) continue; for (const [k, v] of Object.entries(stepCost(t))) need[k] = (need[k] ?? 0) + v; } const o: Record<string, number> = {}; for (const [k, v] of Object.entries(need)) { const q = v - b.n(k); if (q > 0) o[k] = q; } return o; }
+/** Finns det bensin i huset eller i fickan? */
+/** Räcker bensinen till så många elverk som huset behöver? */
+const fuelLow = (b: Bot) => { const g = own(b.w, 'gen'); if (!g.length || b.n('fuel') >= 5) return false; let dem = 0; for (const n of b.w.nets.values()) dem = Math.max(dem, n.dem); return g.filter((d) => count(d.s!, 'fuel') >= 10).length < clamp(Math.ceil(dem / 16), 1, g.length); };
+const stashCash = (b: Bot) => boxes(b.w).reduce((n, d) => n + (b.dist(d.x, d.z) < 90 ? count(d.s!, 'dirty') : 0), 0);
+/** Hämtar pengar ur lådorna hemma. */
+function* fetchCash(b: Bot, need: number): Gen { for (const d of boxes(b.w)) { if (b.n('dirty') >= need) break; if (!count(d.s!, 'dirty') || b.dist(d.x, d.z) > 90) continue; if (yield* b.open(d)) { yield* b.wait(0.35); b.grab('dirty', need - b.n('dirty')); command(b.w, b.a, 'close', []); } } return b.n('dirty') >= need; }
+/** Inköpslista till skroten, det viktigaste först. */
+function skrotList(b: Bot, need: Record<string, number>): [string, number][] { const l: [string, number][] = []; let c = b.n('dirty'); const add = (k: string, n: number, p: number) => { n = Math.min(n, Math.floor(c / p)); if (n > 0) { l.push([k, n]); c -= n * p; } }; if (b.n('fuel') < 25 && (fuelLow(b) || (b.w.t < 240 && !own(b.w, 'gen').length))) add('fuel', b.w.t < 240 ? 1 : 2, 320); if (need.tech) add('tech', Math.min(4, Math.ceil(need.tech / 8)), 520); if (need.metal && need.metal > 50) add('metal', Math.min(2, Math.ceil(need.metal / 200)), 520); if (c > 2200) add('fuel', 1, 320); return l; }
 /** Skaffar det som fattas på bästa sätt: hugger, bryter, letar eller handlar. */
 export function* procure(b: Bot, need: Record<string, number>): Gen {
-  const cash = b.n('dirty'); const skrot: [string, number][] = []; if (need.tech) skrot.push(['tech', Math.min(3, Math.ceil(need.tech / 8))]); if (need.fuel) skrot.push(['fuel', Math.min(4, Math.ceil(need.fuel / 25))]); if (need.metal && (need.metal > 60 || skrot.length)) skrot.push(['metal', Math.min(2, Math.ceil(need.metal / 200))]);
-  if ((need.tech || need.fuel) && cash > 560 && !b.shunned('shopskrot')) return yield* shopRun(b, 'skrot', skrot); if (need.wood) return yield* harvest(b, 'wood', b.n('wood') + clamp(need.wood + 80, 260, 900)); if (need.stone) return yield* harvest(b, 'stone', b.n('stone') + clamp(need.stone + 60, 200, 900));
-  if (need.metal) { if (cash > 1100 && !b.shunned('shopskrot') && b.w.rng.chance(0.4)) return yield* shopRun(b, 'skrot', skrot); return yield* harvest(b, 'metal', b.n('metal') + clamp(need.metal + 30, 120, 600)); } if (need.cloth && cash > 900 && !b.shunned('shopbjorkby') && b.w.rng.chance(0.3)) return yield* shopRun(b, 'bjorkby', [['cloth', 2]]); return yield* scavenge(b, need.tech ? ['tech', 'tool', 'crate', 'trash'] : ['trash', 'crate'], 3);
+  const cash = b.n('dirty'); if (((need.tech ?? 0) > 0 || (need.metal ?? 0) > 120) && cash > 900 && !b.shunned('shopskrot') && !taken(b, 'skrothandel')) { b.claim('skrothandel', 70); const ok = yield* shopRun(b, 'skrot', skrotList(b, need)); b.drop('skrothandel'); if (ok) return true; }
+  let any = false; for (const k of ['wood', 'stone', 'metal'] as const) { const n = need[k]; if (!n) continue; const cap = k === 'metal' ? 700 : 950; if (yield* harvest(b, k, b.n(k) + clamp(n + 60, k === 'metal' ? 120 : 240, cap))) any = true; } if (any) return true;
+  if (need.cloth && cash > 900 && !b.shunned('shopbjorkby') && b.w.rng.chance(0.3)) return yield* shopRun(b, 'bjorkby', [['cloth', 2]]); return yield* scavenge(b, need.tech ? ['tech', 'tool', 'crate', 'trash'] : ['trash', 'crate'], 3);
 }
 
 // ---------- Odling och maskiner ----------
 /** Får plantorna vatten av sig själva? */
 const wet = (w: World, d: DepS) => own(w, 'sprinkler').some((s) => s.p > 0 && dist2(s.x, s.z, d.x, d.z) < 4.2 && own(w, 'tank').some((t) => t.wtr > 6 && dist2(t.x, t.z, s.x, s.z) < 9));
+/** Pågår det en razzia här? */
+const siege = (w: World, x: number, z: number) => w.bases.some((q) => (q.state === 'raid' || q.state === 'wait') && dist2(q.x, q.z, x, z) < q.r + 12);
 const powerLeft = (w: World) => { let m = 0; for (const n of w.nets.values()) m = Math.max(m, n.sup + own(w, 'gen').filter((g) => g.net === n.id && !g.p && count(g.s!, 'fuel') > 3).length * 16 - n.dem); return m; };
 /** Nästa syssla i huset, eller null när allt är gjort. */
 export function chore(b: Bot): { n: string; pr: number; x: number; z: number; g: () => Gen } | null {
   const { w, a } = b; let o: { n: string; pr: number; x: number; z: number; g: () => Gen } | null = null; const add = (n: string, pr: number, d: DepS, g: () => Gen) => { const key = n + d.id; if (b.shunned(key) || taken(b, key)) return; const p = pr - Math.min(8, b.dist(d.x, d.z) * 0.02); if (!o || p > o.pr) o = { n, pr: p, x: d.x, z: d.z, g: function* () { b.claim(key, 40); const ok = yield* g(); b.drop(key); if (!ok) b.shun(key, 45); return ok; } }; };
   for (const d of w.deps.values()) {
-    if (d.team !== CRIME) continue; const f = DEPLOY[d.k]!;
+    if (d.team !== CRIME || siege(w, d.x, d.z)) continue; const f = DEPLOY[d.k]!;
     if (d.pl) { const ripe = d.pl.some((p) => p && p.gr >= 1), dry = d.pl.some((p) => p && p.w < 0.3), hole = d.pl.some((p) => !p); if (ripe) add('skördar', 58, d, () => reap(b, d)); else if (dry && !wet(w, d) && b.n('can')) add('vattnar', 57, d, () => pour(b, d)); if (hole && b.n('seed') && (wet(w, d) || (b.n('can') && w.sun() > 0.3))) add('sår', 54, d, () => sow(b, d)); }
     else if (d.k === 'gen') { const n = count(d.s!, 'fuel'); if (n < 12 && b.n('fuel') >= 3) add('tankar', n < 3 ? 60 : 50, d, () => fill(b, d, 'fuel', 60)); }
     else if (d.k === 'dryer') { if (b.n('bud')) add('torkar', 55, d, () => fill(b, d, 'bud', 1e9)); else if (count(d.s!, 'weed') >= 12 && !count(d.s!, 'bud')) add('hämtar', 53, d, () => empty(b, d, ['weed'])); }
@@ -142,9 +151,9 @@ function sellSpot(b: Bot): { i: number; v: number } | null { const { w } = b; le
 export function* sell(b: Bot): Gen { const { w, a } = b, t = sellSpot(b); if (!t) return false; const v = w.m.villages[t.i]!; lay(b, `Åker till ${v.name} och säljer`); if (!(yield* visit(b, v.key))) { b.shun('v' + t.i, 120); return false; } let any = false; for (const k of ['pack', 'moon', 'weed']) { const n = b.n(k); if (!n || !unitPrice(w, t.i, k)) continue; const cap = Math.max(10, Math.floor(((w.villages[t.i]!.dem[k] ?? 1) - 0.45) / ((ITEMS[k]!.v ?? 100) / 26000))); yield* b.wait(0.8, () => b.lookAt(v.buyer.x, v.y + 1.5, v.buyer.z)); command(w, a, 'sell', [k, Math.min(n, cap)]); any = true; } return any; }
 function pickExt(b: Bot): number { const { w } = b; let o = -1, bs = 1e9; w.m.extracts.forEach((q, i) => { const e = w.ext[i]!; if (b.shunned('x' + i) || (e.st === 'cool' && e.t > 40)) return; if (e.st !== 'here' && e.st !== 'called' && w.ext.some((r) => r.st === 'here' || r.st === 'called')) return; const s = b.dist(q.x, q.z) + (busyCops(w, q.x, q.z, 55) ? 160 : 0) - (e.st === 'here' || e.st === 'called' ? 400 : 0); if (s < bs) { bs = s; o = i; } }); return o; }
 export function* wash(b: Bot, force = -1): Gen {
-  const { w, a } = b; b.claim('wash', 300); for (const d of boxes(w)) if (worth(d.s!) > 1500 && b.dist(d.x, d.z) < 260) { if (b.dist(d.x, d.z) > 50) yield* b.travel(d.x, d.z, 4); if (yield* b.open(d)) { yield* b.wait(0.5); for (const k of ['dirty', 'gold', 'jewel', 'stolen', 'pack', 'moon']) b.grab(k); command(w, a, 'close', []); } } if (worth(a.inv) < 1500) { b.drop('wash'); return false; }
+  const { w, a } = b; b.claim('wash', 300); if (worth(a.inv) < 12000) for (const d of boxes(w)) if (worth(d.s!) > 1500 && b.dist(d.x, d.z) < 260) { if (b.dist(d.x, d.z) > 50) yield* b.travel(d.x, d.z, 4); if (yield* b.open(d)) { yield* b.wait(0.5); for (const k of ['dirty', 'gold', 'jewel', 'stolen', 'pack', 'moon']) b.grab(k); command(w, a, 'close', []); } } if (worth(a.inv) < 1500) { b.drop('wash'); return false; }
   const i = force >= 0 ? force : pickExt(b); if (i < 0) { b.drop('wash'); return false; } const q = w.m.extracts[i]!; b.say(`Jag tar pengarna till ${q.name.toLowerCase()}. Möt mig där!`, 60, 'money'); if (!(yield* b.travel(q.x, q.z, Math.max(1.5, q.r * 0.5), { park: 9 }))) { b.shun('x' + i, 100); b.drop('wash'); return false; }
-  const end = w.t + 170; let hidden: [number, number] | null = null; while (w.t < end) {
+  const end = w.t + 170; let hidden: [number, number] | null = null; while (w.t < end) { yield* b.beat();
     const e = w.ext[i]!; if (e.st === 'idle') { if (w.ext.some((r) => r.st === 'called' || r.st === 'here')) break; if (b.dist(q.x, q.z) > q.r * 0.8) yield* b.walk(q.x, q.z, q.r * 0.6); if (!(yield* b.act('call', i))) { yield* b.wait(1); } continue; }
     if (e.st === 'here') { if (b.dist(q.x, q.z) > q.r * 0.85) { yield* b.walk(q.x, q.z, q.r * 0.7, { run: true }); } if (yield* b.act('load', i)) { b.say('Pengarna är lastade!', 20, 'money'); b.drop('wash'); return true; } yield* b.wait(0.5); continue; } if (e.st === 'cool') break;
     if (!hidden) { hidden = b.cover(q.x, q.y, q.z, 14) ?? [q.x, q.z]; yield* b.walk(hidden[0], hidden[1], 1); } if (!(yield* b.idle(Math.min(3, Math.max(0.3, e.t))))) break;
@@ -154,15 +163,20 @@ export function* wash(b: Bot, force = -1): Gen {
 // ---------- Rån ----------
 const RISK: Record<string, number> = { narlivs: 0, mack: 0, guld: 1, klubb: 2, lager: 2, bank: 3 };
 export function jobList(b: Bot): { s: Shell; v: number }[] {
-  const { w } = b, gun = !!b.gun(10), tool = b.n('drill') || b.n('pickset'); const o: { s: Shell; v: number }[] = []; for (const s of w.m.shells) { const r = RISK[s.kind]; if (r === undefined || b.shunned('rob' + s.id) || taken(b, 'rob' + s.id) || (r > 1 && !gun) || (r === 3 && b.skill < 2) || (w.alarms.get(s.id)?.t ?? 0) > w.t) continue; let v = 0; w.m.heists.forEach((h, i) => { if (h.shell !== s.id || w.heists[i]!.cool > w.t) return; v += h.k === 'register' ? 2000 : h.k === 'display' ? 3600 : h.k === 'safe' ? (tool ? 6000 : 0) : h.k === 'crates' ? 7500 : h.k === 'vault' && b.n('drill') ? 30000 : 0; }); if (v < 1500) continue; if (busyCops(w, s.x, s.z, 60)) v *= 0.15; o.push({ s, v: v / (1 + r * 0.35) - b.dist(s.x, s.z) * 4 }); } return o.sort((p, q) => q.v - p.v);
+  const { w } = b, gun = !!b.gun(10), tool = b.n('drill') || b.n('pickset'); const o: { s: Shell; v: number }[] = []; for (const s of w.m.shells) { const r = RISK[s.kind]; if (r === undefined || b.shunned('rob' + s.id) || taken(b, 'rob' + s.id) || (r > 1 && (!gun || b.a.arm < 20 || b.a.hp < 85 || !b.n('bandage'))) || (r === 3 && b.skill < 2) || (w.alarms.get(s.id)?.t ?? 0) > w.t) continue; let v = 0; w.m.heists.forEach((h, i) => { if (h.shell !== s.id || w.heists[i]!.cool > w.t) return; v += h.k === 'register' ? 2000 : h.k === 'display' ? 3600 : h.k === 'safe' ? (tool ? 6000 : 0) : h.k === 'crates' ? 7500 : h.k === 'vault' && b.n('drill') ? 30000 : 0; }); if (v < 1500) continue; if (busyCops(w, s.x, s.z, 60)) v *= 0.15; o.push({ s, v: v / (1 + r * 0.35) - b.dist(s.x, s.z) * 4 }); } return o.sort((p, q) => q.v - p.v);
+}
+/** Vakterna först: skjut från dörren i stället för att bli skjuten i ryggen. */
+function* clearGuards(b: Bot, s: Shell): Gen {
+  const { w, a } = b; for (let n = 0; n < 5; n++) { const g = [...w.actors.values()].filter((q) => q.kind === 'guard' && !q.gone && q.st === OK && q.npc?.shell === s.id).sort((p, q) => b.dist(p.mv.x, p.mv.z) - b.dist(q.mv.x, q.mv.z))[0]; if (!g) return true; if (a.hp < 50) return false; if (!b.sees(g) || b.dist(g.mv.x, g.mv.z) > 16) yield* b.walk(g.mv.x, g.mv.z, 3, { run: false, t: 9, stop: () => b.sees(g) && b.dist(g.mv.x, g.mv.z) < 15 }); if (!b.sees(g)) { yield* b.idle(0.5); continue; } b.spot(g); const e = w.t + 12; yield* fight(b, () => g.st !== OK || w.t > e); } return a.hp >= 50;
 }
 export function* rob(b: Bot, s: Shell): Gen {
   const { w, a } = b; b.claim('rob' + s.id, 200); b.mem.rob = w.t; const door = w.m.doors.filter((d) => d.shell === s.id && d.lock === 'none')[0] ?? { x: s.x, z: s.z, yaw: 0 }; const out = Math.sign((door.x - s.x) * Math.sin(door.yaw) + (door.z - s.z) * Math.cos(door.yaw)) || 1; const ox = door.x + Math.sin(door.yaw) * out * 5, oz = door.z + Math.cos(door.yaw) * out * 5;
+  if (!b.n('pickset') && !b.n('drill') && b.n('metal') >= 40 && b.n('tech') >= 2 && own(w, 'wb1').some((d) => b.dist(d.x, d.z) < 70)) yield* craft(b, 'pickset');
   b.say(`Jag tar ${s.name.toLowerCase()}. Håll utkik!`, 90, 'crime'); b.mask(false); if (!(yield* b.travel(ox, oz, 3, { park: 6 }))) { b.shun('rob' + s.id, 200); b.drop('rob' + s.id); return false; } const wait = w.t + 25; while (w.t < wait && w.players(COP).some((c) => c.st === OK && dist2(c.mv.x, c.mv.z, a.mv.x, a.mv.z) < 55 && b.sees(c))) yield* b.idle(1.5); if (w.t >= wait) { b.shun('rob' + s.id, 120); b.drop('rob' + s.id); return false; }
-  b.mask(true); b.mem.masked = w.t; const t0 = w.t, lim = 26 + b.skill * 12 + (RISK[s.kind]! > 1 ? 30 : 0); const list = w.m.heists.map((h, i) => ({ h, i })).filter((q) => q.h.shell === s.id).sort((p, q) => dist2(p.h.x, p.h.z, door.x, door.z) - dist2(q.h.x, q.h.z, door.x, door.z)); let got = 0;
+  b.mask(true); b.mem.masked = w.t; const t0 = w.t, lim = 26 + b.skill * 12 + (RISK[s.kind]! > 1 ? 30 : 0); const list = w.m.heists.map((h, i) => ({ h, i })).filter((q) => q.h.shell === s.id).sort((p, q) => dist2(p.h.x, p.h.z, door.x, door.z) - dist2(q.h.x, q.h.z, door.x, door.z)); let got = 0; if (RISK[s.kind]! === 2 && !(yield* clearGuards(b, s))) { b.shun('rob' + s.id, 300); b.drop('rob' + s.id); return false; }
   if (list.some((q) => q.h.k === 'vault') && b.n('drill')) { const d = w.m.doors.findIndex((q) => q.shell === s.id && q.lock === 'vault'); if (d >= 0 && !w.doors[d]!.open) { const q = w.m.doors[d]!; yield* b.use('drill', d, q.x, q.y + 1.15, q.z, 2.4, { own: 1e6 + d }); } }
   for (const { h, i } of list) for (let n = 0; n < 5; n++) { b.mem.masked = w.t; const u = heistUse(w, a, i); if (!u || u.k === 'info' || w.t - t0 > lim + (h.k === 'vault' ? 60 : 0)) break; if (!(yield* b.use(u.k, i, h.x, h.y + (h.k === 'safe' ? 0.6 : 1), h.z, h.r + 0.7, { t: 16 }))) break; got++; }
-  b.trace(`rån klart: ${got} grepp på ${(w.t - t0).toFixed(0)} s`); b.drop('rob' + s.id); if (!got) { b.shun('rob' + s.id, 240); return false; } b.say('Klart! Vi drar!', 30, 'crime'); const H = home(b) ?? w.m.hideout, c = b.findCar(60); if (c) yield* b.board(c); b.mem.masked = w.t - 3; yield* b.travel(H.x, H.z + 6, 8, { fast: true }); return true;
+  b.trace(`rån klart: ${got} grepp på ${(w.t - t0).toFixed(0)} s`); b.drop('rob' + s.id); if (!got) { b.shun('rob' + s.id, 240); return false; } b.say('Klart! Vi drar!', 30, 'crime'); const H = home(b) ?? w.m.hideout, c = b.findCar(60); if (c) yield* b.board(c); b.mem.masked = w.t - 3; if (worth(a.inv) > 12000 && !taken(b, 'wash')) return yield* wash(b); yield* b.travel(H.x, H.z + 6, 8, { fast: true }); return true;
 }
 
 // ---------- Fly, strid och hjälp ----------
@@ -173,14 +187,14 @@ function away(b: Bot): [number, number] {
 }
 export function* flee(b: Bot): Gen {
   const { w, a } = b, t0 = w.t; b.say(`Polisen jagar mig vid ${w.place(a.mv.x, a.mv.z)}!`, 45, 'bad');
-  while (w.t - t0 < 100) {
+  while (w.t - t0 < 100) { yield* b.beat();
     if (w.t - b.seen > 9 && a.hurtT > 6) break; if (a.car && a.seat === 0) { const c = b.car()!; let g = w.m.nav[0]!, bs = -1e9; for (let i = 0; i < 26; i++) { const n = w.rng.pick(w.m.nav), d = dist2(n.x, n.z, c.x, c.z); if (d < 90 || d > 320) continue; const s = dist2(n.x, n.z, b.fx, b.fz) - d * 0.25 + (inCity(n.x, n.z) ? 0 : 50); if (s > bs) { bs = s; g = n; } } const ok = yield* b.drive(g.x, g.z, 14, { fast: true, t: 45, stop: () => w.t - b.seen > 16 }); if (!ok && a.car) yield* b.alight(); continue; }
     if (w.t > (b.mem.noCar ?? 0)) { const c = b.findCar(20); if (c && dist2(c.x, c.z, b.fx, b.fz) > b.dist(c.x, c.z) + 5) { if (yield* b.board(c)) continue; } b.mem.noCar = w.t + 12; } const p = away(b), e = w.t + 7; yield* b.walk(p[0], p[1], 1.6, { run: true, t: 8, stop: () => w.t > e });
   } if (a.hp < 70) yield* b.heal(85); return true;
 }
 /** Eldstrid: skjut när målet syns, byt plats, ta skydd för att ladda och lägga om. */
 export function* fight(b: Bot, stop?: () => boolean): Gen {
-  const { w, a } = b, t0 = w.t; let next = 0; while (w.t - t0 < 60) {
+  const { w, a } = b, t0 = w.t; let next = 0; while (w.t - t0 < 60) { yield* b.beat();
     const q = b.target(); if (!q || q.st !== OK || stop?.()) return true; const d = b.dist(q.mv.x, q.mv.z), k = b.gun(d); if (a.hp < 38 && b.n('bandage') + b.n('medkit') > 0 && w.t > next) { next = w.t + 14; const c = b.cover(b.fx, b.fy, b.fz, 11); if (c && (yield* b.walk(c[0], c[1], 0.8, { run: true, t: 5 }))) yield* b.heal(60); continue; } if (!k && d > 4) return false;
     if (a.car) { yield* b.alight(); continue; } if (b.vis) { b.shoot(q); if (!k) b.go(q.mv.x - a.mv.x, q.mv.z - a.mv.z, true); else b.dance(q, k === 'shotgun' || k === 'pump' ? 6 : k === 'smg' ? 11 : k === 'hunter' ? 40 : 17); yield; continue; }
     const lost = w.t - b.seen; if (lost > 9) { b.reload(); yield; return true; } b.reload(); if (lost < 2.2 || (b.skill < 1 && lost < 5)) { b.lookAt(b.fx, b.fy + 1.3, b.fz, 7); yield; continue; } yield* b.walk(b.fx, b.fz, 2, { t: 5, run: false, stop: () => b.vis || !!stop?.() }); if (!b.vis && b.dist(b.fx, b.fz) < 3) { yield* b.idle(2); return true; }
@@ -204,25 +218,25 @@ export function crimePlan(b: Bot, min: number): Want | null {
   const { w, a } = b, t = w.t, M = b.mind; const mk = (n: string, pr: number, g: () => Gen, hold = pr): Want => ({ n, pr, g, hold }); const danger = b.vis || (t - b.seen < 3 && b.foe !== 0), hot = a.wanted >= 1;
   if (danger && b.vis) { const q = b.target(); if (q && min < 88 && !a.car && brave(b)) return mk('strid', 88, () => fight(b)); if (q && min < 86 && !(a.car && b.dist(q.mv.x, q.mv.z) > 60)) return mk('flyr', 86, () => flee(b)); }
   if (min < 84) for (const q of w.players(CRIME)) if (q !== a && q.st === DOWN && b.dist(q.mv.x, q.mv.z) < 60 && !taken(b, 'up' + q.id) && !(danger && b.dist(b.fx, b.fz) < 22)) return mk('hjälper', 84, () => revive(b, q));
-  if (min < 78 && !danger && a.hp < 55 && b.n('bandage') + b.n('medkit') > 0) return mk('lägger om', 78, () => b.heal(80));
+  if (min < 78 && !danger && a.hp < 55 && b.n('bandage') + b.n('medkit') > 0) return mk('lägger om', 78, () => b.heal(80)); if (min < 56 && !danger && a.hp < 78 && b.n('bandage') > 0 && !a.car) return mk('lägger om', 56, () => b.heal(80)); if (min < 56 && !danger && b.n('bandage') < 2 && b.n('cloth') >= 24 && !a.car) return mk('gör förband', 56, () => craft(b, 'bandage'));
   if (min < 74) for (const q of w.bases) if ((q.state === 'wait' || q.state === 'ready' || (q.state === 'raid' && b.dist(q.x, q.z) < 40)) && t > (b.mem.evac ?? 0) && b.dist(q.x, q.z) < 90) { let v = 0; for (const d of boxes(w)) if (dist2(d.x, d.z, q.x, q.z) < 20) v += worth(d.s!); if (q.state === 'raid' && b.gun(15) && b.skill > 0 && a.hp > 60) continue; if (v > 800 || q.state !== 'ready') return mk('evakuerar', 74, () => evacuate(b, q.x, q.z)); }
-  const mine = worth(a.inv); if (min < 72 && mine > 1800) { const i = w.ext.findIndex((e, j) => (e.st === 'called' || e.st === 'here') && b.dist(w.m.extracts[j]!.x, w.m.extracts[j]!.z) < (e.st === 'here' ? e.t * 4.5 : 260) && !b.shunned('x' + j)); if (i >= 0) return mk('till överlämningen', 72, () => wash(b, i), 73); }
+  const mine = worth(a.inv); if (min < 72 && mine > (hot ? 3000 : 6500)) { const i = w.ext.findIndex((e, j) => (e.st === 'called' || e.st === 'here') && b.dist(w.m.extracts[j]!.x, w.m.extracts[j]!.z) < (e.st === 'here' ? e.t * 4.5 : 260) && !b.shunned('x' + j)); if (i >= 0) return mk('till överlämningen', 72, () => wash(b, i), 73); }
   if (min < 66 && hot && inCity(a.mv.x, a.mv.z)) return mk('drar sig undan', 66, () => lieLow(b));
-  const left = w.match.mode === 'match' ? (w.match.days - w.day + 1) * 720 - w.time : 1e9, late = left < 330; const all = mine + stashWorth(w); if (min < 62 && !taken(b, 'wash') && t > (b.mem.wash ?? 0) && all > (late ? 2000 : 14000 + b.skill * 2000)) { b.mem.wash = t + 45; return mk('tvättar', 62, () => wash(b), 73); }
+  const left0 = w.match.mode === 'match' ? (w.match.days - w.day + 1) * 720 - w.time : 1e9, rigs = left0 > 600 ? own(w, 'rig').reduce((n, d) => n + 4 - count(d.s!, 'gpu'), 0) - b.n('gpu') : 0;
+  if (min < 61 && rigs > 0 && !hot && !taken(b, 'gpu') && !b.shunned('shopostervik')) { const spare = powerLeft(w) - b.n('gpu') * 3, purse = b.n('dirty') + stashCash(b); if (spare > 3.5 && purse > 4300) return mk('köper grafikkort', 61, function* () { b.claim('gpu', 150); const n = Math.min(rigs, Math.floor(spare / 3), Math.floor((purse - 1300) / 2600)); yield* fetchCash(b, n * 2600 + 800); return yield* shopRun(b, 'ostervik', [['gpu', Math.min(n, Math.floor((b.n('dirty') - 400) / 2600))]], 400); }, 63); }
+  const left = w.match.mode === 'match' ? (w.match.days - w.day + 1) * 720 - w.time : 1e9, late = left < 330; const all = mine + stashWorth(w); if (min < 62 && !taken(b, 'wash') && t > (b.mem.wash ?? 0) && all > (late ? 2000 : 15000 + b.skill * 1500 - (w.bases.some((q) => q.ev > 40) ? 4000 : 0))) { b.mem.wash = t + 45; return mk('tvättar', 62, () => wash(b), 73); }
   if (min < 60) { const packs = b.n('pack') * 100 + b.n('moon') * 400 + (own(w, 'packer').length ? 0 : b.n('weed') * 60); if (packs > (late ? 800 : 3400) && t > (b.mem.sell ?? 0)) { b.mem.sell = t + 25; return mk('säljer', 60, () => sell(b), 64); } }
   if (min < 57) { const l = [...w.conts.values()].filter((c) => c.k === 'bag' && !b.shunned('b' + c.id) && b.dist(c.x, c.z) < 38 && c.s.some((s) => s && (USEFUL[s.k] ?? 0) >= 6)).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0]; if (l && b.room() > 2 && (l.team === CRIME ? !taken(b, 'b' + l.id) : true)) { b.shun('b' + l.id, 25); return mk('plockar upp', 57, () => rummage(b, l)); } }
   if (min < 56) { const c = chore(b); if (c && c.pr > min) return mk(c.n, c.pr, c.g); }
   const hum = w.players(CRIME).some((p) => !p.bot), hb = humanBase(b), robber = a.slot % 2 === 1; if (min >= 50) return null;
   // Rån när det är dags, oftare för den som är lagd åt det hållet
-  const gap = (robber ? 150 : 420) - b.skill * 25; if (a.hp > 65 && !hot && t > 100 + (robber ? 60 : 260) && t - (b.mem.rob ?? -1e3) > gap && t - M.heist > 70 && (!robber || t > (b.mem.robT ?? 0))) { b.mem.robT = t + 20; const j = jobList(b)[0]; if (j && j.v > 900) { M.heist = t; return mk('rånar', 50, () => rob(b, j.s), 70); } }
+  const R = w.bases.find((q) => q.state === 'raid'), gap = R ? 60 : (robber ? 120 : 270) - b.skill * 20; if (a.hp >= 55 && !hot && t > 100 + (robber ? 60 : 260) && t - (b.mem.rob ?? -1e3) > gap && t - M.heist > 60 && (!robber || t > (b.mem.robT ?? 0))) { b.mem.robT = t + 20; const j = jobList(b)[0]; if (j && j.v > 900) { M.heist = t; return mk('rånar', 50, () => rob(b, j.s), 70); } }
   if (!hot && !b.gun(12) && t > 280 && t > (b.mem.arm ?? 0)) { b.mem.arm = t + 90; const g = arm(b); if (g) return mk('skaffar vapen', 49, g, 63); }
-  const seedless = own(w, 'planter').some((d) => d.pl!.some((p) => !p)) && !b.n('seed'); const S = hb || (hum && t < 260 && !M.site) ? null : site(b); const fuel = own(w, 'gen').some((g) => count(g.s!, 'fuel') < 10) && b.n('fuel') < 5; const cash = b.n('dirty');
-  if (!hot && fuel && cash > 700 && !taken(b, 'bensin')) return mk('köper bensin', 48, function* () { b.claim('bensin', 90); return yield* shopRun(b, 'skrot', [['fuel', clamp(Math.floor(cash / 700), 1, 4)]]); }, 63); if (seedless && cash > 500 && t > (b.mem.seed ?? 0) && !taken(b, 'frön')) { b.mem.seed = t + 60; return mk('köper frön', 47, function* () { b.claim('frön', 150); return yield* shopRun(b, nearVillage(b, ['bjorkby', 'tallmo', 'strandnas']), [['seed', 3]]); }, 63); }
-  const rigs = own(w, 'rig').reduce((n, d) => n + 4 - count(d.s!, 'gpu'), 0); if (rigs && cash > 3600 && powerLeft(w) > 3.5 && !taken(b, 'gpu')) return mk('köper grafikkort', 46, function* () { b.claim('gpu', 120); return yield* shopRun(b, 'ostervik', [['gpu', Math.min(rigs, Math.floor(powerLeft(w) / 3), Math.floor((cash - 800) / 2600))]], 600); }, 63);
-  if (S) { const l = nextSteps(w, S, 9, (q) => b.shunned('s' + q.id) || taken(b, 's' + q.id)); if (l.length) { if (b.name !== 'samlar' && l.some((q) => can(b, q))) return mk('bygger', 44, () => construct(b), 52); const need = lack(b, w.t < 700 ? 5 : 3); if (Object.keys(need).length) return mk('samlar', 40, () => procure(b, need), 48); } }
+  const seedless = own(w, 'planter').some((d) => d.pl!.some((p) => !p)) && !b.n('seed'); const S = hb || (hum && t < 260 && !M.site) ? null : site(b); const fuel = fuelLow(b); const cash = b.n('dirty');
+  if (!hot && fuel && cash + stashCash(b) > 330 && !taken(b, 'skrothandel')) return mk('köper bensin', 48, function* () { b.claim('skrothandel', 90); if (b.n('dirty') < 660) yield* fetchCash(b, 1400); return yield* shopRun(b, 'skrot', skrotList(b, S && cash > 1400 ? lack(b, 8) : {})); }, 63); if (seedless && cash > 500 && t > (b.mem.seed ?? 0) && !taken(b, 'frön')) { b.mem.seed = t + 60; return mk('köper frön', 47, function* () { b.claim('frön', 150); return yield* shopRun(b, nearVillage(b, ['bjorkby', 'tallmo', 'strandnas']), [['seed', 3]]); }, 63); }
+  if (S && !siege(w, S.x, S.z)) { const l = nextSteps(w, S, 9, (q) => b.shunned('s' + q.id) || taken(b, 's' + q.id)); if (l.length) { if (b.name !== 'samlar' && l.some((q) => can(b, q))) return mk('bygger', 44, () => construct(b), 52); const need = lack(b, w.t < 90 ? 7 : 11); if (Object.keys(need).length) return mk('samlar', 40, () => procure(b, need), 48); } }
   if (hum && t > (b.mem.help ?? 0)) { b.mem.help = t + 30; const n = b.n('wood') < 800 ? 'wood' : b.n('stone') < 700 ? 'stone' : b.n('metal') < 500 ? 'metal' : ''; const box = [...w.deps.values()].find((d) => d.team === CRIME && (d.k === 'cupboard' || d.k === 'box2' || d.k === 'box1') && nItems(d.s!) < d.s!.length - 1); if (box && b.n('wood') + b.n('stone') + b.n('metal') > 900) return mk('lämnar material', 43, function* () { if (b.dist(box.x, box.z) > 60) yield* b.travel(box.x, box.z, 5); if (!(yield* b.open(box))) return false; yield* b.wait(0.4); for (const k of ['wood', 'stone', 'metal', 'tech']) b.put(k, Math.max(0, b.n(k) - (k === 'wood' ? 120 : 60))); command(w, a, 'close', []); b.say('Jag la material i lådan', 60, 'good'); return true; }); if (n) return mk('samlar', 39, () => harvest(b, n as Res, b.n(n) + 520)); }
   if (min < 20) return mk('letar', 20, () => scavenge(b)); return null;
 }
 const nearVillage = (b: Bot, l: string[]) => l.map((k) => b.w.m.villages.find((v) => v.key === k)!).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0]!.key;
 function arm(b: Bot): (() => Gen) | null { const m = b.n('metal'), c = b.n('dirty'); if (m >= 260 && b.n('wood') >= 40 && b.n('tech') >= 3 && b.n('stone') >= 40) return function* () { if (!(yield* craft(b, 'pistol'))) return false; yield* craft(b, 'powder'); yield* craft(b, 'a9', 2); return true; }; if (c > 2900 && !b.shunned('shopskrot')) return () => shopRun(b, 'skrot', [['shotgun', 1], ['a12', 2], ['vest1', 1]]); if (c > 3300) return () => shopRun(b, 'strandnas', [['pistol', 1], ['a9', 2]]); return null; }
-export { CARS, GUNS, S_BAG, S_VEST, DEPS, onRoad };

@@ -37,7 +37,7 @@ const list: ItemDef[] = [
   I('pump', 'Pumphagel', 'gun', 1, 'Polisens dörröppnare. Åtta patroner.', { hot: 2000 }),
   I('rifle', 'Karbin AK 7', 'gun', 1, 'Automatkarbin för alla avstånd.', { hot: 3200 }),
   I('hunter', 'Älgstudsare', 'gun', 1, 'Jaktgevär med kikarsikte. Ett skott, en älg.', { hot: 2400 }),
-  I('taser', 'Elpistol', 'gun', 1, 'Lamslår i fyra sekunder. Perfekt inför ett gripande.'),
+  I('taser', 'Elpistol', 'gun', 1, 'Lamslår i tre sekunder på nära håll. Perfekt inför ett gripande.'),
   // Ammo
   I('a9', '9 mm', 'ammo', 120, 'Till Norr 9 och K-pist.'), I('a357', '.357', 'ammo', 48, 'Till Sotaren.'), I('a12', 'Hagelpatroner', 'ammo', 40, 'Till hagelgevär.'), I('a556', '5,56 mm', 'ammo', 120, 'Till AK 7.'), I('a308', '.308', 'ammo', 40, 'Till Älgstudsaren.'), I('atz', 'Elpatroner', 'ammo', 10, 'Till elpistolen.'),
   // Vård och kast
@@ -72,7 +72,7 @@ export const GUNS: Record<string, GunDef> = {
   pump: { dmg: 12, head: 1.5, rpm: 72, mag: 8, reload: 0.55, auto: false, pellets: 9, hip: 0.05, ads: 0.034, kick: 0.02, rv: 0.06, rh: 0.015, r0: 13, r1: 38, min: 0.2, ammo: 'a12', fov: 52, adsT: 0.24, loud: 130, snd: 'pump', two: true, shell: true, draw: 0.6, bdmg: 5 },
   rifle: { dmg: 27, head: 2.1, rpm: 600, mag: 30, reload: 2.4, auto: true, pellets: 1, hip: 0.036, ads: 0.0042, kick: 0.005, rv: 0.015, rh: 0.008, r0: 55, r1: 140, min: 0.6, ammo: 'a556', fov: 42, adsT: 0.26, loud: 145, snd: 'rifle', two: true, draw: 0.65, bdmg: 5 },
   hunter: { dmg: 86, head: 2.4, rpm: 46, mag: 5, reload: 3, auto: false, pellets: 1, hip: 0.07, ads: 0.0004, kick: 0.05, rv: 0.085, rh: 0.012, r0: 140, r1: 260, min: 0.8, ammo: 'a308', fov: 16, adsT: 0.36, loud: 170, snd: 'hunter', two: true, draw: 0.8, bdmg: 16 },
-  taser: { dmg: 4, head: 1, rpm: 60, mag: 1, reload: 1.9, auto: false, pellets: 1, hip: 0.02, ads: 0.004, kick: 0.01, rv: 0.01, rh: 0, r0: 9, r1: 10, min: 0, ammo: 'atz', fov: 54, adsT: 0.14, loud: 18, snd: 'taser', two: false, stun: 4, draw: 0.35, bdmg: 0 },
+  taser: { dmg: 4, head: 1, rpm: 60, mag: 1, reload: 1.9, auto: false, pellets: 1, hip: 0.02, ads: 0.004, kick: 0.01, rv: 0.01, rh: 0, r0: 7.5, r1: 8.5, min: 0, ammo: 'atz', fov: 54, adsT: 0.14, loud: 18, snd: 'taser', two: false, stun: 3, draw: 0.35, bdmg: 0 },
 };
 export interface MeleeDef { dmg: number; rate: number; reach: number; wood: number; stone: number; metal: number; stun?: number; snd: string }
 export const MELEE: Record<string, MeleeDef> = {

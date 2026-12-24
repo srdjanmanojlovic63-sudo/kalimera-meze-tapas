@@ -18,7 +18,7 @@ import { stepWeapon, stepThrown, stepFires } from './combat.ts';
 import { stepAct } from './uses.ts';
 import { stepBase, type Net } from './base.ts';
 import { stepEcon } from './econ.ts';
-import { stepPolice } from './police.ts';
+import { addEv, stepPolice } from './police.ts';
 import { initNpcs, stepNpc } from './npc.ts';
 import { stepBot } from './bot.ts';
 import { stepTraffic, type AutoDrive } from './traffic.ts';
@@ -30,6 +30,8 @@ export const JAIL_T = 45, DOWN_T = 30, RESPAWN_T = 10;
 export interface NodeS { left: number; t: number }
 export interface WorldOpts { seed?: number; mode?: 'match' | 'sandbox'; days?: number; target?: number }
 
+/** Det polisen tar vid ett gripande. Lagliga verktyg och material får man behålla. */
+const illegal = (k: string): boolean => (ITEMS[k]?.hot ?? 0) > 0 || !!GUNS[k] || ITEMS[k]?.cat === 'ammo' || ['mask', 'pickset', 'drill', 'charge', 'knife', 'jam', 'evid', 'cuffs', 'ram', 'vest1', 'vest2'].includes(k);
 export class World {
   m: MapData; sol: Solid; col: CollisionWorld; rng: Rng;
   t = 0; tick = 0; time = 0.09 * DAY_LEN; day = 1; hour = 8; rain = 0; rainW = 0; rainT = 150; wet = 0; cloud = 0.25; night = false;
@@ -40,7 +42,7 @@ export class World {
   trans!: Transports; heists: HeistS[]; villages: VillageS[]; bases: Base[] = []; ext: Extract[]; calls: Call[] = []; callT = 45; alarms = new Map<number, Alarm>(); atms = new Map<number, number>();
   coins = 0; rate = 1000; rateH: number[] = []; budget = 600; jam: { x: number; z: number; t: number }[] = []; van: { car: number; t: number; st: number } = { car: 0, t: 260, st: 0 };
   tipT = 0; baseDirty = false; stabDirty = false;
-  match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
+  match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; sellRest = 0; robbed = new Map<number, number>(); private told = new Map<string, number>(); later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
   onCmd: ((a: Actor, c: string, v: unknown[]) => void) | null = null;
   /** Elnäten som finns just nu */ nets = new Map<number, Net>();
   /** Senaste markeringarna på kartan, så att även bottar kan höra dem. */ pings: { tm: number; k: string; x: number; y: number; z: number; r: number; t: number; a: number }[] = [];
@@ -48,7 +50,7 @@ export class World {
 
   constructor(o: WorldOpts = {}) {
     this.m = getMap(); this.sol = buildSolid(this.m); this.col = this.sol.col; this.rng = new Rng(o.seed ?? 7);
-    this.match = { mode: o.mode ?? 'match', days: o.days ?? 3, target: o.target ?? 300, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
+    this.match = { mode: o.mode ?? 'match', days: o.days ?? 3, target: o.target ?? 200, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' && d.lock !== 'staff', hp: d.look === 'vault' ? 2000 : d.look === 'steel' || d.look === 'bars' ? 500 : 160, t: 0, amt: 0 })); this.panes = new Float64Array(this.m.panes.length);
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
@@ -158,9 +160,11 @@ export class World {
   armed(a: Actor): boolean { const k = heldK(a); return !!GUNS[k] && k !== 'taser'; }
   score(t: 1 | 2, n: number, why: string): void { this.match.pts[t] = Math.max(0, this.match.pts[t] + n); if (Math.abs(n) >= 1) this.emit({ e: 'pts', tm: t, n, why }); }
   /** Någon begick ett brott. Blir efterlyst om någon såg det utan mask. */
+  /** Sant första gången, sedan tyst i t sekunder. Håller radion läsbar. */
+  private once(k: string, t: number): boolean { if ((this.told.get(k) ?? -1) > this.t) return false; this.told.set(k, this.t + t); return true; }
   crime(a: Actor, lvl: number, what: string): void {
     if (a.team !== CRIME) return; let seen = false, cop = false; for (const b of this.actors.values()) { if (b === a || b.st !== OK || b.gone || b.team === CRIME) continue; if (b.kind === 'buyer' || b.kind === 'dealer') continue; if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : 32) && this.sees(b, a, 70)) { seen = true; if (b.team === COP && b.kind === 'pl') cop = true; } }
-    if (!seen) return; const lv = a.mask && !cop ? Math.max(0, lvl - 2) : lvl; if (lv > 0) { const was = a.wanted; a.wanted = Math.min(5, Math.max(a.wanted, lv) + (a.wanted >= lv && was < 5 ? 0.5 : 0)); a.wantT = 70 + 40 * a.wanted; a.seenT = 0; if (Math.floor(a.wanted) > Math.floor(was)) { this.toast(a, `Efterlyst för ${what}`, 'bad'); this.team(COP, `Efterlyst: ${a.name}, ${what}`, 'cop'); } } else if (a.mask) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}`, 'cop');
+    if (!seen) return; /* masken gör att vittnen inte vet vem det var, bara en polis på plats kan peka ut en */ const lv = a.mask && !cop ? Math.max(0, lvl - 3) : lvl; if (lv > 0) { const was = a.wanted; a.wanted = Math.min(5, Math.max(a.wanted, lv) + (a.wanted >= lv && was < 5 ? 0.5 : 0)); a.wantT = 70 + 40 * a.wanted; a.seenT = 0; if (Math.floor(a.wanted) > Math.floor(was)) { this.toast(a, `Efterlyst för ${what}`, 'bad'); if (this.once('w' + a.id + what, 30)) this.team(COP, `Efterlyst: ${a.name}, ${what}`, 'cop'); } } else if (a.mask && this.once('m' + a.id + what, 40)) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}`, 'cop');
   }
   /** Närmaste platsnamn i ord. */
   place(x: number, z: number): string {
@@ -217,12 +221,15 @@ export class World {
     const base = a.team === COP ? this.m.spawns.police : this.m.spawns.crime; let s = base[a.slot % base.length]!; const bed = a.bed ? this.deps.get(a.bed) : null; if (bed && bed.team === a.team) s = { x: bed.x, y: bed.y + 0.1, z: bed.z, yaw: bed.yaw }; else a.bed = 0;
     a.mv = newMove(s.x, s.y, s.z); a.yaw = s.yaw; a.hp = bed && bed.k !== 'bed2' ? 70 : 100; a.st = OK; a.stT = 0; a.protect = 4; a.stun = 0; a.flash = 0; a.wanted = 0; a.car = 0; this.kit(a); a.hist = []; this.emit({ e: 'spawn', to: a.id, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); this.mark('A', a.id);
   }
+  /** Gripande. Den som inte gjort något olagligt och inte har något på sig måste släppas direkt. */
   jail(a: Actor, by: Actor): void {
-    if (a.car) this.leaveCar(a); const c = this.m.cells[a.slot % this.m.cells.length]!; const hot: Slot[] = []; let val = 0; a.inv.forEach((s, i) => { if (!s) return; const h = ITEMS[s.k]?.hot ?? 0; if (h || s.k === 'evid') { val += h * s.n; } if (s.k !== 'rock' && s.k !== 'plan' && s.k !== 'hammer') a.inv[i] = null; }); void hot; const n = Math.floor(val / 1000); if (n > 0) this.giveOrDrop(by, 'evid', n);
-    a.st = JAIL; a.stT = JAIL_T + 5 * Math.floor(a.wanted); a.hp = 60; a.act = null; a.open = 0; a.hands = false; a.stun = 0; a.wanted = 0; a.mv = newMove(c.x + (a.slot > 1 ? 0.8 : 0), c.y, c.z); a.yaw = 0; a.craft = []; this.mark('A', a.id); by.stats.arr++; this.match.arrests++; this.score(COP, 10, 'Gripande'); this.budget += 400;
-    this.emit({ e: 'feed', a: by.name, at: COP, b: a.name, bt: a.team, how: 'cuffs', k: 'arrest' }); this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI }); this.toast(a, `Gripen av ${by.name}. ${n > 0 ? 'Allt olagligt är beslagtaget.' : ''}`, 'bad'); for (const b of this.bases) { b.ev = Math.min(100, b.ev + 12); b.src.arrest = (b.src.arrest ?? 0) + 12; }
+    if (a.car) this.leaveCar(a); let val = 0; for (const s of a.inv) if (s) val += (ITEMS[s.k]?.hot ?? 0) * s.n; const cause = a.wanted > 0 || a.mask || this.armed(a) || val >= 500 || this.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, a.mv.x, a.mv.z) < b.r + 14) || (by.lastHit === a.id && this.t - by.lastHitT < 40);
+    if (!cause) { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); a.hands = false; a.stun = 0; a.act = null; a.protect = 4; this.mark('A', a.id); this.score(COP, -5, 'Felaktigt gripande'); this.toast(by, 'Fel person! Inget olagligt hittat. −5 poäng', 'bad'); this.toast(a, 'De hittade inget. Du är fri att gå.', 'good'); return; }
+    const c = this.m.cells[a.slot % this.m.cells.length]!; a.inv.forEach((s, i) => { if (s && illegal(s.k)) a.inv[i] = null; }); const n = Math.floor(val / 1500); if (n > 0) this.giveOrDrop(by, 'evid', n);
+    a.st = JAIL; a.stT = JAIL_T + 5 * Math.floor(a.wanted); a.hp = 60; a.act = null; a.open = 0; a.hands = false; a.stun = 0; a.wanted = 0; a.mv = newMove(c.x + (a.slot > 1 ? 0.8 : 0), c.y, c.z); a.yaw = 0; a.craft = []; this.mark('A', a.id); by.stats.arr++; this.match.arrests++; this.score(COP, 8, 'Gripande'); this.budget += 400;
+    this.emit({ e: 'feed', a: by.name, at: COP, b: a.name, bt: a.team, how: 'cuffs', k: 'arrest' }); this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI }); this.toast(a, `Gripen av ${by.name}. ${n > 0 ? 'Allt olagligt är beslagtaget.' : ''}`, 'bad'); for (const b of this.bases) addEv(this, b, 12, 'gripanden');
   }
-  release(a: Actor, broke: boolean): void { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); if (!broke) { a.mv = newMove(-84, 0.14, 100 + a.slot * 1.4); a.yaw = -Math.PI / 2; this.kit(a); a.protect = 5; this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: a.yaw }); this.toast(a, 'Frisläppt. Håll dig borta från stationen.', 'info'); } else { a.wanted = 2; a.wantT = 120; this.toast(a, 'Du är ute! Spring!', 'crime'); } this.mark('A', a.id); }
+  release(a: Actor, broke: boolean): void { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); if (!broke) { a.mv = newMove(-84, 0.14, 100 + a.slot * 1.4); a.yaw = -Math.PI / 2; for (const k of ['rock', 'plan', 'bandage']) if (!count(a.inv, k)) this.giveOrDrop(a, k, 1); a.protect = 5; this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: a.yaw }); this.toast(a, 'Frisläppt. Håll dig borta från stationen.', 'info'); } else { a.wanted = 2; a.wantT = 120; this.toast(a, 'Du är ute! Spring!', 'crime'); } this.mark('A', a.id); }
 
   private stepCars(dt: number): void {
     for (const c of this.cars.values()) {

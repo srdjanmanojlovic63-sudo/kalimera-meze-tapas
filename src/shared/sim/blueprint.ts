@@ -25,8 +25,8 @@ export type Step = { id: string; t: 'p'; p: BpPiece } | { id: string; t: 'd'; d:
 const ps = (l: BpPiece[], n: string): Step[] => l.map((p, i) => ({ id: n + i, t: 'p', p })), ds = (...k: DepKey[]): Step[] => k.map((key) => ({ id: key, t: 'd', d: DEPS[key], key })), us = (l: BpPiece[], g: number, n: string): Step[] => l.map((p, i) => ({ id: `u${g}${n}${i}`, t: 'u', g, p }));
 /** Hela bygget i ordning. */
 export const STEPS: Step[] = [
-  ...ps(FOUND, 'f'), ...ps(WALLS, 'w'), ...ps(CEIL, 'c'), ...ds('door1', 'wb', 'pl0', 'tank', 'gen', 'lamp', 'spr', 'pl1', 'dryer', 'bed'), ...us(WALLS, 1, 'w'), ...ds('pl2', 'box', 'packer', 'cup'), ...us(FOUND, 1, 'f'), ...us(CEIL, 1, 'c'),
-  ...ds('filter', 'router', 'gen1', 'rig0', 'pc', 'door2', 'sh0', 'sh1', 'sh2', 'light'), ...us(WALLS, 2, 'w'), ...ds('fan', 'rig1', 'gen2', 'neon', 'bar0', 'bar1'), ...ps(UPPER, 'o'), ...us(UPPER, 1, 'o'), ...ds('rig2', 'poster', 'cam'), ...us(WALLS, 3, 'w'), ...us(FOUND, 2, 'f'),
+  ...ps(FOUND, 'f'), ...ps(WALLS, 'w'), ...ps(CEIL, 'c'), ...ds('door1', 'wb', 'pl0', 'tank', 'gen', 'lamp', 'spr', 'sh0', 'sh1', 'pl1', 'dryer', 'bed'), ...us(WALLS, 1, 'w'), ...ds('pl2', 'box', 'packer', 'cup', 'gen1', 'router', 'rig0', 'pc'), ...us(FOUND, 1, 'f'), ...us(CEIL, 1, 'c'),
+  ...ds('filter', 'door2', 'sh2', 'light'), ...us(WALLS, 2, 'w'), ...ds('fan', 'rig1', 'gen2', 'neon', 'bar0', 'bar1'), ...ps(UPPER, 'o'), ...us(UPPER, 1, 'o'), ...ds('rig2', 'poster', 'cam'), ...us(WALLS, 3, 'w'), ...us(FOUND, 2, 'f'),
 ];
 const CS = [1, 0, -1, 0], SN = [0, 1, 0, -1];
 /** Lokalt till världen. */

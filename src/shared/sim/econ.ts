@@ -4,6 +4,7 @@ import { DEMAND, ITEMS } from '../data/items.ts';
 import { CIV, COP, CRIME, type Actor } from './types.ts';
 import { count, give, mk, take } from './inv.ts';
 import { spawnVan } from './traffic.ts';
+import { addEv } from './police.ts';
 import { nice, type World } from './world.ts';
 
 // ---------- Byarna ----------
@@ -13,14 +14,14 @@ export function sellGoods(w: World, a: Actor, k: string, n: number): void {
   if (a.team !== CRIME) return; const vi = w.m.villages.findIndex((v) => dist2(v.buyer.x, v.buyer.z, a.mv.x, a.mv.z) < 7); if (vi < 0) return; const s = w.villages[vi]!, v = w.m.villages[vi]!; let sum = 0, sold = 0;
   if (k === 'usb') { for (let i = 0; i < a.inv.length; i++) { const q = a.inv[i]; if (q?.k === 'usb' && q.d) { sum += usbPrice(w, vi, q.d); a.inv[i] = null; sold++; } } }
   else { n = Math.min(Math.floor(n), count(a.inv, k)); if (n <= 0) return; const o = s.order; const bonus = o && o.k === k && n >= o.n; for (let i = 0; i < n; i++) { const p = unitPrice(w, vi, k) * (bonus && i < o.n ? 1 + o.bonus : 1); if (p <= 0) break; sum += p; sold++; s.dem[k] = Math.max(0.35, (s.dem[k] ?? 1) - ((ITEMS[k]?.v ?? 500) / 26000)); } take(a.inv, k, sold); if (bonus) { w.toast(a, `Beställningen levererad! +${Math.round(o.bonus * 100)} %`, 'good'); s.order = null; s.orderT = w.t + 160 + w.rng.next() * 160; s.rep += 1; } }
-  if (sum <= 0) return; sum = Math.round(sum); w.giveOrDrop(a, 'dirty', sum); a.stats.earn += sum; s.sold += sum; s.rep = Math.min(10, s.rep + sum / 5000); w.snd('cash', a.mv.x, a.mv.y + 1, a.mv.z, 14); w.toast(a, `Sålde ${sold} × ${(ITEMS[k]?.n ?? k).toLowerCase()} för ${kr(sum)}`, 'money'); w.mark('w', 0);
-  if (w.rng.chance(0.6 - s.rep * 0.05)) { const at = w.t + 6 + w.rng.next() * 12; w.later.push({ t: at, f: () => { w.team(COP, `Tips: någon säljer ${k === 'usb' ? 'krypto' : 'varor'} i ${v.name}`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: v.x, y: v.y, z: v.z, k: 'tip', r: v.r }); for (const b of w.bases) if (b.hot > 0) { b.ev = Math.min(100, b.ev + 2.5); b.src.tips = (b.src.tips ?? 0) + 2.5; } } }); }
+  if (sum <= 0) return; sum = Math.round(sum); w.giveOrDrop(a, 'dirty', sum); a.stats.earn += sum; w.sellRest += sum; if (w.sellRest >= 4000) { const p = Math.floor(w.sellRest / 4000); w.sellRest -= p * 4000; w.score(CRIME, p, `Affärer i ${v.name}`); } s.sold += sum; s.rep = Math.min(10, s.rep + sum / 5000); w.snd('cash', a.mv.x, a.mv.y + 1, a.mv.z, 14); w.toast(a, `Sålde ${sold} × ${(ITEMS[k]?.n ?? k).toLowerCase()} för ${kr(sum)}`, 'money'); w.mark('w', 0);
+  if (w.rng.chance(0.6 - s.rep * 0.05)) { const at = w.t + 6 + w.rng.next() * 12; w.later.push({ t: at, f: () => { w.team(COP, `Tips: någon säljer ${k === 'usb' ? 'krypto' : 'varor'} i ${v.name}`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: v.x, y: v.y, z: v.z, k: 'tip', r: v.r }); for (const b of w.bases) if (b.hot > 0) addEv(w, b, 2.5, 'tips'); } }); }
 }
 /** Krypto vid datorn: sälj direkt på nätet (spårbart) eller lägg i plånbok. */
 export function buyCoins(w: World, a: Actor, how: string, n: number): void {
   if (a.team !== CRIME) return; const pc = [...w.deps.values()].find((d) => d.k === 'pc' && d.team === a.team && d.p > 0.4 && Math.hypot(d.x - a.mv.x, d.z - a.mv.z) < 4); if (!pc) return; n = clamp(n, 0, w.coins); if (n < 0.01) return;
   if (how === 'usb') { const i = a.inv.findIndex((q) => q?.k === 'usb' && !q.d); if (i < 0) { w.toast(a, 'Du behöver en tom hårdvaruplånbok', 'bad'); return; } const q = a.inv[i]!; w.coins -= n; const d = Math.round(n * 1000) / 1000; if (q.n > 1) { q.n--; if (give(a, 'usb', 1, d)) { q.n++; w.coins += n; w.toast(a, 'Fullt', 'bad'); return; } } else q.d = d; w.toast(a, `${n.toFixed(2)} NORR på plånboken`, 'good'); w.snd('ding', a.mv.x, a.mv.y + 1, a.mv.z, 6); return; }
-  const v = Math.round(n * w.rate * 0.82); w.coins -= n; w.rate = Math.max(480, w.rate * (1 - Math.min(0.12, v / 260000))); w.giveOrDrop(a, 'dirty', v); a.stats.earn += v; w.snd('cash', a.mv.x, a.mv.y + 1, a.mv.z, 10); w.toast(a, `Sålde ${n.toFixed(2)} NORR för ${kr(v)}`, 'money'); const b = w.bases.find((q) => dist2(q.x, q.z, pc.x, pc.z) < q.r + 8); if (b) { const e = Math.min(14, 1 + v / 2200); b.ev = Math.min(100, b.ev + e); b.src.krypto = (b.src.krypto ?? 0) + e; }
+  const v = Math.round(n * w.rate * 0.82); w.coins -= n; w.rate = Math.max(480, w.rate * (1 - Math.min(0.12, v / 260000))); w.giveOrDrop(a, 'dirty', v); a.stats.earn += v; w.snd('cash', a.mv.x, a.mv.y + 1, a.mv.z, 10); w.toast(a, `Sålde ${n.toFixed(2)} NORR för ${kr(v)}`, 'money'); const b = w.bases.find((q) => dist2(q.x, q.z, pc.x, pc.z) < q.r + 8); if (b) { addEv(w, b, Math.min(14, 1 + v / 2200), 'krypto'); }
 }
 
 // ---------- Rån ----------
@@ -45,22 +46,25 @@ export function heistDone(w: World, a: Actor, i: number, how: string): void {
     case 'vault': n = r.int(6200, 8200); w.giveOrDrop(a, 'dirty', n); w.snd('cash', h.x, h.y + 1, h.z, 16); break; case 'goldrack': w.giveOrDrop(a, 'gold', 1); n = 9000; w.snd('clink', h.x, h.y + 1, h.z, 16); break; case 'crates': { const q = r.int(2, 3); w.giveOrDrop(a, 'stolen', q); n = q * 1200; w.snd('crate', h.x, h.y + 1, h.z, 24); break; }
     case 'evidence': { const q = Math.min(6, w.evStock); w.evStock -= q; w.giveOrDrop(a, 'evid', q); w.score(COP, -q, 'Beslag stulet'); n = q * 600; break; }
   }
+  if (h.k !== 'evidence' && (w.robbed.get(sh.id) ?? -1) < w.t) { w.robbed.set(sh.id, w.t + 300); w.score(CRIME, 2, `Rån: ${nice(sh.name)}`); }
   a.stats.heist += n; a.stats.earn += n; s.amt++; s.by = a.id; if (s.amt >= GRABS[h.k]!) { s.amt = 0; s.st = 1; s.cool = w.t + (sh.kind === 'bank' ? 760 : sh.kind === 'guld' ? 560 : h.k === 'evidence' ? 60 : 380) + r.next() * 60; if (h.k === 'vault') w.score(CRIME, 5, 'Bankvalvet tömt'); } w.mark('h', i); startAlarm(w, h.shell, a, 'rån'); w.crime(a, sh.kind === 'bank' || sh.kind === 'polis' ? 4 : sh.kind === 'narlivs' ? 2 : 3, 'rån');
 }
 export function startAlarm(w: World, shell: number, a: Actor | null, what: string): void {
-  const sh = w.m.shells.find((q) => q.id === shell); if (!sh || sh.kind === 'handel' || sh.kind === 'gomstalle' || sh.kind === 'skrot') return; const o = w.alarms.get(shell); if (o && o.t > w.t) { o.t = Math.max(o.t, w.t + 40); return; } const j = w.jam.find((q) => dist2(q.x, q.z, sh.x, sh.z) < 45); const delay = j ? j.t - w.t : sh.kind === 'narlivs' ? 5 : 3; w.alarms.set(shell, { shell, t: w.t + 90 + delay, jam: w.t + delay, told: false }); void a; void what;
+  const sh = w.m.shells.find((q) => q.id === shell); if (!sh || sh.kind === 'handel' || sh.kind === 'gomstalle' || sh.kind === 'skrot') return; const o = w.alarms.get(shell); if (o && o.t > w.t) { o.t = Math.max(o.t, w.t + 40); return; } const j = w.jam.find((q) => dist2(q.x, q.z, sh.x, sh.z) < 45); const delay = j ? j.t - w.t : sh.kind === 'narlivs' || sh.kind === 'mack' ? 9 : sh.kind === 'bank' ? 4 : 6; w.alarms.set(shell, { shell, t: w.t + 90 + delay, jam: w.t + delay, told: false }); void a; void what;
 }
 export function spawnTruckLoot(w: World, x: number, y: number, z: number): void { for (let i = 0; i < 3; i++) w.dropBag([mk('dirty', w.rng.int(13500, 17500)), i === 0 ? mk('gold', 1) : null], x + (w.rng.next() - 0.5) * 2.6, y, z + (w.rng.next() - 0.5) * 2.6 + i * 1.2, CIV); }
 
 // ---------- Extraktion ----------
 export function callExtract(w: World, a: Actor, i: number): void {
-  const e = w.ext[i]!, q = w.m.extracts[i]!; if (e.st !== 'idle') return; if (w.ext.some((o) => o.st === 'called' || o.st === 'here')) { w.toast(a, 'En annan transport är redan på väg', 'bad'); return; } e.st = 'called'; e.t = 60; e.by = a.id; e.sum = 0; w.mark('x', i); w.team(CRIME, `${q.name} är på väg. En minut kvar.`, 'crime', 'Kontakten'); w.later.push({ t: w.t + 14, f: () => { w.team(COP, `Radiotrafik tyder på en överlämning vid ${q.kind === 'boat' ? 'kajen' : q.kind === 'train' ? 'järnvägen i norr' : 'fältet i öster'}`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: q.x, y: q.y, z: q.z, k: 'tip', r: 55 }); } });
+  const e = w.ext[i]!, q = w.m.extracts[i]!; if (e.st !== 'idle') return; if (w.ext.some((o) => o.st === 'called' || o.st === 'here')) { w.toast(a, 'En annan transport är redan på väg', 'bad'); return; } e.st = 'called'; e.t = 45; e.by = a.id; e.sum = 0; w.mark('x', i); w.team(CRIME, `${q.name} är på väg. 45 sekunder kvar.`, 'crime', 'Kontakten'); w.later.push({ t: w.t + 25, f: () => { w.team(COP, `Radiotrafik tyder på en överlämning vid ${q.kind === 'boat' ? 'kajen' : q.kind === 'train' ? 'järnvägen i norr' : 'fältet i öster'}`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: q.x, y: q.y, z: q.z, k: 'tip', r: 70 }); } });
 }
 /** Lastning: kontanter tvättas 1:1, varor till nedsatt pris. */
 export const EXPORT: Record<string, number> = { pack: 0.8, weed: 0.7, moon: 0.75, jewel: 0.85, gold: 0.95, stolen: 0.8, evid: 0, gpu: 0.3 };
+/** Så mycket får man behålla som växelpengar, så att det räcker till bensin och frön. */
+export const CHANGE = 1000;
 export function depositExtract(w: World, a: Actor, i: number): void {
-  const e = w.ext[i]!, q = w.m.extracts[i]!; if (e.st !== 'here' || a.team !== CRIME) return; let sum = 0; const all = [a.inv]; for (const c of w.cars.values()) if (c.cont && !CARS_COP.has(c.k) && dist2(c.x, c.z, q.x, q.z) < q.r + 9) { const t = w.conts.get(c.cont); if (t) all.push(t.s); }
-  for (const s of all) for (let j = 0; j < s.length; j++) { const o = s[j]; if (!o) continue; if (o.k === 'dirty') { sum += o.n; s[j] = null; } else if (o.k === 'usb' && o.d) { sum += o.d * w.rate * 0.85; s[j] = null; } else if (o.k === 'evid') { sum += o.n * 700; s[j] = null; } else if (EXPORT[o.k]) { sum += o.n * (ITEMS[o.k]!.v ?? 0) * EXPORT[o.k]!; s[j] = null; } }
+  const e = w.ext[i]!, q = w.m.extracts[i]!; if (e.st !== 'here' || a.team !== CRIME) return; let sum = 0, change = CHANGE; const all = [a.inv]; for (const c of w.cars.values()) if (c.cont && !CARS_COP.has(c.k) && dist2(c.x, c.z, q.x, q.z) < q.r + 9) { const t = w.conts.get(c.cont); if (t) all.push(t.s); }
+  for (const s of all) for (let j = 0; j < s.length; j++) { const o = s[j]; if (!o) continue; if (o.k === 'dirty') { const keep = s === a.inv ? Math.min(change, o.n) : 0; change -= keep; sum += o.n - keep; if (keep) o.n = keep; else s[j] = null; } else if (o.k === 'usb' && o.d) { sum += o.d * w.rate * 0.85; s[j] = null; } else if (o.k === 'evid') { sum += o.n * 700; s[j] = null; } else if (EXPORT[o.k]) { sum += o.n * (ITEMS[o.k]!.v ?? 0) * EXPORT[o.k]!; s[j] = null; } }
   sum = Math.round(sum); if (sum <= 0) { w.toast(a, 'Du har inget att lasta', 'bad'); return; } e.sum += sum; w.match.washed += sum; w.washRest += sum; const p = Math.floor(w.washRest / 1000); w.washRest -= p * 1000; w.score(CRIME, p, `Tvättade ${kr(sum)}`); w.snd('cash', a.mv.x, a.mv.y + 1, a.mv.z, 30); w.snd('ding', a.mv.x, a.mv.y + 1, a.mv.z, 30); w.team(CRIME, `${kr(sum)} är tvättade och säkra`, 'money'); w.mark('x', i);
 }
 const CARS_COP = new Set(['police', 'policevan', 'armored']);

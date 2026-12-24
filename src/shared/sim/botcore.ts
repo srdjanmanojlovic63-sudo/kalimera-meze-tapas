@@ -53,7 +53,10 @@ export class Bot {
   order: Order | null = null; bad = new Map<string, number>(); mem: Record<string, number> = {};
   private ly: number; private lp = 0; private lr = 0; private wx = 0; private wz = 0; private wr = false; private nx = 0; private ny = 0; private tired = false; private shotT = 0; private burst = 0; private sayT = -99; private strafe = 1; private strafeT = 0; private path: [number, number][] | null = null; private pi = 0;
   constructor(public w: World, public a: Actor) { this.ly = a.yaw; this.born = w.t; }
-  get skill(): number { return this.w.skill; }
+  /** Fast nivå för tester, annars −1. */ lv = -1;
+  /** Svårighetsgraden gäller motståndarna. Den som spelar ihop med en människa är alltid normalbra. */
+  get skill(): number { if (this.lv >= 0) return this.lv; if (this.w.t > this.skT) { this.skT = this.w.t + 1; this.sk = this.w.players(this.a.team).some((p) => !p.bot) ? 1 : this.w.skill; } return this.sk; }
+  private sk = 1; private skT = -1;
   get m() { return this.a.mv; }
   get mind(): Mind { return mind(this.w, this.a.team); }
   dist(x: number, z: number): number { return dist2(this.a.mv.x, this.a.mv.z, x, z); }
@@ -84,6 +87,9 @@ export class Bot {
   shunned(k: string): boolean { return (this.bad.get(k) ?? 0) > this.w.t; }
   start(n: string, pr: number, g: Gen, hold = pr): void { if (this.task) this.quit(); this.task = g; this.name = n; this.pr = hold; this.since = this.w.t; this.path = null; this.trace('→ ' + n); }
   quit(): void { const t = this.task; this.task = null; this.pr = 0; this.name = ''; try { t?.return(false); } catch { /* färdig */ } if (this.a.open) command(this.w, this.a, 'close', []); if (this.a.act && this.a.act.k !== 'heal') this.a.act = null; }
+  private bt = -1;
+  /** Överst i varje slinga med val: minst ett steg i världen per varv, så att inget beslut kan snurra för evigt. */
+  *beat(): Gen { if (this.bt === this.w.tick) yield; this.bt = this.w.tick; return true; }
   *wait(s: number, f?: () => void): Gen { const t = this.w.t + s; while (this.w.t < t) { f?.(); yield; } return true; }
   /** Står still och ser sig omkring. */
   *idle(s: number): Gen { let y = this.a.yaw, t = 0; const e = this.w.t + s; while (this.w.t < e) { if (this.w.t > t) { t = this.w.t + this.rnd(1.2, 3); y = this.a.yaw + this.rnd(-1.4, 1.4); } this.look(y, 0, 2); yield; } return true; }
@@ -205,7 +211,7 @@ export class Bot {
   /** Närmaste plats där fienden inte kan se oss. */
   cover(x: number, y: number, z: number, max = 12): [number, number] | null { const { w, a } = this, G = w.grid; let b: [number, number] | null = null, bs = 1e9; for (let q = 0; q < 22; q++) { const an = (q / 11) * Math.PI + (q > 10 ? 0.28 : 0), r = q < 11 ? 4.5 : max * 0.85, X = a.mv.x + Math.cos(an) * r, Z = a.mv.z + Math.sin(an) * r, k = G.idx(X, Z); if (k < 0 || G.cell(k) !== FREE) continue; const h = G.h[k]!; if (Math.abs(h - a.mv.y) > 2 || w.col.los(x, y + 1.6, z, X, h + 1.2, Z, F_SIGHT)) continue; const s = r - dist2(X, Z, x, z) * 0.25; if (s < bs) { bs = s; b = [X, Z]; } } return b; }
   /** Lägger om sår. */
-  *heal(to = 80): Gen { const { w, a } = this; while (a.hp < to && a.st === OK) { const k = a.hp < 45 && this.n('medkit') ? 'medkit' : this.n('bandage') ? 'bandage' : this.n('medkit') ? 'medkit' : ''; if (!k) return false; const t = w.t + 3; while (!this.hold(k) && w.t < t) yield; this.i.b |= B_FIRE; yield; yield; if (a.act?.k !== 'heal') { if (w.t > t) return false; continue; } while (a.act?.k === 'heal') yield; } return true; }
+  *heal(to = 80): Gen { const { w, a } = this; while (a.hp < to && a.st === OK) { yield* this.beat(); const k = a.hp < 45 && this.n('medkit') ? 'medkit' : this.n('bandage') ? 'bandage' : this.n('medkit') ? 'medkit' : ''; if (!k) return false; const t = w.t + 3; while (!this.hold(k) && w.t < t) yield; this.i.b |= B_FIRE; yield; yield; if (a.act?.k !== 'heal') { if (w.t > t) return false; continue; } while (a.act?.k === 'heal') yield; } return true; }
   /** Slår på något tills det går sönder: dörr eller vägg. */
   *smash(x: number, y: number, z: number, gone: () => boolean, max = 45, tick?: () => boolean): Gen { const { w, a } = this, end = w.t + max; while (w.t < end && a.st === OK && !gone()) { if (tick?.()) return false; const k = this.n('ram') ? 'ram' : this.n('pump') && this.n('a12') ? 'pump' : this.n('axe') ? 'axe' : a.team === COP ? 'baton' : 'rock'; this.lookAt(x, y, z, 8); const ok = this.hold(k); if (this.dist(x, z) > 1.75) this.go(x - a.mv.x, z - a.mv.z); else if (ok && this.off(x, z) < 0.3) { if (GUNS[k]) { if ((a.inv[a.sel]?.d ?? 0) <= 0) this.i.b |= B_RELOAD; else if (!(a.b & B_FIRE)) this.i.b |= B_FIRE; } else this.i.b |= B_FIRE; } yield; } return gone(); }
 }

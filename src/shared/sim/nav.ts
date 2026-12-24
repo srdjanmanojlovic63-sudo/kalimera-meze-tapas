@@ -36,8 +36,8 @@ export class WalkGrid {
   }
   private near(x: number, z: number): Shape[] { const col = this.w.col; return col.query(x - 0.5, z - 0.5, x + 0.5, z + 0.5, this.tmp).filter((q) => q.f & F_MOVE && !col.dynamic.includes(q)); }
   cell(k: number): number {
-    const s = this.c[k]!; if (s) return s; const x = (k % G) - O + 0.5, z = Math.floor(k / G) - O + 0.5, col = this.w.col; const t = col.height(x, z); let y = t; const l = this.near(x, z);
-    for (const q of l) { const top = col.topAt(q, x, z); if (top > y && top <= t + 2.4 && top - t < 2.4 && col.overlapXZ(q, x, z, 0.08) && (q.own === 0 || q.own < 1e6)) { if (top <= t + 1.0 || q.own > 0) y = Math.max(y, top); } }
+    const s = this.c[k]!; if (s) return s; const x = (k % G) - O + 0.5, z = Math.floor(k / G) - O + 0.5, col = this.w.col; const t = col.height(x, z), sea = t < WATER_Y; let y = t; const l = this.near(x, z), /* bryggor ligger högt över botten */ hi = sea ? WATER_Y + 2.6 : t + 2.4, lo = sea ? WATER_Y + 2.2 : t + 1.0;
+    for (const q of l) { const top = col.topAt(q, x, z); if (top > y && top < hi && col.overlapXZ(q, x, z, 0.08) && q.own < 1e6) { if (top <= lo || q.own > 0) y = Math.max(y, top); } }
     this.h[k] = y; return (this.c[k] = y < WATER_Y + 0.5 ? WALL : this.test(l, x, z, y));
   }
   /** Kanten mellan rutan och nästa åt +x eller +z. Tunna väggar kan ligga precis mellan två fria rutor. */

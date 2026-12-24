@@ -33,7 +33,7 @@ Båda lagen har alltså en *cargo run* – det är där mötena uppstår.
 ## 3. Match
 
 * Säsong = N spelardygn (12 min/dygn). Standard: 3 dygn. Sandlåda: oändligt, sparas.
-* Först till 300 poäng, eller flest när säsongen är slut.
+* Först till 200 poäng, eller flest när säsongen är slut.
 * 1 poäng = 1 000 kr tvättat (kriminella) eller beslagtaget värde (polis), plus bonusar för gripanden och lyckade razzior.
 
 ## 4. System
