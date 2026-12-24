@@ -8,7 +8,11 @@ export const AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lam
 export const CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
 
 export interface Hello { t: 'hello'; v: number; name: string; look: Look; team: 0 | 1 | 2; tok: string; room?: string; opt?: RoomOpt; save?: unknown }
-export interface RoomOpt { mode: 'match' | 'sandbox'; days: number; target: number; size: number; bots: boolean; seed?: number; /** ensam mot bottar */ solo?: boolean; skill?: number }
+export interface RoomOpt { mode: 'match' | 'sandbox'; days: number; target: number; size: number; bots: boolean; seed?: number; /** ensam mot bottar */ solo?: boolean; skill?: number; /** syns i listan över öppna rum */ pub?: boolean }
+/** Väntrummet innan matchen börjar. */
+export interface LobbyP { id: number; name: string; team: 1 | 2; ready: boolean; me: boolean; host: boolean; look: Look }
+export interface LobbyMsg { t: 'lobby'; code: string; opt: RoomOpt; players: LobbyP[]; host: boolean; tok: string }
+export interface RoomRow { code: string; n: number; of: number; on: boolean; mode: string; host: string }
 
 /** [id,x,y,z,yaw,ay,ap,vx,vz,flaggor,tillstånd,föremål,huk,handling,emote,bil,plats,slag] */
 export type ActorRow = [number, number, number, number, number, number, number, number, number, number, number, string, number, string, number, number, number, number];
@@ -32,6 +36,6 @@ export interface WorldRow { t: number; day: number; hour: number; rain: number; 
 
 export interface Welcome { t: 'welcome'; v: number; id: number; room: string; team: Team; opt: RoomOpt; tok: string; T: number }
 export interface Snap { t: 's'; T: number; me: MeRow; A?: ActorRow[]; xA?: number[]; V?: CarRow[]; xV?: number[]; O?: [number, string, number, number, number][]; F?: [number, number, number, number, number, number][]; e?: Record<string, unknown>[]; d?: [string, number, unknown][]; W?: WorldRow; inv?: SlotRow[]; craft?: { q: [number, number, number][]; wb: number }; cont?: { id: number; k: string; n: string; s: SlotRow[]; ok?: string } | 0; hint?: Hint | 0; team?: TeamRow[]; eco?: EcoInfo; score?: ScoreRow[] }
-export type ToClient = Welcome | Snap | { t: 'err'; txt: string } | { t: 'lobby'; [k: string]: unknown } | { t: 'chat'; from: string; team: Team; txt: string; all: boolean } | { t: 'saved'; data: unknown } | { t: 'pong'; n: number };
+export type ToClient = Welcome | Snap | { t: 'err'; txt: string } | LobbyMsg | { t: 'chat'; from: string; team: Team; txt: string; all: boolean } | { t: 'saved'; data: unknown } | { t: 'pong'; n: number };
 export type InputRow = [number, number, number, number, number, number, number, number, number];
-export type ToServer = Hello | { t: 'i'; i: InputRow[] } | { t: 'c'; c: string; a: unknown[] } | { t: 'chat'; txt: string; all?: boolean } | { t: 'ping'; n: number } | { t: 'pause'; on: boolean } | { t: 'save' } | { t: 'look'; look: Look } | { t: 'team'; team: 1 | 2 } | { t: 'debug'; c: string; a: unknown[] };
+export type ToServer = Hello | { t: 'i'; i: InputRow[] } | { t: 'c'; c: string; a: unknown[] } | { t: 'chat'; txt: string; all?: boolean } | { t: 'ping'; n: number } | { t: 'pause'; on: boolean } | { t: 'save' } | { t: 'look'; look: Look } | { t: 'team'; team: 1 | 2 } | { t: 'ready'; on: boolean } | { t: 'opt'; opt: Partial<RoomOpt> } | { t: 'start' } | { t: 'again' } | { t: 'debug'; c: string; a: unknown[] };

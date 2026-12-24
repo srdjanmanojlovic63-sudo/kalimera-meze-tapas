@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node tools/build.mjs --dev && node dist/server.mjs",
     "build": "node tools/build.mjs",
-    "start": "node tools/build.mjs --if-missing && node dist/server.mjs",
+    "start": "node tools/build.mjs --if-missing && node dist/server.mjs --open",
     "test": "vitest run",
     "check": "tsc -p ."
   },

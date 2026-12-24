@@ -538,7 +538,7 @@ export class MapBuilder {
       this.npc(k, 'bartender', 6.7, 3.4, HP); this.npc(k, 'guard', 1.6, 8.4, 0.2); this.npc(k, 'guard', 3, -6.6, Math.PI); this.npc(k, 'dancer', -3.6, 1, 0.5); this.npc(k, 'dancer', -1.4, 2.2, 2); this.npc(k, 'dancer', -2.4, -0.4, 4);
       this.heist(k, 'register', 5.4, 3.4, 1.8); this.heist(k, 'safe', 0, -8.5, 1.7);
       this.bld(-19.6, 158, 20, 16, 2, 'brick', { lift: 5, tint: 0x5b3140, roof: 'gable', ridge: 'x', roofTint: 0x33383f });
-      this.sign(-9.2, 4.3, 158, HP, 7.6, 1.8, 'MIDNATT', 'mono', 0xff2fa8); this.sign(-8.6, 8.4, 164.6, 0, 1.5, 4.4, 'KLUBB', 'blade', 0x8a4bff); this.prop('ropes', -7.4, 161.6, HP);
+      this.sign(-9.2, 4.3, 158, HP, 7.6, 1.8, 'MIDNATT', 'mono', 0xff2fa8); this.sign(-8.6, 8.4, 164.6, 0, 1.5, 4.4, 'KLUBB', 'blade', 0x8a4bff); this.prop('ropes', -8.35, 160.1, 0); this.prop('ropes', -8.35, 155.9, 0);
     }
     this.bld(-19.6, 145.8, 20, 8, 3, 'brick', { shops: [S('E', 1, 7, 'bar', 'SNOOKER', 0x5bff8f)] });
     this.bld(-22, 176.6, 24.8, 16.6, 3, 'plaster', { shops: [S('S', 2, 12, 'bar', 'HAMNKROGEN', 0xffa24a), S('S', 14, 23, 'shop', 'REDERI', 0x7fc8ff), S('E', 2, 14, 'bar', 'JAZZ', 0xffd166)] });
@@ -608,6 +608,7 @@ export class MapBuilder {
           if (Math.abs(li) < 0.08 || Math.abs(li) > 0.92) continue;
           if (r.chance(0.38)) continue;
           const k = r.pick(kinds);
+          if (this.m.doors.some((d) => Math.hypot(d.x - x0 - ux * t, d.z - z0 - uz * t) < 2.9 + d.w * 0.3)) continue; // håll dörrarna fria
           this.prop(k, x0 + ux * t, z0 + uz * t, yaw + (k === 'bench' ? Math.PI : 0), { y: CURB });
         }
       });
