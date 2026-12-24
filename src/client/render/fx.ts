@@ -92,6 +92,8 @@ export class FX {
     g.scene.add(this.group);
   }
 
+  dispose(): void { this.group.removeFromParent(); for (const f of this.falls) f.m.removeFromParent(); this.falls.length = 0; this.ge.dispose(); }
+
   // ---------- Grunden ----------
   p(k: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, s0: number, s1: number, c: C3, a: number, o: { g?: number; dr?: number; rot?: number; vr?: number; len?: number; em?: number; bo?: number; fin?: number } = {}): void {
     let i = this.n; if (i >= MAX) i = Math.floor(Math.random() * MAX); else this.n++; this.px[i] = x; this.py[i] = y; this.pz[i] = z; this.vx[i] = vx; this.vy[i] = vy; this.vz[i] = vz; this.age[i] = 0; this.life[i] = life; this.s0[i] = s0; this.s1[i] = s1; this.cr[i] = c[0]; this.cg[i] = c[1]; this.cb[i] = c[2]; this.al[i] = a; this.kd[i] = k; this.rot[i] = o.rot ?? rnd(6.28); this.vr[i] = o.vr ?? 0; this.dr[i] = o.dr ?? 0; this.gv[i] = o.g ?? 0; this.len[i] = o.len ?? 0; this.em[i] = o.em ?? 0; this.bo[i] = o.bo ?? -1; this.fin[i] = o.fin ?? 0.08;
