@@ -7,15 +7,21 @@ import { CG, C_SKIN } from '../char/cg.ts';
 import { Atlas, paintHead } from '../char/ink.ts';
 import { charMaterial } from '../char/charmat.ts';
 import { makeSkeleton } from '../char/skeleton.ts';
-import { Figure, type Part } from '../char/figure.ts';
+import type { Part } from '../char/figure.ts';
+import { Character } from '../char/character.ts';
+import { itemMesh } from '../models/items.ts';
 
 export interface StudioCtx { r: THREE.WebGLRenderer; scene: THREE.Scene; holder: THREE.Group; wm: THREE.ShaderMaterial; dm: THREE.ShaderMaterial; THREE: typeof THREE }
 type Kind = (c: StudioCtx, o: any) => void | Promise<void>;
 const lookOf = (o: any): Look => ({ ...DEFAULT_LOOK, ...(o.seed ? randomLook(o.seed, o.plain) : {}), ...(o.look ?? {}) });
 export const KINDS: Record<string, Kind> = {
-  /** Hela figurer på rad. o.list = [{seed,look,cop,parts}] */
+  /** Hela figurer på rad. o.list = [{seed,look,cop,parts,k,pose,sim}] – sim = sekunder att spela fram innan bilden */
   fig(c, o) {
-    const list: any[] = o.list ?? [o]; list.forEach((e, i) => { const t0 = performance.now(); const F = new Figure(lookOf(e), { cop: e.cop, q: e.q ?? o.q ?? 1 }); const G2 = new THREE.Group(); const parts: Part[] = e.parts ?? ['crown']; const add = (g: THREE.BufferGeometry) => { const m = F.mesh(g, c.dm); m.frustumCulled = false; G2.add(m); }; add(F.main); for (const p of parts) add(F.part(p)); G2.add(F.root); console.log('figur', F.verts, 'hörn', Math.round(performance.now() - t0), 'ms'); G2.position.x = (i - (list.length - 1) / 2) * (o.gap ?? 0.95); G2.rotation.y = e.ry ?? o.ry ?? 0; c.holder.add(G2); });
+    const list: any[] = o.list ?? [o]; list.forEach((e, i) => { const t0 = performance.now(); const C = new Character(lookOf(e), { world: c.wm, depth: c.dm }, { cop: e.cop, q: e.q ?? o.q ?? 1 }); const parts: Part[] = e.parts ?? ['crown']; C.gear({ mask: parts.includes('mask'), vest: parts.includes('vest1') ? 1 : parts.includes('vest2') ? 2 : 0, bag: parts.includes('bag') }); C.hold(e.k ?? ''); const yaw = Math.PI + (e.ry ?? o.ry ?? 0); const P = C.pose; Object.assign(P, o.pose ?? {}, e.pose ?? {}); P.yaw = yaw + (P.yaw === Math.PI ? 0 : P.yaw); const mv = e.mv ?? o.mv; if (mv) { const a = yaw + (e.dir ?? 0); P.vx = -Math.sin(a) * mv; P.vz = -Math.cos(a) * mv; } P.dt = 1 / 60; const n = Math.round((e.sim ?? o.sim ?? 1.2) * 60); const sw0 = P.swing, rl0 = P.reload, th0 = P.thr; for (let q = 0; q < n; q++) { const f = (q + 1) / n; if (sw0 >= 0) P.swing = sw0 * f; if (rl0 >= 0) P.reload = rl0 * f; if (th0 >= 0) P.thr = th0 * f; C.animate(); if (e.shoot && q === n - 3) C.rig.shoot(); } C.group.position.set((i - (list.length - 1) / 2) * (o.gap ?? 0.95), 0, 0); c.holder.add(C.group); console.log('figur', C.fig.verts, 'hörn', Math.round(performance.now() - t0), 'ms'); });
+  },
+  /** Föremål i rutnät, alla skalade till samma storlek. o.keys, o.cols, o.side */
+  items(c, o) {
+    const keys: string[] = o.keys, cols = o.cols ?? 6; keys.forEach((k, i) => { const geo = itemMesh(k); const bb = geo.boundingBox!; const s = new THREE.Vector3(), m = new THREE.Vector3(); bb.getSize(s); bb.getCenter(m); const f = 0.40 / Math.max(s.x * 0.8, s.y, s.z * (o.side ? 1 : 0.8)); const me = new THREE.Mesh(geo, c.wm); me.userData.depth = c.dm; me.position.copy(m).negate(); const G2 = new THREE.Group(); G2.add(me); G2.scale.setScalar(f); G2.rotation.set(o.rx ?? 0.35, o.ry ?? -0.6, 0); const H = new THREE.Group(); H.add(G2); H.position.set((i % cols - (cols - 1) / 2) * 0.5, 1.2 + (Math.floor((keys.length - 1) / cols) / 2 - Math.floor(i / cols)) * (o.rh ?? 0.45), 0); c.holder.add(H); });
   },
   head(c, o) {
     const L: Look = { ...DEFAULT_LOOK, ...(o.seed ? randomLook(o.seed) : {}), ...(o.look ?? {}) }; const t0 = performance.now(); const b = new Body(L), H = new Head(b), g = new CG(), at = new Atlas(1024), R = at.alloc(512, 512); H.build(g, R, o.q ?? 1); paintHead(at, R, L, H);

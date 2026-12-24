@@ -44,7 +44,7 @@ export class Figure {
   }
   /** Behålls håret synligt när masken är på? */
   get maskKeepsHair(): boolean { return this.L.mask === 4 || this.L.mask === 6; }
-  mesh(geo: THREE.BufferGeometry, depth?: THREE.Material): THREE.SkinnedMesh { const m = new THREE.SkinnedMesh(geo, this.mat); m.bind(this.skel, I4); m.userData.depth = depth; return m; }
+  mesh(geo: THREE.BufferGeometry, depth?: THREE.Material): THREE.SkinnedMesh { const m = new THREE.SkinnedMesh(geo, this.mat); m.bindMode = THREE.DetachedBindMode; m.bind(this.skel, I4); m.userData.depth = depth; return m; }
   dispose(): void { this.main.dispose(); this.mat.dispose(); this.at.tex.dispose(); this.skel.dispose(); }
 }
 const I4 = new THREE.Matrix4();
