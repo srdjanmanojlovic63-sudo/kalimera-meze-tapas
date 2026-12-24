@@ -302,7 +302,7 @@ export function foliageMaterial(leaf: THREE.Texture): THREE.ShaderMaterial {
         s.a=mix(s.a,s.a*.7,uWet*.5);
         s.n=N; s.ng=N; s.r=mix(.85,.5,uWet*.6); s.m=0.; s.ao=bark?.8:(.55+.45*t.g); s.e=vec3(0.); s.rim=.5; s.spec=.4;
         float sk; vec3 c=shade(s,vP,V,sk);
-        if(!bark){ float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*.55*vec3(1.,1.05,.55); }
+        if(!bark){ float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*.38*vec3(1.05,1.,.6); }
         c=fogged(c,vP,cameraPosition);
         gl_FragColor=vec4(max(c,0.),1.);
       }`,

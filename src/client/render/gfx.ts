@@ -1,0 +1,75 @@
+/** Renderarens nav: kamera, ljus, speglingar, skuggor, post och kvalitetsnivåer. */
+import * as THREE from 'three';
+import type { MapData } from '../../shared/world/types.ts';
+import { G, MAX_DL, makeNoiseTexture } from './glsl.ts';
+import { buildTextures } from './textures.ts';
+import { WorldView } from './world.ts';
+import { LightVolume } from './lightvol.ts';
+import { ShadowPass } from './shadow.ts';
+import { PostFX } from './post.ts';
+import { setEnvironment } from './env.ts';
+import { Fixtures } from './fixtures.ts';
+import { glassMaterial } from './materials.ts';
+
+export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export interface DynLight { x: number; y: number; z: number; r: number; c: [number, number, number]; dir?: [number, number, number]; cos?: number; pri?: number }
+interface QSet { shadow: number; dist: number; msaa: number; ao: boolean; vol: boolean; refl: number; grass: number; tex: number; lod: number; low: number; scale: number }
+export const QUALITY: Record<Quality, QSet> = {
+  low: { shadow: 2048, dist: 0.7, msaa: 0, ao: false, vol: false, refl: 0, grass: 0, tex: 256, lod: 45, low: 1, scale: 0.8 },
+  medium: { shadow: 3072, dist: 0.85, msaa: 2, ao: true, vol: true, refl: 0.35, grass: 26, tex: 512, lod: 65, low: 0, scale: 0.9 },
+  high: { shadow: 4096, dist: 1, msaa: 4, ao: true, vol: true, refl: 0.5, grass: 44, tex: 512, lod: 85, low: 0, scale: 1 },
+  ultra: { shadow: 6144, dist: 1.15, msaa: 4, ao: true, vol: true, refl: 0.66, grass: 56, tex: 1024, lod: 120, low: 0, scale: 1 },
+};
+
+export class Gfx {
+  r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 1100); scene: THREE.Scene; world: WorldView; vol: LightVolume; shadow: ShadowPass; post: PostFX; fix!: Fixtures; glass = glassMaterial();
+  lights: DynLight[] = []; q: QSet = QUALITY.high; quality: Quality = 'high'; hour = 12; rain = 0; wet = 0; cloud = 0.3; time = 0;
+  scale = 1; dynamic = true; private ft = 16; private rRT: THREE.WebGLRenderTarget | null = null; private rCam = new THREE.PerspectiveCamera(); private cssW = 1; private cssH = 1; private tq = 0;
+  /** Objekt som döljs i speglingen (t.ex. HUD-hjälpare). */
+  noReflect: THREE.Object3D[] = [];
+
+  constructor(public canvas: HTMLCanvasElement, public m: MapData, quality: Quality = 'high') {
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, depth: false });
+    this.r.autoClear = false; this.r.info.autoReset = false; this.r.setPixelRatio(1); this.quality = quality; this.q = QUALITY[quality];
+    this.world = new WorldView(m); this.scene = this.world.scene; this.vol = new LightVolume(m, this.r); this.shadow = new ShadowPass(this.r); this.post = new PostFX(this.r);
+    this.r.setClearColor(0, 1);
+  }
+  async build(progress: (t: string, p: number) => void): Promise<void> {
+    const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+    G.uNoise.value = makeNoiseTexture(); progress('Målar texturer', 0.1); await tick(); this.tq = this.q.tex; buildTextures(this.r, this.q.tex);
+    progress('Bygger Norrhamn', 0.25); await tick(); this.world.build(); progress('Hänger dörrar', 0.55); await tick();
+    this.fix = new Fixtures(this.m, { world: this.world.mat.world, glass: this.glass, depth: this.world.mat.depth }); this.scene.add(this.fix.group);
+    progress('Tänder gatlyktorna', 0.6); await tick(); this.vol.bake(); this.apply(this.quality); progress('Klart', 1);
+  }
+  apply(q: Quality): void {
+    this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); }
+    this.shadow.setDistance(s.dist); this.shadow.setSize(s.shadow); this.post.opt = { ao: s.ao, vol: s.vol, bloom: true, msaa: s.msaa, sharpen: true }; this.world.grass.setRadius(s.grass); this.world.lodDist = s.lod; G.uLow.value = s.low; this.scale = Math.min(this.scale, 1); this.resize(this.cssW, this.cssH);
+  }
+  resize(w: number, h: number, dpr = Math.min(window.devicePixelRatio || 1, 2)): void {
+    this.cssW = w; this.cssH = h; const k = dpr; this.canvas.width = Math.round(w * k); this.canvas.height = Math.round(h * k); this.r.setViewport(0, 0, this.canvas.width, this.canvas.height); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fit();
+  }
+  private fit(): void {
+    const k = this.scale * this.q.scale, w = Math.round(this.canvas.width * k), h = Math.round(this.canvas.height * k); this.post.setSize(w, h);
+    if (this.q.refl) { const rw = Math.round(w * this.q.refl), rh = Math.round(h * this.q.refl); if (!this.rRT || this.rRT.width !== rw || this.rRT.height !== rh) { this.rRT?.dispose(); this.rRT = new THREE.WebGLRenderTarget(rw, rh, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true }); G.uRefl.value = this.rRT.texture; } }
+    else { this.rRT?.dispose(); this.rRT = null; }
+  }
+  private pickLights(): void {
+    const p = this.cam.position; const l = this.lights.map((x) => ({ x, k: (x.pri ?? 0) * 100 + (x.c[0] + x.c[1] + x.c[2]) * x.r / (1 + Math.max(0, Math.hypot(x.x - p.x, x.y - p.y, x.z - p.z) - x.r * 0.5) ** 1.5) })).sort((a, b) => b.k - a.k).slice(0, MAX_DL);
+    G.uDLn.value = l.length; l.forEach(({ x }, i) => { G.uDLp.value[i]!.set(x.x, x.y, x.z, x.r); G.uDLc.value[i]!.set(x.c[0], x.c[1], x.c[2], 0); if (x.dir) { const n = Math.hypot(...x.dir) || 1; G.uDLd.value[i]!.set(x.dir[0] / n, x.dir[1] / n, x.dir[2] / n, x.cos ?? 0.85); } else G.uDLd.value[i]!.set(0, 0, 0, -2); });
+  }
+  private reflect(): void {
+    const on = !!this.rRT && G.uWet.value > 0.02 || (!!this.rRT && this.cam.position.z > 120); G.uReflOn.value = on ? 1 : 0; if (!on || this.cam.position.y < 0.05) { G.uReflOn.value = 0; return; }
+    const c = this.cam, v = this.rCam; const f = new THREE.Vector3(); c.getWorldDirection(f); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
+    v.position.set(c.position.x, -c.position.y, c.position.z); v.up.set(up.x, -up.y, up.z); const t = new THREE.Vector3(c.position.x + f.x, -(c.position.y + f.y), c.position.z + f.z); v.lookAt(t); v.projectionMatrix.copy(c.projectionMatrix); v.projectionMatrixInverse.copy(c.projectionMatrixInverse); v.updateMatrixWorld(true); v.matrixWorldInverse.copy(v.matrixWorld).invert();
+    G.uReflM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
+    G.uPass.value = 1; G.uClipY.value = 0.03; const hide = [this.world.water, this.world.rain, ...this.world.grass.meshes, ...this.world.terrain, ...this.noReflect].filter((o) => o.visible); for (const o of hide) o.visible = false;
+    const old = G.uRefl.value; G.uRefl.value = null; const ro = G.uReflOn.value; G.uReflOn.value = 0; this.r.setRenderTarget(this.rRT); this.r.clear(true, true, false); this.r.render(this.scene, v); G.uRefl.value = old; G.uReflOn.value = ro;
+    for (const o of hide) o.visible = true; G.uPass.value = 0; G.uClipY.value = -9999;
+  }
+  render(dt: number): void {
+    this.time += dt; G.uTime.value = this.time; setEnvironment(this.hour, this.rain, this.wet, this.cloud); this.cam.updateMatrixWorld(true); G.uCamP.value.copy(this.cam.position); this.cam.getWorldDirection(G.uCamF.value); this.pickLights(); this.world.rain.visible = this.rain > 0.02;
+    this.r.info.reset(); this.world.update(this.cam.position); this.scene.updateMatrixWorld(); this.shadow.render(this.scene, this.cam); this.reflect();
+    this.r.setRenderTarget(this.post.hdr); this.r.clear(true, true, false); this.r.render(this.scene, this.cam); this.post.render(this.cam);
+    if (this.dynamic && dt > 0) { this.ft += (Math.min(dt, 0.1) * 1000 - this.ft) * 0.04; if (this.ft > 22 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.06); this.ft = 17; this.fit(); } else if (this.ft < 12.5 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.04); this.ft = 15; this.fit(); } }
+  }
+}

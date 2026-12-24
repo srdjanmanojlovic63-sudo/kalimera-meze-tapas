@@ -465,7 +465,7 @@ export class CityBuilder {
     // Gatornas asfalt: hela rutnätet minus kvarteren
     const xs = STREETS_V.map((s) => [s.x - s.w / 2, s.x + s.w / 2] as const), zs = STREETS_H.map((s) => [s.z - s.w / 2, s.z + s.w / 2] as const);
     for (const [a, b] of xs) put(a, 9, b, QUAY_Z - 0.6, 0, asph);
-    for (const [c, d] of zs) for (let i = 0; i < 4; i++) put(xs[i]![1], c, xs[i + 1]![0], Math.min(d, QUAY_Z - 0.6), 0, asph);
+    zs.forEach(([c, d], k) => { for (let i = 0; i < 4; i++) put(xs[i]![1], c, xs[i + 1]![0], k === zs.length - 1 ? QUAY_Z - 0.6 : d, 0, asph); });
     put(CITY.x0, 9, xs[0]![0], QUAY_Z - 0.6, 0, asph); put(xs[4]![1], 9, CITY.x1, QUAY_Z - 0.6, 0, asph);
     // Kvarter
     this.m.blocks.forEach((b, i) => {
@@ -481,7 +481,7 @@ export class CityBuilder {
     this.markings(xs, zs);
     // Kaj
     for (let x = -132; x < 132; x += 12) {
-      const g = this.chunk(x + 6, 201).geo; g.m({ c: 0xb2aba0, l: 'concrete', r: 0.8, f: FL_GROUND }); g.quad([x, 0, QUAY_Z - 0.6], [x + 12, 0, QUAY_Z - 0.6], [x + 12, 0.0, QUAY_Z - 0.6], [x, 0, QUAY_Z - 0.6]); g.box(12, 0.12, 0.62, 0.03, { x: x + 6, y: 0, z: QUAY_Z - 0.3, skip: 'b' });
+      const g = this.chunk(x + 6, 201).geo; g.m({ c: 0xb2aba0, l: 'concrete', r: 0.8, f: FL_GROUND }); g.box(12, 0.12, 0.62, 0.03, { x: x + 6, y: 0, z: QUAY_Z - 0.3, skip: 'b' });
       g.m({ c: 0x857f76, l: 'rock', r: 0.9 }); g.quad([x, -5, QUAY_Z], [x + 12, -5, QUAY_Z], [x + 12, 0, QUAY_Z], [x, 0, QUAY_Z], x, 0, x + 12, 5, 0.35, 1);
       g.m({ c: 0x1c1d1f, l: 'rubber', r: 0.9 }); for (const o of [3, 9]) { g.push().t(x + o, -0.75, QUAY_Z + 0.14); const ring: number[][] = []; for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; ring.push([Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0]); } g.tube(ring, 0.15, 7, true); g.pop(); }
     }
