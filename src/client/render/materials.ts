@@ -332,41 +332,69 @@ export function signMaterial(tex: THREE.Texture, additive = false): THREE.Shader
 
 // ------------------------------------------------------------------ löv, barr och gräs
 
-export function foliageMaterial(leaf: THREE.Texture): THREE.ShaderMaterial {
+/** grass: markens färg (linjär). Då tar tuvorna exakt samma ton som marken under och växer ihop med den. */
+export function foliageMaterial(leaf: THREE.Texture, grass?: THREE.Vector3): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: uni({ uLeaf: { value: leaf } }), side: THREE.DoubleSide,
+    uniforms: uni({ uLeaf: { value: leaf }, uGrass: { value: grass ?? new THREE.Vector3() } }), side: THREE.DoubleSide, defines: grass ? { LEAF: 1, GRASS: 1 } : { LEAF: 1 },
     vertexShader: /* glsl */ `
       attribute vec4 aCol;
-      varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying float vS;
-      uniform float uTime;
+      varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying float vS; varying float vG;
+      uniform float uTime; uniform sampler2D uNoise;
       void main(){ mat4 mm=modelMatrix;
         #ifdef USE_INSTANCING
           mm=modelMatrix*instanceMatrix;
         #endif
-        vec4 w=mm*vec4(position,1.); float ph=w.x*.21+w.z*.17; float k=max(position.y-1.,0.);
+        vec4 w=mm*vec4(position,1.); float ph=w.x*.21+w.z*.17; float k=max(position.y-1.,0.); vG=0.;
+        #ifdef GRASS
+          /* vindbyar som rullar fram över fältet */
+          vec2 wp=mm[3].xz; float gu=textureLod(uNoise,wp*.012-vec2(uTime*.030,uTime*.018),0.).r; gu=smoothstep(.42,.78,gu); vG=gu; float hh=max(position.y,0.); w.xz+=vec2(.9,.55)*hh*(gu*.42+.05*sin(uTime*2.3+ph*4.)*(.4+gu));
+        #else
         w.xz+=vec2(sin(uTime*1.1+ph),cos(uTime*.9+ph))*.03*k*.2; if(aCol.a<.5) w.xyz+=.035*vec3(sin(uTime*3.1+position.x*5.+ph),cos(uTime*2.7+position.z*5.),sin(uTime*2.3+position.y*4.));
+        #endif
         vP=w.xyz; vN=normalize(mat3(mm)*normal); vUv=uv; vC=aCol; vS=position.y;
+        #ifdef GRASS
+          /* alfa: 0 strå, 0,2 blomstjälk, 0,8 blommans mitt, 1 kronblad */
+          if(vC.a<.5) vC.rgb=vec3(1.);
+          #ifdef USE_INSTANCING_COLOR
+            if(vC.a<.1||vC.a>.9) vC.rgb*=instanceColor;
+          #endif
+        #else
         #ifdef USE_INSTANCING_COLOR
           vC.rgb*=instanceColor;
+        #endif
         #endif
         gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
       ${GLSL_LIGHT}
-      uniform sampler2D uLeaf; varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying float vS;
+      uniform sampler2D uLeaf; uniform vec3 uGrass; varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying float vS; varying float vG;
       void main(){
         if(vP.y<uClipY) discard;
         bool bark=vC.a>.5; vec4 t=texture(uLeaf,vUv);
-        if(!bark){ float lod=distance(cameraPosition,vP); if(t.a<mix(.42,.22,smoothstep(20.,90.,lod))) discard; }
+        float lod=distance(cameraPosition,vP); if(!bark&&t.a<mix(.42,.22,smoothstep(20.,90.,lod))) discard;
+        /* grenar mellan kameran och spelaren tonas bort */
+        #ifdef GRASS
+          if(lod<1.5&&uPass<.5&&ign(gl_FragCoord.xy)>smoothstep(.35,1.5,lod)) discard;
+        #else
+          if(lod<3.4&&uPass<.5&&ign(gl_FragCoord.xy)>smoothstep(1.3,3.4,lod)+(bark?.35:0.)) discard;
+        #endif
         vec3 N=normalize(vN), V=normalize(cameraPosition-vP);
         Surf s; s.a=toLin(vC.rgb); 
         if(bark){ if(dot(N,V)<0.) N=-N; float b=texture(uNoise,vec2(atan(N.x,N.z)*.9,vP.y*.35)).r; s.a*=.55+.9*b; s.sss=0.; }
         else { s.a*=.62+.6*t.r; s.sss=.85; }
-        float mv=texture(uNoise,vP.xz*.013).r; s.a*=.72+.5*mv;
+        #ifdef GRASS
+          float hg=sat(vS/.52); if(!bark) s.a=grassTone(uGrass*vec3(.83,.87,.75),vP.xz)*vC.rgb*mix(.80,1.26,hg)*(.86+.28*t.r)*mix(vec3(1.),vec3(1.08,1.04,.88),hg*.8)*(1.+vG*hg*.28); else { s.a=toLin(vC.rgb); N=normalize(vec3(0.,1.,0.)+normalize(vN)*.4); } s.sss=.28;
+        #else
+          float mv=texture(uNoise,vP.xz*.013).r; s.a*=.72+.5*mv;
+        #endif
         s.a=mix(s.a,s.a*.7,uWet*.5);
         s.n=N; s.ng=N; s.r=mix(.85,.5,uWet*.6); s.m=0.; s.ao=bark?.8:(.55+.45*t.g); s.e=vec3(0.); s.rim=.5; s.spec=.4;
         float sk; vec3 c=shade(s,vP,V,sk);
-        if(!bark){ float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*.38*vec3(1.05,1.,.6); }
+        #ifdef GRASS
+          float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*hg*.26*vec3(1.05,1.,.6);
+        #else
+          if(!bark){ float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*.38*vec3(1.05,1.,.6); }
+        #endif
         c=fogged(c,vP,cameraPosition);
         gl_FragColor=vec4(max(c,0.),1.);
       }`,

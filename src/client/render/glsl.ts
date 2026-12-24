@@ -113,6 +113,9 @@ vec3 ambientAt(vec3 n){
 }
 float D_ggx(float nh,float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(PI*d*d+1e-5); }
 
+/** Gräsets ton på en plats: samma för marken och för tuvorna. */
+vec3 grassTone(vec3 a, vec2 p){ float m1=texture(uNoise,p*.017).r, m2=texture(uNoise,p*.0041+.21).g, m3=texture(uNoise,p*.0013+.6).b; a*=.72+.34*m1+.26*m2; return mix(a,a*vec3(1.13,1.01,.80),smoothstep(.45,.75,m3)*.55); }
+
 /** Stylized men fysiskt förankrad ljussättning. */
 vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 L=uSunDir;
@@ -134,7 +137,11 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 l2=texture(uVolA,vp2).rgb+texture(uVolN,vp2).rgb*uNight;
   lampL=mix(lampL,l2,.45)*(.62+.38*sat(s.n.y*.5+.75));
   // Hud i neonljus: behåll hudtonen i stället för att bli knallröd
+  #ifdef LEAF
+  float hk=0.;
+  #else
   float hk=.6*smoothstep(.3,.5,s.sss); lampL=mix(lampL,vec3(dot(lampL,vec3(.36,.44,.20))),hk);
+  #endif
   vec3 amb=ambientAt(s.n)*mix(.1,1.,skyv)*s.ao;
   // Lyft skuggor mot kallt, ljus mot varmt
   vec3 dif=amb+lampL*s.ao+uSunCol*direct;

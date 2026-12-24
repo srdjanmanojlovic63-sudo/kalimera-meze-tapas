@@ -10,7 +10,7 @@ import { CAST } from './shadow.ts';
 import { Rng, hash2 } from '../../shared/rng.ts';
 import { worldMaterial, windowMaterial, signMaterial, foliageMaterial, depthMaterial } from './materials.ts';
 import { bushGeometry, leafTexture, rockGeometry, treeGeometry } from './nature.ts';
-import { terrainMeshes, GrassField } from './terrain.ts';
+import { terrainMeshes, GrassField, GRASS_COL } from './terrain.ts';
 import { skyMesh, waterMesh, rainMesh } from './sky.ts';
 
 /** En ruta av staden i tre detaljnivåer, plus egna skuggkastare. */
@@ -44,7 +44,7 @@ export class WorldView {
     const leaf = leafTexture(); this.mat.fol = foliageMaterial(leaf); this.mat.fdepth = depthMaterial(true); this.mat.fdepth.uniforms.uLeaf!.value = leaf;
     this.nature();
     this.terrain = terrainMeshes(this.m); for (const t of this.terrain) { this.scene.add(t); }
-    this.grass = new GrassField(this.m, this.mat.fol, this.scene);
+    this.grass = new GrassField(this.m, foliageMaterial(leaf, GRASS_COL), this.scene);
     this.scene.add(this.sky, this.water, this.rain);
   }
 

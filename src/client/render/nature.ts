@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Geo } from './geo.ts';
 import { Rng } from '../../shared/rng.ts';
+import { lerp } from '../../shared/math.ts';
 
 /** Lövatlas 2×2: 0 lövkluster, 1 barrkvist, 2 grästuva, 3 bark (solid). r = ljushet, g = ao, a = mask */
 export function leafTexture(): THREE.CanvasTexture {
@@ -12,7 +13,7 @@ export function leafTexture(): THREE.CanvasTexture {
   // 1: barr – en kvist som pekar nedåt/utåt
   c.save(); c.translate(H, 0); for (let k = 0; k < 7; k++) { const bx = H / 2, by = 30 + k * 62, L = (1 - k / 9) * H * 0.44; for (const s of [-1, 1]) for (let t = 0; t < 1; t += 0.028) { const x = bx + s * t * L, y = by + t * t * 40 + t * 26; const l = r.range(24, 42) * (1 - t * 0.45); for (const d of [-1, 1]) { c.strokeStyle = `rgb(${Math.round(70 + t * 90 + r.range(-20, 25))},${Math.round(120 + t * 100)},128)`; c.lineWidth = 3.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + s * l * 0.5, y + d * l * 0.62 + 5); c.stroke(); } } } c.strokeStyle = 'rgb(60,100,128)'; c.lineWidth = 7; c.beginPath(); c.moveTo(H / 2, 0); c.lineTo(H / 2, H * 0.94); c.stroke(); c.restore();
   // 2: gräs
-  c.save(); c.translate(0, H); for (let i = 0; i < 60; i++) { const x = r.range(H * 0.1, H * 0.9), l = r.range(H * 0.45, H * 0.92), b = r.range(-0.42, 0.42) * l * 0.6; const g = c.createLinearGradient(0, H, 0, H - l); g.addColorStop(0, 'rgb(50,40,128)'); g.addColorStop(1, `rgb(${Math.round(r.range(150, 225))},255,128)`); c.fillStyle = g; c.beginPath(); c.moveTo(x - 7, H); c.quadraticCurveTo(x - 4, H - l * 0.5, x + b, H - l); c.quadraticCurveTo(x + 5, H - l * 0.5, x + 7, H); c.fill(); } c.restore();
+  c.save(); c.translate(0, H); for (let i = 0; i < 74; i++) { const u = r.range(-1, 1), x = H * (0.5 + u * 0.30), l = H * lerp(0.92, 0.36, Math.abs(u) ** 1.7) * r.range(0.66, 1), b = u * l * 0.34 + r.range(-0.2, 0.2) * l * 0.5; /* solfjäder: högst i mitten, spretar utåt */ const g = c.createLinearGradient(0, H, 0, H - l); g.addColorStop(0, 'rgb(50,40,128)'); g.addColorStop(1, `rgb(${Math.round(r.range(150, 225))},255,128)`); c.fillStyle = g; c.beginPath(); c.moveTo(x - 7, H); c.quadraticCurveTo(x - 4, H - l * 0.5, x + b, H - l); c.quadraticCurveTo(x + 5, H - l * 0.5, x + 7, H); c.fill(); } c.restore();
   // 3: solid
   c.fillStyle = 'rgb(128,200,128)'; c.fillRect(H, H, H, H);
   // Blöd ut färgen under alfakanten så att mipnivåerna inte får mörka halos
@@ -64,6 +65,18 @@ export function treeGeometry(k: number, variant: number, lod: number): THREE.Buf
 }
 
 export function bushGeometry(v: number): THREE.BufferGeometry { const r = new Rng(900 + v), L = new Leaf(); const c = new THREE.Vector3(0, 0.3, 0); for (let i = 0; i < 4; i++) { const a = i * 1.7; blob(L, r, Math.sin(a) * 0.35 * (i ? 1 : 0), 0.42 + r.range(-0.08, 0.18), Math.cos(a) * 0.35 * (i ? 1 : 0), 0.46, 13, 0.34, [0x5a7e42, 0x4d703e, 0x6a8a4a], c); } return L.build(); }
+
+/** Ängsblommor. 0 prästkrage/blåklint (kronblad runt en mitt), 1 lupin (spira). Alfa: 1 kronblad (egen färg), 0,2 stjälk (markens färg). */
+export function flowerGeometry(v: number): THREE.BufferGeometry {
+  const r = new Rng(640 + v), L = new Leaf(); const V = (x: number, y: number, z: number, c: number, a: number, nx = 0, ny = 1, nz = 0) => { L.pos.push(x, y, z); L.nor.push(nx, ny, nz); L.uv.push(0.75, 0.25); L.col.push((c >> 16) & 255, (c >> 8) & 255, c & 255, a); return L.pos.length / 3 - 1; };
+  const stem = (x: number, z: number, h: number, bx: number, bz: number) => { for (const [dx, dz] of [[0.006, 0], [0, 0.006]] as const) { const a = V(x - dx, 0, z - dz, 0x88a060, 51), b = V(x + dx, 0, z + dz, 0x88a060, 51), c = V(x + bx, h, z + bz, 0x88a060, 51); L.idx.push(a, b, c); } };
+  for (let i = 0; i < (v ? 3 : 6); i++) {
+    const x = r.range(-0.36, 0.36), z = r.range(-0.36, 0.36), h = v ? r.range(0.42, 0.66) : r.range(0.24, 0.46), bx = r.range(-0.06, 0.06), bz = r.range(-0.06, 0.06); stem(x, z, h, bx, bz); const cx = x + bx, cz = z + bz;
+    if (v) for (let k = 0; k < 7; k++) { const t = k / 6, y = h * (0.52 + 0.5 * t), R = 0.062 * (1 - t * 0.78); for (let j = 0; j < 4; j++) { const a = (j / 4) * 6.283 + k * 0.8, px = lerp(x, cx, y / h), pz = lerp(z, cz, y / h), s = Math.sin(a), c = Math.cos(a); const A = V(px + s * R, y + 0.012, pz + c * R, 0xffffff, 255, s * 0.6, 0.6, c * 0.6), B = V(px + c * R * 0.45, y + 0.030, pz - s * R * 0.45, 0xe4dcee, 255, s * 0.6, 0.7, c * 0.6), C = V(px - c * R * 0.45, y - 0.018, pz + s * R * 0.45, 0xc4b4d4, 255, s * 0.6, 0.4, c * 0.6); L.idx.push(A, B, C); } }
+    else { const R = r.range(0.042, 0.058), tx = r.range(-0.35, 0.35), tz = r.range(-0.35, 0.35), n = 7; const at = (q: number, a: number, up: number): [number, number, number] => { const X = Math.sin(a) * q, Z = Math.cos(a) * q; return [cx + X, h + up - X * tx - Z * tz, cz + Z]; }; for (let j = 0; j < n; j++) { const a = (j / n) * 6.283, w = 0.36; const p0 = V(...at(R * 0.2, a, 0.004), 0xd8d8d8, 255), p1 = V(...at(R, a - w, 0.010), 0xffffff, 255), p2 = V(...at(R * 1.12, a, 0.004), 0xffffff, 255), p3 = V(...at(R, a + w, 0.010), 0xffffff, 255); L.idx.push(p0, p1, p2, p0, p2, p3); } const m = V(...at(0, 0, 0.020), 0xffc93a, 200); const ring: number[] = []; for (let j = 0; j < 6; j++) ring.push(V(...at(R * 0.34, (j / 6) * 6.283, 0.010), 0xf0a020, 200)); for (let j = 0; j < 6; j++) L.idx.push(m, ring[j]!, ring[(j + 1) % 6]!); }
+  }
+  return L.build();
+}
 
 export function grassGeometry(v: number): THREE.BufferGeometry { const r = new Rng(500 + v), L = new Leaf(); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI + r.range(-0.2, 0.2), w = r.range(0.34, 0.5), h = r.range(0.2, 0.34); L.card(r.range(-0.2, 0.2), h - 0.02, r.range(-0.2, 0.2), new THREE.Vector3(Math.cos(a) * w, 0, Math.sin(a) * w), new THREE.Vector3(r.range(-0.05, 0.05), h, r.range(-0.05, 0.05)), 2, () => new THREE.Vector3(0, 1, 0), r.pick([0x6b8049, 0x607844, 0x78864f]), 1); } return L.build(); }
 

@@ -9,6 +9,8 @@ export function skyMesh(): THREE.Mesh {
       ${GLSL_COMMON}
       ${GLSL_LIGHT}
       varying vec3 vD;
+      /* mjuka, bulliga moln: låga brusnivåer plus rundade bucklor */
+      float puff(vec2 p){ float a=textureLod(uNoise,p,2.4).r, b=textureLod(uNoise,p*2.3+.17,2.).g, c=textureLod(uNoise,p*4.9+.41,1.6).b; return a*.60+b*.26+min(abs(c*2.-1.)*1.5,1.)*.15; }
       float fbm(vec2 p){ return texture(uNoise,p).r*.55+texture(uNoise,p*2.13+.17).g*.28+texture(uNoise,p*4.7+.41).b*.17; }
       void main(){
         vec3 d=normalize(vD); float y=d.y; vec3 c=skyCol(vec3(d.x,max(y,0.),d.z));
@@ -21,8 +23,9 @@ export function skyMesh(): THREE.Mesh {
         if(!day){ float r=length(cross(d,uSunDir)); float m=smoothstep(.034,.031,r)*step(0.,dot(d,uSunDir)); vec3 u=normalize(cross(uSunDir,vec3(0.,1.,0.))); vec2 mp=vec2(dot(d,u),dot(d,cross(u,uSunDir)))*22.; float cr=fbm(mp*.12+.3); c+=vec3(1.5,1.6,1.8)*m*(.55+.7*cr)*nk; c+=vec3(.16,.22,.38)*pow(s,60.)*nk+vec3(.05,.07,.13)*pow(s,9.)*nk; }
         else c+=vec3(18.,13.,8.)*smoothstep(.99945,.9997,s)*uFog.w*min(uSunCol.r,1.);
         // Moln
-        if(y>.015){ vec2 p=d.xz/(y+.14); float cv=mix(.60,.30,sat(uRain+uCloud*.55)); float n=fbm(p*.055+uTime*.0009)+.06*(texture(uNoise,p*.6).a-.5); float a=smoothstep(cv,cv+.24,n)*smoothstep(.015,.16,y);
-          float n2=fbm((p+uSunDir.xz/max(uSunDir.y,.25)*.9)*.055+uTime*.0009); float l=sat((n-n2)*3.2+.55); vec3 cc=mix(uFogCol*1.0+uSky*.35,uSunCol*.30+uSky*.85+uFogSun*pow(s,4.)*.35,l*(1.-uRain*.7)); c=mix(c,cc,a*mix(.86,.97,uRain)); }
+        if(y>.012){ vec2 p=d.xz/(y+.15)*.082+uTime*.0009; float cv=mix(.500,.24,sat(uRain+uCloud*.45)); float n=puff(p); float a=smoothstep(cv,cv+mix(.055,.24,uRain),n)*smoothstep(.012,.12,y);
+          vec2 sd=uSunDir.xz/max(uSunDir.y,.3); float n2=puff(p+sd*.022), th=sat((n-cv)*5.); float l=sat((n-n2)*4.6+.62-th*.22);
+          vec3 lit=uSunCol*.34+uSky*.80+uFogSun*pow(s,4.)*.35, dk=uFogCol*.75+uSky*.55; vec3 cc=mix(dk,lit,l*(1.-uRain*.7)); c=mix(c,cc,a*mix(.90,.97,uRain)); }
         // Norrsken: ridåer i norr
         if(uAurora>.01&&y>.05){ vec3 au=vec3(0.); for(int i=0;i<14;i++){ float hgt=1.+float(i)*.085+hash12(gl_FragCoord.xy+float(i))*.08; vec2 p=d.xz*hgt/(y+.12); float w=texture(uNoise,p*.021+vec2(uTime*.0016,0.)).r; float band=exp(-pow((w-.5)*24.,2.)); float ray=texture(uNoise,vec2(p.x*.11+p.y*.03+uTime*.004,.3)).g; band*=.35+1.1*ray; float hh=float(i)/14.; au+=mix(vec3(.06,.95,.48),vec3(.52,.16,.85),hh*1.05)*band*exp(-hh*1.5); } c+=au*.115*uAurora*smoothstep(.05,.24,y)*smoothstep(.65,-.55,d.z)*1.25; }
         // Stadens ljusglöd mot horisonten

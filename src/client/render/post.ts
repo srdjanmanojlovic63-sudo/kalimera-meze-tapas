@@ -77,7 +77,7 @@ export class PostFX {
         c+=mix(vec3(-.006,.002,.018),vec3(.016,.006,-.012),smoothstep(.12,.72,L))*(.6+.6*uNight);
         c=mix(c,c*c*(3.-2.*c),.34);
         c=pow(clamp(c,0.,1.),vec3(1./2.2));
-        float vg=smoothstep(.45,2.5,r2*2.); c*=1.-vg*uVig;
+        float vg=smoothstep(.45,2.5,r2*2.); c*=1.-vg*uVig*mix(.5,1.,uNight);
         c=mix(c,vec3(.55,.015,.02)*(.35+.65*vg)+c*.45,clamp(uHurt*smoothstep(.05,.62,r2+uHurt*.12),0.,1.)*.85);
         c=mix(c,vec3(1.),clamp(uFlash+uFlashbang,0.,1.)); c=mix(c,uFadeCol,uFade);
         if(uScope>.5){ float d=length(q*vec2(uAsp,1.)); c*=smoothstep(.445,.435,d); }
