@@ -37,8 +37,8 @@ export class Cars {
   }
   lights(out: DynLight[]): void {
     for (const v of this.list.values()) { const c = v.c; if (!v.m || v.d > 130 || !c.info) continue; const D = CARS[c.info.k]!, fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
-      if (c.fl & CF.lights && c.hp > 0) { const L = carLights(c.info.k).head; const y = c.y + (L[0]?.[1] ?? 0.7), p = Math.sin(c.pitch) - 0.075; out.push({ x: c.x + fx * (D.hl + 0.15), y, z: c.z + fz * (D.hl + 0.15), r: 34, c: [5.4, 4.9, 3.9], dir: [fx, p, fz], cos: 0.86, pri: v.d < 30 ? 1.2 : 0.4 }); if (c.fl & CF.brake || v.d < 26) out.push({ x: c.x - fx * (D.hl + 0.3), y: c.y + 0.8, z: c.z - fz * (D.hl + 0.3), r: 4.5, c: c.fl & CF.brake ? [2.4, 0.12, 0.06] : [0.8, 0.04, 0.02] }); }
-      if (c.fl & CF.siren) { const f = this.t * 2.1, ph = f - Math.floor(f), a = ph < 0.1 || (ph > 0.18 && ph < 0.28) ? 1 : 0, q = (ph + 0.5) % 1, b = q < 0.1 || (q > 0.18 && q < 0.28) ? 1 : 0; const k = a || b; if (k) { const w = a ? -0.55 : 0.55; out.push({ x: c.x - fz * w, y: c.y + D.h + 0.45, z: c.z + fx * w, r: 24, c: [0.5, 1.9, 9], pri: 2 }); } }
+      if (c.fl & CF.lights && c.hp > 0) { const L = carLights(c.info.k).head; const y = c.y + (L[0]?.[1] ?? 0.7), p = Math.sin(c.pitch) - 0.075; out.push({ x: c.x + fx * (D.hl + 0.15), y, z: c.z + fz * (D.hl + 0.15), r: 34, c: [5.4, 4.9, 3.9], dir: [fx, p, fz], cos: 0.86, pri: v.d < 30 ? 1.2 : 0.4 }); if (c.fl & CF.brake || v.d < 26) out.push({ x: c.x - fx * (D.hl + 0.12), y: c.y + 0.7, z: c.z - fz * (D.hl + 0.12), r: 5.5, c: c.fl & CF.brake ? [3.2, 0.14, 0.07] : [1.1, 0.05, 0.03], dir: [-fx * 0.92, -0.39, -fz * 0.92], cos: 0.12 }); }
+      if (c.fl & CF.siren) { const [a, b] = v.m.blink(); if (a || b) { const w = a ? -0.55 : 0.55; out.push({ x: c.x - fz * w, y: c.y + D.h + 0.45, z: c.z + fx * w, r: 24, c: [0.5, 1.9, 9], pri: 2 }); } }
       if (c.fl & CF.burn) out.push({ x: c.x + fx * D.hl * 0.6, y: c.y + D.h + 0.4, z: c.z + fz * D.hl * 0.6, r: 12, c: [6 + Math.sin(this.t * 17) * 1.4, 2.6, 0.7], pri: 1 }); }
   }
 }

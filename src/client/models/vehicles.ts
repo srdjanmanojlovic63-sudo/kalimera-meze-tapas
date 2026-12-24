@@ -287,8 +287,10 @@ export class CarMesh {
     this.bobV += ((ax * 0.0042 * soft - this.bob) * 90 - this.bobV * 11) * dt; this.bob += this.bobV * dt; this.leanV += ((ay * 0.0052 * soft - this.lean) * 80 - this.leanV * 9) * dt; this.lean += this.leanV * dt; this.bob = clamp(this.bob, -0.09, 0.09); this.lean = clamp(this.lean, -0.1, 0.1);
     if (D.two) { this.inner.rotation.set(0, 0, clamp(ay * 0.055, -0.6, 0.6)); } else { this.inner.rotation.set(this.bob, 0, -this.lean); this.inner.position.y = s.on && Math.abs(s.v) < 0.5 ? Math.sin(this.t * 55) * 0.0012 : Math.sin(this.t * 9 + this.spin) * Math.min(1, Math.abs(s.v) / 20) * 0.004; }
     for (let i = 0; i < this.wheels.length; i++) { const w = this.wheels[i]!; const l = w.userData.left as boolean, front = D.two ? i === 0 : i < 2; w.rotation.set(l ? -this.spin : this.spin, (l ? Math.PI : 0) - (front ? s.steer : 0), 0); w.position.y = D.wr - (s.flat && i % 2 === 0 ? 0.07 : 0); if (D.two) w.rotation.z = this.inner.rotation.z; }
-    const f = this.t * 2.1, ph = f - Math.floor(f), dbl = (p: number) => ((ph + p) % 1 < 0.10 || ((ph + p) % 1 > 0.18 && (ph + p) % 1 < 0.28) ? 1 : 0.03); this.A.set(s.lights ? 1 : 0.05, s.brake ? 1.5 : s.lights ? 0.45 : 0.04, s.siren ? dbl(0) : 0.015, s.siren ? dbl(0.5) : 0.015); this.B.set(s.v < -0.4 ? 1 : 0, s.taxi === false ? 0.05 : 1, s.burn ?? 0, s.on ? 1 : 0.02);
+    const [ba, bb] = this.blink(); this.A.set(s.lights ? 1 : 0.05, s.brake ? 1.5 : s.lights ? 0.45 : 0.04, s.siren ? Math.max(0.03, ba) : 0.015, s.siren ? Math.max(0.03, bb) : 0.015); this.B.set(s.v < -0.4 ? 1 : 0, s.taxi === false ? 0.05 : 1, s.burn ?? 0, s.on ? 1 : 0.02);
   }
+  /** Blåljusens blink just nu: vänster och höger. Samma takt styr lampan och ljuset den kastar. */
+  blink(): [number, number] { const on = (p: number) => { const q = (this.t * 2.1 + p) % 1; return q < 0.10 || (q > 0.18 && q < 0.28) ? 1 : 0; }; return [on(0), on(0.5)]; }
   /** 0 nära, 1 mellan, 2 långt bort. */
   level(l: number): void { if (l === this.lv) return; this.lv = l; this.bm.geometry = carGeo(this.k).lv![l]!; for (const w of this.wheels) { w.visible = l < 2; w.geometry = wheelGeo(this.k).lv[Math.min(1, l)]!; } for (const o of this.fine) o.visible = l < 2; }
   dispose(): void { this.group.removeFromParent(); }
