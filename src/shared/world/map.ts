@@ -625,7 +625,7 @@ export class MapBuilder {
     // Parkerade bilar
     const spots: CarSpot[] = [
       { x: -55.6, z: 40, yaw: 0, k: 'sedan' }, { x: -55.6, z: 118, yaw: 0, k: 'hatch' }, { x: 55.6, z: 58, yaw: Math.PI, k: 'wagon' }, { x: 68.4, z: 60, yaw: 0, k: 'sedan' },
-      { x: 5.9, z: 104, yaw: 0, k: 'taxi' }, { x: -5.9, z: 118, yaw: Math.PI, k: 'sport', lock: true }, { x: 5.9, z: 156, yaw: 0, k: 'sedan' }, { x: -30, z: 80.2, yaw: HP, k: 'hatch' }, { x: 55.6, z: 152, yaw: 0, k: 'moped' }, { x: -10.2, z: 152.4, yaw: 1.2, k: 'moped' }, { x: 40, z: 128, yaw: HP, k: 'wagon' },
+      { x: 5.9, z: 104, yaw: 0, k: 'taxi' }, { x: -5.9, z: 118, yaw: Math.PI, k: 'sport', lock: true }, { x: 5.9, z: 156, yaw: 0, k: 'sedan' }, { x: -30, z: 80.2, yaw: HP, k: 'hatch' }, { x: 55.6, z: 152, yaw: 0, k: 'moped' }, { x: -8.2, z: 153, yaw: 1.35, k: 'moped' }, { x: 40, z: 128, yaw: HP, k: 'wagon' },
     ];
     this.m.cars.push(...spots);
     // Vägspärrar/konor vid ett vägarbete

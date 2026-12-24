@@ -99,10 +99,17 @@ const aimY = (k: PieceKind, s: Spot) => (PIECES[k].sock === 'edge' ? (k === 'hal
 export function findPieceSpot(k: PieceKind, c: BuildCtx, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rot: number, reach = 7): Spot | null {
   const near2 = nearPieces(c, ox, oy, oz); const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE); const ht = hit ? hit.t : reach; const hx = ox + dx * ht, hz = oz + dz * ht;
   const cand: { s: Spot; q: number }[] = []; const lim = PIECES[k].sock === 'found' ? 1.9 : 2.3;
-  for (const s of sockets(k, c, near2, Math.atan2(dx, dz), rot)) { const vx = s.x - ox, vy = s.y + aimY(k, s) - oy, vz = s.z - oz, t = Math.max(0.4, Math.min(ht + 1.6, vx * dx + vy * dy + vz * dz)); if (t > reach + 1) continue; const q = Math.hypot(ox + dx * t - s.x, oy + dy * t - s.y - aimY(k, s), oz + dz * t - s.z) + t * 0.03; if (q < lim) cand.push({ s, q }); }
+  const edge = PIECES[k].sock === 'edge';
+  // Tittar man ner på ett golv gäller kanten närmast den punkten, även om blicken passerar en annan kant på vägen dit
+  const fl = edge && hit?.shape && hit.ny > 0.7 && near2.some((p) => p.id === hit.shape!.own && isCell(p.k)) ? hit : null;
+  for (const s of sockets(k, c, near2, Math.atan2(dx, dz), rot)) { const vx = s.x - ox, vy = s.y + aimY(k, s) - oy, vz = s.z - oz, t = Math.max(0.4, Math.min(ht + 1.6, vx * dx + vy * dy + vz * dz)); if (t > reach + 1) continue; let q = Math.hypot(ox + dx * t - s.x, oy + dy * t - s.y - aimY(k, s), oz + dz * t - s.z) + t * 0.03; if (fl && Math.abs(s.y - fl.y) < 0.45) q = Math.min(q, Math.hypot(fl.x - s.x, fl.z - s.z) * 0.5); if (edge && dy < -0.02) q = Math.min(q, alongEdge(s, ox, oy, oz, dx, dy, dz, ht + 0.8)); if (q < lim) cand.push({ s, q }); }
   cand.sort((a, b) => a.q - b.q); let bad: Spot | null = null; for (const { s, q } of cand.slice(0, 5)) { checkSpot(s, k, c, near2); if (s.ok) { if (bad && q > cand[0]!.q + 0.6) break; return s; } bad ??= s; }
   if (bad) return bad; if (PIECES[k].sock !== 'found' || !hit || hit.shape) return null;
   return checkSpot(freeSpot(k, c, hx, hz, Math.round((Math.atan2(-dx, -dz) + rot) / (Math.PI / 12)) * (Math.PI / 12)), k, c, near2);
+}
+/** Hur nära kantens linje blicken träffar i golvhöjd. Så kan man peka ut en kant även när blicken går strax över den. */
+function alongEdge(s: Spot, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number): number {
+  const t = (s.y - oy) / dy; if (t < 0.4 || t > max) return 99; const px = ox + dx * t - s.x, pz = oz + dz * t - s.z, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw), dn = Math.abs(px * sn + pz * cs), dt = Math.abs(px * cs - pz * sn); return dt < 1.6 && dn < 0.5 ? dn * 0.6 + dt * 0.12 + 0.02 : 99;
 }
 /** Fri grund på mark: höjden följer markens högsta hörn. */
 export function freeSpot(k: PieceKind, c: BuildCtx, x: number, z: number, yaw: number): Spot { let mx = -1e9; for (const [a, b] of corners(k === 'ftri')) { const cs = Math.cos(yaw), sn = Math.sin(yaw); mx = Math.max(mx, c.col.height(x + a * cs + b * sn, z - a * sn + b * cs)); } return { x, z, y: mx + 0.22, yaw, ok: true }; }

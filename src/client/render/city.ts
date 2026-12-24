@@ -416,7 +416,7 @@ export class CityBuilder {
       let x = 0; for (const o of ops) { q(x, o.a, 0, y1); q(o.a, o.b, 0, o.y0); q(o.a, o.b, o.y1, y1); x = o.b; } q(x, Ln, 0, y1);
     };
     const top = s.roofed || !w.ext ? H : H;
-    if (w.ext) { face(-t, -1, s.tint, ext, top); face(t, 1, s.inTint, inn, H, FL_NOWET); }
+    if (w.ext) { face(-t, -1, s.tint, ext, top); face(t, 1, s.inTint, inn, H, FL_NOWET); /* murkrön: stänger springan under gaveln, annars lyser solen in som ett streck på golvet */ if (s.roofed) { g.m({ c: s.tint, l: ext }); g.quad([-t, H, t], [Ln + t, H, t], [Ln + t, H, -t], [-t, H, -t]); } }
     else { face(-t, -1, w.tint ?? s.inTint, inn, H, FL_NOWET); face(t, 1, w.tint ?? s.inTint, inn, H, FL_NOWET); g.m({ c: shade(s.inTint, 0.8), l: 'plaster' }); g.quad([0, H, t], [Ln, H, t], [Ln, H, -t], [0, H, -t]); g.quad([Ln, 0, t], [Ln, 0, -t], [Ln, H, -t], [Ln, H, t]); g.quad([0, 0, -t], [0, 0, t], [0, H, t], [0, H, -t]); }
     // Smygar + karmar
     for (const o of ops) {
@@ -441,12 +441,12 @@ export class CityBuilder {
 
   private shellRoof(ch: Chunk, s: Shell): void {
     const g = ch.geo, H = s.h + 0.02, hw = s.w / 2 + 0.15, hd = s.d / 2 + 0.15;
-    if (s.style === 'modern' || s.kind === 'skrot') { g.m({ c: 0x55585c, l: 'gravel', r: 0.95 }); g.quad([-hw, H + 0.12, hd], [hw, H + 0.12, hd], [hw, H + 0.12, -hd], [-hw, H + 0.12, -hd]); g.m({ c: shade(s.trim, 0.9), l: 'metal' }); for (const q of [1, -1]) { g.box(hw * 2 + 0.1, 0.3, 0.2, 0.02, { y: H, z: q * hd }); g.box(0.2, 0.3, hd * 2 + 0.1, 0.02, { y: H, x: q * hw }); } g.m({ c: 0xb9bfc2, l: 'metal', r: 0.5 }); g.box(1.7, 1, 1.1, 0.04, { x: hw * 0.4, y: H + 0.12, z: -hd * 0.3 }); g.cyl(0.14, 0.14, 0.9, 8, { x: -hw * 0.5, y: H + 0.12, z: -hd * 0.4 }); return; }
+    if (s.style === 'modern' || s.kind === 'skrot') { g.m({ c: 0x55585c, l: 'gravel', r: 0.95 }); g.quad([-hw, H + 0.12, hd], [hw, H + 0.12, hd], [hw, H + 0.12, -hd], [-hw, H + 0.12, -hd]); g.m({ c: shade(s.trim, 0.9), l: 'metal' }); for (const q of [1, -1]) { g.box(hw * 2 + 0.1, 0.36, 0.2, 0.02, { y: H - 0.06, z: q * hd }); g.box(0.2, 0.36, hd * 2 + 0.1, 0.02, { y: H - 0.06, x: q * hw }); } g.m({ c: 0xb9bfc2, l: 'metal', r: 0.5 }); g.box(1.7, 1, 1.1, 0.04, { x: hw * 0.4, y: H + 0.12, z: -hd * 0.3 }); g.cyl(0.14, 0.14, 0.9, 8, { x: -hw * 0.5, y: H + 0.12, z: -hd * 0.4 }); return; }
     const cottage = s.style === 'falu' || s.style === 'boat' || s.style === 'villa'; const ov = 0.5, rise = hd * (s.kind === 'lager' ? 0.42 : cottage ? 0.8 : 0.5), X = hw + ov, Z = hd + ov, ey = H - (rise / hd) * ov, sl = Math.hypot(Z, H + rise - ey), rc = s.kind === 'lager' ? 0x4a4f55 : cottage ? 0xa04d35 : 0x4d4640, ly = s.kind === 'lager' || s.kind === 'gomstalle' ? 'corr' : 'tiles';
     g.m({ c: rc, l: ly }); g.quad([-X, ey, Z], [X, ey, Z], [X, H + rise, 0], [-X, H + rise, 0], -X, 0, X, sl); g.quad([X, ey, -Z], [-X, ey, -Z], [-X, H + rise, 0], [X, H + rise, 0], -X, 0, X, sl); g.cyl(0.12, 0.12, X * 2, 8, { x: -X, y: H + rise, rz: -HP });
     g.m({ c: shade(rc, 0.6), l: 'planks' }); g.quad([X, ey - 0.15, Z], [-X, ey - 0.15, Z], [-X, H + rise - 0.15, 0], [X, H + rise - 0.15, 0]); g.quad([-X, ey - 0.15, -Z], [X, ey - 0.15, -Z], [X, H + rise - 0.15, 0], [-X, H + rise - 0.15, 0]);
     g.m({ c: s.trim, l: 'grain' }); for (const a of [1, -1]) for (const q of [1, -1]) { const x = a * X; const A = [x, ey - 0.15, q * Z], C = [x, H + rise - 0.15, 0], D = [x, H + rise + 0.03, 0], E = [x, ey + 0.03, q * Z]; if (a * q > 0) g.quad(A, C, D, E); else g.quad(C, A, E, D); } for (const q of [1, -1]) g.quad([-X * q, ey - 0.15, q * Z], [X * q, ey - 0.15, q * Z], [X * q, ey + 0.02, q * Z], [-X * q, ey + 0.02, q * Z]);
-    g.m({ c: s.tint, l: s.style === 'ind' || s.style === 'brick' ? 'brick' : 'planks' }); for (const a of [1, -1]) g.triP([a * hw, H, a * hd], [a * hw, H, -a * hd], [a * hw, H + rise - 0.02, 0]);
+    g.m({ c: s.tint, l: s.style === 'ind' || s.style === 'brick' ? 'brick' : 'planks' }); /* går 6 cm ner utanpå muren så att det aldrig blir någon springa */ for (const a of [1, -1]) { const x = a * (hw + 0.012), y = H - 0.06, z = hd * (1 + 0.06 / rise); g.triP([x, y, a * z], [x, y, -a * z], [x, H + rise - 0.02, 0]); }
     if (s.kind === 'lager') { g.m({ c: 0x9aa2a6, l: 'metal', r: 0.5 }); for (const x of [-9, 0, 9]) { g.cyl(0.35, 0.35, 0.9, 10, { x, y: H + rise - 0.3 }); g.cyl(0.55, 0.2, 0.35, 10, { x, y: H + rise + 0.6 }); } }
     if (cottage) this.chimney(g, hw * 0.45, H + rise - 0.7, 0.4, new Rng(s.id), true);
   }
