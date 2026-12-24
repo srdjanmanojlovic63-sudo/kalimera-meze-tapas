@@ -4181,6 +4181,7 @@ var list = [
   I("dirty", "Svarta pengar", "cash", 2e5, "V\xE4rdel\xF6sa tills de l\xE4mnat stan. Tappas n\xE4r du d\xF6r.", { hot: 1 })
 ];
 var ITEMS = Object.fromEntries(list.map((i) => [i.k, i]));
+var itemName = (k) => ITEMS[k]?.n ?? DEPLOY_NAME[k] ?? k;
 var DEPLOY_NAME = {};
 var GUNS = {
   pistol: { dmg: 24, head: 2.2, rpm: 380, mag: 15, reload: 1.7, auto: false, pellets: 1, hip: 0.024, ads: 55e-4, kick: 0.01, rv: 0.02, rh: 7e-3, r0: 22, r1: 60, min: 0.5, ammo: "a9", fov: 50, adsT: 0.16, loud: 95, snd: "pistol", two: false, draw: 0.35, bdmg: 3 },
@@ -6109,7 +6110,7 @@ var MapBuilder = class {
       { x: 5.9, z: 156, yaw: 0, k: "sedan" },
       { x: -30, z: 80.2, yaw: HP, k: "hatch" },
       { x: 55.6, z: 152, yaw: 0, k: "moped" },
-      { x: -10.2, z: 152.4, yaw: 1.2, k: "moped" },
+      { x: -8.2, z: 153, yaw: 1.35, k: "moped" },
       { x: 40, z: 128, yaw: HP, k: "wagon" }
     ];
     this.m.cars.push(...spots);
@@ -9996,6 +9997,11 @@ function findUse(w2, a, want) {
   for (const c of w2.conts.values()) {
     if (c.k === "trunk" || Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) continue;
     if (c.k === "loot" && nItems(c.s) === 0) continue;
+    if (c.k === "bag" && nItems(c.s) === 1) {
+      const q = c.s.find((s) => s);
+      add("grab", c.id, `Plocka upp ${itemName(q.k).toLowerCase()}${q.n > 1 ? ` \xD7 ${q.n}` : ""}`, 0, c.x, c.y + 0.2, c.z, 2.6, 0.7);
+      continue;
+    }
     add("open", c.id, c.k === "bag" ? c.ev ? "Beslagsv\xE4ska" : "V\xE4ska" : LOOT[c.lk ?? "crate"] ?? "L\xE5da", 0, c.x, c.y + (c.k === "bag" ? 0.2 : 0.5), c.z, 2.6, 0.7);
   }
   for (const c of w2.cars.values()) {
@@ -10039,7 +10045,7 @@ function findUse(w2, a, want) {
       continue;
     }
     const st2 = b > d.hl * 0.1 || d.two || c.seats.length < 3 ? s < 0 || d.two ? 0 : 1 : s < 0 ? 2 : 3;
-    const free = c.seats[st2] ? c.seats.indexOf(0) : st2;
+    const free = !c.seats[0] ? 0 : c.seats[st2] ? c.seats.indexOf(0) : st2;
     if (free >= 0) {
       const dr = free === 0;
       add("car", c.id, dr ? c.team === COP && crime ? "Stj\xE4l polisbilen" : "K\xF6r" : "\xC5k med", 0, X, c.y + 0.8, Z, 2.4, 1, { arg: free });
@@ -10110,12 +10116,13 @@ function startUse(w2, a, k, id, near4 = false) {
     if (u?.k === "info" && u.bad) w2.toast(a, u.label, "bad");
     return false;
   }
-  if (k && u.k !== k) return false;
+  const as = k === "open" && u.k === "grab" ? "open" : u.k;
+  if (k && as !== k) return false;
   if (u.dur <= 0) {
-    finish(w2, a, u.k, u.id, u.arg ?? 0);
+    finish(w2, a, as, u.id, u.arg ?? 0);
     return true;
   }
-  a.act = { k: u.k, id: u.id, t: 0, dur: actDur(w2, a, u), x: a.mv.x, z: a.mv.z, label: u.label, arg: u.arg };
+  a.act = { k: as, id: u.id, t: 0, dur: actDur(w2, a, u), x: a.mv.x, z: a.mv.z, label: u.label, arg: u.arg };
   a.rel = 0;
   onStart(w2, a);
   return true;
@@ -10314,6 +10321,20 @@ function finish(w2, a, k, id, arg2) {
     case "van":
       w2.emit({ e: "_van", id: a.id });
       break;
+    case "grab": {
+      const c = w2.conts.get(id), i = c ? c.s.findIndex((q) => q) : -1, it = c?.s[i];
+      if (!c || !it) break;
+      const S3 = store(w2, a, id);
+      if (!S3) break;
+      const left = give(a, it.k, it.n, it.d, it.m);
+      if (left < it.n) w2.emit({ e: "got", to: a.id, k: it.k, n: it.n - left });
+      if (left) {
+        it.n = left;
+        w2.toast(a, "Ryggs\xE4cken \xE4r full", "bad");
+      } else c.s[i] = null;
+      touch(w2, a, S3);
+      break;
+    }
     case "open": {
       const c = w2.conts.get(id), d = w2.deps.get(id);
       if (c || d && d.s) {
