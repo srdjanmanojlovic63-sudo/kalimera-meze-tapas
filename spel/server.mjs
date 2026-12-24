@@ -6144,7 +6144,7 @@ var MapBuilder = class {
       this.npc(sh, "clerk", -5.7, 1.4, -HP);
       this.heist(sh, "register", -4.5, 1.2);
       this.heist(sh, "safe", -5.6, -2.8);
-      this.sign(-93.75, 3.75, 55.75, Math.PI, 7, 1.1, "TANKA 24", "box", 16730670, 16777215);
+      this.sign(-93.75, 3.85, 55.5, Math.PI, 7, 1.1, "TANKA 24", "box", 16730670, 16777215);
       this.prop("canopy", -93.75, 40, 0, { w: 20, d: 10, h: 5.2 });
       for (const px of [-100, -87.5]) for (const pz of [38, 42.4]) this.prop("pump", px, pz, 0);
       for (const px of [-99, -88.5]) this.light(px, 4.7, 40, 15398143, 1.35, 11, "always");
@@ -6397,8 +6397,8 @@ var MapBuilder = class {
       this.sign(69.3, 3.45, 101.6, -HP, 6, 0.85, "GULDSMEDEN", "plate", 16766842);
       this.sign(68.6, 6.6, 104.6, 0, 1.5, 2.2, "GULD", "blade", 16762944);
       this.bld(78.8, 117.5, 18.4, 17.6, 2, "funkis", { roof: "flat", gh: 5, fh: 4.4, tint: 12081738, shops: [S2("W", 1.4, 16, "cinema", "BIO SAGA", 16769130), S2("S", 2, 9, "shop", "GODIS", 16743381)] });
-      this.sign(68.7, 9, 117.5, 0, 2, 7.4, "BIO", "blade", 16765500);
-      this.sign(68.9, 5.3, 117.5, -HP, 12, 1.7, "IKV\xC4LL: RAZZIA", "box", 16773836, 2102544);
+      this.sign(68.7, 9.9, 117.5, 0, 2, 7.4, "BIO", "blade", 16765500);
+      this.sign(68.9, 5.15, 117.5, -HP, 12, 1.6, "IKV\xC4LL: RAZZIA", "box", 16773836, 2102544);
       this.sign(78.8, 10.6, 126.6, 0, 7, 1.8, "SAGA", "script", 16734794);
       this.prop("parkdeck", 105, 104, 0, { w: 24, d: 40, h: 3.3 });
       for (const z of [90, 100, 110, 120]) this.light(105, 2.9, z, 14217471, 0.75, 9, "always");
@@ -6617,8 +6617,8 @@ var MapBuilder = class {
       this.heist(l, "crates", 12.4, 4.6, 2.2);
       this.heist(l, "crates", -11.5, -9.2, 2);
       this.heist(l, "safe", 14.2, -6.4);
-      this.sign(32, 6, 168.25, 0, 11, 1.3, "HAMNLAGRET 3", "flat", 15984328);
-      this.sign(48.3, 5, 157, HP, 6, 1.2, "NORRFRAKT", "flat", 3112912);
+      this.sign(32, 5.75, 168.25, 0, 11, 1.3, "HAMNLAGRET 3", "flat", 15984328);
+      this.sign(48.3, 5, 157, HP, 6, 1.2, "NORRFRAKT", "flat", 14084342);
       for (const x of [21, 36, 43.6]) this.light(x, 5.2, 169.6, 16763018, 1, 11, "street");
       this.prop("truck", 21, 176, Math.PI, { c: 3112912 });
       this.prop("pallet", 29, 172, 0.2);
@@ -6647,8 +6647,8 @@ var MapBuilder = class {
       this.light(103, 9, 166, 16758896, 1.3, 18, "street");
       this.prop("mast", 86.4, 153.4, 0);
       this.prop("mast", 103, 166.6, 0);
-      this.bld(114, 182, 6.4, 5, 2, "ind", { h: 5.4, tint: 14210248, roof: "flat", y0: CURB, name: "Hamnkontor" });
-      this.sign(114, 4.6, 184.7, 0, 4.6, 0.9, "HAMNKONTOR", "plate", 2239024);
+      this.bld(114, 182, 6.4, 5, 2, "ind", { gh: 3.3, fh: 2.8, tint: 14210248, roof: "flat", y0: CURB, name: "Hamnkontor" });
+      this.sign(114, 3.02, 184.64, 0, 4.4, 0.72, "HAMNKONTOR", "plate", 2239024, 15328470);
       for (const [x, z] of [[84, 153], [100, 154], [110, 164], [88, 178]]) this.prop("barrel", x, z);
       this.m.loot.push({ x: 89.4, y: CURB, z: 150.6, r: 0, k: "crate" }, { x: 78, y: CURB, z: 164.6, r: 0.4, k: "weapon" }, { x: 111, y: CURB, z: 177, r: 0, k: "tech" }, { x: 104, y: CURB, z: 174.6, r: 1, k: "crate" });
     }
@@ -6674,7 +6674,7 @@ var MapBuilder = class {
     this.prop("ferry", 20, 219, HP, { y: WATER_Y });
     this.light(8, 6, 212, 16773328, 1.4, 16, "always");
     this.light(32, 6, 212, 16773328, 1.4, 16, "always");
-    this.sign(20, 9.4, 211.6, Math.PI, 12, 1.4, "M/S NORRSKEN", "flat", 2183290);
+    this.sign(18, 5.7, 216.36, Math.PI, 9, 0.72, "M/S NORRSKEN", "flat", 2183290);
     this.m.cars.push({ x: 50, z: 190.6, yaw: HP, k: "sedan" }, { x: -52, z: 190.6, yaw: HP, k: "wagon" });
   }
   /** Lyktstolpar, bänkar, papperskorgar, parkerade bilar längs trottoarerna. */
@@ -6786,7 +6786,7 @@ var MapBuilder = class {
       const [X, Z] = this.clear(x, z, w0 / 2 + 0.4, d0 / 2 + 0.4, yaw, 1.7, style === "boat" ? 0.7 : 0.95);
       return this.bld(X, Z, w0, d0, floors, style, { yaw, y0: this.H(X, Z), ...o0 });
     };
-    const store2 = (v, x, z, yaw, style, tint, name, c) => {
+    const store2 = (v, x, z, yaw, style, tint, name, c, board) => {
       [x, z] = this.clear(x, z, 5, 4.6, yaw, 2.4);
       const sh = this.shell("handel", "handel-" + v.key, name, x, z, yaw, 9, 7, 3.1, {
         S: [o(2.1, 2.4, 0.8, 2.2, "win"), o(5, 1.5, 0, 2.25, "door"), o(7.6, 1.6, 0.8, 2.2, "win")],
@@ -6810,8 +6810,9 @@ var MapBuilder = class {
       const [bx, bz] = sh.at(-1.2, 0.3);
       v.buyer = { x: bx, z: bz, yaw: yaw + Math.PI };
       this.npc(sh, "buyer", -1.2, -2, 0);
-      const f = sh.at(0.5, 3.9);
-      this.sign(f[0], sh.s.y + 2.75, f[1], yaw, 4.6, 0.62, name, "plate", c);
+      const f = sh.at(0.5, 4);
+      this.sign(f[0], sh.s.y + 3.38, f[1], yaw, 5.4, 0.74, name, "plate", c, board);
+      this.m.signs[this.m.signs.length - 1].leg = 0.3;
       const q = sh.at(0.5, 5);
       this.light(q[0], sh.s.y + 2.4, q[1], 16761466, 1.1, 9);
       return sh;
@@ -6825,7 +6826,7 @@ var MapBuilder = class {
     const [bj, ta, os, st2] = this.m.villages;
     {
       const { x, z } = bj;
-      store2(bj, x - 2, z - 15, 0, "falu", 9318180, "BJ\xD6RKBY LANTHANDEL", 16049856);
+      store2(bj, x - 2, z - 15, 0, "falu", 9318180, "BJ\xD6RKBY LANTHANDEL", 16049856, 3104058);
       house(x - 20, z - 12, 0.5, "falu");
       house(x + 15, z - 17, -0.3, "falu", 8, 6.4);
       house(x + 25, z + 13, -1.2, "falu", 9, 6.6);
@@ -6848,7 +6849,7 @@ var MapBuilder = class {
     }
     {
       const { x, z } = ta;
-      store2(ta, x - 14, z + 2, HP, "falu", 8014378, "TALLMO JAKT & FISKE", 16769696);
+      store2(ta, x - 14, z + 2, HP, "falu", 8014378, "TALLMO JAKT & FISKE", 16769696, 3812384);
       const [kx, kz] = this.clear(x + 21, z - 0.8, 4.9, 11.6, 0);
       this.bld(kx, kz + 2.8, 9, 17, 1, "church", { y0: this.H(kx, kz + 2.8), gh: 6, h: 6, ridge: "z", roof: "gable", roofTint: 3356735 });
       this.prop("steeple", kx, kz - 8.6, 0);
@@ -6868,7 +6869,7 @@ var MapBuilder = class {
     }
     {
       const { x, z } = os;
-      store2(os, x - 12, z + 13, HP + 0.3, "villa", 12043984, "\xD6STERVIK IT & RADIO", 12577023);
+      store2(os, x - 12, z + 13, HP + 0.3, "villa", 12043984, "\xD6STERVIK IT & RADIO", 12577023, 2049640);
       house(x + 17, z - 16, -0.5, "villa", 10, 7.4, 2);
       house(x - 17, z - 15, 0.6, "villa", 10, 7.4, 2);
       house(x + 21, z + 13, -1.3, "villa", 10, 7.4, 2);
@@ -6888,7 +6889,7 @@ var MapBuilder = class {
     }
     {
       const { x, z } = st2;
-      store2(st2, x + 3, z - 14, 0, "boat", 10501164, "STRANDN\xC4S B\xC5T & BETE", 16183516);
+      store2(st2, x + 3, z - 14, 0, "boat", 10501164, "STRANDN\xC4S B\xC5T & BETE", 16183516, 1795440);
       house(x - 16, z - 11, 0.4, "falu", 8, 6.4);
       house(x + 19, z - 12, -0.5, "villa", 9, 7, 1);
       house(x - 24, z + 4, 1.3, "falu", 8, 6.2);
@@ -6952,7 +6953,7 @@ var MapBuilder = class {
       this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -3.9), bench: A(-1.5, -3.9) };
       for (const [lx, lz] of [[2, 0], [0.6, 2], [3.4, 2.6], [1, -2]]) this.m.spawns.crime.push({ ...A(lx, lz), yaw: Math.PI });
       this.m.cars.push({ x: gx - 9.5, z: gz + 4, yaw: 0.1, k: "van" }, { x: gx + 9.4, z: gz + 6, yaw: -0.5, k: "moped" });
-      this.sign(gx - 2.5, g.s.y + 3.6, gz + 5.2, 0, 5, 0.7, "BILVERKSTAD", "flat", 13219216);
+      this.sign(gx - 2.5, g.s.y + 3.44, gz + 5.2, 0, 4, 0.44, "BILVERKSTAD", "flat", 14996140);
       this.prop("wrecks", gx + 11, gz - 5, 0.4, { h: 1 });
       this.prop("tires", gx + 8.4, gz + 1.6);
       this.prop("lamp_village", gx - 7.6, gz + 8);

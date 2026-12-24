@@ -316,7 +316,7 @@ export class MapBuilder {
       sh.P('shelf', 1.6, 1.4, 0, { w: 3 }); sh.P('shelf', 1.6, -0.2, 0, { w: 3 }); sh.P('fridge', 6.4, 1.6, -HP, { w: 3 }); sh.P('coffee', -6.5, 3.6, HP);
       sh.P('safe', -5.8, -3.6, 0); sh.P('crate', 1.5, -3.6, 0.2); sh.P('crate', 2.6, -3.7, -0.1); sh.P('box', 6, -2.6, 0.3);
       this.npc(sh, 'clerk', -5.7, 1.4, -HP); this.heist(sh, 'register', -4.5, 1.2); this.heist(sh, 'safe', -5.6, -2.8);
-      this.sign(-93.75, 3.75, 55.75, Math.PI, 7, 1.1, 'TANKA 24', 'box', 0xff4a2e, 0xffffff);
+      this.sign(-93.75, 3.85, 55.5, Math.PI, 7, 1.1, 'TANKA 24', 'box', 0xff4a2e, 0xffffff);
       // Pumptak
       this.prop('canopy', -93.75, 40, 0, { w: 20, d: 10, h: 5.2 });
       for (const px of [-100, -87.5]) for (const pz of [38, 42.4]) this.prop('pump', px, pz, 0);
@@ -452,7 +452,7 @@ export class MapBuilder {
       this.bld(75.3, 101.6, 11.4, 11, 3, 'plaster', { lift: 3.9, tint: 0x9fb4a8, roof: 'mansard' });
       this.sign(69.3, 3.45, 101.6, -HP, 6, 0.85, 'GULDSMEDEN', 'plate', 0xffd77a); this.sign(68.6, 6.6, 104.6, 0, 1.5, 2.2, 'GULD', 'blade', 0xffc840);
       this.bld(78.8, 117.5, 18.4, 17.6, 2, 'funkis', { roof: 'flat', gh: 5, fh: 4.4, tint: 0xb85a4a, shops: [S('W', 1.4, 16, 'cinema', 'BIO SAGA', 0xffe06a), S('S', 2, 9, 'shop', 'GODIS', 0xff7bd5)] });
-      this.sign(68.7, 9, 117.5, 0, 2, 7.4, 'BIO', 'blade', 0xffd23c); this.sign(68.9, 5.3, 117.5, -HP, 12, 1.7, 'IKVÄLL: RAZZIA', 'box', 0xfff2cc, 0x201510); this.sign(78.8, 10.6, 126.6, 0, 7, 1.8, 'SAGA', 'script', 0xff5a4a);
+      this.sign(68.7, 9.9, 117.5, 0, 2, 7.4, 'BIO', 'blade', 0xffd23c); this.sign(68.9, 5.15, 117.5, -HP, 12, 1.6, 'IKVÄLL: RAZZIA', 'box', 0xfff2cc, 0x201510); this.sign(78.8, 10.6, 126.6, 0, 7, 1.8, 'SAGA', 'script', 0xff5a4a);
       this.prop('parkdeck', 105, 104, 0, { w: 24, d: 40, h: 3.3 });
       for (const z of [90, 100, 110, 120]) this.light(105, 2.9, z, 0xd8f0ff, 0.75, 9, 'always');
       this.light(97, 7.5, 95, 0xffc27a, 0.9, 12, 'street'); this.light(113, 7.5, 113, 0xffc27a, 0.9, 12, 'street');
@@ -566,7 +566,7 @@ export class MapBuilder {
       for (const [x, z, a] of [[14, 0, 0.2], [14.4, 2, 0], [13.6, 1, 0.1], [-14.6, 8, 0.1], [5, -1, 0.3]] as const) l.P('crate', x, z, a); l.P('crate', 14, 1, 0.4, { y: 1 }); l.P('pallet', 9, 8, 0.1); l.P('crate', -10, -9.4, 0.2, { y: 3.2 }); l.P('techcrate', 13, 5, 0.1); l.P('techcrate', 11.4, 5.4, -0.2); l.P('techcrate', -12.8, -9.6, 0, { y: 3.2 });
       this.npc(l, 'guard', 0, 6, Math.PI); this.npc(l, 'guard', 10.5, 1.5, 0.5); this.npc(l, 'guard', -10, -8.8, 0);
       this.heist(l, 'crates', 12.4, 4.6, 2.2); this.heist(l, 'crates', -11.5, -9.2, 2); this.heist(l, 'safe', 14.2, -6.4);
-      this.sign(32, 6, 168.25, 0, 11, 1.3, 'HAMNLAGRET 3', 'flat', 0xf3e6c8); this.sign(48.3, 5, 157, HP, 6, 1.2, 'NORRFRAKT', 'flat', 0x2f7fd0);
+      this.sign(32, 5.75, 168.25, 0, 11, 1.3, 'HAMNLAGRET 3', 'flat', 0xf3e6c8); this.sign(48.3, 5, 157, HP, 6, 1.2, 'NORRFRAKT', 'flat', 0xd6e8f6);
       for (const x of [21, 36, 43.6]) this.light(x, 5.2, 169.6, 0xffc88a, 1, 11, 'street');
       this.prop('truck', 21, 176, Math.PI, { c: 0x2f7fd0 }); this.prop('pallet', 29, 172, 0.2); this.prop('pallet', 29.2, 172.1, 0.5, { y: CURB + 0.16 }); this.prop('barrier', 41, 179, 0, { w: 3 }); this.prop('barrier', 45, 179.2, 0.1, { w: 3 }); this.prop('container', 13.2, 158, HP, { c: 0xc8502f }); this.prop('container', 13.2, 164.6, HP, { c: 0x3c7a58 }); this.prop('dumpster', 51.6, 150, -HP);
       this.m.loot.push({ x: 51.6, y: CURB, z: 160, r: -HP, k: 'crate' }, { x: 13, y: CURB, z: 151.6, r: 0, k: 'tool' });
@@ -579,7 +579,7 @@ export class MapBuilder {
       for (const [x, z, n] of [[74, 146, 3], [74, 149, 2], [80.6, 146, 2], [74, 158, 1], [80.6, 158, 3], [80.6, 161, 2], [74, 170, 2], [74, 173, 3], [82, 172, 1], [90.6, 146, 3], [97.2, 146, 2], [97.2, 149, 1], [92, 158, 2], [98.6, 158, 3], [98.6, 161, 1], [92, 171, 3], [92, 174, 2], [107, 146, 2], [113.6, 146, 3], [113.6, 158, 2], [107, 170, 3], [113.6, 173, 2]] as const) put(x, z, 0, n);
       put(105.6, 160, HP, 2); put(86.4, 166, HP, 1); put(108, 153, HP, 1); put(103, 179.6, 0.15, 1);
       this.prop('gantrycrane', 93.5, 194, 0); this.light(93.5, 13, 194, 0xffe2b0, 1.8, 24, 'street'); this.light(85, 9, 153, 0xffb870, 1.3, 18, 'street'); this.light(103, 9, 166, 0xffb870, 1.3, 18, 'street'); this.prop('mast', 86.4, 153.4, 0); this.prop('mast', 103, 166.6, 0);
-      this.bld(114, 182, 6.4, 5, 2, 'ind', { h: 5.4, tint: 0xd8d4c8, roof: 'flat', y0: CURB, name: 'Hamnkontor' }); this.sign(114, 4.6, 184.7, 0, 4.6, 0.9, 'HAMNKONTOR', 'plate', 0x222a30);
+      this.bld(114, 182, 6.4, 5, 2, 'ind', { gh: 3.3, fh: 2.8, tint: 0xd8d4c8, roof: 'flat', y0: CURB, name: 'Hamnkontor' }); this.sign(114, 3.02, 184.64, 0, 4.4, 0.72, 'HAMNKONTOR', 'plate', 0x222a30, 0xe9e4d6);
       for (const [x, z] of [[84, 153], [100, 154], [110, 164], [88, 178]] as const) this.prop('barrel', x, z);
       this.m.loot.push({ x: 89.4, y: CURB, z: 150.6, r: 0, k: 'crate' }, { x: 78, y: CURB, z: 164.6, r: 0.4, k: 'weapon' }, { x: 111, y: CURB, z: 177, r: 0, k: 'tech' }, { x: 104, y: CURB, z: 174.6, r: 1, k: 'crate' });
     }
@@ -590,7 +590,7 @@ export class MapBuilder {
     for (const z of [212, 230]) { this.prop('lamp_park', -91.6, z, 0, { y: 0.1 }); this.light(-91.6, 3.2, z, 0xffc27a, 0.8, 9); } for (const z of [214, 236]) { this.prop('lamp_park', 96.3, z, 0, { y: 0.1 }); this.light(96.3, 3.2, z, 0xffc27a, 0.8, 9); }
     this.prop('fishboat', -99.5, 215, 0, { y: WATER_Y, c: 0x3a6f9c }); this.prop('fishboat', -88.5, 226, Math.PI, { y: WATER_Y, c: 0xb8432f }); this.prop('rowboat', -88.3, 209, 0.1, { y: WATER_Y }); this.prop('ferry', 20, 219, HP, { y: WATER_Y });
     this.light(8, 6, 212, 0xfff0d0, 1.4, 16, 'always'); this.light(32, 6, 212, 0xfff0d0, 1.4, 16, 'always');
-    this.sign(20, 9.4, 211.6, Math.PI, 12, 1.4, 'M/S NORRSKEN', 'flat', 0x21507a);
+    this.sign(18, 5.7, 216.36, Math.PI, 9, 0.72, 'M/S NORRSKEN', 'flat', 0x21507a);
     this.m.cars.push({ x: 50, z: 190.6, yaw: HP, k: 'sedan' }, { x: -52, z: 190.6, yaw: HP, k: 'wagon' });
   }
 
@@ -650,7 +650,7 @@ export class MapBuilder {
   private villages(): void {
     const r = this.rng; const first = this.m.props.length;
     const house = (x: number, z: number, yaw: number, style: BuildingStyle, w0 = 9, d0 = 6.6, floors = 1, o0: Partial<Building> = {}) => { const [X, Z] = this.clear(x, z, w0 / 2 + 0.4, d0 / 2 + 0.4, yaw, 1.7, style === 'boat' ? 0.7 : 0.95); return this.bld(X, Z, w0, d0, floors, style, { yaw, y0: this.H(X, Z), ...o0 }); };
-    const store = (v: Village, x: number, z: number, yaw: number, style: BuildingStyle, tint: number, name: string, c: number) => {
+    const store = (v: Village, x: number, z: number, yaw: number, style: BuildingStyle, tint: number, name: string, c: number, board: number) => {
       [x, z] = this.clear(x, z, 5, 4.6, yaw, 2.4);
       const sh = this.shell('handel', 'handel-' + v.key, name, x, z, yaw, 9, 7, 3.1, {
         S: [o(2.1, 2.4, 0.8, 2.2, 'win'), o(5, 1.5, 0, 2.25, 'door'), o(7.6, 1.6, 0.8, 2.2, 'win')], N: [o(7.6, 1.2, 0, 2.2, 'door')], doors: [[0.5, 3.5, 0, 1.5, 2.25, 'wood', 'none'], [3.1, -3.5, 0, 1.2, 2.2, 'wood', 'none']],
@@ -659,7 +659,7 @@ export class MapBuilder {
       sh.P('counter', -1.2, -1, 0, { w: 4.6 }); sh.P('shelf', -1.4, -3.1, 0, { w: 4.4 }); sh.P('barrel', 3.8, 2.6); sh.P('crate', 3.7, 1.4, 0.2); sh.P('box', -4, 2.6, 0.2); sh.P('scale', -2.4, -1, 0, { y: 1.02 });
       v.shell = sh.s.id; const [bx, bz] = sh.at(-1.2, 0.3); v.buyer = { x: bx, z: bz, yaw: yaw + Math.PI };
       this.npc(sh, 'buyer', -1.2, -2, 0);
-      const f = sh.at(0.5, 3.9); this.sign(f[0], sh.s.y + 2.75, f[1], yaw, 4.6, 0.62, name, 'plate', c);
+      const f = sh.at(0.5, 4); this.sign(f[0], sh.s.y + 3.38, f[1], yaw, 5.4, 0.74, name, 'plate', c, board); this.m.signs[this.m.signs.length - 1]!.leg = 0.3; /* står på takfoten */
       const q = sh.at(0.5, 5); this.light(q[0], sh.s.y + 2.4, q[1], 0xffc27a, 1.1, 9);
       return sh;
     };
@@ -668,7 +668,7 @@ export class MapBuilder {
     // Björkby: röda stugor runt en midsommarstång
     {
       const { x, z } = bj;
-      store(bj, x - 2, z - 15, 0, 'falu', 0x8e2f24, 'BJÖRKBY LANTHANDEL', 0xf4e6c0);
+      store(bj, x - 2, z - 15, 0, 'falu', 0x8e2f24, 'BJÖRKBY LANTHANDEL', 0xf4e6c0, 0x2f5d3a);
       house(x - 20, z - 12, 0.5, 'falu'); house(x + 15, z - 17, -0.3, 'falu', 8, 6.4); house(x + 25, z + 13, -1.2, 'falu', 9, 6.6); house(x - 24, z + 14, 1.1, 'villa', 9.6, 7, 2); house(x + 2, z + 22, Math.PI, 'falu', 10, 7); house(x - 10, z + 24.5, 2.9, 'barn', 13, 9, 1, { gh: 4.4, h: 4.4 });
       this.prop('maypole', x + 7, z + 11.5); this.prop('well', x - 8, z + 10); this.prop('flagpole', x + 14, z - 7, 0); this.prop('bench', x + 3, z + 13.5, 0.4); this.prop('tractor', x - 17, z + 18, 0.6); this.prop('hay', x - 21, z + 23, 0.2); this.prop('hay', x - 19, z + 24.6, 1.1); this.prop('mailboxes', x + 11, z - 4.6, 0); for (let i = 0; i < 4; i++) this.prop('woodpile', x + r.range(-26, 26), z + r.pick([-24, 27]) + r.range(-1, 1), r.range(0, 3));
       lamp(x + 8, z - 5.4); lamp(x - 12, z + 5.8); this.m.cars.push({ x: x + 8, z: z - 12, yaw: 0.3, k: 'epa' }, { x: x - 14, z: z - 7, yaw: 1.4, k: 'pickup' }); this.m.loot.push({ x: x - 20.4, y: bj.y, z: z + 25.5, r: -HP, k: 'tool' }, { x: x + 19, y: bj.y, z: z - 12, r: 1, k: 'crate' });
@@ -676,7 +676,7 @@ export class MapBuilder {
     // Tallmo: kyrka, timmer
     {
       const { x, z } = ta;
-      store(ta, x - 14, z + 2, HP, 'falu', 0x7a4a2a, 'TALLMO JAKT & FISKE', 0xffe2a0);
+      store(ta, x - 14, z + 2, HP, 'falu', 0x7a4a2a, 'TALLMO JAKT & FISKE', 0xffe2a0, 0x3a2c20);
       const [kx, kz] = this.clear(x + 21, z - 0.8, 4.9, 11.6, 0); this.bld(kx, kz + 2.8, 9, 17, 1, 'church', { y0: this.H(kx, kz + 2.8), gh: 6, h: 6, ridge: 'z', roof: 'gable', roofTint: 0x33383f }); this.prop('steeple', kx, kz - 8.6, 0);
       house(x - 13, z - 15, 1.2, 'falu', 9, 6.6); house(x + 14, z + 21, Math.PI - 0.2, 'falu', 9, 6.6); house(x - 14, z + 20, 1.9, 'falu', 8, 6.4); house(x + 14, z - 22, -0.4, 'villa', 9, 7, 2); house(x - 26, z + 9, HP, 'barn', 12, 8, 1, { gh: 4, h: 4 });
       for (const [dx, dz, a] of [[-24, -4, 0.1], [-25, -9, 0.15], [25, 20, 1.4]] as const) this.prop('logs', x + dx, z + dz, a); this.prop('graves', x + 27, z + 5, 0); this.prop('bench', x + 13, z + 3, -HP); this.prop('well', x + 11, z + 12);
@@ -685,7 +685,7 @@ export class MapBuilder {
     // Östervik: villor och ett datahallsskjul
     {
       const { x, z } = os;
-      store(os, x - 12, z + 13, HP + 0.3, 'villa', 0xb7c6d0, 'ÖSTERVIK IT & RADIO', 0xbfe8ff);
+      store(os, x - 12, z + 13, HP + 0.3, 'villa', 0xb7c6d0, 'ÖSTERVIK IT & RADIO', 0xbfe8ff, 0x1f4668);
       house(x + 17, z - 16, -0.5, 'villa', 10, 7.4, 2); house(x - 17, z - 15, 0.6, 'villa', 10, 7.4, 2); house(x + 21, z + 13, -1.3, 'villa', 10, 7.4, 2); house(x - 24, z + 4, 1.5, 'villa', 9, 7, 1); house(x - 1, z + 24, Math.PI, 'villa', 10, 7.4, 2);
       const [dx, dz] = this.clear(x - 2, z - 27, 6.4, 4.2, 0); this.bld(dx, dz, 12, 7, 1, 'modern', { y0: this.H(dx, dz), h: 3.6, tint: 0xb4bcc2, roof: 'flat', name: 'Datahall' }); this.prop('ac', dx + 4, dz + 3.8, 0, { y: this.H(dx, dz) + 1.2 }); this.prop('dish', dx - 5, dz, 0.4, { y: this.H(dx, dz) + 3.6 }); this.prop('trampoline', x + 12, z + 19); this.prop('bench', x - 6, z + 6, 1.8); this.prop('flagpole', x + 10, z - 10);
       lamp(x - 7, z - 8.6); lamp(x + 12, z + 4); this.m.cars.push({ x: x + 13, z: z - 9.6, yaw: -0.6, k: 'wagon' }, { x: x - 13.5, z: z + 21, yaw: 0.3, k: 'hatch' }); this.m.loot.push({ x: x - 4.5, y: os.y, z: z - 20, r: 0, k: 'tech' }, { x: x + 26, y: os.y, z: z + 6, r: 1, k: 'crate' });
@@ -693,7 +693,7 @@ export class MapBuilder {
     // Strandnäs: sjöbodar och brygga
     {
       const { x, z } = st;
-      store(st, x + 3, z - 14, 0, 'boat', 0xa03c2c, 'STRANDNÄS BÅT & BETE', 0xf6f0dc);
+      store(st, x + 3, z - 14, 0, 'boat', 0xa03c2c, 'STRANDNÄS BÅT & BETE', 0xf6f0dc, 0x1b6570);
       house(x - 16, z - 11, 0.4, 'falu', 8, 6.4); house(x + 19, z - 12, -0.5, 'villa', 9, 7, 1); house(x - 24, z + 4, 1.3, 'falu', 8, 6.2); house(x + 21, z + 12, -1.9, 'falu', 8, 6.4);
       const cz = coast(x) - 3; for (let i = 0; i < 4; i++) house(x - 15 + i * 8, Math.min(cz - 7, z + 24), 0, 'boat', 6, 7.4, 1, { ridge: 'z' });
       this.prop('pier', x + 13, cz + 14, 0, { w: 3.6, d: 30, y: -0.1 }); this.prop('fishboat', x + 18.6, cz + 18, 0.05, { y: WATER_Y, c: 0x2f7f6f }); this.prop('rowboat', x + 9.4, cz + 11, 0.2, { y: WATER_Y }); this.prop('netrack', x - 8, z + 7, 0.3); this.prop('fishbox', x - 3, z + 11, 0.2); this.prop('fishbox', x - 2, z + 11.6, 0.8); this.prop('buoys', x + 11, z + 10, 0);
@@ -719,7 +719,7 @@ export class MapBuilder {
       this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -3.9), bench: A(-1.5, -3.9) };
       for (const [lx, lz] of [[2, 0], [0.6, 2], [3.4, 2.6], [1, -2]] as const) this.m.spawns.crime.push({ ...A(lx, lz), yaw: Math.PI });
       this.m.cars.push({ x: gx - 9.5, z: gz + 4, yaw: 0.1, k: 'van' }, { x: gx + 9.4, z: gz + 6, yaw: -0.5, k: 'moped' });
-      this.sign(gx - 2.5, g.s.y + 3.6, gz + 5.2, 0, 5, 0.7, 'BILVERKSTAD', 'flat', 0xc9b590); this.prop('wrecks', gx + 11, gz - 5, 0.4, { h: 1 }); this.prop('tires', gx + 8.4, gz + 1.6); this.prop('lamp_village', gx - 7.6, gz + 8); this.light(gx - 7.6, g.s.y + 3.9, gz + 8, 0xffb060, 0.9, 11);
+      this.sign(gx - 2.5, g.s.y + 3.44, gz + 5.2, 0, 4, 0.44, 'BILVERKSTAD', 'flat', 0xe4d2ac); this.prop('wrecks', gx + 11, gz - 5, 0.4, { h: 1 }); this.prop('tires', gx + 8.4, gz + 1.6); this.prop('lamp_village', gx - 7.6, gz + 8); this.light(gx - 7.6, g.s.y + 3.9, gz + 8, 0xffb060, 0.9, 11);
       this.m.scraps.push({ id: this.id++, x: gx + 12, y: this.H(gx + 12, gz), z: gz, r: 0 });
     }
     // Flygfältet

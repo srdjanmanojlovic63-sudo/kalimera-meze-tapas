@@ -58,7 +58,7 @@ export type LockKind = 'none' | 'locked' | 'vault' | 'police' | 'cell' | 'staff'
 export interface DoorDef { id: number; x: number; y: number; z: number; yaw: number; w: number; h: number; look: 'wood' | 'glass' | 'steel' | 'vault' | 'bars' | 'garage'; lock: LockKind; shell: number }
 
 export interface LightDef { x: number; y: number; z: number; c: number; i: number; r: number; k: 'street' | 'neon' | 'window' | 'always' | 'red' }
-export interface SignDef { x: number; y: number; z: number; yaw: number; w: number; h: number; txt: string; st: 'neon' | 'script' | 'box' | 'blade' | 'mono' | 'plate' | 'flat'; c: number; c2: number; flick?: boolean }
+export interface SignDef { x: number; y: number; z: number; yaw: number; w: number; h: number; txt: string; st: 'neon' | 'script' | 'box' | 'blade' | 'mono' | 'plate' | 'flat'; c: number; c2: number; flick?: boolean; leg?: number }
 
 export interface RoadPath { pts: { x: number; y: number; z: number }[]; w: number; kind: 'asphalt' | 'dirt' }
 export interface NavNode { id: number; x: number; z: number; links: number[] }

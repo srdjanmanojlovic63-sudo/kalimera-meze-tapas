@@ -113,6 +113,10 @@ export class CityBuilder {
     const V = new THREE.Vector3();
     const world = (x: number, y: number, z: number) => V.set(x, y, z).applyMatrix4(M0);
     const blocked = (x: number, y: number) => { const p = world(x, y, 0.7); return this.blocked(b, p.x, p.y, p.z); };
+    // Skyltar på den här fasaden: balkonger och fönster får inte skymma eller skymmas av dem
+    const Mi = M0.clone().invert(), boards: { a: number; b: number; y0: number; y1: number }[] = [];
+    for (const s of this.m.signs) { V.set(s.x, s.y, s.z).applyMatrix4(Mi); if (V.z < -0.4 || V.z > 2.6 || V.x < -1 || V.x > len + 1) continue; const w = s.st === 'blade' ? 0.35 : s.w / 2; boards.push({ a: V.x - w, b: V.x + w, y0: V.y - s.h / 2, y1: V.y + s.h / 2 }); }
+    const signed = (cx: number, w: number, y0: number, y1: number, tol: number) => boards.some((q) => Math.min(q.b, cx + w / 2) - Math.max(q.a, cx - w / 2) > tol && Math.min(q.y1, y1) - Math.max(q.y0, y0) > tol);
     const ground = b.lift === 0;
     const rows: { y: number; h: number; k: number }[] = [];
     if (ground) rows.push({ y: 0, h: b.floors === 1 ? b.h : b.gh, k: 0 });
@@ -191,7 +195,7 @@ export class CityBuilder {
         if (modern) {
           const wy = y + 0.75, wh = h - 1.05, n = Math.max(1, Math.round((len - 0.8) / 2.6)), pw = (len - 0.8) / n;
           for (let i = 0; i < n; i++) {
-            const cx = 0.4 + (i + 0.5) * pw; if (blocked(cx, wy + 0.5)) continue;
+            const cx = 0.4 + (i + 0.5) * pw; if (blocked(cx, wy + 0.5) || signed(cx, pw - 0.32, wy, wy + wh, 0.45)) continue;
             holes.push({ a: cx - pw / 2 + 0.16, b: cx + pw / 2 - 0.16, y0: wy, y1: wy + wh, dep: 0.24 });
             deco.push(() => { ch.win.add(g.M, cx, wy, -0.22, pw - 0.32, wh, r.next() * 90, 0); g.m({ c: 0x23292f, l: 'metal', r: 0.4, m: true }); g.box(0.07, wh, 0.09, 0, { x: cx + pw * 0.12, y: wy, z: -0.17, skip: 'nbt' }); g.box(pw - 0.32, 0.07, 0.09, 0, { x: cx, y: wy + wh * 0.72, z: -0.17, skip: 'new' }); });
           }
@@ -200,8 +204,8 @@ export class CityBuilder {
           const pitch = cottage ? 2.4 : funkis ? 3.1 : 2.55, n = Math.max(1, Math.floor((len - 0.9) / pitch)), pw = len / n;
           for (let i = 0; i < n; i++) {
             const cx = (i + 0.5) * pw; const ww = funkis ? 1.75 : cottage ? 1.0 : 1.12, wh = funkis ? 1.35 : cottage ? 1.2 : 1.72, wy = y + (funkis ? 0.95 : cottage ? 0.85 : 0.72);
-            if (blocked(cx, wy + 0.5)) continue;
-            const balc = !cottage && row.k >= 1 && row.k <= nUp && (funkis ? i % 2 === 1 : b.style === 'plaster' && n >= 4 && (i === 1 || i === n - 2) && row.k < nUp) && !blocked(cx, wy - 0.4);
+            if (blocked(cx, wy + 0.5) || signed(cx, ww, wy, wy + wh, 0.3)) continue;
+            const balc = !cottage && row.k >= 1 && row.k <= nUp && (funkis ? i % 2 === 1 : b.style === 'plaster' && n >= 4 && (i === 1 || i === n - 2) && row.k < nUp) && !blocked(cx, wy - 0.4) && !signed(cx, funkis ? 2.7 : 2, y - 0.45, y + 1.15, 0);
             const h0 = balc ? y + 0.12 : wy; holes.push({ a: cx - ww / 2, b: cx + ww / 2, y0: h0, y1: wy + wh, dep: 0.16 });
             deco.push(() => { this.window(ch, b, cx, h0, ww, wy + wh - h0, r, cottage, false, row.k === 1 && b.style === 'plaster'); if (balc) this.balcony(g, b, cx, y, funkis ? 2.7 : 2, funkis, r); });
           }
@@ -465,7 +469,7 @@ export class CityBuilder {
       g.m({ c: 0x2b2f33, l: 'metal' }); for (const y of [-s.h * 0.3, s.h * 0.3]) g.box(0.5, 0.06, 0.06, 0, { x: -s.w / 2 - 0.2, y, c: true });
     } else if (s.st === 'box') { g.m({ c: 0x22262b, l: 'metal', r: 0.5 }); g.box(s.w + 0.12, s.h + 0.12, 0.2, 0.03, { c: true, z: -0.02 }); ch.sig.add(g.M, s.w, s.h, at, 2.4, 0, false, 0.09); }
     else if (s.st === 'neon' || s.st === 'script' || s.st === 'mono') { if (s.y > 8) { g.m({ c: 0x23272c, l: 'metal', r: 0.5 }); for (const x of [-s.w * 0.4, 0, s.w * 0.4]) { g.box(0.07, s.h + 0.9, 0.07, 0, { x, y: -s.h / 2 - 0.9, z: -0.1 }); } g.box(s.w, 0.06, 0.06, 0, { y: -s.h / 2, z: -0.1 }); g.box(s.w, 0.06, 0.06, 0, { y: s.h / 2, z: -0.1 }); } ch.sig.add(g.M, s.w, s.h, at, neon(s.c, 3.7), s.flick ? 1 : 0, false, 0.03); }
-    else { if (s.st === 'plate') { g.m({ c: s.c2 === 0x111111 ? 0x2a2e33 : 0xe9e4d6, l: 'grain', r: 0.6 }); g.box(s.w, s.h, 0.06, 0.015, { c: true }); } ch.sig.add(g.M, s.w * 0.96, s.h * 0.92, at, 0.35, 0, true, 0.045); }
+    else { if (s.st === 'plate') { g.m({ c: s.c2 === 0x111111 ? 0x2a2e33 : s.c2, l: 'grain', r: 0.6 }); g.box(s.w, s.h, 0.06, 0.015, { c: true }); if (s.leg) { g.m({ c: 0xf4ecd8, l: 'grain', r: 0.6 }); for (const q of [-1, 1]) { g.box(s.w + 0.1, 0.07, 0.1, 0.01, { c: true, y: (q * s.h) / 2 }); g.box(0.07, s.h, 0.1, 0.01, { c: true, x: (q * s.w) / 2 }); g.box(0.08, s.leg, 0.08, 0, { x: q * s.w * 0.36, y: -s.h / 2 - s.leg }); } } } ch.sig.add(g.M, s.w * 0.96, s.h * 0.92, at, 0.35, 0, true, 0.045); }
     g.pop();
   }
 
