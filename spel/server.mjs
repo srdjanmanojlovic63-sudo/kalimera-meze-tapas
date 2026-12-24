@@ -4812,6 +4812,323 @@ function separated(A, B2) {
   return false;
 }
 
+// src/shared/world/interior.ts
+var H = Math.PI / 2;
+var U2 = Math.PI;
+var HANDEL = [
+  ["rug", -0.7, 1.6, 0, { w: 2.7, d: 1.7, txt: "frans" }],
+  ["stove", 3.95, -0.4, -H, { h: 3.1 }],
+  ["jars", -4.34, -1.3, H, { y: 1.35, w: 2 }],
+  ["sacks", -4, 1.35, H],
+  ["applebarrel", -3.3, 0.2],
+  ["lantern", -2.6, 1.2, 0, { y: 2.98 }],
+  ["lantern", 2.2, 1.2, 0, { y: 2.98 }],
+  ["clock", 1.7, -3.33, 0, { y: 2.45, c: 12159548 }],
+  ["painting", 4.33, 2.2, -H, { y: 2.2, w: 0.9, txt: "tavla3", v: 0.1 }]
+];
+var ROOMS = {
+  polis: {
+    items: [
+      // Entréhallen
+      ["logo", 0, 11.4, 0, { w: 3.6 }],
+      ["crest", 0, 5.1, 0, { y: 3.4, w: 1.36 }],
+      ["pillar", -5.4, 7.6],
+      ["pillar", 5.4, 7.6],
+      ["pillar", -5.4, 12.2],
+      ["pillar", 5.4, 12.2],
+      ["gate", 3.2, 8],
+      ["belt", 4.36, 8.05],
+      ["ticket", 2.7, 10.4, 0.2],
+      ["number", -3.6, 9.2, 0, { y: 4.2 }],
+      ["filecab", 2.3, 5.45],
+      ["filecab", -2.35, 5.45],
+      ["screen", -7.6, 5.11, 0, { y: 2.55, w: 2.5, txt: "lage" }],
+      ["notice", -10.4, 5.13, 0, { y: 1.9, w: 1.7 }],
+      ["screen", 7.6, 5.11, 0, { y: 2.55, w: 2.1, txt: "nyhet" }],
+      ["clock", 3.9, 5.12, 0, { y: 3.1, s: 1.2 }],
+      ["sale", 10.2, 5.13, 0, { y: 2, txt: "rea", w: 0.62 }],
+      ["rug", -9.6, 10.9, 0, { w: 3.2, d: 3, c: 2312046 }],
+      ["lowtable", -9.4, 11, 0],
+      ["armchair", -11.1, 11, H, { c: 4020344 }],
+      ["armchair", -9.4, 9.2, 0, { c: 4020344 }],
+      ["rug", 10, 10.6, 0, { w: 2.9, d: 3.2, c: 2312046 }],
+      ["sofa", 11.3, 10.6, -H, { w: 2.4 }],
+      ["lowtable", 9.7, 10.6, H],
+      ["cooler", 11.6, 8.2, -H],
+      ["vending", -11.45, 8, H],
+      ["plantbig", -2.15, 14.35],
+      ["plantbig", 2.15, 14.35],
+      ["dome", -6, 6.2, 0, { y: 4.2 }],
+      ["dome", 6, 6.2, 0, { y: 4.2 }],
+      ["dome", 0, 13.4, 0, { y: 4.2 }],
+      // Vapenrummet
+      ["vests", -9.3, 4.5, U2],
+      ["ammo", -6.5, 4.6, U2, { w: 2 }],
+      ["helmets", -6.5, 4.88, U2, { y: 2.45, w: 2 }],
+      ["radios", -1.82, 3, -H, { y: 1.45 }],
+      ["target", -1.82, -1.6, -H, { y: 1.75 }],
+      ["target", -1.82, -2.4, -H, { y: 1.75 }],
+      ["lockbench", -6, -2.3, 0, { w: 3.4 }],
+      ["clock", -10.6, -3.88, 0, { y: 2.8 }],
+      ["dome", -2.4, -3.4, 0, { y: 4.2 }],
+      // Bevisrummet
+      ["binders", -9.4, -4.3, U2, { w: 2 }],
+      ["filecab", -7.6, -4.45, U2],
+      ["bike", -3.6, -13.2, 0.5],
+      ["techcrate", -9, -10, 0.4],
+      ["screen", -1.82, -12.4, -H, { y: 2.1, w: 1.5, txt: "kamera" }],
+      ["wrapped", -3, -11, 0.1, { v: 0.2 }],
+      ["dome", -11.4, -4.6, 0, { y: 4.2 }],
+      // Korridoren
+      ["notice", 1.58, -2.6, -H, { y: 1.95, w: 1.7 }],
+      ["whiteboard", -1.58, -4.6, H, { y: 1.95, w: 1.7 }],
+      ["painting", 1.6, 2.9, -H, { y: 2, w: 0.62, txt: "tavla2", v: 0.9 }],
+      ["exit", 0, -14.84, 0, { y: 2.85 }],
+      ["clock", 1.6, -9.4, -H, { y: 2.9 }],
+      ["dome", 0, -5, 0, { y: 4.2 }],
+      // Spaningsrummet
+      ["rug", 6, 0.7, 0, { w: 4.8, d: 3, c: 3813202 }],
+      ["station", 9.3, -2.55, H, { v: 0.9 }],
+      ["binders", 5, 4.66, U2, { w: 2.4 }],
+      ["filecab", 7.2, 4.6, U2],
+      ["copier", 9.4, 4.55, U2],
+      ["whiteboard", 4.2, -3.88, 0, { y: 1.85, w: 1.9 }],
+      ["screen", 8.9, -3.88, 0, { y: 2.55, w: 2.7, txt: "lage" }],
+      ["notice", 1.82, -2.3, H, { y: 1.85, w: 1.8 }],
+      ["clock", 7.2, 4.88, U2, { y: 2.8 }],
+      ["plantbig", 11.45, -3.5],
+      ["dome", 2.2, 4.5, 0, { y: 4.2 }],
+      // Cellerna
+      ["scratches", 7.2, -4.12, U2, { y: 1.75 }],
+      ["scratches", 6.4, -9.52, U2, { y: 1.7 }]
+    ],
+    glow: [[0, 3.1, 6.4, 4887807, 0.5, 5]]
+  },
+  gomstalle: {
+    items: [
+      // Verkstaden
+      ["project", -3, 0.5],
+      ["oil", -3.1, 0.6, 0.3, { w: 1.8 }],
+      ["oil", -1.9, 2.9, 1.2, { w: 1.2 }],
+      ["workbench", -1.5, -4.42, 0, { w: 2.5 }],
+      ["stashbox", 1.4, -4.42],
+      ["toolcab", -6.08, -2.75, H],
+      ["boombox", -6.1, -2.75, H, { y: 1 }],
+      ["hoist", -5.6, 1.5, 0],
+      ["worklight", -0.9, -1.5, -0.8],
+      ["fusebox", 0.15, -4.84, 0, { y: 1.7 }],
+      ["pipes", 0.4, -4.84, 0, { y: 3.3, w: 4.6 }],
+      ["spraycans", -0.1, 4.45],
+      ["shelving", 6.05, -1.75, -H, { w: 1.6 }],
+      ["drums", -4.2, -4.18, 0.04],
+      // Vardagsrummet
+      ["rug", 5.1, 2.9, 0, { w: 2.6, d: 1.7, txt: "frans" }],
+      ["lowtable", 5.1, 2.75, 0, { w: 0.9 }],
+      ["neonw", 5, 4.84, U2, { y: 2.75, w: 2.5, h: 0.6, txt: "NATTSKIFT", c: 16727951, v: 0 }],
+      ["bulbs", 3, 1, 0, { y: 3.95, w: 6.4 }],
+      ["kitchen", 0.72, 4.52, U2, { w: 1.5 }],
+      ["retrofridge", 1.86, 4.5, U2],
+      ["plantable", 3.7, -0.75],
+      ["stool", 3.1, -1.7],
+      ["stool", 4.4, 0.2, 0, { c: 3107760 }],
+      ["punchbag", -0.2, 0.7, 0, { h: 4 }],
+      ["dart", 6.34, -3.4, -H, { y: 1.75 }]
+    ],
+    glow: [[5, 2.7, 3.9, 16727951, 0.75, 5.5], [3, 3.4, 0.8, 16756832, 0.5, 6]]
+  },
+  mack: {
+    items: [
+      ["screen", -6.84, 1.4, H, { y: 2.75, w: 2.4, txt: "meny" }],
+      ["roller", -4.55, 2.75, H, { y: 1.03 }],
+      ["magrack", -1.7, -1.28, 0, { w: 1.6 }],
+      ["freezer", -3.9, 3.85, U2, { w: 1.8 }],
+      ["baskets", 0.75, 3.95, 0.1],
+      ["cans", 4.2, 3.6, 0.2, { v: 0.1 }],
+      ["sale", 0.4, -1.47, 0, { y: 2.45, w: 0.75 }],
+      ["sale", 1.6, -1.47, 0, { y: 2.45, w: 0.75, txt: "glass" }],
+      ["clock", 3.1, -1.48, 0, { y: 2.9 }],
+      ["dome", -2.2, 0, 0, { y: 4 }],
+      ["dome", 5.8, 3.8, 0, { y: 4 }],
+      ["applebarrel", -2.55, 0.1],
+      ["shelving", -2.6, -4.05, 0, { w: 2.2 }],
+      ["filecab", -0.4, -4],
+      ["notice", -3, -1.72, U2, { y: 1.8, w: 1.6 }],
+      ["pipes", -1, -4.34, 0, { y: 3.2, w: 9 }]
+    ]
+  },
+  skrot: {
+    items: [
+      ["shelving", -4.55, -1.1, H, { w: 2.2 }],
+      ["stove", -4.05, 2.55, 2.2, { h: 3.4 }],
+      ["workbench", 4.4, 1.3, -H, { w: 2.3 }],
+      ["trophy", 0.32, -3.3, 0, { y: 2.45 }],
+      ["neonw", -4.8, 0.9, H, { y: 2.6, w: 2.2, h: 0.5, txt: "K\xD6PER ALLT", c: 16754746, v: 0 }],
+      ["oil", 1.6, 1.4, 0, { w: 1.6 }],
+      ["clock", 3.9, -3.34, 0, { y: 2.6 }],
+      ["rug", 0.4, 0.75, 0, { w: 2.4, d: 1.3, c: 5913130 }],
+      ["jerries", 3.6, 2.9, 0.3]
+    ],
+    glow: [[-4, 2.4, 1.2, 16754746, 0.5, 4.5]]
+  },
+  narlivs: {
+    items: [
+      ["bread", -2, -1.95],
+      ["fruit", 0.8, -1.8, 0, { w: 2.2 }],
+      ["freezer", -3.2, 5.25, U2, { w: 1.9 }],
+      ["baskets", -1.35, 5.3, 0.1],
+      ["cans", 2.3, 5.1, 0.15, { v: 0.6 }],
+      ["jars", -5.84, 2.6, H, { y: 1.5, w: 3.2 }],
+      ["sale", -4.2, -2.18, 0, { y: 2.5, w: 0.8 }],
+      ["sale", 4.95, -2.18, 0, { y: 2.3, w: 0.75, txt: "glass" }],
+      ["clock", 2.2, -2.18, 0, { y: 3 }],
+      ["dome", -1, 0, 0, { y: 3.9 }],
+      ["dome", 5.2, 5.2, 0, { y: 3.9 }],
+      ["magrack", 5.6, 5, -H, { w: 1.3 }],
+      ["shelving", 1.2, -5.55, 0, { w: 1.9 }],
+      ["wrapped", -3.1, -5.1, 0, { v: 0.1 }],
+      ["notice", -2.4, -2.42, U2, { y: 1.8, w: 1.5 }],
+      ["pipes", 0, -5.84, 0, { y: 3.2, w: 9 }]
+    ]
+  },
+  bank: {
+    items: [
+      ["rug", 0, 4.3, 0, { w: 2.3, d: 4.6, c: 9053232 }],
+      ["writedesk", -5.7, 4.35],
+      ["writedesk", 5.7, 4.35],
+      ["sofa", -5.9, 6.35, U2, { w: 1.5, c: 3103304 }],
+      ["sofa", 5.9, 6.35, U2, { w: 1.5, c: 3103304 }],
+      ["plantbig", -1.85, 6.3],
+      ["plantbig", 1.85, 6.3],
+      ["bust", -10.35, 3.1, H],
+      ["painting", -10.83, 4.7, H, { y: 2.9, w: 1.7, txt: "tavla1", v: 0.9 }],
+      ["painting", 10.83, 4.4, -H, { y: 2.9, w: 1.6, txt: "tavla3", v: 0.9 }],
+      ["painting", -9.2, -1.28, 0, { y: 3.1, w: 1.8, txt: "tavla1", v: 0.9 }],
+      ["painting", -2.2, -1.28, 0, { y: 3.1, w: 1.15, txt: "tavla2", v: 0.9 }],
+      ["painting", 4.9, -1.28, 0, { y: 3.1, w: 1.8, txt: "tavla3", v: 0.9 }],
+      ["clock", 1.6, -1.28, 0, { y: 3.6, s: 1.7, c: 13214282 }],
+      ["dome", -9.8, 0.2, 0, { y: 5.2 }],
+      ["dome", 9.8, 6, 0, { y: 5.2 }],
+      ["deposit", -4.2, -6.84, 0, { w: 2.1, h: 2.6 }],
+      ["deposit", -8.5, -6.84, 0, { w: 1.8, h: 2.6 }],
+      ["deposit", -9.1, -1.52, U2, { w: 2.7, h: 2.6 }],
+      ["deposit", -3.4, -1.52, U2, { w: 1.8, h: 2.6 }],
+      ["dome", -2.4, -6.6, 0, { y: 5.2 }],
+      ["rug", 1.2, -3.9, 0, { w: 3.4, d: 2.2, c: 3103304 }],
+      ["binders", -1.7, -4.6, H, { w: 2.2, c: 6174758 }],
+      ["filecab", 4, -5.9, -H, { c: 6964784 }],
+      ["painting", 1.2, -6.84, 0, { y: 2.7, w: 1, txt: "tavla2", v: 0.9 }],
+      ["plantbig", 3.95, -2],
+      ["binders", 4.72, -4.4, H, { w: 2.2, c: 6174758 }],
+      ["filecab", 5.7, -6.52],
+      ["copier", 10.4, -2.4, -H]
+    ]
+  },
+  guld: {
+    items: [
+      ["vitrine", -4.6, -1.9, 0, { v: 0.2 }],
+      ["vitrine", -3.4, -1.9, 0, { v: 0.7 }],
+      ["vitrine", -2.2, -1.9],
+      ["bust", 4.9, -1.75],
+      ["neonw", 0, -2.17, 0, { y: 2.75, w: 3.4, h: 0.85, txt: "Guldsmeden", c: 16764778, v: 0.9 }],
+      ["painting", -5.33, 1.8, H, { y: 2.4, w: 1.5, txt: "tavla1", v: 0.9 }],
+      ["painting", 5.33, 1.8, -H, { y: 2.4, w: 1.5, txt: "tavla3", v: 0.9 }],
+      ["armchair", -4.6, 4.85, 2.4, { c: 5907256 }],
+      ["clock", 3.1, -2.18, 0, { y: 3, s: 1.2, c: 13214282 }],
+      ["dome", 5, 5.2, 0, { y: 3.9 }],
+      ["dome", -5, -1.8, 0, { y: 3.9 }],
+      ["binders", 1.3, -5.35, 0, { w: 1.7 }],
+      ["filecab", -2.6, -5.25],
+      ["notice", -2.4, -2.42, U2, { y: 1.8, w: 1.4 }]
+    ],
+    glow: [[0, 2.7, -1.5, 16764778, 0.45, 4.5]]
+  },
+  klubb: {
+    items: [
+      ["truss", -2.6, 1.2, 0, { y: 5, w: 7, d: 6, h: 0.75 }],
+      ["hightable", 2.7, 6.2, 0, { v: 0.9 }],
+      ["hightable", 2.5, -1.6, 0, { v: 0.1 }],
+      ["hightable", 2.8, 2.2, 0, { v: 0.7 }],
+      ["clubposter", -3, 9.84, U2, { y: 2 }],
+      ["clubposter", -4.6, 9.84, U2, { y: 2 }],
+      ["clubposter", 3, 9.84, U2, { y: 2 }],
+      ["clubposter", 4.6, 9.84, U2, { y: 2 }],
+      ["neonw", -7.84, 1.4, H, { y: 2.55, w: 3.8, h: 0.85, txt: "Vi ses i natten", c: 4186367, v: 0.9 }],
+      ["rug", -5.9, 8.2, 0, { w: 2.8, d: 2.8, c: 3807818 }],
+      ["sofa", -7.35, 8.2, H, { w: 2.5, c: 8003418 }],
+      ["lowtable", -5.7, 8.2, H, { w: 1.2 }],
+      ["armchair", -4.4, 8.2, -H, { c: 5906298 }],
+      ["dome", 7.4, 9.4, 0, { y: 5 }],
+      ["dome", -7.4, -4.4, 0, { y: 5 }],
+      ["neonw", -5.4, -4.84, 0, { y: 2.85, w: 1.3, h: 0.62, txt: "BILJARD", c: 6029199, v: 0 }],
+      ["dart", -4.9, -9.83, 0, { y: 1.75 }],
+      ["clubposter", -7.83, -7.4, H, { y: 2 }],
+      ["clubposter", -6.6, -9.83, 0, { y: 2 }],
+      ["stool", -2.5, -9.3],
+      ["stool", -2.4, -5.7],
+      ["rug", 3.2, -7.2, 0, { w: 3.6, d: 2.4, txt: "frans" }],
+      ["filecab", 1.5, -9.5],
+      ["screen", -1.48, -7, H, { y: 2.1, w: 1.8, txt: "kamera" }],
+      ["shelving", 7.5, -9, -H, { w: 1.7 }],
+      ["clubposter", 1.6, -5.12, U2, { y: 2 }]
+    ]
+  },
+  lager: {
+    items: [
+      ["wrapped", -15.1, 4.4, 0.05, { v: 0.7 }],
+      ["wrapped", -15.1, 5.9, -0.04, { v: 0.2 }],
+      ["wrapped", 15.2, -2.9, 0.03, { v: 0.8 }],
+      ["wrapped", 15.2, -1.5, -0.05, { v: 0.3 }],
+      ["drums", 15.2, 4.6, 0.05, { v: 0.1 }],
+      ["drums", 15.2, 6.1, 0, { v: 0.8 }],
+      ["wrapped", -7, 10.1, 0, { v: 0.6 }],
+      ["wrapped", -5.6, 10.1, 0.06, { v: 0.1 }],
+      ["drums", 0.1, 10.1, 0.04, { v: 0.5 }],
+      ["wrapped", 7.8, 10.1, 0, { v: 0.3 }],
+      ["jack", 9.6, 6, -0.6],
+      ["jack", -8.6, 6.6, 1.2],
+      ["notice", -3.7, 10.83, U2, { y: 1.95, w: 1.7 }],
+      ["fusebox", 15.83, -3.7, -H, { y: 1.7 }],
+      ["pipes", -4, -10.83, 0, { y: 6.1, w: 20 }],
+      ["workbench", -9, -10.4, 0, { w: 3 }],
+      ["toolcab", -11.4, -10.5],
+      ["shelving", -6, -10.55, 0, { w: 2.2 }],
+      ["shelving", -3.4, -10.55, 0, { w: 2.2 }],
+      ["drums", -0.8, -10.1, 0, { v: 0.3 }],
+      ["worklight", 5.4, 7.6, 2.4],
+      ["clock", 0.1, 10.83, U2, { y: 4.2, s: 2.4 }],
+      ["oil", 6, 6.2, 0, { w: 2 }],
+      ["cooler", 7.7, -5.2, -H],
+      ["binders", 8.32, -8.4, H, { w: 2.4 }],
+      ["filecab", 10.3, -10.5],
+      ["screen", 15.83, -8.6, -H, { y: 2.1, w: 1.8, txt: "kamera" }],
+      ["notice", 13.4, -4.62, U2, { y: 1.9, w: 1.7 }],
+      ["rug", 13, -7.9, 0, { w: 3.2, d: 2, c: 3820090 }]
+    ]
+  },
+  "handel-bjorkby": { items: [...HANDEL, ["trophy", -4.32, 2.1, H, { y: 2.2 }]], glow: [[3.4, 0.6, 0.2, 16747066, 0.5, 4]] },
+  "handel-tallmo": { items: [...HANDEL.filter((q) => q[0] !== "painting"), ["painting", 4.33, 2.2, -H, { y: 2, w: 0.85, txt: "tavla4", v: 0.1 }], ["trophy", -4.32, 2.1, H, { y: 2.2 }], ["clothes", -1.7, 2.95, U2, { w: 1.7 }]], glow: [[3.4, 0.6, 0.2, 16747066, 0.5, 4]] },
+  "handel-ostervik": { items: [...HANDEL, ["rods", -4.34, 2, H]], glow: [[3.4, 0.6, 0.2, 16747066, 0.5, 4]] },
+  "handel-strandnas": { items: [...HANDEL, ["rods", -4.34, 2, H], ["clothes", -1.7, 2.95, U2, { w: 1.7 }]], glow: [[3.4, 0.6, 0.2, 16747066, 0.5, 4]] }
+};
+function furnish(m) {
+  let id = 9e5;
+  const put = (s, R2) => {
+    const c = Math.cos(s.yaw), n3 = Math.sin(s.yaw), at = (x, z) => [s.x + x * c + z * n3, s.z - x * n3 + z * c];
+    for (const [t, lx, lz, r = 0, o2 = {}] of R2.items) {
+      const [x, z] = at(lx, lz);
+      m.props.push({ id: id++, t, r: s.yaw + r, s: 1, v: hash2(id, 77), ...o2, x, z, y: s.y + (o2.y ?? 0) });
+    }
+    for (const [lx, y, lz, col, i, r] of R2.glow ?? []) {
+      const [x, z] = at(lx, lz);
+      m.lights.push({ x, y: s.y + y, z, c: col, i, r, k: "always" });
+    }
+  };
+  for (const s of m.shells) {
+    const R2 = ROOMS[s.key] ?? ROOMS[s.kind];
+    if (R2) put(s, R2);
+  }
+}
+
 // src/shared/world/types.ts
 var GROUNDS = ["grass", "forest", "dirt", "gravel", "sand", "rock", "asphalt", "walk", "cobble", "field", "concrete"];
 var GROUND_SOUND = {
@@ -4918,6 +5235,7 @@ var MapBuilder = class {
     this.nature();
     this.groundTypes();
     this.navGraph();
+    furnish(this.m);
     return this.m;
   }
   // ------------------------------------------------------------------ hjälpare
@@ -5191,7 +5509,7 @@ var MapBuilder = class {
         inTint: 15131350,
         floor: "checker",
         roofed: true,
-        lights: [[-3, 1.5, 16773336, 1.15], [3.5, 1.5, 16773336, 1.15], [0, -3.2, 16767392, 0.6]]
+        lights: [[-3, 1.5, 16773336, 0.8], [3.5, 1.5, 16773336, 0.8], [0, -3.2, 16767392, 0.5]]
       });
       sh.P("counter", -4.6, 1.4, HP, { w: 3.4 });
       sh.P("cashreg", -4.4, 1.1, HP, { y: 1.02 });
@@ -5322,7 +5640,7 @@ var MapBuilder = class {
         tint: 14729354,
         inTint: 15328468,
         floor: "checker",
-        lights: [[-2.5, 2, 16055295, 1.2], [2.8, 2, 16055295, 1.2], [0, -4.2, 16767392, 0.6]]
+        lights: [[-2.5, 2, 16055295, 0.82], [2.8, 2, 16055295, 0.82], [0, -4.2, 16767392, 0.5]]
       });
       live.P("counter", -4.1, 2.6, HP, { w: 3.6 });
       live.P("cashreg", -3.9, 2.2, HP, { y: 1.02 });
@@ -5382,7 +5700,7 @@ var MapBuilder = class {
         tint: 13218958,
         inTint: 13616040,
         floor: "marble",
-        lights: [[-6, 2.6, 16769712, 1.5], [6, 2.6, 16769712, 1.5], [-6.4, -4.2, 14676223, 1], [1.2, -4.2, 16769712, 0.7], [7.6, -4.2, 16769712, 0.7]]
+        lights: [[-6, 2.6, 16769712, 1.15], [6, 2.6, 16769712, 1.15], [-6.4, -4.2, 14676223, 0.8], [1.2, -4.2, 16769712, 0.7], [7.6, -4.2, 16769712, 0.7]]
       });
       b.P("teller", -4.5, 1.2, 0, { w: 9 });
       b.P("teller", 5.4, 1.2, 0, { w: 6 });
@@ -5502,9 +5820,9 @@ var MapBuilder = class {
       style: "modern",
       tint: 7176082,
       trim: 15265266,
-      inTint: 13029590,
+      inTint: 11187903,
       floor: "tiles",
-      lights: [[-6, 10, 15398143, 1.35], [6, 10, 15398143, 1.35], [0, 0, 15398143, 0.9], [0, -10, 15398143, 0.9], [-7, 0.5, 15398143, 1.1], [-7, -9.5, 16773328, 1.1], [7, 0.5, 15398143, 1.1], [7, -6.8, 13624575, 0.8], [7, -12.2, 13624575, 0.8]]
+      lights: [[-6, 10, 15003903, 0.85], [6, 10, 15003903, 0.85], [0, 0, 15003903, 0.6], [0, -10, 15003903, 0.6], [-7, 0.5, 15003903, 0.8], [-7, -9.5, 16770752, 0.8], [7, 0.5, 16773340, 0.8], [7, -6.8, 13624575, 0.6], [7, -12.2, 13624575, 0.6]]
     });
     p.P("reception", 0, 8, 0, { w: 5 });
     p.P("waitbench", -9, 13.6, Math.PI, { w: 4 });
@@ -5515,7 +5833,7 @@ var MapBuilder = class {
     p.P("gunrack", -11.6, 2.6, HP);
     p.P("gunrack", -11.6, -0.6, HP);
     p.P("lockers", -6, -3.6, 0, { w: 6 });
-    p.P("table", -6.4, 0.8, 0, { w: 2.6 });
+    p.P("gunbench", -6.4, 0.8, 0);
     p.P("shieldrack", -3.6, 4.5, Math.PI);
     p.P("evshelf", -11.4, -7, HP, { w: 4 });
     p.P("evshelf", -11.4, -12, HP, { w: 4 });
@@ -5594,7 +5912,7 @@ var MapBuilder = class {
       const k = this.shell("klubb", "klubb", "KLUBB MIDNATT", -19.6, 158, HP, 16, 20, 5, {
         S: [o(8, 2.2, 0, 2.7, "door")],
         N: [o(13.6, 1.3, 0, 2.3, "door")],
-        inner: [w(-8, -5, 8, -5, 5, [o(12.4, 1.3, 0, 2.3, "door")]), w(-1.6, -10, -1.6, -5, 5, [])],
+        inner: [w(-8, -5, 8, -5, 5, [o(2.6, 1.4, 0, 2.4, "gap"), o(12.4, 1.3, 0, 2.3, "door")]), w(-1.6, -10, -1.6, -5, 5, [])],
         doors: [[0, 10, 0, 2.2, 2.7, "steel", "none"], [5.6, -10, 0, 1.3, 2.3, "steel", "locked"], [4.4, -5, 0, 1.3, 2.3, "steel", "staff"]],
         style: "brick",
         tint: 5976384,
@@ -5607,7 +5925,7 @@ var MapBuilder = class {
       k.P("djbooth", -3, -3.7, 0);
       k.P("dancefloor", -2.6, 1.2, 0, { w: 7, d: 6 });
       for (const z of [-2.6, 0, 2.6, 5.2]) k.P("booth", -7, z, HP);
-      k.P("speaker", -6.6, -4.3, 0.3);
+      k.P("speaker", -7.2, -4.3, 0.3);
       k.P("speaker", 0.8, -4.3, -0.3);
       k.P("safe", 0, -9.3, 0);
       k.P("desk", 3, -8.4, 0);
@@ -5860,7 +6178,7 @@ var MapBuilder = class {
         inTint: 13215864,
         floor: "wood",
         roofed: true,
-        lights: [[0, 0.4, 16763018, 1.25]]
+        lights: [[0, 0.4, 16763018, 1]]
       });
       sh.P("counter", -1.2, -1, 0, { w: 4.6 });
       sh.P("shelf", -1.4, -3.1, 0, { w: 4.4 });
@@ -6003,15 +6321,15 @@ var MapBuilder = class {
       g.P("carlift", -3, 0.5, 0);
       g.P("toolrack", -6.2, -1, HP);
       g.P("tires", -5.6, -4.2, 0);
-      g.P("couch", 5.6, 1.4, -HP);
-      g.P("tv", 1.4, 1.5, HP);
+      g.P("couch", 5.1, 1.5, 0);
+      g.P("tv", 5.1, 4.55, Math.PI);
       g.P("barrel", -5.9, 3.7);
       g.P("barrel", -5.2, 4.2);
       const A = (lx, lz) => {
         const [x, z] = g.at(lx, lz);
         return { x, y: g.s.y, z };
       };
-      this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -4.2), bench: A(-1.6, -4.2) };
+      this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -3.9), bench: A(-1.5, -3.9) };
       for (const [lx, lz] of [[2, 0], [0.6, 2], [3.4, 2.6], [1, -2]]) this.m.spawns.crime.push({ ...A(lx, lz), yaw: Math.PI });
       this.m.cars.push({ x: gx - 9.5, z: gz + 4, yaw: 0.1, k: "van" }, { x: gx + 9.4, z: gz + 6, yaw: -0.5, k: "moped" });
       this.sign(gx - 2.5, g.s.y + 3.6, gz + 5.2, 0, 5, 0.7, "BILVERKSTAD", "flat", 13219216);
@@ -6479,7 +6797,57 @@ var PROP_COL = {
   wrecks: (p) => [B(0, 0, 0, (p.h ?? 2) * 0.9, 0.98, 2, "metal")],
   tree_city: [C2(0, 0, 0, 4, 0.2, "wood", LOW)],
   bush: [],
-  boulder: (p) => [C2(0, 0, -0.5, 0.95 * p.s, 0.95 * p.s, "stone")]
+  boulder: (p) => [C2(0, 0, -0.5, 0.95 * p.s, 0.95 * p.s, "stone")],
+  // Rummens möbler (props_rum.ts). Det som sitter på vägg, i tak eller är platt på golvet saknar kollision.
+  pillar: (p) => [B(0, 0, 0, p.h ?? 4.2, (p.w ?? 0.55) / 2, (p.w ?? 0.55) / 2, "stone")],
+  filecab: (p) => [B(0, 0, 0, 1.36, (p.w ?? 0.92) / 2, 0.31, "metal")],
+  binders: (p) => [B(0, 0, 0, p.h ?? 2.05, (p.w ?? 1.6) / 2, 0.19, "wood")],
+  cooler: [B(0, 0, 0, 1.4, 0.18, 0.18, "metal", LOW)],
+  copier: [B(0, 0, 0, 1, 0.4, 0.31, "metal")],
+  station: [B(0, 0, 0, 0.76, 0.8, 0.8, "wood", LOW), B(0, 0, 0.7, 1.24, 0.8, 0.05, "cloth", LOW)],
+  sofa: (p) => [B(0, 0, 0, 0.47, (p.w ?? 2.2) / 2, 0.44, "cloth", LOW), B(0, -0.32, 0.4, 0.85, (p.w ?? 2.2) / 2, 0.12, "cloth", LOW)],
+  armchair: [B(0, 0, 0, 0.5, 0.43, 0.4, "cloth", LOW), B(0, -0.32, 0.4, 0.92, 0.42, 0.12, "cloth", LOW)],
+  lowtable: (p) => [B(0, 0, 0, 0.45, (p.w ?? 1.1) / 2, 0.3, "wood", LOW)],
+  plantbig: [C2(0, 0, 0, 0.5, 0.28, "stone", LOW)],
+  gate: [B(-0.56, 0, 0, 2.4, 0.06, 0.3, "metal", LOW), B(0.56, 0, 0, 2.4, 0.06, 0.3, "metal", LOW)],
+  belt: [B(0, 0, 0, 0.76, 0.37, 1.45, "metal"), B(0, 0, 0, 1.38, 0.46, 0.6, "metal")],
+  ticket: [C2(0, 0, 0, 1.3, 0.14, "metal", LOW)],
+  vests: [B(0, 0, 0, 1.75, 0.9, 0.25, "cloth")],
+  lockbench: (p) => [B(0, 0, 0, 0.47, (p.w ?? 2.4) / 2, 0.2, "wood", LOW)],
+  gunbench: [B(0, 0, 0, 0.92, 1.2, 0.48, "wood")],
+  ammo: (p) => [B(0, 0, 0, 1.9, (p.w ?? 1.6) / 2, 0.27, "metal")],
+  workbench: (p) => [B(0, 0, 0, 0.92, (p.w ?? 2.6) / 2, 0.38, "wood")],
+  toolcab: [B(0, 0, 0, 1, 0.42, 0.26, "metal")],
+  hoist: [B(0, 0.1, 0, 0.18, 0.46, 0.85, "metal", LOW), B(0, -0.65, 0, 1.7, 0.1, 0.1, "metal", LOW), B(0, 0.86, 0.5, 1.2, 0.3, 0.3, "metal", LOW)],
+  shelving: (p) => [B(0, 0, 0, 2, (p.w ?? 1.7) / 2, 0.25, "metal")],
+  retrofridge: [B(0, 0, 0, 1.6, 0.34, 0.31, "metal")],
+  kitchen: (p) => [B(0, 0, 0, 0.92, (p.w ?? 2) / 2, 0.31, "wood")],
+  plantable: [B(0, 0, 0, 0.82, 1.05, 0.6, "wood", LOW)],
+  stool: [C2(0, 0, 0, 0.58, 0.2, "metal", LOW)],
+  punchbag: [C2(0, 0, 0.6, 1.9, 0.2, "cloth", LOW)],
+  worklight: [C2(0, 0, 0, 1.8, 0.1, "metal", LOW)],
+  project: [B(0, 0, 1.32, 2.42, 0.86, 2.05, "metal")],
+  bike: [B(0, 0, 0, 1, 0.28, 0.85, "metal", LOW)],
+  stashbox: [B(0, 0, 0, 0.68, 0.66, 0.33, "metal", LOW)],
+  jerries: [B(0, 0.1, 0, 0.45, 0.5, 0.25, "metal", LOW)],
+  baskets: [B(0, 0, 0, 0.5, 0.25, 0.18, "metal", LOW)],
+  freezer: (p) => [B(0, 0, 0, 0.95, (p.w ?? 1.8) / 2, 0.4, "metal")],
+  magrack: (p) => [B(0, 0, 0, 1.75, (p.w ?? 1.5) / 2, 0.2, "metal")],
+  cans: [B(0, 0, 0, 0.7, 0.45, 0.45, "metal", LOW)],
+  fruit: (p) => [B(0, 0, 0, 0.95, (p.w ?? 2) / 2, 0.38, "wood")],
+  bread: [B(0, 0, 0, 1.7, 0.7, 0.26, "wood")],
+  deposit: [],
+  writedesk: [B(0, 0, 0, 1.03, 0.78, 0.33, "wood")],
+  bust: [B(0, 0, 0, 1.75, 0.23, 0.23, "stone")],
+  vitrine: (p) => [B(0, 0, 0, 2.14, (p.w ?? 1) / 2, 0.24, "glass")],
+  hightable: [C2(0, 0, 0, 1.08, 0.24, "metal", LOW)],
+  wrapped: (p) => [B(0, 0, 0, 0.13 + (3 + Math.floor(p.v * 2)) * 0.345, 0.6, 0.58, "wood")],
+  drums: [B(0, 0, 0, 1, 0.6, 0.58, "metal")],
+  jack: [B(0, 0.1, 0, 0.42, 0.28, 0.75, "metal", LOW)],
+  stove: (p) => [B(0, 0, 0, 0.85, 0.42, 0.32, "metal"), C2(0, -0.12, 0.8, p.h ?? 3, 0.09, "metal", LOW)],
+  sacks: [B(0, 0, 0, 0.55, 0.6, 0.28, "cloth", LOW)],
+  applebarrel: [C2(0, 0, 0, 0.7, 0.32, "wood", LOW)],
+  clothes: (p) => [B(0, 0, 0, 1.6, (p.w ?? 1.6) / 2, 0.22, "cloth")]
 };
 
 // src/shared/world/solid.ts
@@ -6637,11 +7005,11 @@ function stepMove(m, i, col, mod = MOD0, dt = TICK) {
       m.st = Math.max(0, m.st - 0.05);
     }
   }
-  const v = Math.hypot(m.vx, m.vz), steps = Math.max(1, Math.ceil(v * dt / 0.22)), sd = dt / steps, H = bodyH(m.cr, mod.down);
+  const v = Math.hypot(m.vx, m.vz), steps = Math.max(1, Math.ceil(v * dt / 0.22)), sd = dt / steps, H2 = bodyH(m.cr, mod.down);
   for (let k = 0; k < steps; k++) {
     m.x += m.vx * sd;
     m.z += m.vz * sd;
-    if (col.pushOut(m, R, m.y + STEP, m.y + H, n, mod.own)) {
+    if (col.pushOut(m, R, m.y + STEP, m.y + H2, n, mod.own)) {
       const nl = Math.hypot(n.x, n.z);
       if (nl > 0.01) {
         const nx = n.x / nl, nz = n.z / nl, d = m.vx * nx + m.vz * nz;
@@ -6671,8 +7039,8 @@ function stepMove(m, i, col, mod = MOD0, dt = TICK) {
   m.gr = false;
   if (m.vy > 0) {
     const c = col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own);
-    if (m.y + H > c) {
-      m.y = c - H;
+    if (m.y + H2 > c) {
+      m.y = c - H2;
       m.vy = 0;
     }
   }
@@ -6962,8 +7330,8 @@ var cellSpot = (e, tri, out, y) => {
   return { x: e.x + Math.sin(n3) * d, z: e.z + Math.cos(n3) * d, y, yaw: n3, ok: true };
 };
 function pieceShapes(p) {
-  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H = WALL_T / 2, own3 = p.id;
-  const loc = (lx, y0, y1, hx, hz = H, lz = 0) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, mt, own3));
+  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H2 = WALL_T / 2, own3 = p.id;
+  const loc = (lx, y0, y1, hx, hz = H2, lz = 0) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, mt, own3));
   switch (p.k) {
     case "fsq":
       loc(0, -2.6, 0, APO, APO);
@@ -7005,8 +7373,8 @@ function pieceShapes(p) {
     case "roof": {
       const m = p.h ?? 0;
       o2.push(rampShape(p.x, p.z, p.y, p.y + ROOF_H, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own3));
-      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H, APO, p.yaw, 0, F_SOLID, mt, own3));
-      if (m & 4) loc(0, 0, ROOF_H, APO, H, APO);
+      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H2, APO, p.yaw, 0, F_SOLID, mt, own3));
+      if (m & 4) loc(0, 0, ROOF_H, APO, H2, APO);
       break;
     }
     case "ramp":
@@ -7802,17 +8170,17 @@ function grow(w2, dt) {
     for (let i = 0; i < 4; i++) {
       const p = d.pl[i];
       if (!p) continue;
-      const T2 = gn(p, "T"), H = gn(p, "H");
+      const T2 = gn(p, "T"), H2 = gn(p, "H");
       const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
-      p.w -= dt / 170 * (1 + 0.32 * T2) * Math.max(0.4, 1 - 0.13 * H);
+      p.w -= dt / 170 * (1 + 0.32 * T2) * Math.max(0.4, 1 - 0.13 * H2);
       if (sp && tank && p.w < 0.75) {
         p.w += 0.05 * dt * sp.p;
         tank.wtr -= 0.22 * dt;
       }
       if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
       p.w = clamp(p.w, 0, 1);
-      const lt = Math.min(1, light * (1 + 0.1 * H));
-      if (p.w < 0.03) p.hp -= dt / (70 + H * 15);
+      const lt = Math.min(1, light * (1 + 0.1 * H2));
+      if (p.w < 0.03) p.hp -= dt / (70 + H2 * 15);
       else p.hp = Math.min(1, p.hp + dt / 90);
       if (p.gr < 1) {
         p.gr = Math.min(1, p.gr + dt / 330 * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
@@ -8376,15 +8744,15 @@ var WalkGrid = class {
     this.heap.length = 0;
     this.hf.length = 0;
     const tx = b % G, tz = Math.floor(b / G);
-    const H = (k) => {
+    const H2 = (k) => {
       const dx = Math.abs(k % G - tx), dz = Math.abs(Math.floor(k / G) - tz);
       return (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)) * 1.25;
     };
     this.g[a] = 0;
     this.st[a] = st2;
     this.from[a] = -1;
-    this.push(a, H(a));
-    let n3 = 0, best = a, bh = H(a), ok = false;
+    this.push(a, H2(a));
+    let n3 = 0, best = a, bh = H2(a), ok = false;
     const cl = this.cl;
     while (this.heap.length) {
       const k = this.pop();
@@ -8396,7 +8764,7 @@ var WalkGrid = class {
       if (cl[k] === st2) continue;
       cl[k] = st2;
       if (++n3 > max) break;
-      const hk = H(k);
+      const hk = H2(k);
       if (hk < bh) {
         bh = hk;
         best = k;
@@ -8418,7 +8786,7 @@ var WalkGrid = class {
           this.st[q] = st2;
           this.g[q] = c;
           this.from[q] = k;
-          this.push(q, c + H(q));
+          this.push(q, c + H2(q));
         }
       }
     }
@@ -10419,9 +10787,9 @@ function rayActor(w2, a, ox, oy, oz, d, rt) {
   }
   if (a.st === DOWN) return { t: raySphere(ox, oy, oz, d, x, y + 0.3, z, 0.42), head: false };
   if (Math.hypot(x - ox, z - oz) > 400) return { t: -1, head: false };
-  const H = bodyH(cr);
-  const hd = raySphere(ox, oy, oz, d, x + fwdX(a.yaw) * 0.04, y + H - 0.15, z + fwdZ(a.yaw) * 0.04, 0.155);
-  const to = rayCyl(ox, oy, oz, d, x, y + H * 0.45, y + H - 0.3, z, 0.27), lg = rayCyl(ox, oy, oz, d, x, y, y + H * 0.45, z, 0.21);
+  const H2 = bodyH(cr);
+  const hd = raySphere(ox, oy, oz, d, x + fwdX(a.yaw) * 0.04, y + H2 - 0.15, z + fwdZ(a.yaw) * 0.04, 0.155);
+  const to = rayCyl(ox, oy, oz, d, x, y + H2 * 0.45, y + H2 - 0.3, z, 0.27), lg = rayCyl(ox, oy, oz, d, x, y, y + H2 * 0.45, z, 0.21);
   let t = -1, head = false;
   if (to >= 0) t = to;
   if (lg >= 0 && (t < 0 || lg < t)) t = lg;
@@ -12853,10 +13221,10 @@ function* craft(b, k, n3 = 1) {
   return b.n(k) > had;
 }
 function node(b, k) {
-  const { w: w2 } = b, H = home(b);
+  const { w: w2 } = b, H2 = home(b);
   let o2 = null, bs = 1e9;
   const add = (id, x, y, z, r, ow, key) => {
-    const d = b.dist(x, z), s = d + (H ? dist2(x, z, H.x, H.z) * 0.35 : 0) + (inCity2(x, z) ? 70 : 0);
+    const d = b.dist(x, z), s = d + (H2 ? dist2(x, z, H2.x, H2.z) * 0.35 : 0) + (inCity2(x, z) ? 70 : 0);
     if (s >= bs || b.shunned(key)) return;
     const c = b.mind.claims.get(key);
     if (c && c.by !== b.a.id && c.t > w2.t) return;
@@ -13566,24 +13934,24 @@ function* rob(b, s) {
     return false;
   }
   b.say("Klart! Vi drar!", 30, "crime");
-  const H = home(b) ?? w2.m.hideout, c = b.findCar(60);
+  const H2 = home(b) ?? w2.m.hideout, c = b.findCar(60);
   if (c) yield* b.board(c);
   b.mem.masked = w2.t - 3;
   if (worth(a.inv) > 12e3 && !taken(b, "wash")) return yield* wash(b);
-  yield* b.travel(H.x, H.z + 6, 8, { fast: true });
+  yield* b.travel(H2.x, H2.z + 6, 8, { fast: true });
   return true;
 }
 function away(b) {
   const { w: w2, a } = b, G2 = w2.grid, dx = a.mv.x - b.fx, dz = a.mv.z - b.fz, an = Math.atan2(dz, dx);
   let o2 = [a.mv.x + dx, a.mv.z + dz], bs = -1e9;
-  const H = home(b) ?? w2.m.hideout;
+  const H2 = home(b) ?? w2.m.hideout;
   for (let i = 0; i < 16; i++) {
     const t = an + (i % 8 - 3.5) / 3.5 * 1.9, r = i < 8 ? 24 : 42, x = a.mv.x + Math.cos(t) * r, z = a.mv.z + Math.sin(t) * r;
     const p = G2.spot(x, z, 3);
     if (!p) continue;
     const h = G2.h[G2.idx(p[0], p[1])];
     const seen = w2.col.los(b.fx, b.fy + 1.6, b.fz, p[0], h + 1.2, p[1], F_SIGHT);
-    const s = dist2(p[0], p[1], b.fx, b.fz) + (seen ? 0 : 26) + (inCity2(p[0], p[1]) ? 0 : 8) - dist2(p[0], p[1], H.x, H.z) * 0.12 + b.rnd(0, 8);
+    const s = dist2(p[0], p[1], b.fx, b.fz) + (seen ? 0 : 26) + (inCity2(p[0], p[1]) ? 0 : 8) - dist2(p[0], p[1], H2.x, H2.z) * 0.12 + b.rnd(0, 8);
     if (s > bs) {
       bs = s;
       o2 = p;
@@ -13736,9 +14104,9 @@ function* evacuate(b, x, z) {
 }
 function* lieLow(b) {
   const { a } = b;
-  const H = home(b) ?? b.w.m.hideout;
+  const H2 = home(b) ?? b.w.m.hideout;
   b.mask(false);
-  yield* b.travel(H.x, H.z + 7, 6, { fast: true });
+  yield* b.travel(H2.x, H2.z + 7, 6, { fast: true });
   if (!inCity2(a.mv.x, a.mv.z)) return true;
   return yield* b.idle(8);
 }

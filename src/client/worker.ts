@@ -13,7 +13,8 @@ function hosting(m: FromHost): void {
   if (!p) { p = hub.connect({ send: (q) => post(c ? { c, s: JSON.stringify(q) } : { c, m: q }), close: () => post({ c, x: 1 }) }); peers.set(c, p); } if (m.o) return; try { hub.msg(p, m.s ? (JSON.parse(m.s) as ToServer) : m.m!); } catch (er) { console.error('meddelande', er); }
 }
 self.onmessage = (e: MessageEvent) => {
-  if ('bye' in e.data) { hub?.saveAll(); hub = null; return; } if ('host' in e.data || 'c' in e.data) { hosting(e.data as FromHost); return; }
+  // Spelets egna meddelanden har alltid t. Värdens kuvert har det aldrig. Kommandon heter också c, så gå aldrig på det.
+  if ('bye' in e.data) { hub?.saveAll(); hub = null; return; } if (!('t' in e.data)) { hosting(e.data as FromHost); return; }
   const m = e.data as ToServer | { t: 'stop' };
   if (m.t === 'stop') { room = null; cl = null; return; }
   if (m.t === 'hello') {
