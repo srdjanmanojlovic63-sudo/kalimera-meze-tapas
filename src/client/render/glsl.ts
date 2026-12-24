@@ -122,7 +122,8 @@ vec3 grassTone(vec3 a, vec2 p){ float m1=texture(uNoise,p*.017).r, m2=texture(uN
 vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 L=uSunDir;
   float nl=dot(s.n,L), gl=dot(s.ng,L);
-  float sh = gl>-.15 ? shadowAt(P,s.ng) : 0.;
+  // Ytor som solen bara stryker längs får inget solljus: där blir skuggans kant till strimmor
+  float sh = gl>-.15 ? shadowAt(P,s.ng)*(s.sss>.01?1.:smoothstep(0.,.11,gl)) : 0.;
   if(uCloud>.01) sh*=cloudShadow(P);
   // Mjuk toon-ramp: bred, ren ljuszon och tydlig skuggkant
   float w=.10+.35*s.sss;

@@ -266,6 +266,24 @@ function axles(k: string): [number, number][] { const D = CARS[k]!, z = k === 'm
 export function carGeo(k: string): Built {
   let b = cache.get(k); if (b) return b; b = k === 'moped' ? buildMoped() : k === 'armored' ? buildArmored() : buildCar(k); cache.set(k, b); const w = wheelGeo(k).g, M = new THREE.Matrix4(), near = b.body.build(), mid = reindex(near, b.body.mid); b.body.mask = 4; for (const [x, z] of axles(k)) b.body.add(w, M.makeRotationY(x < 0 ? Math.PI : 0).setPosition(x, CARS[k]!.wr, z)); b.lv = [near, mid, b.body.pick(b.body.far)]; return b;
 }
+/** Kopierar in en riktig bil i g med fast lack: vrak, projektbilar och annat som aldrig körs. rust 0–1, wheels = vilka hjul som sitter kvar. */
+export function carInto(g: Geo, k: string, paint: number, o: { rust?: number; wheels?: number[]; glass?: boolean; seed?: number; fine?: boolean } = {}): void {
+  const b = carGeo(k), B0 = b.body, R = new Rng(o.seed ?? 1), rust = o.rust ?? 0, ph = [R.range(0, 9), R.range(0, 9), R.range(0, 9)], P = [(paint >> 16) & 255, (paint >> 8) & 255, paint & 255], keep = g.rt, was = g.mask;
+  const put = (src: Geo, ix: number[], M: THREE.Matrix4 | null) => {
+    const T = M ? g.M.clone().multiply(M) : g.M, N = new THREE.Matrix3().getNormalMatrix(T), v = new THREE.Vector3(), n = new THREE.Vector3(), at = new Map<number, number>();
+    const V = (i: number): number => {
+      let q = at.get(i); if (q !== undefined) return q; const x = src.pos[i * 3]!, y = src.pos[i * 3 + 1]!, z = src.pos[i * 3 + 2]!; v.set(x, y, z).applyMatrix4(T); n.set(src.nor[i * 4]!, src.nor[i * 4 + 1]!, src.nor[i * 4 + 2]!).applyMatrix3(N).normalize(); q = g.vert(0, 0, 0, 0, 1, 0, src.uv[i * 2]!, src.uv[i * 2 + 1]!); at.set(i, q);
+      g.pos[q * 3] = v.x; g.pos[q * 3 + 1] = v.y; g.pos[q * 3 + 2] = v.z; for (let j = 0; j < 3; j++) g.nor[q * 4 + j] = Math.round(n.getComponent(j) * 127); for (let j = 0; j < 4; j++) { g.col[q * 4 + j] = src.col[i * 4 + j]!; g.mat[q * 4 + j] = src.mat[i * 4 + j]!; }
+      const f = src.mat[i * 4 + 3]!; if (f & 128) { g.mat[q * 4 + 1] = 0; g.mat[q * 4 + 2] = 64; } else if (f & FL_PAINT) { for (let j = 0; j < 3; j++) g.col[q * 4 + j] = Math.round((src.col[i * 4 + j]! * P[j]!) / 255); }
+      if (rust > 0 && !(f & 128)) { const w = Math.sin(x * 3.1 + ph[0]! + Math.sin(z * 2.3 + ph[1]!) * 1.4) + Math.sin(z * 2.7 + y * 3.9 + ph[2]!) + (0.75 - y) * 0.9, t = clamp((w - 1.5 + rust * 2.4) * 0.8, 0, 1) * 0.9; for (const [j, c] of [[0, 112], [1, 62], [2, 38]] as const) g.col[q * 4 + j] = Math.round(g.col[q * 4 + j]! * (1 - t) + c * t); g.mat[q * 4 + 2] = Math.round(g.mat[q * 4 + 2]! * (1 - t) + 235 * t); }
+      g.mat[q * 4 + 3] = f & ~(FL_PAINT | 128); return q;
+    };
+    for (let i = 0; i < ix.length; i += 3) g.tri(V(ix[i]!), V(ix[i + 1]!), V(ix[i + 2]!));
+  };
+  g.rt = was & 1; put(B0, o.fine ? B0.idx.slice(0, B0.idx.length) : B0.mid, null); if (g.lod) { g.rt = was & 6; put(B0, B0.far, null); }
+  const W = wheelGeo(k).g; g.rt = was & 1; axles(k).forEach(([x, z], i) => { if (!o.wheels || o.wheels.includes(i)) put(W, W.mid, new THREE.Matrix4().makeRotationY(x < 0 ? Math.PI : 0).setPosition(x, CARS[k]!.wr, z)); });
+  g.rt = keep; if (o.glass !== false && b.glass) { g.mask = was & 3; g.m({ c: 0x12191e, r: 0.06, f: 32 }); g.geom(b.glass); g.mask = was; }
+}
 export function wheelGeo(k: string): { g: Geo; lv: [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry] } { let b = wheels.get(k); if (!b) { const g = buildWheel(k); wheels.set(k, (b = { g, lv: g.levels() })); } return b; }
 export interface CarMats { body: THREE.ShaderMaterial; glass: THREE.ShaderMaterial; decal: THREE.ShaderMaterial; depth: THREE.ShaderMaterial }
 let MATS: CarMats | null = null;

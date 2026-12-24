@@ -24,7 +24,8 @@ export class PostFX {
     this.mAO = fs({ uDepth: u(null), uNoise: G.uNoise, uP: this.uProj, uRes: this.uRes }, /* glsl */ `
       uniform sampler2D uDepth,uNoise; uniform vec4 uP; uniform vec2 uRes;
       float lin(float d){ return uP.w/(d*2.-1.+uP.z); }
-      vec3 vpos(vec2 uv){ float z=lin(texture2D(uDepth,uv).r); return vec3((uv*2.-1.)*uP.xy*z,-z); }
+      // Läs alltid mitt i en djuppunkt: på gränsen mellan två blir släta väggar randiga
+      vec3 vpos(vec2 uv){ vec2 S=vec2(textureSize(uDepth,0)); uv=(floor(uv*S+.02)+.5)/S; float z=lin(texture2D(uDepth,uv).r); return vec3((uv*2.-1.)*uP.xy*z,-z); }
       void main(){
         vec3 p=vpos(vUv); float z=-p.z; if(z>160.){ gl_FragColor=vec4(1.,z/400.,0.,1.); return; }
         vec2 px=1./uRes; vec3 r=vpos(vUv+vec2(px.x,0.)),l=vpos(vUv-vec2(px.x,0.)),t=vpos(vUv+vec2(0.,px.y)),b=vpos(vUv-vec2(0.,px.y));
@@ -92,11 +93,20 @@ export class PostFX {
     this.mFin = fs({ uT: u(null), uD: u(new THREE.Vector2()), uTime: G.uTime, uSh: u(0.35), uGr: u(0.012) }, /* glsl */ `
       uniform sampler2D uT; uniform vec2 uD; uniform float uTime,uSh,uGr;
       float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-      void main(){ // FXAA (lätt) följt av kontrastmedveten skärpa
-        vec4 m=texture2D(uT,vUv); float nw=texture2D(uT,vUv+vec2(-1.,1.)*uD).a, ne=texture2D(uT,vUv+vec2(1.,1.)*uD).a, sw=texture2D(uT,vUv+vec2(-1.,-1.)*uD).a, se=texture2D(uT,vUv+vec2(1.,-1.)*uD).a;
-        float mn=min(m.a,min(min(nw,ne),min(sw,se))), mx=max(m.a,max(max(nw,ne),max(sw,se))); vec3 c=m.rgb; float rg=mx-mn;
-        if(rg>max(.04,mx*.13)){ vec2 d=vec2(-((nw+ne)-(sw+se)),((nw+sw)-(ne+se))); d.y=-d.y; d=vec2(-(nw+ne-sw-se),(nw+sw-ne-se)); float rd=max((nw+ne+sw+se)*.03,.008); float rc=1./(min(abs(d.x),abs(d.y))+rd); d=clamp(d*rc,-6.,6.)*uD; vec3 a=.5*(texture2D(uT,vUv+d*(1./3.-.5)).rgb+texture2D(uT,vUv+d*(2./3.-.5)).rgb); vec3 b=a*.5+.25*(texture2D(uT,vUv-d*.5).rgb+texture2D(uT,vUv+d*.5).rgb); float lb=dot(b,vec3(.299,.587,.114)); c=(lb<mn||lb>mx)?a:b; }
-        else if(uSh>0.){ vec3 n=texture2D(uT,vUv+vec2(0.,uD.y)).rgb+texture2D(uT,vUv-vec2(0.,uD.y)).rgb+texture2D(uT,vUv+vec2(uD.x,0.)).rgb+texture2D(uT,vUv-vec2(uD.x,0.)).rgb; c=clamp(c+(c*4.-n)*uSh*.25,0.,1.); }
+      #define LU(p) texture2D(uT,p).a
+      void main(){ // Kantutjämning som följer kanten till dess ändar (FXAA 3), sedan skärpa på släta ytor
+        vec4 m=texture2D(uT,vUv); float M=m.a, n=LU(vUv-vec2(0.,uD.y)), s=LU(vUv+vec2(0.,uD.y)), w=LU(vUv-vec2(uD.x,0.)), e=LU(vUv+vec2(uD.x,0.)); vec3 c=m.rgb;
+        float mx=max(M,max(max(n,s),max(w,e))), rg=mx-min(M,min(min(n,s),min(w,e)));
+        if(rg>max(.045,mx*.14)){
+          float nw=LU(vUv-uD), se=LU(vUv+uD), ne=LU(vUv+vec2(uD.x,-uD.y)), sw=LU(vUv+vec2(-uD.x,uD.y));
+          bool hz=abs(nw+sw-2.*w)+2.*abs(n+s-2.*M)+abs(ne+se-2.*e)>=abs(sw+se-2.*s)+2.*abs(w+e-2.*M)+abs(nw+ne-2.*n);
+          float sb=clamp(abs(((n+s+w+e)*2.+nw+ne+sw+se)/12.-M)/rg,0.,1.); if(!hz){ n=w; s=e; }
+          float gn=abs(n-M), gs=abs(s-M), len=hz?uD.y:uD.x, avg=.5*(M+(gn>=gs?n:s)), gr=max(gn,gs)*.25; if(gn>=gs) len=-len;
+          vec2 q=vUv+(hz?vec2(0.,len*.5):vec2(len*.5,0.)), o=hz?vec2(uD.x,0.):vec2(0.,uD.y), a=q-o, b=q+o; float la=LU(a)-avg, lb=LU(b)-avg; bool da=abs(la)>=gr, db=abs(lb)>=gr;
+          for(int i=0;i<5;i++){ if(da&&db) break; float k=i<1?1.5:i<3?2.:i<4?4.:8.; if(!da){ a-=o*k; la=LU(a)-avg; da=abs(la)>=gr; } if(!db){ b+=o*k; lb=LU(b)-avg; db=abs(lb)>=gr; } }
+          float A=hz?vUv.x-a.x:vUv.y-a.y, B=hz?b.x-vUv.x:b.y-vUv.y; bool ok=((A<B?la:lb)<0.)!=(M-avg<0.);
+          float f=ok?.5-min(A,B)/(A+B):0.; sb=(3.-2.*sb)*sb*sb; f=max(f,sb*sb*.5); c=texture2D(uT,vUv+(hz?vec2(0.,len*f):vec2(len*f,0.))).rgb; }
+        else if(uSh>0.){ vec3 z=texture2D(uT,vUv+vec2(0.,uD.y)).rgb+texture2D(uT,vUv-vec2(0.,uD.y)).rgb+texture2D(uT,vUv+vec2(uD.x,0.)).rgb+texture2D(uT,vUv-vec2(uD.x,0.)).rgb; c=clamp(c+(c*4.-z)*uSh*.25,0.,1.); }
         c+=(h(gl_FragCoord.xy+fract(uTime)*91.)-.5)*uGr; gl_FragColor=vec4(c,1.); }`);
   }
 

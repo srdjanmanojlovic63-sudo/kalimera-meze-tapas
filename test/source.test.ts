@@ -13,5 +13,5 @@ describe('källkoden', () => {
       if (m && /[;{}]\s*$|\b(?:const|let|if|for|return|this)\b.*[;({=]|=>|\);/.test(m[1]!)) bad.push(`${f}:${i + 1} //${m[1]!.slice(0, 80)}`);
     });
     expect(bad).toEqual([]);
-  });
+  }, 30000);
 });

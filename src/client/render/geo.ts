@@ -44,7 +44,7 @@ export class Geo {
   dropFar = 0.3;
   /** Vilka nivåer som får innehåll: 1 nära, 2 mellan, 4 långt bort. */
   mask = 7;
-  private rt = 7;
+  rt = 7;
   mid: number[] = [];
   far: number[] = [];
   private stack: THREE.Matrix4[] = [];
@@ -115,6 +115,12 @@ export class Geo {
   }
   /** Kör f så att det bara hamnar i vissa nivåer. */
   only(bits: number, f: () => void): this { const o = this.rt; this.rt = o & bits; if (this.rt & this.mask) f(); this.rt = o; return this; }
+
+  /** Stor yta a→b, a→d i rutor om högst s meter, så att ingen triangel blir så stor att den klipps fel intill kameran. */
+  sheet(a: number[], b: number[], d: number[], ao = 1, s = 6): this {
+    const u = [0, 1, 2].map((k) => b[k]! - a[k]!), v = [0, 1, 2].map((k) => d[k]! - a[k]!), U = Math.hypot(...u), V = Math.hypot(...v), n = Math.max(1, Math.ceil(U / s)), m = Math.max(1, Math.ceil(V / s)); const P = (i: number, j: number): number[] => [0, 1, 2].map((k) => a[k]! + (u[k]! * i) / n + (v[k]! * j) / m);
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) this.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), (U * i) / n, (V * j) / m, (U * (i + 1)) / n, (V * (j + 1)) / m, ao, ao); return this;
+  }
 
   /** Fyrhörning a,b,c,d motsols sedd framifrån. uv anges i meter. */
   quad(a: number[], b: number[], c: number[], d: number[], u0 = 0, v0 = 0, u1?: number, v1?: number, aoB = 1, aoT = 1): this {

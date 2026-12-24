@@ -5,6 +5,7 @@
  * Koordinater: x österut, z söderut, y uppåt. Staden ligger i mitten mot havet i söder.
  */
 import { Rng, fbm2, noise2, hash2 } from '../rng.ts';
+import { furnish } from './interior.ts';
 import { clamp, dist2, lerp, segDist, smooth, yawTo, TAU } from '../math.ts';
 import {
   GROUNDS, type Building, type BuildingStyle, type CarSpot, type Clearing, type DoorDef, type ExtractPoint, type GroundKind, type HeistPoint,
@@ -78,6 +79,7 @@ export class MapBuilder {
     this.nature();
     this.groundTypes();
     this.navGraph();
+    furnish(this.m);
     return this.m;
   }
 
@@ -306,7 +308,7 @@ export class MapBuilder {
         inner: [w(-7, -1.6, 7, -1.6, 4, [o(11.75, 1.2, 0, 2.3, 'door')])],
         doors: [[-0.8, 4.5, 0, 1.8, 2.5, 'glass', 'none'], [4.6, -4.5, 0, 1.2, 2.3, 'steel', 'locked'], [4.75, -1.6, 0, 1.2, 2.3, 'wood', 'staff']],
         style: 'modern', tint: 0xe8e4da, trim: 0xd8432f, inTint: 0xe6e2d6, floor: 'checker', roofed: true,
-        lights: [[-3, 1.5, 0xfff0d8, 1.15], [3.5, 1.5, 0xfff0d8, 1.15], [0, -3.2, 0xffd9a0, 0.6]],
+        lights: [[-3, 1.5, 0xfff0d8, 0.8], [3.5, 1.5, 0xfff0d8, 0.8], [0, -3.2, 0xffd9a0, 0.5]],
       });
       sh.P('counter', -4.6, 1.4, HP, { w: 3.4 }); sh.P('cashreg', -4.4, 1.1, HP, { y: 1.02 });
       sh.P('shelf', 1.6, 1.4, 0, { w: 3 }); sh.P('shelf', 1.6, -0.2, 0, { w: 3 }); sh.P('fridge', 6.4, 1.6, -HP, { w: 3 }); sh.P('coffee', -6.5, 3.6, HP);
@@ -381,7 +383,7 @@ export class MapBuilder {
         S: [o(2.7, 3.8, 0.55, 2.9, 'shop'), o(6, 1.7, 0, 2.5, 'door'), o(9.3, 3.8, 0.55, 2.9, 'shop')], N: [o(9.4, 1.2, 0, 2.3, 'door')],
         inner: [w(-6, -2.3, 6, -2.3, 3.9, [o(9.3, 1.2, 0, 2.3, 'door')])],
         doors: [[0, 6, 0, 1.7, 2.5, 'glass', 'none'], [3.4, -6, 0, 1.2, 2.3, 'steel', 'locked'], [3.3, -2.3, 0, 1.2, 2.3, 'wood', 'staff']],
-        tint: 0xe0c08a, inTint: 0xe9e4d4, floor: 'checker', lights: [[-2.5, 2, 0xf4fbff, 1.2], [2.8, 2, 0xf4fbff, 1.2], [0, -4.2, 0xffd9a0, 0.6]],
+        tint: 0xe0c08a, inTint: 0xe9e4d4, floor: 'checker', lights: [[-2.5, 2, 0xf4fbff, 0.82], [2.8, 2, 0xf4fbff, 0.82], [0, -4.2, 0xffd9a0, 0.5]],
       });
       live.P('counter', -4.1, 2.6, HP, { w: 3.6 }); live.P('cashreg', -3.9, 2.2, HP, { y: 1.02 });
       live.P('shelf', 1.4, 3.4, 0, { w: 4 }); live.P('shelf', 1.4, 0.9, 0, { w: 4 }); live.P('fridge', 5.5, 1.6, -HP, { w: 5 }); live.P('candy', -4.4, -1.1, 0.2);
@@ -412,7 +414,7 @@ export class MapBuilder {
         N: [o(19.4, 1.2, 0, 2.3, 'door')],
         inner: [w(-11, -1.4, 11, -1.4, 5.2, [o(5.2, 2.2, 0, 2.7, 'door'), o(12.6, 1.2, 0, 2.3, 'door'), o(18.6, 1.2, 0, 2.3, 'door')]), w(-2, -7, -2, -1.4, 5.2, []), w(4.4, -7, 4.4, -1.4, 5.2, [])],
         doors: [[0, 7, 0, 2.4, 2.9, 'glass', 'none'], [8.4, -7, 0, 1.2, 2.3, 'steel', 'locked'], [-5.8, -1.4, 0, 2.2, 2.7, 'vault', 'vault'], [1.6, -1.4, 0, 1.2, 2.3, 'wood', 'staff'], [7.6, -1.4, 0, 1.2, 2.3, 'steel', 'staff']],
-        tint: 0xc9b48e, inTint: 0xcfc3a8, floor: 'marble', lights: [[-6, 2.6, 0xffe2b0, 1.5], [6, 2.6, 0xffe2b0, 1.5], [-6.4, -4.2, 0xdff0ff, 1], [1.2, -4.2, 0xffe2b0, 0.7], [7.6, -4.2, 0xffe2b0, 0.7]],
+        tint: 0xc9b48e, inTint: 0xcfc3a8, floor: 'marble', lights: [[-6, 2.6, 0xffe2b0, 1.15], [6, 2.6, 0xffe2b0, 1.15], [-6.4, -4.2, 0xdff0ff, 0.8], [1.2, -4.2, 0xffe2b0, 0.7], [7.6, -4.2, 0xffe2b0, 0.7]],
       });
       b.P('teller', -4.5, 1.2, 0, { w: 9 }); b.P('teller', 5.4, 1.2, 0, { w: 6 }); for (const x of [-8, -3.4, 3.4, 8]) b.P('column', x, 4.3, 0, { h: 5.2 });
       b.P('desk', 1.2, -4.8, 0); b.P('desk', 7.6, -5, 0); b.P('plant', -10.2, 6, 0); b.P('plant', 10.2, 6, 0); b.P('ropes', -2, 3.6, 0); b.P('atm', 9.9, 1.4, -HP); b.P('atm', 9.9, 2.8, -HP); b.P('safe', 10, -6.2, 0);
@@ -482,11 +484,11 @@ export class MapBuilder {
         w(-12, -4, -1.7, -4, 4.2, []), w(1.7, -4, 12, -4, 4.2, []), w(1.7, -9.4, 12, -9.4, 4.2, []),
       ],
       doors: [[0, 15, 0, 3, 2.8, 'glass', 'none'], [0, -15, 0, 1.6, 2.4, 'steel', 'police'], [-1.7, 0.5, HP, 1.5, 2.4, 'steel', 'police'], [-1.7, -9, HP, 1.5, 2.4, 'vault', 'police'], [1.7, -6.6, HP, 1.3, 2.4, 'bars', 'cell'], [1.7, -12, HP, 1.3, 2.4, 'bars', 'cell']],
-      style: 'modern', tint: 0x6d7f92, trim: 0xe8edf2, inTint: 0xc6d0d6, floor: 'tiles',
-      lights: [[-6, 10, 0xeaf4ff, 1.35], [6, 10, 0xeaf4ff, 1.35], [0, 0, 0xeaf4ff, 0.9], [0, -10, 0xeaf4ff, 0.9], [-7, 0.5, 0xeaf4ff, 1.1], [-7, -9.5, 0xfff0d0, 1.1], [7, 0.5, 0xeaf4ff, 1.1], [7, -6.8, 0xcfe4ff, 0.8], [7, -12.2, 0xcfe4ff, 0.8]],
+      style: 'modern', tint: 0x6d7f92, trim: 0xe8edf2, inTint: 0xaab6bf, floor: 'tiles',
+      lights: [[-6, 10, 0xe4f0ff, 0.85], [6, 10, 0xe4f0ff, 0.85], [0, 0, 0xe4f0ff, 0.6], [0, -10, 0xe4f0ff, 0.6], [-7, 0.5, 0xe4f0ff, 0.8], [-7, -9.5, 0xffe6c0, 0.8], [7, 0.5, 0xfff0dc, 0.8], [7, -6.8, 0xcfe4ff, 0.6], [7, -12.2, 0xcfe4ff, 0.6]],
     });
     p.P('reception', 0, 8, 0, { w: 5 }); p.P('waitbench', -9, 13.6, Math.PI, { w: 4 }); p.P('waitbench', 9, 13.6, Math.PI, { w: 4 }); p.P('plant', -11, 6.2); p.P('plant', 11, 6.2); p.P('flag', -3.6, 6.4, 0);
-    p.P('gunrack', -11.6, 2.6, HP); p.P('gunrack', -11.6, -0.6, HP); p.P('lockers', -6, -3.6, 0, { w: 6 }); p.P('table', -6.4, 0.8, 0, { w: 2.6 }); p.P('shieldrack', -3.6, 4.5, Math.PI);
+    p.P('gunrack', -11.6, 2.6, HP); p.P('gunrack', -11.6, -0.6, HP); p.P('lockers', -6, -3.6, 0, { w: 6 }); p.P('gunbench', -6.4, 0.8, 0); p.P('shieldrack', -3.6, 4.5, Math.PI);
     p.P('evshelf', -11.4, -7, HP, { w: 4 }); p.P('evshelf', -11.4, -12, HP, { w: 4 }); p.P('evshelf', -7, -14.4, 0, { w: 5 }); p.P('counter', -4.4, -6.2, 0, { w: 3 }); p.P('evcrate', -6, -10, 0.3);
     p.P('caseboard', 11.7, 0.5, -HP); p.P('table', 6, 0.6, 0, { w: 3.6 }); p.P('chair', 4.8, 2, 0.2); p.P('chair', 7, 2, -0.2); p.P('desk', 4.2, -2.9, 0); p.P('coffee', 11.4, 4.3, -HP);
     p.P('bunk', 11.2, -5.4, -HP); p.P('bunk', 11.2, -13.6, -HP); p.P('toilet', 10.8, -8.6, -HP); p.P('toilet', 10.8, -10.4, -HP);
@@ -528,13 +530,13 @@ export class MapBuilder {
     {
       const k = this.shell('klubb', 'klubb', 'KLUBB MIDNATT', -19.6, 158, HP, 16, 20, 5, {
         S: [o(8, 2.2, 0, 2.7, 'door')], N: [o(13.6, 1.3, 0, 2.3, 'door')],
-        inner: [w(-8, -5, 8, -5, 5, [o(12.4, 1.3, 0, 2.3, 'door')]), w(-1.6, -10, -1.6, -5, 5, [])],
+        inner: [w(-8, -5, 8, -5, 5, [o(2.6, 1.4, 0, 2.4, 'gap'), o(12.4, 1.3, 0, 2.3, 'door')]), w(-1.6, -10, -1.6, -5, 5, [])],
         doors: [[0, 10, 0, 2.2, 2.7, 'steel', 'none'], [5.6, -10, 0, 1.3, 2.3, 'steel', 'locked'], [4.4, -5, 0, 1.3, 2.3, 'steel', 'staff']],
         style: 'brick', tint: 0x5b3140, inTint: 0x2b2238, floor: 'concrete',
         lights: [[-3, 4, 0xff2fa0, 1.5], [3, 1, 0x4a5cff, 1.6], [-4, -1.5, 0x9a3cff, 1.4], [6, 6, 0xffa040, 0.8], [3, -7.4, 0xffc07a, 0.8], [-5, -7.4, 0xff4060, 0.7]],
       });
       k.P('barcounter', 5.6, 3.4, -HP, { w: 8 }); k.P('barshelf', 7.6, 3.4, -HP, { w: 7 }); k.P('djbooth', -3, -3.7, 0); k.P('dancefloor', -2.6, 1.2, 0, { w: 7, d: 6 }); for (const z of [-2.6, 0, 2.6, 5.2]) k.P('booth', -7, z, HP);
-      k.P('speaker', -6.6, -4.3, 0.3); k.P('speaker', 0.8, -4.3, -0.3); k.P('safe', 0, -9.3, 0); k.P('desk', 3, -8.4, 0); k.P('couch', 6.8, -7.4, -HP); k.P('pool', -5, -7.6, HP); k.P('discoball', -2.6, 1.2, 0, { y: 4 });
+      k.P('speaker', -7.2, -4.3, 0.3); k.P('speaker', 0.8, -4.3, -0.3); k.P('safe', 0, -9.3, 0); k.P('desk', 3, -8.4, 0); k.P('couch', 6.8, -7.4, -HP); k.P('pool', -5, -7.6, HP); k.P('discoball', -2.6, 1.2, 0, { y: 4 });
       this.npc(k, 'bartender', 6.7, 3.4, HP); this.npc(k, 'guard', 1.6, 8.4, 0.2); this.npc(k, 'guard', 3, -6.6, Math.PI); this.npc(k, 'dancer', -3.6, 1, 0.5); this.npc(k, 'dancer', -1.4, 2.2, 2); this.npc(k, 'dancer', -2.4, -0.4, 4);
       this.heist(k, 'register', 5.4, 3.4, 1.8); this.heist(k, 'safe', 0, -8.5, 1.7);
       this.bld(-19.6, 158, 20, 16, 2, 'brick', { lift: 5, tint: 0x5b3140, roof: 'gable', ridge: 'x', roofTint: 0x33383f });
@@ -650,7 +652,7 @@ export class MapBuilder {
       [x, z] = this.clear(x, z, 5, 4.6, yaw, 2.4);
       const sh = this.shell('handel', 'handel-' + v.key, name, x, z, yaw, 9, 7, 3.1, {
         S: [o(2.1, 2.4, 0.8, 2.2, 'win'), o(5, 1.5, 0, 2.25, 'door'), o(7.6, 1.6, 0.8, 2.2, 'win')], N: [o(7.6, 1.2, 0, 2.2, 'door')], doors: [[0.5, 3.5, 0, 1.5, 2.25, 'wood', 'none'], [3.1, -3.5, 0, 1.2, 2.2, 'wood', 'none']],
-        style, tint, trim: 0xf4f0e6, inTint: 0xc9a878, floor: 'wood', roofed: true, lights: [[0, 0.4, 0xffc88a, 1.25]],
+        style, tint, trim: 0xf4f0e6, inTint: 0xc9a878, floor: 'wood', roofed: true, lights: [[0, 0.4, 0xffc88a, 1.0]],
       });
       sh.P('counter', -1.2, -1, 0, { w: 4.6 }); sh.P('shelf', -1.4, -3.1, 0, { w: 4.4 }); sh.P('barrel', 3.8, 2.6); sh.P('crate', 3.7, 1.4, 0.2); sh.P('box', -4, 2.6, 0.2); sh.P('scale', -2.4, -1, 0, { y: 1.02 });
       v.shell = sh.s.id; const [bx, bz] = sh.at(-1.2, 0.3); v.buyer = { x: bx, z: bz, yaw: yaw + Math.PI };
@@ -710,9 +712,9 @@ export class MapBuilder {
         S: [o(4, 4.2, 0, 3.2, 'garage'), o(9.6, 1.3, 0, 2.3, 'door')], E: [o(5, 2, 1.1, 2.3, 'win')], N: [o(3, 2.2, 1.4, 2.5, 'win'), o(10.4, 1.2, 0, 2.3, 'door')],
         doors: [[-2.5, 5, 0, 4.2, 3.2, 'garage', 'none'], [3.1, 5, 0, 1.3, 2.3, 'steel', 'none'], [3.9, -5, 0, 1.2, 2.3, 'steel', 'none']], style: 'brick', tint: 0x7a4a3c, trim: 0x3a3f45, inTint: 0x8c8274, floor: 'concrete', roofed: true, lights: [[-2, 0.5, 0xffb868, 1.3], [4, -2, 0xffb868, 0.8]],
       });
-      g.P('bed', 5.4, -3.6, HP); g.P('carlift', -3, 0.5, 0); g.P('toolrack', -6.2, -1, HP); g.P('tires', -5.6, -4.2, 0); g.P('couch', 5.6, 1.4, -HP); g.P('tv', 1.4, 1.5, HP); g.P('barrel', -5.9, 3.7); g.P('barrel', -5.2, 4.2);
+      g.P('bed', 5.4, -3.6, HP); g.P('carlift', -3, 0.5, 0); g.P('toolrack', -6.2, -1, HP); g.P('tires', -5.6, -4.2, 0); g.P('couch', 5.1, 1.5, 0); g.P('tv', 5.1, 4.55, Math.PI); g.P('barrel', -5.9, 3.7); g.P('barrel', -5.2, 4.2);
       const A = (lx: number, lz: number) => { const [x, z] = g.at(lx, lz); return { x, y: g.s.y, z }; };
-      this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -4.2), bench: A(-1.6, -4.2) };
+      this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -3.9), bench: A(-1.5, -3.9) };
       for (const [lx, lz] of [[2, 0], [0.6, 2], [3.4, 2.6], [1, -2]] as const) this.m.spawns.crime.push({ ...A(lx, lz), yaw: Math.PI });
       this.m.cars.push({ x: gx - 9.5, z: gz + 4, yaw: 0.1, k: 'van' }, { x: gx + 9.4, z: gz + 6, yaw: -0.5, k: 'moped' });
       this.sign(gx - 2.5, g.s.y + 3.6, gz + 5.2, 0, 5, 0.7, 'BILVERKSTAD', 'flat', 0xc9b590); this.prop('wrecks', gx + 11, gz - 5, 0.4, { h: 1 }); this.prop('tires', gx + 8.4, gz + 1.6); this.prop('lamp_village', gx - 7.6, gz + 8); this.light(gx - 7.6, g.s.y + 3.9, gz + 8, 0xffb060, 0.9, 11);
