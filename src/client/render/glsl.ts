@@ -133,6 +133,8 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 vp2=(P+s.n*2.1-uVolMin)*uVolInv;
   vec3 l2=texture(uVolA,vp2).rgb+texture(uVolN,vp2).rgb*uNight;
   lampL=mix(lampL,l2,.45)*(.62+.38*sat(s.n.y*.5+.75));
+  // Hud i neonljus: behåll hudtonen i stället för att bli knallröd
+  float hk=.6*smoothstep(.3,.5,s.sss); lampL=mix(lampL,vec3(dot(lampL,vec3(.36,.44,.20))),hk);
   vec3 amb=ambientAt(s.n)*mix(.1,1.,skyv)*s.ao;
   // Lyft skuggor mot kallt, ljus mot varmt
   vec3 dif=amb+lampL*s.ao+uSunCol*direct;
@@ -154,7 +156,7 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
     if(ld.w>-1.5) att*=smoothstep(ld.w,mix(ld.w,1.,.45),dot(-d,ld.xyz));
     if(att<.002) continue;
     float n0=dot(s.n,d);
-    dif+=lc.rgb*att*sat((n0+.28)/1.28);
+    dif+=mix(lc.rgb,vec3(dot(lc.rgb,vec3(.36,.44,.20))),hk*.7)*(1.-hk*.3)*att*sat((n0+.28)/1.28);
     vec3 H=normalize(d+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);
     spec+=lc.rgb*att*sat(n0*3.)*min(D_ggx(nh,a)*.22,5.)*(F0+(1.-F0)*f);
   }

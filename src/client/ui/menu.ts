@@ -30,8 +30,11 @@ export class Menu {
   private wrap(t: string, ...e: HTMLElement[]): void { set(this.pg, h('div', 'in', this.head(t), ...e)); }
 
   // ---------- Start ----------
+  private inst: [string, () => Promise<boolean>] | null = null;
+  /** Visar knappen som installerar spelet som en app. */
+  offer(label: string, go: () => Promise<boolean>): void { this.inst = [label, go]; if (this.page === 'home') this.go('home'); }
   private home(): void {
-    const S = this.H.set, cont = h('div', 'cont'); set(this.pg, h('div', 'home', h('div', '', h('div', 'logo', logo()), h('div', 'tag', 'Kriminella mot polis i Norrhamn. Två mot två.')), h('div', 'nav', cont, this.nav('Spela', () => this.go('solo')), this.nav('Online', () => this.go('online')), this.nav('Din figur', () => this.go('creator')), this.nav('Så spelar du', () => this.go('how'), 's'), this.nav('Inställningar', () => this.go('settings'), 's'))), h('div', 'foot', h('span', '', S.name ? `Inloggad som ${S.name}` : ''), h('span', '', key('F11'), ' Helskärm'))); (this.pg.querySelector('.foot span') as HTMLElement).textContent = S.name;
+    const S = this.H.set, cont = h('div', 'cont'); set(this.pg, h('div', 'home', h('div', '', h('div', 'logo', logo()), h('div', 'tag', 'Kriminella mot polis i Norrhamn. Två mot två.')), h('div', 'nav', cont, this.nav('Spela', () => this.go('solo')), this.nav('Online', () => this.go('online')), this.nav('Din figur', () => this.go('creator')), this.nav('Så spelar du', () => this.go('how'), 's'), this.nav('Inställningar', () => this.go('settings'), 's'))), h('div', 'foot', h('span', '', S.name ? `Inloggad som ${S.name}` : ''), h('span', '', this.inst ? btn(this.inst[0], () => { void this.inst?.[1]().then((ok) => { if (ok) { this.inst = null; if (this.page === 'home') this.go('home'); } }); }, 'sm') : null, key('F11'), ' Helskärm'))); (this.pg.querySelector('.foot span') as HTMLElement).textContent = S.name;
     if (!S.name) { const f = h('input', 'fld'); f.maxLength = 16; f.placeholder = 'Vad heter du?'; f.setAttribute('aria-label', 'Namn'); f.addEventListener('input', () => { S.name = cleanText(f.value, 16); saveSettings(S); }); this.pg.querySelector('.home > div')!.append(h('div', 'who', f)); }
     void this.H.save().then((s) => { if (!s || this.page !== 'home') return; const sub = `${s.team === 2 ? 'Polis' : 'Kriminell'}, dag ${s.day}` + (s.opt.mode === 'match' ? `, ${s.pts[0]} mot ${s.pts[1]}` : ', fritt läge'); cont.append(this.nav('Fortsätt', () => this.H.solo(s.opt, s.team, s), '', sub)); });
   }

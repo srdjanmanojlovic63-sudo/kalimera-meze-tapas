@@ -6,6 +6,7 @@ import { Input2 } from './game/input.ts';
 import { WorkerLink, WsLink, type Link } from './game/link.ts';
 import { getSave, loadSettings, putSave, saveSettings } from './game/settings.ts';
 import { Sfx } from './game/sfx.ts';
+import { desk } from './desk.ts';
 import { loadFonts } from './fonts.ts';
 import { Gfx, type Quality } from './render/gfx.ts';
 import { buildIcons } from './ui/icons3d.ts';
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
   const st = document.createElement('style'); st.textContent = css; document.head.append(st); const cv = $('c') as HTMLCanvasElement, ui = $('ui'), load = $('load'), W = window as unknown as Record<string, unknown>; let tipI = Math.floor(Math.random() * TIPS.length);
   const prog = (t: string, p: number) => { $('lt').textContent = t; $('lb').style.width = `${Math.round(2 + p * 98)}%`; $('ln').textContent = `${Math.round(p * 100)} %`; }; const tip = () => { $('tp').textContent = TIPS[tipI++ % TIPS.length]!; }; tip(); const paint = () => new Promise<void>((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); }); prog('Laddar spelet', 0); await paint();
   const crash = (t: string, x = '') => { load.classList.remove('hide'); $('tp').textContent = t; $('lt').textContent = x; $('ln').textContent = ''; $('lb').style.width = '0'; };
+  if (navigator.maxTouchPoints > 0 && !matchMedia('(any-pointer: fine)').matches) { crash('RAZZIA spelas på dator med tangentbord och mus. Öppna samma länk på din dator, så är det bara att börja.', ''); return; } // telefon eller surfplatta utan mus
   await loadFonts(); const set = loadSettings(); if (!set.seen.includes('start')) set.seen.push('start'); saveSettings(set);
   const hud = () => { document.documentElement.style.fontSize = set.hud === 1 ? '' : `calc(${set.hud} * clamp(10px, min(.8333vw, 1.4815vh), 34px))`; }; hud();
 
@@ -62,6 +64,7 @@ async function main(): Promise<void> {
   }
   gfx.dynamic = !new URLSearchParams(location.search).has('fast'); prog('Klart', 1); await paint(); load.classList.add('hide');
 
+  void desk((label, go) => menu.offer(label, go));
   let prev = performance.now(), saveT = 0, slow = 0, err = 0; const frame = (dt: number): void => {
     if (game && gui) { game.frame(dt); if (game && link?.local && !gui?.paused && (saveT += dt) > 90) { saveT = 0; store(game); } if (game && set.quality === 'auto' && auto !== 'low' && (slow = dt > 0.026 ? slow + dt : Math.max(0, slow - dt * 0.5)) > 6) { slow = -8; const o: Quality[] = ['low', 'medium', 'high', 'ultra']; auto = o[o.indexOf(auto) - 1]!; live.auto = NAMES[auto]; gfx.apply(auto); } return; }
     if (!busy || !game) { stage.frame(dt); menu.frame(dt); sfx.music?.update(dt, 0, 0); gfx.render(dt); }
