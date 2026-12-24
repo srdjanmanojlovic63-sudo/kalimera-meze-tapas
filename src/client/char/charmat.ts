@@ -1,0 +1,55 @@
+/** Material för figurer: hud med ljusspridning, hår med strimglans, ögon, tyg med veck. Delar ljusmodell med världen. */
+import * as THREE from 'three';
+import { G, GLSL_COMMON, GLSL_LIGHT, GLSL_VERT_PARS, type Uniforms } from '../render/glsl.ts';
+
+const VERT = /* glsl */ `
+${GLSL_VERT_PARS}
+attribute vec4 aUv, aCol, aMat, aNor;
+varying vec3 vP; varying vec3 vN; varying vec4 vUv; varying vec4 vC; flat varying vec4 vM; varying float vF;
+void main(){
+  vec3 objectNormal=normal; vec3 transformed=position;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 w=modelMatrix*vec4(transformed,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); vUv=aUv; vC=aCol; vM=aMat; vF=max(aNor.w,0.);
+  gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+const FRAG = /* glsl */ `
+${GLSL_COMMON}
+${GLSL_LIGHT}
+uniform sampler2DArray uAlb,uNrm; uniform float uTile[40]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK; uniform vec3 uGlow;
+varying vec3 vP; varying vec3 vN; varying vec4 vUv; varying vec4 vC; flat varying vec4 vM; varying float vF;
+void main(){
+  if(vP.y<uClipY) discard;
+  int lay=int(vM.x+.5), fl=int(vM.w+.5); float em=vM.y/255.; em=em*em*10.; float ro=vM.z/255.;
+  bool skin=(fl&1)!=0, hair=(fl&2)!=0, eye=(fl&4)!=0, cloth=(fl&8)!=0, metal=(fl&16)!=0, lash=(fl&64)!=0;
+  vec2 uv=vUv.xy*uTile[lay]*(cloth?(lay==18?3.2:lay==32?1.7:lay==33?2.1:lay==34?1.5:1.6):1.); vec4 ta=texture(uAlb,vec3(uv,float(lay))), tn=texture(uNrm,vec3(uv,float(lay)));
+  vec3 Ng=normalize(vN); if(!gl_FrontFacing) Ng=-Ng; vec3 N=Ng, V=normalize(cameraPosition-vP);
+  vec3 a=toLin(vC.rgb)*ta.rgb*(skin?.86:1.25); float aA=0.;
+  if(vUv.z>0.){ vec4 t=texture(uAtlas,vUv.zw); if(t.a>.004){ a=mix(a,toLin(clamp(t.rgb/t.a,0.,1.))*mix(1.,ta.r*1.25,.7)*(skin?.75:1.),t.a); aA=t.a; } }
+  vec3 dp1=dFdx(vP), dp2=dFdy(vP); vec2 d1=dFdx(vUv.xy), d2=dFdy(vUv.xy); vec3 p2=cross(dp2,Ng), p1=cross(Ng,dp1); vec3 T=p2*d1.x+p1*d2.x, B=p2*d1.y+p1*d2.y; float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12)); T*=im; B*=im;
+  vec2 nt=(tn.xy*2.-1.)*(skin?.35:lay==33?.7:cloth?.42:.85);
+  if(vF>.01){ vec2 e=vec2(.007,0.); 
+    #define FH(q) (textureLod(uNoise,(q)*vec2(.55,1.7)+.13,4.).r*.65+textureLod(uNoise,mat2(.86,.5,-.5,.86)*(q)*vec2(.8,2.3)+.37,3.6).g*.45)
+    float h0=FH(vUv.xy); vec2 g=vec2(FH(vUv.xy+e.xy)-h0,FH(vUv.xy+e.yx)-h0)/e.x; nt-=clamp(g*.055,-.55,.55)*vF; a*=mix(1.,.84+.32*h0,vF*.8); }
+  if(!eye) N=normalize(T*nt.x+B*nt.y+Ng*max(.4,sqrt(max(1.-dot(nt,nt),0.))));
+  Surf s; s.ng=Ng; s.n=N; s.m=metal?1.:0.; s.r=clamp(ro*mix(1.,tn.b*1.25,skin||eye?0.:1.),.05,1.); s.ao=vC.a*mix(1.,tn.a,cloth?.5:.15); s.sss=skin?1.-aA*.8:hair?.35:cloth?.12:0.; s.rim=skin?.55:.6; s.spec=skin?.75:hair?.35:cloth?.55:1.; s.e=toLin(vC.rgb)*em;
+  s.r=mix(s.r,s.r*.55,uWetK); a*=mix(1.,skin?.94:.68,uWetK*(metal||eye?0.:1.));
+  if(eye){ float r=length(vUv.xy); float an=atan(vUv.y,vUv.x); float st=texture(uNoise,vec2(an*1.27,r*.35)).r; float ir=1.-smoothstep(.555,.595,r); float pu=1.-smoothstep(.235,.265,r);
+    vec3 ic=toLin(vC.rgb)*(.55+.95*st)*(.55+1.05*smoothstep(-.45,.45,-vUv.y+.1)); ic=mix(ic,ic*1.9,smoothstep(.45,.27,r)*.55); ic*=1.-.72*smoothstep(.42,.58,r); vec3 sc=vec3(.80,.77,.74)*(1.-.30*smoothstep(.55,1.,r)); sc=mix(sc,vec3(.72,.42,.36),smoothstep(.75,1.05,r)*.5); a=mix(sc,ic,ir); a=mix(a,vec3(.006),pu*ir); float sh=smoothstep(.62,.12,vUv.y); a*=mix(.42,1.,sh); s.r=.09; s.sss=.6; s.ao=mix(.7,1.,sh); s.rim=0.; s.spec=.9; }
+  if(lash){ s.spec=.2; s.rim=.1; }
+  s.a=a; float sk; vec3 c=shade(s,vP,V,sk);
+  vec3 vp=(vP+Ng*.85-uVolMin)*uVolInv; vec3 lamp=texture(uVolA,vp).rgb+texture(uVolN,vp).rgb*uNight; if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))) lamp=vec3(0.);
+  float nv=sat(dot(N,V));
+  if(hair){ // Kajiya-Kay: två förskjutna strimmor längs hårstråna
+    vec3 tg=normalize(B+Ng*(ta.r-.5)*.5); vec3 H1=normalize(uSunDir+V), H2=normalize(vec3(0.,1.,0.)+V*.9); float a1=sqrt(max(0.,1.-pow(dot(tg,H1),2.))), a2=sqrt(max(0.,1.-pow(dot(tg,H2),2.))); float sh=shadowAt(vP,Ng); vec3 hc2=mix(a*2.2,vec3(.5),.25);
+    c+=(uSunCol*sh*pow(a1,48.)*.30*step(0.,dot(Ng,uSunDir)+.2)+(uSky*sk+lamp*1.1)*pow(a2,26.)*.55)*hc2*vC.a;
+    for(int i=0;i<uDLn;i++){ vec3 d=uDLp[i].xyz-vP; float dd=length(d); if(dd>uDLp[i].w) continue; vec3 H3=normalize(d/dd+V); float a3=sqrt(max(0.,1.-pow(dot(tg,H3),2.))); float at=1.-dd*dd/(uDLp[i].w*uDLp[i].w); c+=uDLc[i].rgb*at*at/(1.+dd*dd*.18)*pow(a3,40.)*.3*hc2*sat(dot(Ng,d/dd)+.3); } }
+  if(cloth&&!metal){ c+=a*(ambientAt(N)*sk+lamp*.7)*pow(1.-nv,2.2)*.55*(ro>.6?1.:0.); }
+  if(eye){ float i1=1.-smoothstep(.085,.125,length((vUv.xy-vec2(-.17,.20))*vec2(1.,1.1))), i2=1.-smoothstep(.04,.07,length(vUv.xy-vec2(.20,-.21))); float lum=dot(ambientAt(V),vec3(.4))*sk*1.5+dot(lamp,vec3(.4))+dot(uSunCol,vec3(.1)); c+=vec3(1.,.98,.95)*(i1*.95+i2*.35)*(lum+.05); }
+  c+=uGlow*(.15+pow(1.-nv,2.))*.8;
+  if(uHit>.001) c=mix(c,vec3(2.4,.25,.2),uHit*.5);
+  if(uGhost>.001){ if(ign(gl_FragCoord.xy)<uGhost) discard; }
+  gl_FragColor=vec4(max(fogged(c,vP,cameraPosition),0.),1.);
+}`;
+export function charMaterial(atlas: THREE.Texture): THREE.ShaderMaterial { return new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uAtlas: { value: atlas }, uHit: { value: 0 }, uGhost: { value: 0 }, uWetK: { value: 0 }, uGlow: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }); }

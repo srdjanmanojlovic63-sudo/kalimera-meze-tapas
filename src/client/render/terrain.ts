@@ -21,7 +21,7 @@ export function terrainMeshes(m: MapData): THREE.Mesh[] {
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
       ${GLSL_LIGHT}
-      uniform sampler2DArray uAlb,uNrm; uniform float uTile[32]; uniform sampler2D uGround; uniform vec3 uGC[11]; uniform float uGL[11]; uniform float uGR[11];
+      uniform sampler2DArray uAlb,uNrm; uniform float uTile[40]; uniform sampler2D uGround; uniform vec3 uGC[11]; uniform float uGL[11]; uniform float uGR[11];
       varying vec3 vP; varying vec3 vN;
       void main(){
         if(vP.y<uClipY) discard;

@@ -6,7 +6,7 @@ import { G } from './glsl.ts';
 /** Meter per texturupprepning för varje lager. */
 const TILE: Record<string, number> = {
   flat: 4, plaster: 4, brick: 2, concrete: 4, asphalt: 5, paving: 2.4, cobble: 1.8, planks: 1.6, grain: 1.5, metal: 2, corr: 1.6, tiles: 1.8, seam: 2, grass: 4, forest: 5, dirt: 4,
-  gravel: 2.4, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8,
+  gravel: 2.4, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8, denim: 0.16, knit: 0.12, rib: 0.1, hair: 0.12, scale: 0.4,
 };
 
 const FRAG = /* glsl */ `
@@ -63,6 +63,11 @@ M layer(vec2 uv){
   else if(uL==28){ float wr=fb(uv,18.,4)*.6+fb(uv,5.,3)*.5; m.a=vec3(.92+.14*(mid-.5)); m.h=smoothstep(.36,.46,wr); m.r=.9; }
   else if(uL==29){ vec2 p=uv*4.; float a=abs(fract(p.x+p.y)-.5), b=abs(fract(p.x-p.y)-.5); float d=min(a,b); m.h=smoothstep(.12,.07,d); m.a=vec3(.95); m.r=.6; }
   else if(uL==30){ vec3 w=wo(uv,26.,1.); m.a=vec3(.9+.14*(w.z-.5)+.14*(big-.5)); m.h=.35+.4*smoothstep(.0,.3,w.y-w.x); m.r=.72; }
+  else if(uL==32){ vec2 p=uv*vec2(44.); float tw=fract((p.x+p.y)*.5); float a=smoothstep(.0,.35,tw)*smoothstep(1.,.65,tw); float sl=fb2(uv,vec2(90.,7.),3); m.a=vec3(.86+.26*a+.34*(sl-.5)+.12*(mid-.5)); m.h=.35+.4*a; m.r=1.; }
+  else if(uL==33){ vec2 g=vec2(10.,12.); vec2 p=uv*g; float col=floor(p.x); float fx=fract(p.x); float sd=abs(fx-.5)*2.; float y=fract(p.y-sd*.55); float v=smoothstep(.0,.22,y)*smoothstep(1.,.62,y)*smoothstep(1.,.8,sd)*smoothstep(.0,.16,sd); m.a=vec3(.62+.46*v+.08*(fine-.5)); m.h=.15+.7*v; m.r=1.; }
+  else if(uL==34){ float x=uv.x*12.; float s=.5+.5*cos(x*2.*PI); float st=.5+.5*sin(uv.y*60.*2.*PI); m.a=vec3(.66+.36*smoothstep(.1,.7,s)+.05*st); m.h=.15+.7*smoothstep(.0,.8,s)+.05*st; m.r=1.; }
+  else if(uL==35){ float w=fb(uv,3.,3)-.5; float a=fb2(uv+vec2(w*.05,0.),vec2(34.,2.),3), b=fb2(uv+vec2(w*.05+.3,0.),vec2(9.,1.),2); m.a=vec3(.70+.42*a+.22*(b-.5)); m.h=.5*a+.5*b; m.r=.9; }
+  else if(uL==36){ vec2 g=vec2(7.,8.); vec2 p=uv*g; p.x+=mod(floor(p.y),2.)*.5; vec2 f=fract(p)-vec2(.5,.0); float d=length(f*vec2(1.,.8)); float e=smoothstep(.62,.5,d); m.a=vec3(.8+.25*e); m.h=.3+.5*e*(1.-f.y); m.r=.9; }
   else { m.a=vec3(.92+.12*(mid-.5)); m.h=.5+.1*fine; m.r=1.; }
   return m;
 }
@@ -106,6 +111,6 @@ export function buildTextures(renderer: THREE.WebGLRenderer, size: number): { al
   renderer.setRenderTarget(prev);
   quad.geometry.dispose(); mat.dispose();
   G.uAlb.value = alb.texture; G.uNrm.value = nrm.texture;
-  G.uTile.value = LAYERS.map((n) => 1 / TILE[n]!);
+  G.uTile.value = Array.from({ length: 40 }, (_, i) => 1 / (TILE[LAYERS[i] ?? "flat"] ?? 1));
   return { alb: alb.texture, nrm: nrm.texture };
 }

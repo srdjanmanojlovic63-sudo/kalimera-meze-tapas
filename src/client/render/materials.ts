@@ -33,7 +33,7 @@ void main(){
 const WORLD_FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
-uniform sampler2DArray uAlb, uNrm; uniform float uTile[32];
+uniform sampler2DArray uAlb, uNrm; uniform float uTile[40];
 uniform sampler2D uRefl; uniform mat4 uReflM;
 uniform vec4 uTint; uniform float uGhost, uHit;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
