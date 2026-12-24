@@ -38,7 +38,7 @@ export class Head {
   px(x: number, y: number, R: Region): [number, number] { const z = this.zAt(x, y); const t = Math.atan2(x, z) / Math.PI; return [R.px + (0.5 + 0.5 * (1.45 * t - 0.45 * t * t * t)) * R.pw, R.py + (1 - (y + 0.2) / 0.335) * R.ph]; }
 
   /** Hudton med varma partier. */
-  tone(x: number, y: number, z: number): number { const c = this.skin; const warm = 0.34 * Math.exp(-(((Math.abs(x) - 0.042) / 0.018) ** 2 + ((y + 0.036) / 0.018) ** 2)) * (z > 0 ? 1 : 0) + 0.36 * Math.exp(-((x / 0.012) ** 2 + ((y + 0.034) / 0.012) ** 2)) * (z > 0.08 ? 1 : 0); return mixc(c, mixc(c, 0xd0493c, 0.5), warm * 0.75); }
+  tone(x: number, y: number, z: number): number { const c = this.skin; const warm = 0.34 * Math.exp(-(((Math.abs(x) - 0.042) / 0.018) ** 2 + ((y + 0.036) / 0.018) ** 2)) * (z > 0 ? 1 : 0) + 0.36 * Math.exp(-((x / 0.012) ** 2 + ((y + 0.034) / 0.012) ** 2)) * (z > 0.08 ? 1 : 0); return mixc(c, mixc(c, 0xd0493c, 0.5), warm * (this.b.L.skin > 6 ? 0.34 : 0.75)); }
 
   build(g: CG, R: Region, q: number): void {
     const b = this.b, L = b.L, hc = b.hc, s = this.s, E = b.eye, uv: [number, number] = [0, 0]; const nu = Math.round(76 * q), nF = Math.round(54 * q), nN = 5, nv = nN + nF; const wh = wt(B.head, 1);

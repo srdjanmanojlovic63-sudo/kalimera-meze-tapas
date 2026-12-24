@@ -33,7 +33,7 @@ void main(){
     #define FH(q) (textureLod(uNoise,(q)*vec2(.55,1.7)+.13,4.).r*.65+textureLod(uNoise,mat2(.86,.5,-.5,.86)*(q)*vec2(.8,2.3)+.37,3.6).g*.45)
     float h0=FH(vUv.xy); vec2 g=vec2(FH(vUv.xy+e.xy)-h0,FH(vUv.xy+e.yx)-h0)/e.x; nt-=clamp(g*.055,-.55,.55)*vF; a*=mix(1.,.84+.32*h0,vF*.8); }
   if(!eye) N=normalize(T*nt.x+B*nt.y+Ng*max(.4,sqrt(max(1.-dot(nt,nt),0.))));
-  Surf s; s.ng=Ng; s.n=N; s.m=metal?1.:0.; s.r=clamp(ro*mix(1.,tn.b*1.25,skin||eye?0.:1.),.05,1.); s.ao=vC.a*mix(1.,tn.a,cloth?.5:.15); s.sss=skin?1.-aA*.8:hair?.35:cloth?.12:0.; s.rim=skin?.55:.6; s.spec=skin?.75:hair?.35:cloth?.55:1.; s.e=toLin(vC.rgb)*em;
+  Surf s; s.ng=Ng; s.n=N; s.m=metal?1.:0.; s.r=clamp(ro*mix(1.,tn.b*1.25,skin||eye?0.:1.),.05,1.); s.ao=vC.a*mix(1.,tn.a,cloth?.5:.15); s.sss=skin?(1.-aA*.8)*mix(.38,1.,smoothstep(.12,.55,vC.g)):hair?.35:cloth?.12:0.; s.rim=skin?.55:.6; s.spec=skin?.75:hair?.35:cloth?.55:1.; s.e=toLin(vC.rgb)*em;
   s.r=mix(s.r,s.r*.55,uWetK); a*=mix(1.,skin?.94:.68,uWetK*(metal||eye?0.:1.));
   if(eye){ float r=length(vUv.xy); float an=atan(vUv.y,vUv.x); float st=texture(uNoise,vec2(an*1.27,r*.35)).r; float ir=1.-smoothstep(.555,.595,r); float pu=1.-smoothstep(.235,.265,r);
     vec3 ic=toLin(vC.rgb)*(.55+.95*st)*(.55+1.05*smoothstep(-.45,.45,-vUv.y+.1)); ic=mix(ic,ic*1.9,smoothstep(.45,.27,r)*.55); ic*=1.-.72*smoothstep(.42,.58,r); vec3 sc=vec3(.80,.77,.74)*(1.-.30*smoothstep(.55,1.,r)); sc=mix(sc,vec3(.72,.42,.36),smoothstep(.75,1.05,r)*.5); a=mix(sc,ic,ir); a=mix(a,vec3(.006),pu*ir); float sh=smoothstep(.62,.12,vUv.y); a*=mix(.42,1.,sh); s.r=.09; s.sss=.6; s.ao=mix(.7,1.,sh); s.rim=0.; s.spec=.9; }
