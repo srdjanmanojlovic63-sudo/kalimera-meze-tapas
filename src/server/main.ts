@@ -16,10 +16,10 @@ const hub = new Hub({ max: Number(process.env.MAX_ROOMS ?? 24), log, load: (c) =
 
 // ---------- Sidan ----------
 const TYPE: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' }; const cache = new Map<string, { t: number; raw: Buffer; gz: Buffer }>();
-const OPEN = new Set(['/index.html', '/game.js', '/razzia.html']);
+const OPEN = new Set(['/index.html', '/game.js', '/razzia.html']), PAGE = existsSync(join(here, 'index.html')) ? join(here, 'index.html') : join(here, '..', 'RAZZIA.html'); // färdigbyggt: hela spelet i en fil
 const http = createServer((q, r) => {
   const p = normalize(decodeURIComponent((q.url ?? '/').split('?')[0]!)).replace(/\\/g, '/'); if (p === '/rooms') { r.writeHead(200, { 'content-type': TYPE['.json']!, 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); r.end(JSON.stringify(hub.list())); return; }
-  const f = p === '/' ? '/index.html' : p, file = join(here, f); if ((q.method !== 'GET' && q.method !== 'HEAD') || !OPEN.has(f) || !existsSync(file)) { r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); r.end('Finns inte'); return; }
+  const f = p === '/' ? '/index.html' : p, file = f === '/index.html' ? PAGE : join(here, f); if ((q.method !== 'GET' && q.method !== 'HEAD') || !OPEN.has(f) || !existsSync(file)) { r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); r.end('Finns inte'); return; }
   const t = statSync(file).mtimeMs; let c = cache.get(file); if (!c || c.t !== t) { const raw = readFileSync(file); c = { t, raw, gz: gzipSync(raw) }; cache.set(file, c); } const tag = `"${Math.round(t)}"`; if (q.headers['if-none-match'] === tag) { r.writeHead(304); r.end(); return; } const gz = /\bgzip\b/.test(String(q.headers['accept-encoding'] ?? '')); r.writeHead(200, { 'content-type': TYPE[extname(file)] ?? 'application/octet-stream', etag: tag, 'cache-control': 'no-cache', ...(gz ? { 'content-encoding': 'gzip' } : {}) }); r.end(q.method === 'HEAD' ? undefined : gz ? c.gz : c.raw);
 });
 

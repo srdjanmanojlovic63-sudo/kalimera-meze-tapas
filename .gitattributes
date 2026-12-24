@@ -1,0 +1,4 @@
+*.bat text eol=crlf
+*.command text eol=lf
+RAZZIA.html -diff linguist-generated
+spel/** -diff linguist-generated

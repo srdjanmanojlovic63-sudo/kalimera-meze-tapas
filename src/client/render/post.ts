@@ -44,7 +44,7 @@ export class PostFX {
         vec3 acc=vec3(0.); const int N=22; float prev=0.; float mu=dot(normalize(rd),uSunDir); float ph=.18+1.6*pow(max(mu,0.),7.);
         for(int i=0;i<N;i++){ float f=(float(i)+jit)/float(N); float t=len*f*f; float dt=max(t-prev,0.); prev=t; vec3 p=uCam+rd*t; vec3 vp=(p-uVolMin)*uVolInv; if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))) continue;
           vec4 n=texture(uVolN,vp); vec3 l=texture(uVolA,vp).rgb+n.rgb*uNight; float h=exp(-max(p.y,0.)*.055); float nz=.55+.9*texture(uNoise,p.xz*.018+vec2(uTime*.006,p.y*.02)).r; float dens=(.0016+uFog.x*.30+uRain*.0014)*h*nz;
-          vec3 s=l*1.0; if(uSunCol.r+uSunCol.b>.2) s+=uSunCol*ph*.30*smoothstep(.1,.5,n.a)*(p.y<40.?shadowAt(p,uSunDir):1.);
+          float lm=max(l.r,max(l.g,l.b)); vec3 s=l*(.22+.78*smoothstep(.25,2.2,lm))/(1.+lm*.16); if(uSunCol.r+uSunCol.b>.2) s+=uSunCol*ph*.30*smoothstep(.1,.5,n.a)*(p.y<40.?shadowAt(p,uSunDir):1.);
           for(int k=0;k<uDLn;k++){ vec4 lp=uDLp[k], ld=uDLd[k]; if(ld.w<-1.5) continue; vec3 d=lp.xyz-p; float d2=dot(d,d); if(d2>lp.w*lp.w) continue; float dl=sqrt(d2); float at=1.-d2/(lp.w*lp.w); s+=uDLc[k].rgb*at*at/(1.+d2*.12)*smoothstep(ld.w,mix(ld.w,1.,.6),dot(-d/dl,ld.xyz))*.8; }
           acc+=s*dens*dt; }
         gl_FragColor=vec4(acc,1.);

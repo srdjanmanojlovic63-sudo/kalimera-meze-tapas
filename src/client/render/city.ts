@@ -1,4 +1,5 @@
 /** Bygger stadens och byarnas geometri: fasader, tak, gator, skyltar och rum. Allt slås ihop i rutor för få ritanrop. */
+import { clamp } from '../../shared/math.ts';
 import * as THREE from 'three';
 import { Geo, shade, mixc, FL_GROUND, FL_NIGHT, FL_NOWET, FL_WIND, FL_FLICK, L } from './geo.ts';
 import type { Building, MapData, Shell, SignDef, WallSeg, ShopFront } from '../../shared/world/types.ts';
@@ -10,15 +11,20 @@ export const CHUNK = 60;
 const HP = Math.PI / 2;
 
 /** Fasadfönster (egen shader med falska rum bakom). */
+/** Glöd för en neonskylt: ljusa färger dämpas så att texten går att läsa. */
+const neon = (c: number, k: number): number => k * clamp(0.62 / (0.2 + ((c >> 16) & 255) / 255 * 0.3 + ((c >> 8) & 255) / 255 * 0.55 + (c & 255) / 255 * 0.15), 0.6, 1.3);
+/** Vad butikerna visar i fönstret (se goods() i materials.ts). Övriga får krukväxter, vaser och paket. */
+const GOODS: Record<string, number> = { KONDITORI: 1, 'CAFÉ GRAND': 1, KLÄDER: 2, KEMTVÄTT: 2, SEGELMAKARE: 2, 'BLÄCK & NÅL': 3, 'BIO SAGA': 14, KARAOKE: 4, KVARTERSKROG: 4, LOBBYBAR: 4, FISKBAR: 4, SNOOKER: 4, HAMNKROGEN: 4, JAZZ: 4, BLOMMOR: 5, BOKHANDEL: 6, SKIVOR: 15, CYKLAR: 7, 'TV & RADIO': 8, BINGO: 8, APOTEK: 9, SOLARIUM: 9, 'UR & GULD': 10, PANTBANKEN: 10, FRISÖR: 11, 'PIZZERIA ROMA': 12, KEBAB: 12, GRILL: 12, GODIS: 13, TOBAK: 13, LIVS: 13 };
+const CHALK: Record<string, [string, string]> = { KONDITORI: ['PRINSESSTÅRTA', '45:-'], 'CAFÉ GRAND': ['KAFFE + BULLE', '39:-'], 'PIZZERIA ROMA': ['DAGENS PIZZA', '85:-'], KEBAB: ['KEBAB I BRÖD', '75:-'], GRILL: ['KORV MED MOS', '55:-'], BLOMMOR: ['ROSOR', '3 för 50'], BOKHANDEL: ['BOKREA', '-50 %'], KLÄDER: ['REA', '-70 %'], CYKLAR: ['VI LAGAR', 'DIN CYKEL'], FRISÖR: ['DROP-IN', '290:-'], APOTEK: ['VITAMINER', '3 för 2'], 'TV & RADIO': ['NY TV?', 'BYT IN!'], GODIS: ['LÖSGODIS', '9:90 hg'], SKIVOR: ['VINYL', 'från 60:-'], 'BIO SAGA': ['I KVÄLL', '19 & 21'], 'BLÄCK & NÅL': ['GADDNING', 'DROP-IN'], PANTBANKEN: ['VI KÖPER', 'GULD'], 'UR & GULD': ['BATTERIBYTE', '99:-'], LIVS: ['MELON', '15:-/kg'], TOBAK: ['LOTTER', '25:-'] };
 export class WinGeo {
   pos: number[] = []; nor: number[] = []; uv: number[] = []; win: number[] = []; tint: number[] = []; idx: number[] = [];
-  /** a,b,c,d motsols utifrån; w,h i meter. */
-  add(M: THREE.Matrix4, x: number, y: number, z: number, w: number, h: number, seed: number, shop: boolean, tint = 0xffffff) {
+  /** a,b,c,d motsols utifrån; w,h i meter. shop: 0 bostad, 1 butiksdörr, 2 + k skyltfönster med varor av slag k. */
+  add(M: THREE.Matrix4, x: number, y: number, z: number, w: number, h: number, seed: number, shop: number, tint = 0xffffff) {
     const v = new THREE.Vector3(), n = new THREE.Vector3(0, 0, 1).transformDirection(M), b = this.pos.length / 3;
     const cs: [number, number, number, number][] = [[x - w / 2, y, 0, 0], [x + w / 2, y, 1, 0], [x + w / 2, y + h, 1, 1], [x - w / 2, y + h, 0, 1]];
     for (const [px, py, u, t] of cs) {
       v.set(px, py, z).applyMatrix4(M);
-      this.pos.push(v.x, v.y, v.z); this.nor.push(n.x, n.y, n.z); this.uv.push(u, t); this.win.push(seed, shop ? 1 : 0, w, h);
+      this.pos.push(v.x, v.y, v.z); this.nor.push(n.x, n.y, n.z); this.uv.push(u, t); this.win.push(seed, shop, w, h);
       const f = (s: number) => (((tint >> s) & 255) / 255) ** 2.2; this.tint.push(f(16), f(8), f(0));
     }
     this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
@@ -145,14 +151,14 @@ export class CityBuilder {
         const free: [number, number][] = []; let x = 0;
         for (const s of shops) { if (s.a - x > 1.6) free.push([x, s.a]); x = s.b; }
         if (len - x > 1.6) free.push([x, len]);
-        if (b.style === 'church') { for (let i = 0; i < 3; i++) { const cx = len * (0.22 + i * 0.28); if (len > 10) { holes.push({ a: cx - 0.55, b: cx + 0.55, y0: 1.8, y1: 4.8, dep: 0.4 }); deco.push(() => { ch.win.add(g.M, cx, 1.8, -0.34, 1.1, 3, r.next() * 90, false); trim(); g.box(1.5, 0.12, 0.2, 0.02, { x: cx, y: 1.68, z: 0.06 }); g.cyl(0.62, 0.62, 0.12, 16, { x: cx, y: 4.8, z: 0.06, rx: HP, a0: HP, a1: HP * 3, cap: 'none' }); }); } } }
+        if (b.style === 'church') { for (let i = 0; i < 3; i++) { const cx = len * (0.22 + i * 0.28); if (len > 10) { holes.push({ a: cx - 0.55, b: cx + 0.55, y0: 1.8, y1: 4.8, dep: 0.4 }); deco.push(() => { ch.win.add(g.M, cx, 1.8, -0.34, 1.1, 3, r.next() * 90, 0); trim(); g.box(1.5, 0.12, 0.2, 0.02, { x: cx, y: 1.68, z: 0.06 }); g.cyl(0.62, 0.62, 0.12, 16, { x: cx, y: 4.8, z: 0.06, rx: HP, a0: HP, a1: HP * 3, cap: 'none' }); }); } } }
         else if (b.style === 'barn' || b.style === 'boat') {
           if (side === (b.ridge === 'z' ? 'S' : 'E') || (side === 'N' && b.style === 'boat')) {
             const w = Math.min(len * 0.55, 3.6), dh = Math.min(h - 0.4, 3);
             deco.push(() => { const door = b.style === 'boat' ? shade(b.tint, 0.62) : 0x4a3a2e; g.m({ c: door, l: 'planks' }); g.box(w, dh, 0.08, 0.01, { x: len / 2, y: 0.05, z: 0.04 }); trim(); for (const sx of [-1, 1]) { g.box(0.12, dh, 0.05, 0.01, { x: len / 2 + sx * (w / 2 - 0.02), y: 0.05, z: 0.1 }); } g.box(w + 0.2, 0.14, 0.06, 0.01, { x: len / 2, y: dh + 0.02, z: 0.1 }); g.box(0.1, dh - 0.1, 0.04, 0, { x: len / 2, y: 0.1, z: 0.09 }); for (const sx of [-1, 1]) g.box(0.1, Math.hypot(w / 2, dh) * 0.9, 0.03, 0, { x: len / 2 + (sx * w) / 4, y: 0.24, z: 0.09, rz: sx * Math.atan2(w / 2, dh) }); });
           }
         } else if (b.style === 'ind' && !shops.length) {
-          for (let cx = 2; cx < len - 1.4; cx += 3.6) { const wy = h - 1.7; if (wy < 1.6) break; if (blocked(cx, wy)) continue; holes.push({ a: cx - 0.9, b: cx + 0.9, y0: wy, y1: wy + 1, dep: 0.12 }); deco.push(() => { ch.win.add(g.M, cx, wy, -0.1, 1.8, 1, r.next() * 90, false); g.m({ c: 0x2f3438, l: 'metal', r: 0.5 }); g.box(0.05, 1, 0.05, 0, { x: cx, y: wy, z: -0.07 }); g.box(1.8, 0.05, 0.05, 0, { x: cx, y: wy + 0.5, z: -0.07 }); }); }
+          for (let cx = 2; cx < len - 1.4; cx += 3.6) { const wy = h - 1.7; if (wy < 1.6) break; if (blocked(cx, wy)) continue; holes.push({ a: cx - 0.9, b: cx + 0.9, y0: wy, y1: wy + 1, dep: 0.12 }); deco.push(() => { ch.win.add(g.M, cx, wy, -0.1, 1.8, 1, r.next() * 90, 0); g.m({ c: 0x2f3438, l: 'metal', r: 0.5 }); g.box(0.05, 1, 0.05, 0, { x: cx, y: wy, z: -0.07 }); g.box(1.8, 0.05, 0.05, 0, { x: cx, y: wy + 0.5, z: -0.07 }); }); }
           if (len > 5 && !blocked(len / 2, 1)) deco.push(() => this.steelDoor(g, len / 2 + 1.2, 0));
         } else for (const [a, e] of free) {
           const L0 = e - a; if (blocked((a + e) / 2, 1.5)) continue;
@@ -184,7 +190,7 @@ export class CityBuilder {
           for (let i = 0; i < n; i++) {
             const cx = 0.4 + (i + 0.5) * pw; if (blocked(cx, wy + 0.5)) continue;
             holes.push({ a: cx - pw / 2 + 0.16, b: cx + pw / 2 - 0.16, y0: wy, y1: wy + wh, dep: 0.24 });
-            deco.push(() => { ch.win.add(g.M, cx, wy, -0.22, pw - 0.32, wh, r.next() * 90, false); g.m({ c: 0x23292f, l: 'metal', r: 0.4, m: true }); g.box(0.07, wh, 0.09, 0, { x: cx + pw * 0.12, y: wy, z: -0.17, skip: 'nbt' }); g.box(pw - 0.32, 0.07, 0.09, 0, { x: cx, y: wy + wh * 0.72, z: -0.17, skip: 'new' }); });
+            deco.push(() => { ch.win.add(g.M, cx, wy, -0.22, pw - 0.32, wh, r.next() * 90, 0); g.m({ c: 0x23292f, l: 'metal', r: 0.4, m: true }); g.box(0.07, wh, 0.09, 0, { x: cx + pw * 0.12, y: wy, z: -0.17, skip: 'nbt' }); g.box(pw - 0.32, 0.07, 0.09, 0, { x: cx, y: wy + wh * 0.72, z: -0.17, skip: 'new' }); });
           }
           deco.push(() => { g.m({ c: shade(b.tint, 1.18), l: 'concrete', r: 0.6 }); g.box(len + 0.08, 0.34, 0.16, 0.02, { x: len / 2, y: y + h - 0.24, z: 0.05, skip: 'n' }); });
         } else {
@@ -218,7 +224,7 @@ export class CityBuilder {
   private frontDoor(ch: Chunk, b: Building, cx: number, w: number, h: number, cottage: boolean, r: Rng) {
     const g = ch.geo; const c = r.pick([0x2f5d50, 0x5b2f33, 0x2f435d, 0x6a4a2a, 0x7a3b2a, 0x35465a, 0x3d4a35]);
     g.m({ c, l: 'grain', r: 0.55 }); g.box(w, h, 0.07, 0.01, { x: cx, z: -0.16 });
-    const n = w > 1.2 ? 2 : 1; for (let i = 0; i < n; i++) { const px = cx + (n === 2 ? (i - 0.5) * w * 0.5 : 0), pw = (w / n) * 0.7; g.m({ c: shade(c, 0.8), l: 'grain', r: 0.6 }); g.box(pw, h * 0.3, 0.04, 0.02, { x: px, y: h * 0.08, z: -0.11 }); ch.win.add(g.M, px, h * 0.45, -0.118, pw, h * 0.42, r.next() * 90, false); g.m({ c: shade(c, 1.12), l: 'grain' }); g.box(pw + 0.06, 0.05, 0.05, 0, { x: px, y: h * 0.66, z: -0.1 }); }
+    const n = w > 1.2 ? 2 : 1; for (let i = 0; i < n; i++) { const px = cx + (n === 2 ? (i - 0.5) * w * 0.5 : 0), pw = (w / n) * 0.7; g.m({ c: shade(c, 0.8), l: 'grain', r: 0.6 }); g.box(pw, h * 0.3, 0.04, 0.02, { x: px, y: h * 0.08, z: -0.11 }); ch.win.add(g.M, px, h * 0.45, -0.118, pw, h * 0.42, r.next() * 90, 0); g.m({ c: shade(c, 1.12), l: 'grain' }); g.box(pw + 0.06, 0.05, 0.05, 0, { x: px, y: h * 0.66, z: -0.1 }); }
     g.m({ c: b.trim, l: 'plaster', r: 0.75 }); for (const s of [-1, 1]) g.box(0.15, h + 0.06, 0.08, 0.015, { x: cx + s * (w / 2 + 0.07), z: 0.03, skip: 'bn' }); g.box(w + 0.5, 0.18, cottage ? 0.1 : 0.2, 0.02, { x: cx, y: h, z: 0.05, skip: 'n' });
     if (!cottage) { g.box(w + 0.7, 0.07, 0.34, 0.02, { x: cx, y: h + 0.2, z: 0.08, skip: 'n' }); }
     g.m({ c: 0xd9b45a, l: 'metal', m: true, r: 0.3 }); g.box(0.05, 0.26, 0.06, 0.01, { x: cx + (n === 2 ? 0.07 : w * 0.38), y: h * 0.42, z: -0.09 });
@@ -232,7 +238,7 @@ export class CityBuilder {
 
   /** Ett fönster med karm, spröjs, bänk och ibland fönsterluckor/blomlåda. */
   private window(ch: Chunk, b: Building, cx: number, y: number, w: number, h: number, r: Rng, cottage: boolean, ground: boolean, fancy = false) {
-    const g = ch.geo; ch.win.add(g.M, cx, y, -0.13, w, h, r.next() * 90, false);
+    const g = ch.geo; ch.win.add(g.M, cx, y, -0.13, w, h, r.next() * 90, 0);
     const fc = b.style === 'brick' ? 0xe9e4d8 : b.style === 'funkis' ? 0x6a5846 : 0xf7f4ec;
     g.m({ c: fc, l: 'grain', r: 0.6 });
     const t = 0.07, z = -0.09; g.box(w, t, 0.08, 0, { x: cx, y, z, skip: 'nbew' }); g.box(w, t, 0.08, 0, { x: cx, y: y + h - t, z, skip: 'ntew' }); for (const s of [-1, 1]) g.box(t, h, 0.08, 0, { x: cx + s * (w / 2 - t / 2), y, z, skip: 'nbt' });
@@ -274,10 +280,10 @@ export class CityBuilder {
       for (const [a, e, dr] of parts) {
         const m = (a + e) / 2, ww = e - a;
         if (dr) {
-          g.m({ c: fc, l: 'grain', r: 0.5 }); g.box(ww, 0.35, 0.06, 0.01, { x: m, z: -0.45 }); for (const q of [-1, 1]) g.box(0.12, top, 0.07, 0.01, { x: m + q * (ww / 2 - 0.06), z: -0.45 }); g.box(ww, 0.14, 0.07, 0.01, { x: m, y: top - 0.6, z: -0.45 }); ch.win.add(g.M, m, 0.35, -0.46, ww - 0.2, top - 0.35, seed + 3, true, s.c);
+          g.m({ c: fc, l: 'grain', r: 0.5 }); g.box(ww, 0.35, 0.06, 0.01, { x: m, z: -0.45 }); for (const q of [-1, 1]) g.box(0.12, top, 0.07, 0.01, { x: m + q * (ww / 2 - 0.06), z: -0.45 }); g.box(ww, 0.14, 0.07, 0.01, { x: m, y: top - 0.6, z: -0.45 }); ch.win.add(g.M, m, 0.35, -0.46, ww - 0.2, top - 0.35, seed + 3, 1, s.c);
           g.m({ c: 0xd9b45a, l: 'metal', m: true, r: 0.3 }); g.box(0.05, 0.7, 0.06, 0.01, { x: m + ww * 0.32, y: 0.9, z: -0.39 }); g.m({ c: 0x50545a, l: 'rubber' }); g.box(ww - 0.1, 0.02, 0.8, 0, { x: m, y: 0, z: 0.1, skip: 'b' });
         } else {
-          ch.win.add(g.M, m, base, -0.15, ww, top - base, seed + m, true, s.c); g.m({ c: fc, l: 'grain', r: 0.5 }); const n = Math.max(1, Math.round(ww / 1.7)); for (let i = 0; i <= n; i++) g.box(0.08, top - base, 0.09, 0, { x: a + (i * ww) / n, y: base, z: -0.1, skip: 'bt' }); g.box(ww, 0.09, 0.12, 0, { x: m, y: base, z: -0.08 }); g.box(ww, 0.08, 0.1, 0, { x: m, y: top - 0.55, z: -0.1 });
+          ch.win.add(g.M, m, base, -0.15, ww, top - base, seed + m, 2 + (GOODS[s.name] ?? 0), s.c); g.m({ c: fc, l: 'grain', r: 0.5 }); const n = Math.max(1, Math.round(ww / 1.7)); for (let i = 0; i <= n; i++) g.box(0.08, top - base, 0.09, 0, { x: a + (i * ww) / n, y: base, z: -0.1, skip: 'bt' }); g.box(ww, 0.09, 0.12, 0, { x: m, y: base, z: -0.08 }); g.box(ww, 0.08, 0.1, 0, { x: m, y: top - 0.55, z: -0.1 });
           g.m({ c: shade(fc, 1.08), l: 'grain', r: 0.55 }); g.box(ww + 0.06, base, 0.1, 0.02, { x: m, z: 0.03, skip: 'n' }); const k = Math.max(1, Math.round(ww / 1)); g.m({ c: shade(fc, 0.75), l: 'grain' }); for (let i = 0; i < k; i++) g.box(ww / k - 0.2, base - 0.18, 0.03, 0.01, { x: a + ((i + 0.5) * ww) / k, y: 0.1, z: 0.085, skip: 'n' });
         }
       }
@@ -285,7 +291,7 @@ export class CityBuilder {
       g.box(w + 0.2, 0.62, 0.16, 0.03, { x: cx, y: top, z: 0.06, skip: 'n' }); g.box(w + 0.36, 0.09, 0.3, 0.02, { x: cx, y: top + 0.62, z: 0.08, skip: 'n' });
       // Skylt på bandet
       const glow = ['bar', 'pizza', 'tattoo', 'cinema', 'hotel', 'pawn'].includes(s.kind) || r.chance(0.35);
-      if (s.name) { const sh = 0.5, sw = Math.min(w - 0.5, s.name.length * 0.36 + 0.3); const a = this.signs.get({ txt: s.name, st: glow ? 'neon' : 'plate', w: sw, h: sh, c: glow ? s.c : 0xf4e8cc, c2: 0 }); g.push().t(cx, top + 0.31, 0.155); ch.sig.add(g.M, sw, sh, a, glow ? 4.2 : 0.6, 0, !glow); g.pop(); }
+      if (s.name) { const sh = 0.5, sw = Math.min(w - 0.5, s.name.length * 0.36 + 0.3); const a = this.signs.get({ txt: s.name, st: glow ? 'neon' : 'plate', w: sw, h: sh, c: glow ? s.c : 0xf4e8cc, c2: 0 }); g.push().t(cx, top + 0.31, 0.155); ch.sig.add(g.M, sw, sh, a, glow ? neon(s.c, 2.9) : 0.6, 0, !glow); g.pop(); }
       // Markis
       if (r.chance(0.62) && s.kind !== 'hotel' && s.kind !== 'cinema') {
         const c1 = r.pick([0xb9382f, 0x2f6f5a, 0x28527a, 0xd08a2c, 0x7a2f4a, 0x3a3f45]), c2 = 0xf1ead8, dep = r.range(1.0, 1.35), yT = top - 0.05, yB = yT - 0.55, n = Math.max(3, Math.round(w / 0.42)), sw = (w - 0.1) / n;
@@ -294,8 +300,15 @@ export class CityBuilder {
       if (s.kind === 'hotel' || s.kind === 'cinema') { g.m({ c: 0x20242a, l: 'metal', r: 0.4 }); g.box(w, 0.34, 2, 0.04, { x: cx, y: top + 0.75, z: 1 }); g.m({ c: 0xffe3a8, e: 5, f: FL_NIGHT }); const k = Math.round(w / 0.5); for (let i = 0; i < k; i++) { const x = s.a + ((i + 0.5) * w) / k; g.sphere(0.055, 6, { x, y: top + 0.74, z: 1.96, flat: true }); g.sphere(0.055, 6, { x, y: top + 0.74, z: 1, flat: true }); } }
       // Lampor över skylten
       if (!glow) for (let i = 0; i < Math.max(2, Math.round(w / 2)); i++) { const x = s.a + ((i + 0.5) * w) / Math.max(2, Math.round(w / 2)); g.m({ c: 0x23272b, l: 'metal', r: 0.5 }); g.tube([[x, top + 0.72, 0.1], [x, top + 0.9, 0.25], [x, top + 0.84, 0.42]], 0.016, 5); g.cyl(0.09, 0.03, 0.1, 8, { x, y: top + 0.72, z: 0.44, cap: 'top' }); g.m({ c: 0xffe0b0, e: 5, f: FL_NIGHT }); g.sphere(0.045, 6, { x, y: top + 0.74, z: 0.44, flat: true }); }
-      if (r.chance(0.4)) { const px = s.a + (doorLeft ? w * 0.75 : w * 0.25); g.m({ c: 0x3a2c22, l: 'grain' }); g.box(0.55, 0.9, 0.05, 0.01, { x: px, y: 0.05, z: 0.95, rx: -0.18 }); g.m({ c: 0x1d2a26, r: 0.95 }); g.box(0.46, 0.7, 0.02, 0, { x: px, y: 0.15, z: 0.985, rx: -0.18 }); }
+      if (r.chance(0.4)) { const px = s.a + (doorLeft ? w * 0.75 : w * 0.25); g.m({ c: 0x3a2c22, l: 'grain' }); g.box(0.55, 0.9, 0.05, 0.01, { x: px, y: 0.05, z: 0.95, rx: -0.18 }); g.m({ c: 0x1d2a26, r: 0.95 }); g.box(0.46, 0.7, 0.02, 0, { x: px, y: 0.15, z: 0.985, rx: -0.18 }); g.push().t(px, 0.15, 0.985).rx(-0.18).t(0, 0.35, 0.014); ch.sig.add(g.M, 0.42, 0.64, this.chalk(s), 0.12, 0, true); g.pop(); }
     });
+  }
+
+  /** Krittexten på butikens gatupratare. */
+  private chalk(s: ShopFront) {
+    const [a, b] = CHALK[s.name] ?? (s.kind === 'bar' ? ['HAPPY HOUR', '16–19'] : ['ÖPPET', 'KOM IN!']);
+    return this.signs.draw('krita' + a + b, 200, 305, (x, w, h) => { x.textAlign = 'center'; x.textBaseline = 'middle'; const line = (t: string, y: number, px: number, c: string) => { x.font = `${px}px "Permanent Marker"`; const k = Math.min(1, (w - 16) / x.measureText(t).width); x.font = `${px * k}px "Permanent Marker"`; x.fillStyle = c; x.fillText(t, w / 2, y); }; line(a!, 62, 46, '#f6f2e4'); line(b!, 236, 62, '#ffd86a'); x.strokeStyle = '#f6f2e4'; x.lineWidth = 3; x.beginPath(); x.moveTo(22, 100); for (let i = 0; i <= 26; i++) x.lineTo(22 + i * 6, 100 + Math.sin(i * 1.3) * 3); x.stroke();
+      x.strokeStyle = '#ff9d8a'; x.lineWidth = 5; x.lineJoin = 'round'; x.beginPath(); if (s.kind === 'bar') { x.moveTo(68, 122); x.lineTo(100, 156); x.lineTo(132, 122); x.closePath(); x.moveTo(100, 156); x.lineTo(100, 188); x.moveTo(80, 190); x.lineTo(120, 190); } else { x.moveTo(100, 188); x.bezierCurveTo(50, 150, 74, 112, 100, 138); x.bezierCurveTo(126, 112, 150, 150, 100, 188); } x.stroke(); });
   }
 
   // ------------------------------------------------------------------ tak
@@ -322,7 +335,7 @@ export class CityBuilder {
       return;
     }
     if (b.roof === 'saw') {
-      const n = 4, sw = b.w / n; for (let i = 0; i < n; i++) { const x0 = -hw + i * sw, x1 = x0 + sw; tile(); g.quad([x0, H, hd], [x1, H + 2, hd], [x1, H + 2, -hd], [x0, H, -hd]); wallM(); g.triP([x0, H, hd], [x1, H, hd], [x1, H + 2, hd]); g.triP([x1, H, -hd], [x0, H, -hd], [x1, H + 2, -hd]); g.m({ c: 0x2c3438, l: 'metal' }); g.quad([x1, H, hd], [x1, H, -hd], [x1, H + 2, -hd], [x1, H + 2, hd]); g.push().t(x1, 0, 0).ry(HP); for (let k = 0; k < 4; k++) ch.win.add(g.M, ((k - 1.5) * b.d) / 4, H + 0.3, 0.02, b.d / 4 - 0.4, 1.4, r.next() * 90, false); g.pop(); }
+      const n = 4, sw = b.w / n; for (let i = 0; i < n; i++) { const x0 = -hw + i * sw, x1 = x0 + sw; tile(); g.quad([x0, H, hd], [x1, H + 2, hd], [x1, H + 2, -hd], [x0, H, -hd]); wallM(); g.triP([x0, H, hd], [x1, H, hd], [x1, H + 2, hd]); g.triP([x1, H, -hd], [x0, H, -hd], [x1, H + 2, -hd]); g.m({ c: 0x2c3438, l: 'metal' }); g.quad([x1, H, hd], [x1, H, -hd], [x1, H + 2, -hd], [x1, H + 2, hd]); g.push().t(x1, 0, 0).ry(HP); for (let k = 0; k < 4; k++) ch.win.add(g.M, ((k - 1.5) * b.d) / 4, H + 0.3, 0.02, b.d / 4 - 0.4, 1.4, r.next() * 90, 0); g.pop(); }
       return;
     }
     const zr = b.ridge === 'z'; if (zr) { g.push().ry(HP); [hw, hd] = [hd, hw]; } // räkna alltid som om nocken går längs x
@@ -348,7 +361,7 @@ export class CityBuilder {
       g.m({ c: b.trim, l: 'plaster' }); g.box(X1 * 2 + 0.24, 0.14, 0.2, 0.02, { y: y1 - 0.07, z: Z1 }); g.box(X1 * 2 + 0.24, 0.14, 0.2, 0.02, { y: y1 - 0.07, z: -Z1 }); g.box(0.2, 0.14, Z1 * 2 + 0.24, 0.02, { y: y1 - 0.07, x: X1 }); g.box(0.2, 0.14, Z1 * 2 + 0.24, 0.02, { y: y1 - 0.07, x: -X1 });
       // Takkupor
       for (const [ry, len, dep] of [[0, X * 2, hd], [Math.PI, X * 2, hd], [HP, Z * 2, hw], [-HP, Z * 2, hw]] as const) {
-        const n = Math.floor((len - 1.4) / 2.7); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.7; g.push().ry(ry).t(x, H + 0.45, dep - 0.32); const p = new THREE.Vector3(0, 0.6, 0.9).applyMatrix4(g.M); if (!this.blocked(b, p.x, p.y, p.z)) { g.m({ c: b.trim, l: 'plaster' }); g.box(1.3, 1.62, 1.2, 0.02, { z: -0.5, skip: 'bnt' }); g.m({ c: shade(b.roofTint, 0.9), l: 'seam' }); g.quad([-0.85, 1.5, 0.28], [0, 2.02, 0.28], [0, 2.02, -1.4], [-0.85, 1.5, -1.4]); g.quad([0, 2.02, 0.28], [0.85, 1.5, 0.28], [0.85, 1.5, -1.4], [0, 2.02, -1.4]); g.m({ c: b.trim, l: 'plaster' }); g.triP([-0.72, 1.52, 0.2], [0.72, 1.52, 0.2], [0, 1.97, 0.2]); ch.win.add(g.M, 0, 0.2, 0.112, 0.86, 1.2, r.next() * 90, false); g.m({ c: 0xf7f4ec, l: 'grain' }); g.box(0.05, 1.2, 0.04, 0, { y: 0.2, z: 0.13 }); g.box(0.9, 0.05, 0.04, 0, { y: 0.95, z: 0.13 }); g.box(1.06, 0.08, 0.14, 0.01, { y: 0.12, z: 0.16 }); } g.pop(); }
+        const n = Math.floor((len - 1.4) / 2.7); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.7; g.push().ry(ry).t(x, H + 0.45, dep - 0.32); const p = new THREE.Vector3(0, 0.6, 0.9).applyMatrix4(g.M); if (!this.blocked(b, p.x, p.y, p.z)) { g.m({ c: b.trim, l: 'plaster' }); g.box(1.3, 1.62, 1.2, 0.02, { z: -0.5, skip: 'bnt' }); g.m({ c: shade(b.roofTint, 0.9), l: 'seam' }); g.quad([-0.85, 1.5, 0.28], [0, 2.02, 0.28], [0, 2.02, -1.4], [-0.85, 1.5, -1.4]); g.quad([0, 2.02, 0.28], [0.85, 1.5, 0.28], [0.85, 1.5, -1.4], [0, 2.02, -1.4]); g.m({ c: b.trim, l: 'plaster' }); g.triP([-0.72, 1.52, 0.2], [0.72, 1.52, 0.2], [0, 1.97, 0.2]); ch.win.add(g.M, 0, 0.2, 0.112, 0.86, 1.2, r.next() * 90, 0); g.m({ c: 0xf7f4ec, l: 'grain' }); g.box(0.05, 1.2, 0.04, 0, { y: 0.2, z: 0.13 }); g.box(0.9, 0.05, 0.04, 0, { y: 0.95, z: 0.13 }); g.box(1.06, 0.08, 0.14, 0.01, { y: 0.12, z: 0.16 }); } g.pop(); }
       }
       this.chimney(g, rx * 0.5 + 0.4, y2 - 0.9, 0.5, r, false); this.chimney(g, -rx * 0.7 - 0.4, y2 - 0.9, -0.5, r, false);
       if (r.chance(0.6)) { g.m({ c: 0x55606a, l: 'metal' }); g.cyl(0.03, 0.02, 2.6, 5, { x: 0.3, y: y2 - 0.1 }); for (let i = 0; i < 4; i++) g.cyl(0.012, 0.012, 1.2 - i * 0.2, 4, { x: 0.3 - (1.2 - i * 0.2) / 2, y: y2 + 1.4 + i * 0.28, rz: -HP }); }
@@ -356,7 +369,7 @@ export class CityBuilder {
     if (zr) g.pop();
   }
   private dormers(ch: Chunk, b: Building, hw: number, hd: number, H: number, k: number, r: Rng, at: number) {
-    const g = ch.geo; if (b.floors < 2) return; for (const ry of [0, Math.PI]) { const n = Math.floor((hw * 2 - 2) / 3.6); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 3.6; const z = hd * (1 - at), y = H + hd * at * k; g.push().ry(ry).t(x, y, z); g.m({ c: b.trim, l: 'plaster' }); g.box(1.2, 1.35, 1.6, 0.02, { z: -0.7, y: -0.1, skip: 'bnt' }); g.m({ c: b.roofTint, l: 'seam' }); g.quad([-0.8, 1.22, 0.24], [0.8, 1.22, 0.24], [0.8, 1.62, -1.9], [-0.8, 1.62, -1.9]); ch.win.add(g.M, 0, 0.12, 0.112, 0.86, 0.95, r.next() * 90, false); g.m({ c: 0xf7f4ec, l: 'grain' }); g.box(0.05, 0.95, 0.04, 0, { y: 0.12, z: 0.13 }); g.box(1.06, 0.08, 0.14, 0.01, { y: 0.04, z: 0.16 }); g.box(1.7, 0.12, 0.12, 0.01, { y: 1.14, z: 0.2 }); g.pop(); } }
+    const g = ch.geo; if (b.floors < 2) return; for (const ry of [0, Math.PI]) { const n = Math.floor((hw * 2 - 2) / 3.6); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 3.6; const z = hd * (1 - at), y = H + hd * at * k; g.push().ry(ry).t(x, y, z); g.m({ c: b.trim, l: 'plaster' }); g.box(1.2, 1.35, 1.6, 0.02, { z: -0.7, y: -0.1, skip: 'bnt' }); g.m({ c: b.roofTint, l: 'seam' }); g.quad([-0.8, 1.22, 0.24], [0.8, 1.22, 0.24], [0.8, 1.62, -1.9], [-0.8, 1.62, -1.9]); ch.win.add(g.M, 0, 0.12, 0.112, 0.86, 0.95, r.next() * 90, 0); g.m({ c: 0xf7f4ec, l: 'grain' }); g.box(0.05, 0.95, 0.04, 0, { y: 0.12, z: 0.13 }); g.box(1.06, 0.08, 0.14, 0.01, { y: 0.04, z: 0.16 }); g.box(1.7, 0.12, 0.12, 0.01, { y: 1.14, z: 0.2 }); g.pop(); } }
   }
   private chimney(g: Geo, x: number, y: number, z: number, r: Rng, small: boolean) {
     const w = small ? 0.62 : 0.8; g.m({ c: small ? 0xe8e2d4 : 0x7d4336, l: small ? 'plaster' : 'brick' }); g.box(w, 1.75, w * 0.8, 0.02, { x, y, z, skip: 'b' }); g.m({ c: 0x4a4d50, l: 'concrete' }); g.box(w + 0.16, 0.12, w * 0.8 + 0.16, 0.02, { x, y: y + 1.72, z }); g.m({ c: 0x9a5a40, l: 'ceramic' }); for (const s of small ? [0] : [-0.2, 0.2]) g.cyl(0.11, 0.09, 0.35, 8, { x: x + s, y: y + 1.82, z }); void r;
@@ -444,10 +457,10 @@ export class CityBuilder {
     g.push().t(s.x, s.y, s.z).ry(s.yaw);
     if (s.st === 'blade') { // sticker ut från fasaden; två sidor
       g.m({ c: 0x181b20, l: 'metal', r: 0.45 }); g.box(s.w, s.h, 0.22, 0.04, { c: true }); g.m({ c: s.c, e: 5, f: FL_NIGHT }); for (const q of [-1, 1]) { g.box(0.05, s.h - 0.1, 0.24, 0, { c: true, x: q * (s.w / 2 - 0.05) }); } for (const q of [-1, 1]) g.box(s.w - 0.1, 0.05, 0.24, 0, { c: true, y: q * (s.h / 2 - 0.05) });
-      ch.sig.add(g.M, s.w - 0.2, s.h - 0.2, at, 4.6, s.flick ? 1 : 0, false, 0.13); g.push().ry(Math.PI); ch.sig.add(g.M, s.w - 0.2, s.h - 0.2, at, 4.6, s.flick ? 1 : 0, false, 0.13); g.pop();
+      ch.sig.add(g.M, s.w - 0.2, s.h - 0.2, at, neon(s.c, 3.4), s.flick ? 1 : 0, false, 0.13); g.push().ry(Math.PI); ch.sig.add(g.M, s.w - 0.2, s.h - 0.2, at, neon(s.c, 3.4), s.flick ? 1 : 0, false, 0.13); g.pop();
       g.m({ c: 0x2b2f33, l: 'metal' }); for (const y of [-s.h * 0.3, s.h * 0.3]) g.box(0.5, 0.06, 0.06, 0, { x: -s.w / 2 - 0.2, y, c: true });
     } else if (s.st === 'box') { g.m({ c: 0x22262b, l: 'metal', r: 0.5 }); g.box(s.w + 0.12, s.h + 0.12, 0.2, 0.03, { c: true, z: -0.02 }); ch.sig.add(g.M, s.w, s.h, at, 2.4, 0, false, 0.09); }
-    else if (s.st === 'neon' || s.st === 'script' || s.st === 'mono') { if (s.y > 8) { g.m({ c: 0x23272c, l: 'metal', r: 0.5 }); for (const x of [-s.w * 0.4, 0, s.w * 0.4]) { g.box(0.07, s.h + 0.9, 0.07, 0, { x, y: -s.h / 2 - 0.9, z: -0.1 }); } g.box(s.w, 0.06, 0.06, 0, { y: -s.h / 2, z: -0.1 }); g.box(s.w, 0.06, 0.06, 0, { y: s.h / 2, z: -0.1 }); } ch.sig.add(g.M, s.w, s.h, at, 5.2, s.flick ? 1 : 0, false, 0.03); }
+    else if (s.st === 'neon' || s.st === 'script' || s.st === 'mono') { if (s.y > 8) { g.m({ c: 0x23272c, l: 'metal', r: 0.5 }); for (const x of [-s.w * 0.4, 0, s.w * 0.4]) { g.box(0.07, s.h + 0.9, 0.07, 0, { x, y: -s.h / 2 - 0.9, z: -0.1 }); } g.box(s.w, 0.06, 0.06, 0, { y: -s.h / 2, z: -0.1 }); g.box(s.w, 0.06, 0.06, 0, { y: s.h / 2, z: -0.1 }); } ch.sig.add(g.M, s.w, s.h, at, neon(s.c, 3.7), s.flick ? 1 : 0, false, 0.03); }
     else { if (s.st === 'plate') { g.m({ c: s.c2 === 0x111111 ? 0x2a2e33 : 0xe9e4d6, l: 'grain', r: 0.6 }); g.box(s.w, s.h, 0.06, 0.015, { c: true }); } ch.sig.add(g.M, s.w * 0.96, s.h * 0.92, at, 0.35, 0, true, 0.045); }
     g.pop();
   }

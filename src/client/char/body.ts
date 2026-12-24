@@ -107,7 +107,11 @@ export class Body {
     const c = smooth(yc - 0.09, yc + 0.07, y), s = smooth(ys - 0.07, ys + 0.06, y); w.a = B.root; w.wa = 1 - s; w.b = B.spine; w.wb = s * (1 - c); w.c = B.chest; w.wc = s * c;
   }
   wArm(sg: number, t: number, p: ArrayLike<number>, w: Wt): void { if (t < 0.3) { this.wTorso(p, w); return; } const o = sg > 0 ? 0 : 5; const e = smooth(0.41, 0.59, t), tw = smooth(0.62, 0.86, t), h = smooth(0.95, 1.04, t); if (t < 0.62) { w.a = B.armL + o; w.wa = 1 - e; w.b = B.foreL + o; w.wb = e; w.c = 0; w.wc = 0; } else { w.a = B.foreL + o; w.wa = (1 - tw) * (1 - h); w.b = B.twL + o; w.wb = tw * (1 - h); w.c = B.handL + o; w.wc = h; } }
-  wLeg(sg: number, y: number, p: ArrayLike<number>, w: Wt): void { const o = sg > 0 ? 0 : 4; this.legC(y, LC); const t = LC[2]; const h = smooth(-0.16, 0.13, t + (p[2]! > 0 ? 0.03 : -0.03)) * smooth(-0.02, 0.05, Math.abs(p[0]!) + (t > 0.1 ? 0.05 : 0)), k = smooth(0.42, 0.58, t), a = smooth(0.93, 1.03, t); w.a = B.root; w.wa = 1 - h; w.b = t < 0.7 ? B.thighL + o : B.footL + o; w.c = B.shinL + o; if (t < 0.7) { w.wb = h * (1 - k); w.wc = h * k; } else { w.wa = 0; w.wb = a; w.wc = 1 - a; } }
+  wLeg(sg: number, y: number, p: ArrayLike<number>, w: Wt): void {
+    const o = sg > 0 ? 0 : 4; this.legC(y, LC); const t = LC[2]; const h = smooth(-0.16, 0.13, t + (p[2]! > 0 ? 0.03 : -0.03)), k = smooth(0.42, 0.58, t), a = smooth(0.93, 1.03, t);
+    if (t < 0.42) { const c = 1 - smooth(0, 0.075, Math.abs(p[0]!)), m = 0.5 * c * smooth(this.crotch - 0.19, this.crotch - 0.11, y), q = h * (1 - 0.45 * c * smooth(this.crotch - 0.03, this.crotch + 0.05, y)); w.a = B.root; w.wa = 1 - q; w.b = B.thighL + o; w.wb = q * (1 - m); w.c = B.thighL + 4 - o; w.wc = q * m; return; } // mitt mellan benen följer tyget båda låren lika mycket
+    w.a = B.root; w.wa = 1 - h; w.b = t < 0.7 ? B.thighL + o : B.footL + o; w.c = B.shinL + o; if (t < 0.7) { w.wb = h * (1 - k); w.wc = h * k; } else { w.wa = 0; w.wb = a; w.wc = 1 - a; }
+  }
 }
 const smoothish = (t: number) => { t = clamp(t, -0.4, 1.4); return t; };
 const LC: V3 = [0, 0, 0], RO: V3 = [0, 0, 0], RD: V3 = [0, 0, 0];

@@ -1,6 +1,7 @@
-// Bygger klient och server med esbuild. Användning: node tools/build.mjs [--dev] [--if-missing]
+// Bygger klient och server med esbuild. Användning: node tools/build.mjs [--dev] [--if-missing] [--release]
+// --release lägger dessutom färdiga filer i projektets rot (RAZZIA.html) och i spel/ så att man kan spela utan att bygga.
 import esbuild from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, statSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +12,7 @@ if (args.has('--if-missing')) { // bygg bara om något saknas eller har ändrats
   const need = ['index.html', 'game.js', 'server.mjs'].map((f) => join(out, f)); if (need.every(existsSync) && Math.min(...need.map((f) => statSync(f).mtimeMs)) > Math.max(newest(join(root, 'src')), newest(join(root, 'tools')))) process.exit(0); console.log('Bygger RAZZIA …');
 }
 if (!dev) rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
-const common = { bundle: true, logLevel: 'info', target: 'es2022', loader: { '.woff2': 'binary', '.css': 'text' }, sourcemap: dev ? 'inline' : false, minify: !dev, legalComments: 'none' };
+const common = { bundle: true, logLevel: 'info', target: 'es2022', loader: { '.woff2': 'binary', '.css': 'text' }, sourcemap: dev ? 'inline' : false, minify: !dev, legalComments: dev ? 'none' : 'eof' };
 // Simuleringen bäddas in som text så att den kan starta i en arbetstråd utan egen fil
 const sim = existsSync(join(root, 'src/client/worker.ts')) ? (await esbuild.build({ ...common, sourcemap: false, entryPoints: [join(root, 'src/client/worker.ts')], write: false, platform: 'browser', format: 'iife', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning' })).outputFiles[0].text : '';
 const worker = { name: 'worker', setup(b) { b.onResolve({ filter: /^worker:sim$/ }, () => ({ path: 'sim', namespace: 'worker' })); b.onLoad({ filter: /.*/, namespace: 'worker' }, () => ({ contents: 'export default ' + JSON.stringify(sim), loader: 'js' })); } };
@@ -19,7 +20,8 @@ const glsl = { name: 'glsl-min', setup(b) { if (dev) return; b.onLoad({ filter: 
 const jobs = [];
 const cli = (entry, file, extra = {}) => { if (existsSync(join(root, entry))) jobs.push({ ...common, entryPoints: [join(root, entry)], outfile: join(out, file), platform: 'browser', format: 'iife', plugins: [glsl, worker], define: { 'process.env.NODE_ENV': dev ? '"development"' : '"production"' }, ...extra }); };
 cli('src/client/main.ts', 'game.js'); if (dev) { cli('src/client/dev/viewer.ts', 'viewer.js'); cli('src/client/dev/studio.ts', 'studio.js'); cli('src/client/dev/play.ts', 'play.js'); }
-if (existsSync(join(root, 'src/server/main.ts'))) jobs.push({ ...common, entryPoints: [join(root, 'src/server/main.ts')], outfile: join(out, 'server.mjs'), platform: 'node', format: 'esm', external: ['ws'], minify: false });
+if (existsSync(join(root, 'src/server/main.ts'))) jobs.push({ ...common, entryPoints: [join(root, 'src/server/main.ts')], outfile: join(out, 'server.mjs'), platform: 'node', format: 'esm', minify: false, sourcemap: false, banner: { js: "/* RAZZIA spelserver. Innehåller ws (MIT, © Einar Otto Stangvik, Arnout Kazemier, Luigi Pinca m.fl.), se docs/LICENSER.md */\nimport { createRequire as razziaRequire } from 'node:module'; const require = razziaRequire(import.meta.url);" } });
 await Promise.all(jobs.map((j) => esbuild.build(j)));
 if (dev) for (const n of ['viewer', 'studio', 'play']) writeFileSync(join(out, n + '.html'), `<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}</style><body><script src="${n}.js"></script>`);
 const html = join(root, 'src/client/index.html'); if (existsSync(html)) { const h = readFileSync(html, 'utf8'); writeFileSync(join(out, 'index.html'), h.replace('<!--SCRIPT-->', '<script src="game.js"></script>')); if (!dev && existsSync(join(out, 'game.js'))) { const js = readFileSync(join(out, 'game.js'), 'utf8').replaceAll('</script', '<\\/script'); writeFileSync(join(out, 'razzia.html'), h.replace('<!--SCRIPT-->', () => `<script>${js}</script>`)); } }
+if (args.has('--release')) { mkdirSync(join(root, 'spel'), { recursive: true }); copyFileSync(join(out, 'razzia.html'), join(root, 'RAZZIA.html')); copyFileSync(join(out, 'server.mjs'), join(root, 'spel', 'server.mjs')); console.log('Klart: RAZZIA.html och spel/server.mjs'); }
