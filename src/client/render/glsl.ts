@@ -142,7 +142,12 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   float term=smoothstep(-.25,.12,nl)*(1.-smoothstep(.12,.55,nl))*sh;
   dif+=uSunCol*term*vec3(.34,.10,.04)*(.25+s.sss*1.3);
   vec3 F0=mix(vec3(.045),s.a,s.m);
-  float nv=sat(dot(s.n,V));
+  float nv0=dot(s.n,V), nv=sat(nv0);
+  // Kantljus som bara får plats på en bråkdel av en bildpunkt blir prickar: tona bort det där
+  float thin=1.;
+  #ifndef VTX
+  thin=(1.-smoothstep(.16,.42,fwidth(nv0)))*smoothstep(-.04,.09,nv0);
+  #endif
   float a=max(s.r*s.r,.02);
   vec3 spec=vec3(0.);
   { vec3 H=normalize(L+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);
@@ -160,7 +165,7 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
     vec3 H=normalize(d+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);
     spec+=lc.rgb*att*sat(n0*3.)*min(D_ggx(nh,a)*.22,5.)*(F0+(1.-F0)*f);
   }
-  float fr=pow(1.-nv,4.);
+  float fr=pow(1.-nv,4.)*mix(.35,1.,thin);
   vec3 R=reflect(-V,s.n);
   vec3 F=F0+(max(vec3(1.-s.r),F0)-F0)*fr;
   // Omgivningsspegling: himmel + bakade lampor i speglingsriktningen
@@ -168,7 +173,7 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 env=mix(ambientAt(R),skyCol(R),1.-s.r)*mix(.08,1.,skyv)+(texture(uVolA,vr).rgb+texture(uVolN,vr).rgb*uNight)*.8;
   vec3 c=s.a*(1.-s.m*.85)*dif + (spec+env*F*(1.-s.r*.65))*s.spec*mix(.4,1.,s.ao);
   // Rim: separerar figurer från bakgrunden
-  float rim=pow(1.-nv,3.)*sat(s.n.y*.6+.6);
+  float rim=pow(1.-nv,3.)*sat(s.n.y*.6+.6)*thin;
   c+=(uHor*.55*skyv+lampL*.8+uSunCol*.10*sh)*rim*s.rim*(.25+s.a);
   return c+s.e;
 }

@@ -24,7 +24,7 @@ void main(){
   int lay=int(vM.x+.5), fl=int(vM.w+.5); float em=vM.y/255.; em=em*em*10.; float ro=vM.z/255.;
   bool skin=(fl&1)!=0, hair=(fl&2)!=0, eye=(fl&4)!=0, cloth=(fl&8)!=0, metal=(fl&16)!=0, lash=(fl&64)!=0;
   vec2 uv=vUv.xy*uTile[lay]*(cloth?(lay==18?3.2:lay==32?1.7:lay==33?2.1:lay==34?1.5:1.6):1.); vec4 ta=texture(uAlb,vec3(uv,float(lay))), tn=texture(uNrm,vec3(uv,float(lay)));
-  vec3 Ng=normalize(vN); if(!gl_FrontFacing) Ng=-Ng; vec3 N=Ng, V=normalize(cameraPosition-vP);
+  vec3 Ng=normalize(vN), V=normalize(cameraPosition-vP); if(!gl_FrontFacing&&dot(Ng,V)<-.24) Ng=-Ng; vec3 N=Ng; // baksidor precis i konturen behåller sin normal, annars blir kanten prickig
   vec3 a=toLin(vC.rgb)*ta.rgb*(skin?.86:1.25); float aA=0.;
   if(vUv.z>0.){ vec4 t=texture(uAtlas,vUv.zw); if(t.a>.004){ a=mix(a,toLin(clamp(t.rgb/t.a,0.,1.))*mix(1.,ta.r*1.25,.7)*(skin?.75:1.),t.a); aA=t.a; } }
   vec3 dp1=dFdx(vP), dp2=dFdy(vP); vec2 d1=dFdx(vUv.xy), d2=dFdy(vUv.xy); vec3 p2=cross(dp2,Ng), p1=cross(Ng,dp1); vec3 T=p2*d1.x+p1*d2.x, B=p2*d1.y+p1*d2.y; float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12)); T*=im; B*=im;
