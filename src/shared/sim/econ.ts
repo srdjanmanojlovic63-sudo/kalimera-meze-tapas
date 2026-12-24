@@ -14,7 +14,7 @@ export function sellGoods(w: World, a: Actor, k: string, n: number): void {
   if (a.team !== CRIME) return; const vi = w.m.villages.findIndex((v) => dist2(v.buyer.x, v.buyer.z, a.mv.x, a.mv.z) < 7); if (vi < 0) return; const s = w.villages[vi]!, v = w.m.villages[vi]!; let sum = 0, sold = 0;
   if (k === 'usb') { for (let i = 0; i < a.inv.length; i++) { const q = a.inv[i]; if (q?.k === 'usb' && q.d) { sum += usbPrice(w, vi, q.d); a.inv[i] = null; sold++; } } }
   else { n = Math.min(Math.floor(n), count(a.inv, k)); if (n <= 0) return; const o = s.order; const bonus = o && o.k === k && n >= o.n; for (let i = 0; i < n; i++) { const p = unitPrice(w, vi, k) * (bonus && i < o.n ? 1 + o.bonus : 1); if (p <= 0) break; sum += p; sold++; s.dem[k] = Math.max(0.35, (s.dem[k] ?? 1) - ((ITEMS[k]?.v ?? 500) / 26000)); } take(a.inv, k, sold); if (bonus) { w.toast(a, `Beställningen levererad! +${Math.round(o.bonus * 100)} %`, 'good'); s.order = null; s.orderT = w.t + 160 + w.rng.next() * 160; s.rep += 1; } }
-  if (sum <= 0) return; sum = Math.round(sum); w.giveOrDrop(a, 'dirty', sum); a.stats.earn += sum; w.sellRest += sum; if (w.sellRest >= 4000) { const p = Math.floor(w.sellRest / 4000); w.sellRest -= p * 4000; w.score(CRIME, p, `Affärer i ${v.name}`); } s.sold += sum; s.rep = Math.min(10, s.rep + sum / 5000); w.snd('cash', a.mv.x, a.mv.y + 1, a.mv.z, 14); w.toast(a, `Sålde ${sold} × ${(ITEMS[k]?.n ?? k).toLowerCase()} för ${kr(sum)}`, 'money'); w.mark('w', 0);
+  if (sum <= 0) return; sum = Math.round(sum); w.giveOrDrop(a, 'dirty', sum); a.stats.earn += sum; w.sellRest += sum; if (w.sellRest >= 3000) { const p = Math.floor(w.sellRest / 3000); w.sellRest -= p * 3000; w.score(CRIME, p, `Affärer i ${v.name}`); } s.sold += sum; s.rep = Math.min(10, s.rep + sum / 5000); w.snd('cash', a.mv.x, a.mv.y + 1, a.mv.z, 14); w.toast(a, `Sålde ${sold} × ${(ITEMS[k]?.n ?? k).toLowerCase()} för ${kr(sum)}`, 'money'); w.mark('w', 0);
   if (w.rng.chance(0.6 - s.rep * 0.05)) { const at = w.t + 6 + w.rng.next() * 12; w.later.push({ t: at, f: () => { w.team(COP, `Tips: någon säljer ${k === 'usb' ? 'krypto' : 'varor'} i ${v.name}`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: v.x, y: v.y, z: v.z, k: 'tip', r: v.r }); for (const b of w.bases) if (b.hot > 0) addEv(w, b, 2.5, 'tips'); } }); }
 }
 /** Krypto vid datorn: sälj direkt på nätet (spårbart) eller lägg i plånbok. */
@@ -37,6 +37,8 @@ export function heistUse(w: World, a: Actor, i: number): HU | null {
     case 'crates': return { k: 'hgrab', label: 'Bryt upp lådan', dur: 4, bad: true, sub }; case 'evidence': return w.evStock > 0 ? { k: 'hgrab', label: 'Stjäl beslag', dur: 4, bad: true, sub: `${w.evStock} p i hyllorna` } : { k: 'info', label: 'Tomma hyllor', dur: 0 };
   } void sh; return null;
 }
+/** Poäng för ett rån. Ju svårare ställe, desto mer. Högst en gång var femte minut per ställe. */
+export const ROB_P: Record<string, number> = { narlivs: 3, mack: 3, lager: 5, guld: 6, klubb: 6, bank: 10 };
 export function heistDone(w: World, a: Actor, i: number, how: string): void {
   const h = w.m.heists[i]!, s = w.heists[i]!, sh = w.m.shells.find((q) => q.id === h.shell)!, r = w.rng; if (s.cool > w.t) return; const big = sh.kind === 'bank' ? 2 : sh.kind === 'mack' || sh.kind === 'klubb' ? 1.35 : 1; let n = 0;
   if (how === 'hpick' && r.chance(0.35)) take(a.inv, 'pickset', 1);
@@ -46,7 +48,7 @@ export function heistDone(w: World, a: Actor, i: number, how: string): void {
     case 'vault': n = r.int(6200, 8200); w.giveOrDrop(a, 'dirty', n); w.snd('cash', h.x, h.y + 1, h.z, 16); break; case 'goldrack': w.giveOrDrop(a, 'gold', 1); n = 9000; w.snd('clink', h.x, h.y + 1, h.z, 16); break; case 'crates': { const q = r.int(2, 3); w.giveOrDrop(a, 'stolen', q); n = q * 1200; w.snd('crate', h.x, h.y + 1, h.z, 24); break; }
     case 'evidence': { const q = Math.min(6, w.evStock); w.evStock -= q; w.giveOrDrop(a, 'evid', q); w.score(COP, -q, 'Beslag stulet'); n = q * 600; break; }
   }
-  if (h.k !== 'evidence' && (w.robbed.get(sh.id) ?? -1) < w.t) { w.robbed.set(sh.id, w.t + 300); w.score(CRIME, 2, `Rån: ${nice(sh.name)}`); }
+  if (h.k !== 'evidence' && (w.robbed.get(sh.id) ?? -1) < w.t) { w.robbed.set(sh.id, w.t + 300); w.score(CRIME, ROB_P[sh.kind] ?? 3, `Rån: ${nice(sh.name)}`); }
   a.stats.heist += n; a.stats.earn += n; s.amt++; s.by = a.id; if (s.amt >= GRABS[h.k]!) { s.amt = 0; s.st = 1; s.cool = w.t + (sh.kind === 'bank' ? 760 : sh.kind === 'guld' ? 560 : h.k === 'evidence' ? 60 : 380) + r.next() * 60; if (h.k === 'vault') w.score(CRIME, 5, 'Bankvalvet tömt'); } w.mark('h', i); startAlarm(w, h.shell, a, 'rån'); w.crime(a, sh.kind === 'bank' || sh.kind === 'polis' ? 4 : sh.kind === 'narlivs' ? 2 : 3, 'rån');
 }
 export function startAlarm(w: World, shell: number, a: Actor | null, what: string): void {

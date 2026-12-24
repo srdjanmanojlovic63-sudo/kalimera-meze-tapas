@@ -28,6 +28,8 @@ import { signals } from './signals.ts';
 export const DAY_LEN = 720;
 export const JAIL_T = 45, DOWN_T = 30, RESPAWN_T = 10;
 export interface NodeS { left: number; t: number }
+/** Poäng för att komma undan efter en riktig jakt. */
+const AWAY = 3;
 export interface WorldOpts { seed?: number; mode?: 'match' | 'sandbox'; days?: number; target?: number }
 
 /** Det polisen tar vid ett gripande. Lagliga verktyg och material får man behålla. */
@@ -50,7 +52,7 @@ export class World {
 
   constructor(o: WorldOpts = {}) {
     this.m = getMap(); this.sol = buildSolid(this.m); this.col = this.sol.col; this.rng = new Rng(o.seed ?? 7);
-    this.match = { mode: o.mode ?? 'match', days: o.days ?? 3, target: o.target ?? 200, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
+    this.match = { mode: o.mode ?? 'match', days: o.days ?? 3, target: o.target ?? 150, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' && d.lock !== 'staff', hp: d.look === 'vault' ? 2000 : d.look === 'steel' || d.look === 'bars' ? 500 : 160, t: 0, amt: 0 })); this.panes = new Float64Array(this.m.panes.length);
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
@@ -71,7 +73,7 @@ export class World {
 
   // ---------- Aktörer ----------
   addActor(kind: ActorKind, team: Team, name: string, look: Look, x: number, y: number, z: number, yaw: number): Actor {
-    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a); this.mark('A', a.id); return a;
   }
   addPlayer(team: Team, name: string, look: Look | null, bot: boolean): Actor {
@@ -215,7 +217,7 @@ export class World {
   private vitals(a: Actor, dt: number): void {
     a.hurtT += dt; a.protect = Math.max(0, a.protect - dt); a.stun = Math.max(0, a.stun - dt); a.flash = Math.max(0, a.flash - dt); a.food = Math.max(0, a.food - dt); a.noise = Math.max(0, a.noise - 60 * dt); a.emT = Math.max(0, a.emT - dt); if (a.emote && a.emT <= 0) a.emote = 0; if (a.kind !== 'pl') return; const mk2 = a.inv[S_MASK]?.k === 'mask' && a.team === CRIME; if (a.mask !== mk2) { a.mask = mk2; this.mark('A', a.id); } const v = a.inv[S_VEST]; a.arm = v ? (v.d ?? (v.k === 'vest2' ? 100 : 50)) : 0;
     if (a.st === OK && a.hurtT > 9 && a.hp < 60) a.hp = Math.min(60, a.hp + 2.2 * dt); if (a.st === DOWN) { a.stT -= dt; if (a.stT <= 0) this.kill(a, this.actors.get(a.lastHit) ?? null, 'bleed'); } else if (a.st === DEAD) { a.stT -= dt; if (a.stT <= 0 && !this.match.over) this.respawn(a); } else if (a.st === JAIL) { a.stT -= dt; if (a.stT <= 0) this.release(a, false); }
-    if (a.wanted > 0) { a.seenT += dt; if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1); if (a.wantT <= 0) { a.wanted = 0; this.toast(a, 'Du är inte längre efterlyst', 'good'); } } if (a.mv.y < -7) { a.mv.y = 2; }
+    if (a.wanted > 0) { a.seenT += dt; if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1); if (a.wantT <= 0) { const got = a.team === CRIME && a.st === OK && a.wanted >= 2 && a.hunt > 3 && this.once('undan' + a.id, 120); a.wanted = 0; a.hunt = 0; if (got) this.score(CRIME, AWAY, 'Skakade av sig polisen'); this.toast(a, got ? `Du skakade av dig polisen. +${AWAY} poäng` : 'Du är inte längre efterlyst', 'good'); } } else a.hunt = 0; if (a.mv.y < -7) { a.mv.y = 2; }
   }
   respawn(a: Actor): void {
     const base = a.team === COP ? this.m.spawns.police : this.m.spawns.crime; let s = base[a.slot % base.length]!; const bed = a.bed ? this.deps.get(a.bed) : null; if (bed && bed.team === a.team) s = { x: bed.x, y: bed.y + 0.1, z: bed.z, yaw: bed.yaw }; else a.bed = 0;
@@ -225,8 +227,8 @@ export class World {
   jail(a: Actor, by: Actor): void {
     if (a.car) this.leaveCar(a); let val = 0; for (const s of a.inv) if (s) val += (ITEMS[s.k]?.hot ?? 0) * s.n; const cause = a.wanted > 0 || a.mask || this.armed(a) || val >= 500 || this.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, a.mv.x, a.mv.z) < b.r + 14) || (by.lastHit === a.id && this.t - by.lastHitT < 40);
     if (!cause) { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); a.hands = false; a.stun = 0; a.act = null; a.protect = 4; this.mark('A', a.id); this.score(COP, -5, 'Felaktigt gripande'); this.toast(by, 'Fel person! Inget olagligt hittat. −5 poäng', 'bad'); this.toast(a, 'De hittade inget. Du är fri att gå.', 'good'); return; }
-    const c = this.m.cells[a.slot % this.m.cells.length]!; a.inv.forEach((s, i) => { if (s && illegal(s.k)) a.inv[i] = null; }); const n = Math.floor(val / 1500); if (n > 0) this.giveOrDrop(by, 'evid', n);
-    a.st = JAIL; a.stT = JAIL_T + 5 * Math.floor(a.wanted); a.hp = 60; a.act = null; a.open = 0; a.hands = false; a.stun = 0; a.wanted = 0; a.mv = newMove(c.x + (a.slot > 1 ? 0.8 : 0), c.y, c.z); a.yaw = 0; a.craft = []; this.mark('A', a.id); by.stats.arr++; this.match.arrests++; this.score(COP, 8, 'Gripande'); this.budget += 400;
+    const c = this.m.cells[a.slot % this.m.cells.length]!; a.inv.forEach((s, i) => { if (s && illegal(s.k)) a.inv[i] = null; }); const n = Math.min(12, Math.floor(val / 2000)); if (n > 0) this.giveOrDrop(by, 'evid', n);
+    a.st = JAIL; a.stT = JAIL_T + 5 * Math.floor(a.wanted); a.hp = 60; a.act = null; a.open = 0; a.hands = false; a.stun = 0; a.wanted = 0; a.mv = newMove(c.x + (a.slot > 1 ? 0.8 : 0), c.y, c.z); a.yaw = 0; a.craft = []; this.mark('A', a.id); by.stats.arr++; this.match.arrests++; this.score(COP, 6, 'Gripande'); this.budget += 400;
     this.emit({ e: 'feed', a: by.name, at: COP, b: a.name, bt: a.team, how: 'cuffs', k: 'arrest' }); this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI }); this.toast(a, `Gripen av ${by.name}. ${n > 0 ? 'Allt olagligt är beslagtaget.' : ''}`, 'bad'); for (const b of this.bases) addEv(this, b, 12, 'gripanden');
   }
   release(a: Actor, broke: boolean): void { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); if (!broke) { a.mv = newMove(-84, 0.14, 100 + a.slot * 1.4); a.yaw = -Math.PI / 2; for (const k of ['rock', 'plan', 'bandage']) if (!count(a.inv, k)) this.giveOrDrop(a, k, 1); a.protect = 5; this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: a.yaw }); this.toast(a, 'Frisläppt. Håll dig borta från stationen.', 'info'); } else { a.wanted = 2; a.wantT = 120; this.toast(a, 'Du är ute! Spring!', 'crime'); } this.mark('A', a.id); }

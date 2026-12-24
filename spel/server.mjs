@@ -8974,9 +8974,9 @@ function endCall(w2, id) {
 function callDone(w2, a, id) {
   const c = w2.calls.find((q) => q.id === id);
   if (!c) return;
-  w2.score(COP, 2, c.txt);
+  w2.score(COP, 1, c.txt);
   w2.budget += 250;
-  w2.toast(a, "Bra jobbat. +2 po\xE4ng, +250 i anslag", "good");
+  w2.toast(a, "Bra jobbat. +1 po\xE4ng, +250 i anslag", "good");
   const b = w2.bases.filter((q) => q.hot > 0)[0];
   if (b && w2.rng.chance(0.45)) {
     addEv(w2, b, 5, "tips");
@@ -8993,7 +8993,10 @@ function stepPolice(w2, dt) {
       for (const c of cops) {
         if (!w2.facing(c, a.mv.x, a.mv.z, 0.2) || !w2.sees(c, a, 110)) continue;
         const d = dist2(a.mv.x, a.mv.z, c.mv.x, c.mv.z);
-        if (a.wanted > 0 && (!a.car || d < 65)) a.seenT = 0;
+        if (a.wanted > 0 && (!a.car || d < 65)) {
+          a.hunt += Math.min(0.2, a.seenT);
+          a.seenT = 0;
+        }
         const city = Math.abs(a.mv.x) < 131 && a.mv.z > 6;
         if (w2.armed(a) && !a.car && d < 60 && a.wanted < 1) {
           w2.crime(a, 1, "vapenbrott");
@@ -9160,9 +9163,9 @@ function sellGoods(w2, a, k, n3) {
   w2.giveOrDrop(a, "dirty", sum);
   a.stats.earn += sum;
   w2.sellRest += sum;
-  if (w2.sellRest >= 4e3) {
-    const p = Math.floor(w2.sellRest / 4e3);
-    w2.sellRest -= p * 4e3;
+  if (w2.sellRest >= 3e3) {
+    const p = Math.floor(w2.sellRest / 3e3);
+    w2.sellRest -= p * 3e3;
     w2.score(CRIME, p, `Aff\xE4rer i ${v.name}`);
   }
   s.sold += sum;
@@ -9251,6 +9254,7 @@ function heistUse(w2, a, i) {
   void sh;
   return null;
 }
+var ROB_P = { narlivs: 3, mack: 3, lager: 5, guld: 6, klubb: 6, bank: 10 };
 function heistDone(w2, a, i, how) {
   const h = w2.m.heists[i], s = w2.heists[i], sh = w2.m.shells.find((q) => q.id === h.shell), r = w2.rng;
   if (s.cool > w2.t) return;
@@ -9305,7 +9309,7 @@ function heistDone(w2, a, i, how) {
   }
   if (h.k !== "evidence" && (w2.robbed.get(sh.id) ?? -1) < w2.t) {
     w2.robbed.set(sh.id, w2.t + 300);
-    w2.score(CRIME, 2, `R\xE5n: ${nice(sh.name)}`);
+    w2.score(CRIME, ROB_P[sh.kind] ?? 3, `R\xE5n: ${nice(sh.name)}`);
   }
   a.stats.heist += n3;
   a.stats.earn += n3;
@@ -13507,6 +13511,7 @@ function* clearGuards(b, s) {
   }
   return a.hp >= 50;
 }
+var copNear = (w2, x, z, r) => w2.players(COP).some((c) => c.st === OK && dist2(c.mv.x, c.mv.z, x, z) < r && (c.car ? w2.cars.get(c.car)?.siren : true));
 function* rob(b, s) {
   const { w: w2, a } = b;
   b.claim("rob" + s.id, 200);
@@ -13531,7 +13536,7 @@ function* rob(b, s) {
   }
   b.mask(true);
   b.mem.masked = w2.t;
-  const t0 = w2.t, lim = 26 + b.skill * 12 + (RISK[s.kind] > 1 ? 30 : 0);
+  const t0 = w2.t, lim = [26, 38, 36][b.skill] + (RISK[s.kind] > 1 ? 30 : 0);
   const list2 = w2.m.heists.map((h, i) => ({ h, i })).filter((q) => q.h.shell === s.id).sort((p, q) => dist2(p.h.x, p.h.z, door.x, door.z) - dist2(q.h.x, q.h.z, door.x, door.z));
   let got = 0;
   if (RISK[s.kind] === 2 && !(yield* clearGuards(b, s))) {
@@ -13549,7 +13554,8 @@ function* rob(b, s) {
   for (const { h, i } of list2) for (let n3 = 0; n3 < 5; n3++) {
     b.mem.masked = w2.t;
     const u = heistUse(w2, a, i);
-    if (!u || u.k === "info" || w2.t - t0 > lim + (h.k === "vault" ? 60 : 0)) break;
+    if (!u || u.k === "info" || b.skill > 1 && got && copNear(w2, s.x, s.z, 70) || /* den slipade går när sirenerna hörs */
+    w2.t - t0 > lim + (h.k === "vault" ? 60 : 0)) break;
     if (!(yield* b.use(u.k, i, h.x, h.y + (h.k === "safe" ? 0.6 : 1), h.z, h.r + 0.7, { t: 16 }))) break;
     got++;
   }
@@ -13777,7 +13783,7 @@ function crimePlan(b, min) {
   }
   const left = w2.match.mode === "match" ? (w2.match.days - w2.day + 1) * 720 - w2.time : 1e9, late = left < 330;
   const all = mine + stashWorth(w2);
-  if (min < 62 && !taken(b, "wash") && t > (b.mem.wash ?? 0) && all > (late ? 2e3 : 15e3 + b.skill * 1500 - (w2.bases.some((q) => q.ev > 40) ? 4e3 : 0))) {
+  if (min < 62 && !taken(b, "wash") && t > (b.mem.wash ?? 0) && all > (late ? 2e3 : [17500, 16500, 11500][b.skill] - (w2.bases.some((q) => q.ev > 40) ? 4e3 : 0))) {
     b.mem.wash = t + 45;
     return mk4("tv\xE4ttar", 62, () => wash(b), 73);
   }
@@ -13810,7 +13816,7 @@ function crimePlan(b, min) {
       return mk4("r\xE5nar", 50, () => rob(b, j.s), 70);
     }
   }
-  if (!hot && !b.gun(12) && t > 280 && t > (b.mem.arm ?? 0)) {
+  if (!hot && !b.gun(12) && t > [340, 280, 150][b.skill] && t > (b.mem.arm ?? 0)) {
     b.mem.arm = t + 90;
     const g = arm(b);
     if (g) return mk4("skaffar vapen", 49, g, 63);
@@ -14693,7 +14699,7 @@ function signals(w2, g) {
       const c = w2.cars.get(g.id);
       if (c) w2.removeCar(c);
       w2.van = { car: 0, t: 420, st: 0 };
-      w2.score(COP, 4, "V\xE4rdetransporten kom fram");
+      w2.score(COP, 2, "V\xE4rdetransporten kom fram");
       w2.budget += 300;
       w2.mark("w", 0);
       break;
@@ -14722,6 +14728,7 @@ var DAY_LEN = 720;
 var JAIL_T = 45;
 var DOWN_T = 30;
 var RESPAWN_T = 10;
+var AWAY = 3;
 var illegal = (k) => (ITEMS[k]?.hot ?? 0) > 0 || !!GUNS[k] || ITEMS[k]?.cat === "ammo" || ["mask", "pickset", "drill", "charge", "knife", "jam", "evid", "cuffs", "ram", "vest1", "vest2"].includes(k);
 var World = class {
   m;
@@ -14801,7 +14808,7 @@ var World = class {
     this.sol = buildSolid(this.m);
     this.col = this.sol.col;
     this.rng = new Rng(o2.seed ?? 7);
-    this.match = { mode: o2.mode ?? "match", days: o2.days ?? 3, target: o2.target ?? 200, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
+    this.match = { mode: o2.mode ?? "match", days: o2.days ?? 3, target: o2.target ?? 150, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== "none" && d.lock !== "staff", hp: d.look === "vault" ? 2e3 : d.look === "steel" || d.look === "bars" ? 500 : 160, t: 0, amt: 0 }));
     this.panes = new Float64Array(this.m.panes.length);
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 }));
@@ -14852,7 +14859,7 @@ var World = class {
   }
   // ---------- Aktörer ----------
   addActor(kind, team, name, look, x, y, z, yaw) {
-    const a = { id: this.id(), kind, team, name, look, bot: kind !== "pl", slot: 0, key: "", mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: "", draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a = { id: this.id(), kind, team, name, look, bot: kind !== "pl", slot: 0, key: "", mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: "", draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a);
     this.mark("A", a.id);
     return a;
@@ -15578,10 +15585,13 @@ var World = class {
       a.seenT += dt;
       if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1);
       if (a.wantT <= 0) {
+        const got = a.team === CRIME && a.st === OK && a.wanted >= 2 && a.hunt > 3 && this.once("undan" + a.id, 120);
         a.wanted = 0;
-        this.toast(a, "Du \xE4r inte l\xE4ngre efterlyst", "good");
+        a.hunt = 0;
+        if (got) this.score(CRIME, AWAY, "Skakade av sig polisen");
+        this.toast(a, got ? `Du skakade av dig polisen. +${AWAY} po\xE4ng` : "Du \xE4r inte l\xE4ngre efterlyst", "good");
       }
-    }
+    } else a.hunt = 0;
     if (a.mv.y < -7) {
       a.mv.y = 2;
     }
@@ -15631,7 +15641,7 @@ var World = class {
     a.inv.forEach((s, i) => {
       if (s && illegal(s.k)) a.inv[i] = null;
     });
-    const n3 = Math.floor(val / 1500);
+    const n3 = Math.min(12, Math.floor(val / 2e3));
     if (n3 > 0) this.giveOrDrop(by, "evid", n3);
     a.st = JAIL;
     a.stT = JAIL_T + 5 * Math.floor(a.wanted);
@@ -15647,7 +15657,7 @@ var World = class {
     this.mark("A", a.id);
     by.stats.arr++;
     this.match.arrests++;
-    this.score(COP, 8, "Gripande");
+    this.score(COP, 6, "Gripande");
     this.budget += 400;
     this.emit({ e: "feed", a: by.name, at: COP, b: a.name, bt: a.team, how: "cuffs", k: "arrest" });
     this.emit({ e: "spawn", to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI });
@@ -16453,7 +16463,7 @@ var LOOTN = { trash: "Sopcontainer", crate: "Tr\xE4l\xE5da", tool: "Verktygsl\xE
 var ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 var num = (v, lo, hi, d) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d;
 function cleanOpt(o2, base) {
-  const b = base ?? { mode: "match", days: 3, target: 200, size: 2, bots: true, skill: 1, pub: false };
+  const b = base ?? { mode: "match", days: 3, target: 150, size: 2, bots: true, skill: 1, pub: false };
   const q = o2 ?? {};
   return { mode: q.mode === "sandbox" || q.mode === "match" ? q.mode : b.mode, days: num(q.days, 1, 9, b.days), target: num(q.target, 50, 2e3, b.target), size: num(q.size, 1, 4, b.size), bots: typeof q.bots === "boolean" ? q.bots : b.bots, skill: num(q.skill, 0, 2, b.skill ?? 1), pub: typeof q.pub === "boolean" ? q.pub : b.pub };
 }

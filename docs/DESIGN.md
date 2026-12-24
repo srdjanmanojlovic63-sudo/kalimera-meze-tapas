@@ -33,18 +33,23 @@ Båda lagen kör alltså last genom kartan, och det är där mötena uppstår.
 
 | | Kort | Normal | Lång |
 |---|---|---|---|
-| Först till | 80 p | 200 p | 400 p |
+| Först till | 60 p | 150 p | 250 p |
 | Högst | 1 dygn (12 min) | 3 dygn (36 min) | 5 dygn (60 min) |
 
 **Fritt läge** har inget slut och sparas.
 
+Poängen är avstämda med åtta botmatcher per nivå. Slutresultat i snitt (kriminella–polisen): lugnt 102–92, normalt 93–100, tufft 96–106.
+På normal nivå vann lagen fyra matcher var.
+Ett ställe kan ge rånpoäng högst en gång var femte minut.
+
 | Kriminella | | Polisen | |
 |---|---|---|---|
 | 1 000 kr ut ur stan | +1 | 1 000 kr i beslag inlämnat | +1 |
-| 4 000 kr sålt i byarna | +1 | Gripande | +8 |
-| Rån (högst en gång var femte minut per ställe) | +2 | Lyckad razzia | +10 |
-| Bankens valv | +5 | Larm eller tips avklarat | +2 |
-| Beslag stulet ur polishuset | polisen tappar poäng | Värdetransporten framme | +4 |
+| 3 000 kr sålt i byarna | +1 | Gripande | +6 |
+| Rån: mack eller närlivs / lagret / guldsmed eller klubb / bank | +3 / +5 / +6 / +10 | Lyckad razzia | +10 |
+| Bankens valv | +5 | Utryckning avklarad | +1 |
+| Skakat av sig polisen efter en riktig jakt | +3 | Värdetransporten framme | +2 |
+| Beslag stulet ur polishuset | polisen tappar poäng | | |
 | | | Fel person gripen | −5 |
 | | | Skjuten obeväpnad / skadad civil | −5 / −10 |
 

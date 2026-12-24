@@ -17,7 +17,7 @@ self.onmessage = (e: MessageEvent) => {
   const m = e.data as ToServer | { t: 'stop' };
   if (m.t === 'stop') { room = null; cl = null; return; }
   if (m.t === 'hello') {
-    try { room = new Room('SOLO', { mode: 'match', days: 3, target: 300, size: 2, bots: true, ...m.opt, solo: true }, m.save); const c = room.join({ send: post }, m); if (typeof c === 'string') { post({ t: 'err', txt: c }); return; } cl = c; last = performance.now(); acc = 0; } catch (er) { post({ t: 'err', txt: 'Världen kunde inte startas: ' + String((er as Error)?.message ?? er) }); console.error(er); }
+    try { room = new Room('SOLO', { mode: 'match', days: 3, target: 150, size: 2, bots: true, ...m.opt, solo: true }, m.save); const c = room.join({ send: post }, m); if (typeof c === 'string') { post({ t: 'err', txt: c }); return; } cl = c; last = performance.now(); acc = 0; } catch (er) { post({ t: 'err', txt: 'Världen kunde inte startas: ' + String((er as Error)?.message ?? er) }); console.error(er); }
     return;
   }
   if (room && cl) room.msg(cl, m);

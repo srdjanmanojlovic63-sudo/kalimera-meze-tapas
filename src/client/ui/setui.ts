@@ -24,7 +24,7 @@ export function settingsView(s: Settings, inp: Input2, live: { quality: () => vo
 const pair = (a: Action, b: Action) => (a === 'rotate' && b === 'reload') || (a === 'reload' && b === 'rotate');
 
 const HOW: [string, string, string][] = [
-  ['trophy', 'Målet', 'Två mot två i Norrhamn. Först till 200 poäng vinner, annars den som leder efter tre dagar. Kriminella får poäng för rån, affärer och framför allt pengar som lämnat stan. Poliser får poäng för beslag, gripanden och utryckningar.'],
+  ['trophy', 'Målet', 'Två mot två i Norrhamn. Först till 150 poäng vinner, annars den som leder efter tre dagar. Kriminella får poäng för rån, affärer, att skaka av sig polisen och framför allt för pengar som lämnat stan. Poliser får poäng för beslag, gripanden och utryckningar.'],
   ['house', 'Bygg ett hus', 'Välj byggritningen och lägg grunder, väggar, bjälklag och tak. Allt sitter ihop och bär upp vartannat. Uppgradera från stomme till trä, tegel, betong och stål med hammaren.'],
   ['leaf', 'Odla', 'Frön har sex gener. Plantor korsar sig med grannarna, så lägg de bästa bredvid varandra. Vatten, ljus och ström styr takten. Torka och packa före försäljning.'],
   ['bolt', 'Mining och ström', 'Riggar med grafikkort gräver NORR. De behöver ström, router och kyla. Tjuvkoppling är gratis, men elbolaget ser den.'],

@@ -8,7 +8,7 @@ export interface Peer { id: number; conn: Conn; tok: string; name: string; look:
 export interface HubOpt { max?: number; /** läser in ett sparat fritt rum */ load?: (code: string) => { opt: RoomOpt; data: unknown } | null; store?: (code: string, opt: RoomOpt, data: unknown) => void; log?: (s: string) => void }
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
-export function cleanOpt(o: Partial<RoomOpt> | undefined, base?: RoomOpt): RoomOpt { const b: RoomOpt = base ?? { mode: 'match', days: 3, target: 200, size: 2, bots: true, skill: 1, pub: false }; const q = o ?? {}; return { mode: q.mode === 'sandbox' || q.mode === 'match' ? q.mode : b.mode, days: num(q.days, 1, 9, b.days), target: num(q.target, 50, 2000, b.target), size: num(q.size, 1, 4, b.size), bots: typeof q.bots === 'boolean' ? q.bots : b.bots, skill: num(q.skill, 0, 2, b.skill ?? 1), pub: typeof q.pub === 'boolean' ? q.pub : b.pub }; }
+export function cleanOpt(o: Partial<RoomOpt> | undefined, base?: RoomOpt): RoomOpt { const b: RoomOpt = base ?? { mode: 'match', days: 3, target: 150, size: 2, bots: true, skill: 1, pub: false }; const q = o ?? {}; return { mode: q.mode === 'sandbox' || q.mode === 'match' ? q.mode : b.mode, days: num(q.days, 1, 9, b.days), target: num(q.target, 50, 2000, b.target), size: num(q.size, 1, 4, b.size), bots: typeof q.bots === 'boolean' ? q.bots : b.bots, skill: num(q.skill, 0, 2, b.skill ?? 1), pub: typeof q.pub === 'boolean' ? q.pub : b.pub }; }
 
 class Lobby {
   peers = new Set<Peer>(); room: Room | null = null; host = ''; idle = 0; saveT = 0; private save: unknown;
