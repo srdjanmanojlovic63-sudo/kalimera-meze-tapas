@@ -97,7 +97,7 @@ export const SHOPS: Record<string, Shop> = {
   tallmo: { sells: [['seed', 4, 220], ['soil', 10, 250], ['hunter', 1, 5200], ['a308', 10, 500], ['a12', 10, 380], ['pick', 1, 400], ['wood', 300, 450], ['powder', 60, 420]] },
   ostervik: { sells: [['gpu', 1, 2600], ['tech', 10, 550], ['usb', 1, 150], ['wire', 1, 220], ['radio', 1, 2400], ['fuel', 25, 300]] },
   strandnas: { sells: [['seed', 4, 180], ['fuel', 25, 260], ['metal', 200, 600], ['pistol', 1, 2200], ['a9', 30, 420], ['charge', 1, 3800], ['cloth', 50, 240], ['sugar', 20, 260]] },
-  skrot: { sells: [['metal', 200, 520], ['tech', 8, 520], ['pickset', 1, 350], ['drill', 1, 2900], ['shotgun', 1, 1900], ['smg', 1, 5600], ['a9', 30, 380], ['a12', 10, 340], ['vest1', 1, 900], ['mask', 1, 150]] },
+  skrot: { sells: [['metal', 200, 520], ['tech', 8, 520], ['pickset', 1, 350], ['drill', 1, 2900], ['shotgun', 1, 1900], ['smg', 1, 5600], ['a9', 30, 380], ['a12', 10, 340], ['vest1', 1, 900], ['mask', 1, 150], ['fuel', 25, 320]] },
 };
 /** Vad byarna köper och grundpris i förhållande till v. */
 export const DEMAND: Record<string, Record<string, number>> = {

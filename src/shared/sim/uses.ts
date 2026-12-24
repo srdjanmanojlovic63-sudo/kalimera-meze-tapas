@@ -16,10 +16,10 @@ export interface Use { k: string; id: number; label: string; dur: number; q: num
 const D = { x: 0, y: 0, z: 0 };
 const tool = (a: Actor, k: string) => count(a.inv, k) > 0;
 
-/** Letar upp det bästa man kan göra just nu. */
-export function findUse(w: World, a: Actor): Use | null {
+/** Letar upp det bästa man kan göra just nu. want = bara den handlingen, och då räcker det att stå nära (bottar siktar inte på pixeln). */
+export function findUse(w: World, a: Actor, want?: { k: string; id: number }): Use | null {
   if (a.st !== OK || a.stun > 0 || a.hands) return null; const me = a.mv; if (a.car) return null; const e = w.eye(a); dirFrom(a.ay, a.ap, D); let best: Use | null = null; const crime = a.team === CRIME, cop = a.team === COP;
-  const add = (k: string, id: number, label: string, dur: number, x: number, y: number, z: number, r = 2.6, wide = 0.75, o: Partial<Use> = {}) => { const px = x - e.x, py = y - e.y, pz = z - e.z, d = Math.hypot(px, pz); if (d > r || Math.abs(y - me.y - 1) > 2.1) return; const t = Math.max(0, px * D.x + py * D.y + pz * D.z); const miss = Math.hypot(e.x + D.x * t - x, e.y + D.y * t - y, e.z + D.z * t - z); if (miss > wide + (d < 1 ? 0.5 : 0)) return; const q = miss + d * 0.16; if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o }; };
+  const add = (k: string, id: number, label: string, dur: number, x: number, y: number, z: number, r = 2.6, wide = 0.75, o: Partial<Use> = {}) => { const px = x - e.x, py = y - e.y, pz = z - e.z, d = Math.hypot(px, pz); if (d > r || Math.abs(y - me.y - 1) > 2.1) return; if (want) { if (k === want.k && (want.id < 0 || id === want.id) && (!best || d < best.q)) best = { k, id, label, dur, q: d, x, y, z, ...o }; return; } const t = Math.max(0, px * D.x + py * D.y + pz * D.z); const miss = Math.hypot(e.x + D.x * t - x, e.y + D.y * t - y, e.z + D.z * t - z); if (miss > wide + (d < 1 ? 0.5 : 0)) return; const q = miss + d * 0.16; if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o }; };
   for (const b of w.actors.values()) {
     if (b === a || b.gone || b.st === JAIL || Math.abs(b.mv.x - me.x) > 4 || Math.abs(b.mv.z - me.z) > 4) continue; const y = b.mv.y + (b.st === DOWN || b.st === DEAD ? 0.35 : 1.2), p = b.mv;
     if (b.kind === 'pl') { if (b.car) continue; if (b.team === a.team && b.st === DOWN) add('revive', b.id, `Hjälp upp ${b.name}`, 4, p.x, y, p.z, 2.4, 1.1); else if (cop && b.team === CRIME && (b.st === DOWN || b.stun > 0 || b.hands)) add('cuff', b.id, `Grip ${b.name}`, b.st === DOWN ? 2 : 1.6, p.x, y, p.z, 2.4, 1.2); else if (crime && b.team === COP && b.st === DOWN) add('strip', b.id, 'Ta polisens utrustning', 3, p.x, y, p.z, 2.3, 1); continue; }
@@ -61,9 +61,9 @@ function plantUse(w: World, a: Actor, d: DepS, add: Add): void {
 }
 
 // ---------- Tidsstyrda handlingar ----------
-export function startUse(w: World, a: Actor, k: string, id: number): void {
-  if (a.act) return; const u = findUse(w, a); if (!u || u.k === 'info') { if (u?.k === 'info' && u.bad) w.toast(a, u.label, 'bad'); return; } if ((k && u.k !== k) || (id >= 0 && u.id !== id)) { if (k !== u.k) return; }
-  if (u.dur <= 0) { finish(w, a, u.k, u.id, u.arg ?? 0); return; } a.act = { k: u.k, id: u.id, t: 0, dur: actDur(w, a, u), x: a.mv.x, z: a.mv.z, label: u.label, arg: u.arg }; a.rel = 0; onStart(w, a);
+export function startUse(w: World, a: Actor, k: string, id: number, near = false): boolean {
+  if (a.act) return false; const u = findUse(w, a, near ? { k, id } : undefined); if (!u || u.k === 'info') { if (u?.k === 'info' && u.bad) w.toast(a, u.label, 'bad'); return false; } if (k && u.k !== k) return false;
+  if (u.dur <= 0) { finish(w, a, u.k, u.id, u.arg ?? 0); return true; } a.act = { k: u.k, id: u.id, t: 0, dur: actDur(w, a, u), x: a.mv.x, z: a.mv.z, label: u.label, arg: u.arg }; a.rel = 0; onStart(w, a); return true;
 }
 function actDur(w: World, a: Actor, u: Use): number { void w; void a; return u.dur; }
 function onStart(w: World, a: Actor): void { const c = a.act!; const p = a.mv; if (c.k === 'drill' || c.k === 'van' || c.k === 'hdrill') w.snd('drill', p.x, p.y + 1, p.z, 60); if (c.k === 'pick' || c.k === 'carpick') w.snd('pick', p.x, p.y + 1, p.z, 12); if (c.k === 'mug') { const b = w.actors.get(c.id); if (b?.npc) { b.npc.hold = 3; } } if (c.k === 'pick' || c.k === 'drill') { const q = w.m.doors[c.id]!; if (q.lock === 'police' || q.lock === 'cell') w.team(COP, 'Någon bryter sig in på polishuset!', 'bad'); else if (q.lock === 'vault') startAlarm(w, q.shell, a, 'inbrott'); } if (c.k === 'hgrab' || c.k === 'hpick' || c.k === 'hdrill') { const h = w.m.heists[c.id]!; startAlarm(w, h.shell, a, 'rån'); } if (c.k === 'van') w.team(COP, 'Värdetransporten bryts upp!', 'bad'); }

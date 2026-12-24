@@ -43,7 +43,8 @@ export class World {
   match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
   onCmd: ((a: Actor, c: string, v: unknown[]) => void) | null = null;
   /** Elnäten som finns just nu */ nets = new Map<number, Net>();
-  /** Bottarnas skicklighet: 0 lugn, 1 normal, 2 tuff. */ skill = 1; onChat: ((a: Actor, txt: string) => void) | null = null; actorIn: ((a: Actor) => void) | null = null;
+  /** Senaste markeringarna på kartan, så att även bottar kan höra dem. */ pings: { tm: number; k: string; x: number; y: number; z: number; r: number; t: number; a: number }[] = [];
+  /** Bottarnas skicklighet: 0 lugn, 1 normal, 2 tuff. */ skill = 1; onChat: ((a: Actor, txt: string) => void) | null = null; /** felsökning av bottar */ botLog: ((a: Actor, s: string) => void) | null = null; actorIn: ((a: Actor) => void) | null = null;
 
   constructor(o: WorldOpts = {}) {
     this.m = getMap(); this.sol = buildSolid(this.m); this.col = this.sol.col; this.rng = new Rng(o.seed ?? 7);
@@ -59,7 +60,7 @@ export class World {
   setNext(n: number): void { this.nid = Math.max(this.nid, n); }
 
   // ---------- Händelser ----------
-  emit(e: Ev): void { (e.e[0] === '_' ? this.sig : this.ev).push(e); }
+  emit(e: Ev): void { (e.e[0] === '_' ? this.sig : this.ev).push(e); if (e.e === 'ping' && e.tm) { this.pings.push({ tm: e.tm, k: String(e.k), x: e.x!, y: e.y ?? 0, z: e.z!, r: e.r ?? 0, t: this.t, a: (e.a as number) ?? 0 }); if (this.pings.length > 24) this.pings.shift(); } }
   toast(a: Actor | number, txt: string, tone: Tone = 'info'): void { this.ev.push({ e: 'msg', to: typeof a === 'number' ? a : a.id, txt, tone }); }
   team(tm: number, txt: string, tone: Tone = 'info', from?: string): void { this.ev.push({ e: 'msg', tm, txt, tone, from }); }
   snd(k: string, x: number, y: number, z: number, r = 30, v = 1, not?: number): void { this.ev.push({ e: 'snd', k, x, y, z, r, v, not }); }
@@ -162,7 +163,7 @@ export class World {
   }
 
   // ---------- Dörrar ----------
-  setDoor(i: number, open: boolean): void { const d = this.doors[i]!; if (d.open === open) return; const s = this.sol.doors[i]!; if (open) this.col.remove(s); else { for (const a of this.actors.values()) if (!a.gone && !a.car && this.col.overlapXZ(s, a.mv.x, a.mv.z, 0.34) && Math.abs(a.mv.y - s.y0) < 2) { d.t = this.t + 1.5; return; } this.col.add(s); } d.open = open; d.t = this.t + (this.m.doors[i]!.look === 'vault' ? 1e9 : this.m.doors[i]!.look === 'garage' ? 14 : 5); const q = this.m.doors[i]!; this.snd(q.look === 'glass' ? 'doorglass' : q.look === 'garage' ? 'garage' : q.look === 'vault' ? 'vault' : q.look === 'wood' ? 'doorwood' : 'doorsteel', q.x, q.y + 1, q.z, 26); this.mark('d', i); }
+  setDoor(i: number, open: boolean): void { const d = this.doors[i]!; if (d.open === open) return; const s = this.sol.doors[i]!; if (open) this.col.remove(s); else { for (const a of this.actors.values()) if (!a.gone && !a.car && this.col.overlapXZ(s, a.mv.x, a.mv.z, 0.34) && Math.abs(a.mv.y - s.y0) < 2) { d.t = this.t + 1.5; return; } this.col.add(s); } d.open = open; if (LOCKED.has(this.m.doors[i]!.lock)) this.grid.dirty(s.x, s.z, 2); d.t = this.t + (this.m.doors[i]!.look === 'vault' ? 1e9 : this.m.doors[i]!.look === 'garage' ? 14 : 5); const q = this.m.doors[i]!; this.snd(q.look === 'glass' ? 'doorglass' : q.look === 'garage' ? 'garage' : q.look === 'vault' ? 'vault' : q.look === 'wood' ? 'doorwood' : 'doorsteel', q.x, q.y + 1, q.z, 26); this.mark('d', i); }
   breakPane(i: number): void { if (this.panes[i]) return; this.panes[i] = this.t + 240; this.col.remove(this.sol.panes[i]!); const p = this.m.panes[i]!; this.fx('glass', p.x, (p.y0 + p.y1) / 2, p.z, 60, { hw: p.hw, hh: (p.y1 - p.y0) / 2, yaw: p.yaw }); this.snd('glass', p.x, p.y0 + 1, p.z, 60); this.mark('g', i); }
 
   // ---------- Input ----------
@@ -249,6 +250,7 @@ export class World {
   pay(a: Actor, n: number): boolean { if (count(a.inv, 'dirty') < n) { this.toast(a, `Du behöver ${kr(n)}`, 'bad'); return false; } take(a.inv, 'dirty', n); return true; }
   hasBag(a: Actor): boolean { return hasBag(a) && !!a.inv[S_BAG]; }
 }
+const LOCKED = new Set(['locked', 'vault', 'cell']);
 const FREEZE = new Set(['revive', 'cuff', 'pick', 'drill', 'cut']);
 
 export const nice = (s: string) => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/\b(It)\b/g, 'IT') : s;
