@@ -4,6 +4,7 @@ import { CARS } from '../../shared/data/cars.ts';
 import { lerp } from '../../shared/math.ts';
 import { Geo, type MatOpt } from '../render/geo.ts';
 import { lodGeo } from './kaross.ts';
+import { skoterhjul } from './moped.ts';
 import { CHROME, DARK, HP, TAU } from './plat.ts';
 
 /** 0 = fem dubbelekrar, 1 = mörka Y-ekrar, 2 = plåtfälg, 3 = turbinfälg, 4 = terräng, 5 = navkapsel i krom, 6 = moped, 7 = fem breda ekrar. */
@@ -17,6 +18,7 @@ function eker(g: Geo, r0: number, r1: number, b0: number, b1: number, z0: number
 }
 
 export function buildWheel(k: string): Geo {
+  if (k === 'moped') { const a = lodGeo(), b = lodGeo(); skoterhjul(a, CARS.moped!.wr); b.add(a, new THREE.Matrix4().makeRotationY(HP)); return b; }
   const st = SORT[k]!, r = CARS[k]!.wr + (k === 'sport' || k === 'wagon' || k === 'police' ? 0.02 : k === 'pickup' ? 0.01 : 0), w = st === 6 ? 0.055 : k === 'pickup' ? 0.145 : k === 'sport' ? 0.135 : k === 'armored' ? 0.16 : 0.115, ri = r * (st === 6 ? 0.62 : st === 1 ? 0.74 : st === 4 ? 0.58 : st === 0 || st === 7 ? 0.70 : 0.66), g = lodGeo(); g.push().rx(HP); // axel längs z
   g.m({ c: 0x17181a, l: 'rubber', r: 0.92 }); const sp = st === 6 ? [] : [-0.36, 0, 0.36], P: P2[] = [[ri, -w * 0.90], [r * 0.80, -w * 0.99], [r * 0.90, -w], [r * 0.965, -w * 0.88], [r, -w * 0.62]];
   if (st !== 6) for (const q of sp) P.push([r, w * (q - 0.055)], [r - 0.012, w * (q - 0.04)], [r - 0.012, w * (q + 0.04)], [r, w * (q + 0.055)]); P.push([r, w * 0.62], [r * 0.965, w * 0.88], [r * 0.90, w], [r * 0.80, w * 0.99], [ri, w * 0.90]); g.only(1, () => g.lathe(P, 32)); g.only(6, () => g.lathe([[ri, -w * 0.90], [r * 0.90, -w], [r, -w * 0.6], [r, w * 0.6], [r * 0.90, w], [ri, w * 0.90]], 18));

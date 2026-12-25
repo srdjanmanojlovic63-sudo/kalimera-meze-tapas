@@ -5,10 +5,10 @@ window.SCENER = window.SCENER || {};
   const lerp = (a, b, t) => a + (b - a) * t, P = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)), mjuk = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, ut = (t) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3, sin = Math.sin, cos = Math.cos;
   const plus = (a, b) => a.map((v, i) => v + b[i]);
   /** Rollerna. */
-  const RAV = { sex: 0, m: 0.4, sho: 0.3, skin: 4, hair: 5, hc: 0, hc2: 7, beard: 4, face: [0.3, 0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, -0.2], top: 4, topC: 0, topP: 0, jack: 1, jackC: 6, leg: 2, legC: 0, shoe: 1, shoeC: 1, neck: 3, ear: 1, wrist: 2, glove: 2, mask: 1, tat: [{ z: 0, d: 6, c: 0 }, { z: 1, d: 9, c: 0 }] };
-  const LO = { sex: 1, skin: 7, hair: 15, hc: 0, hc2: 10, brow: 0, lid: 1, lip: 2, top: 4, topC: 13, jack: 2, jackC: 0, leg: 2, legC: 11, shoe: 2, shoeC: 0, neck: 9, ear: 3, ring: 3, wrist: 1, glove: 2, mask: 4, tat: [{ z: 0, d: 15, c: 0 }] };
-  const NORD = { sex: 0, m: 0.5, sho: 0.4, skin: 2, hair: 2, hc: 5, beard: 1, uni: 1, uhat: 4, ublue: 0, glove: 1, shoe: 2, shoeC: 0, wrist: 1 };
-  const EK = { sex: 1, skin: 3, hair: 10, hc: 3, uni: 1, uhat: 4, ublue: 0, glove: 1, shoe: 2, shoeC: 0, lid: 0, wrist: 1 };
+  const RAV = { sex: 0, m: 0.4, sho: 0.3, skin: 4, eye: 5, hair: 5, hc: 0, hc2: 7, beard: 4, face: [0.3, 0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, -0.2], top: 4, topC: 0, topP: 0, jack: 1, jackC: 6, leg: 2, legC: 0, shoe: 1, shoeC: 1, neck: 3, ear: 1, wrist: 2, glove: 2, mask: 1, tat: [{ z: 0, d: 6, c: 0 }, { z: 1, d: 9, c: 0 }] };
+  const LO = { sex: 1, skin: 7, eye: 7, hair: 15, hc: 0, hc2: 10, brow: 0, lid: 1, lip: 2, top: 4, topC: 13, jack: 2, jackC: 0, leg: 2, legC: 11, shoe: 2, shoeC: 0, neck: 9, ear: 3, ring: 3, wrist: 1, glove: 2, mask: 4, tat: [{ z: 0, d: 15, c: 0 }] };
+  const NORD = { sex: 0, m: 0.5, sho: 0.4, skin: 2, eye: 2, hair: 2, hc: 5, beard: 1, uni: 1, uhat: 4, ublue: 0, glove: 1, shoe: 2, shoeC: 0, wrist: 1 };
+  const EK = { sex: 1, skin: 3, eye: 3, hair: 10, hc: 3, uni: 1, uhat: 4, ublue: 0, glove: 1, shoe: 2, shoeC: 0, lid: 0, wrist: 1 };
   /** Sätter klockan direkt, utan att spelet hinner glätta. */
   const tid = (F, h) => { F.tid(h); F.game.hourV = h; };
   const natt = (F, h = 22.4, vat = 0.8, moln = 0.3, regn = 0) => { tid(F, h); F.vader(regn, vat, moln); };
