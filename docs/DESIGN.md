@@ -95,6 +95,12 @@ uppmärksamhet i stan. Efterlysningen klingar av när ingen ser dig.
 En efterlyst utan mask som sitter bland folket känns inte igen på mer än nio meter, och efterlysningen klingar av
 nästan dubbelt så fort. Bottarna gör likadant, så som polis lönar det sig att gå nära och titta.
 
+**Byta om.** Polisen söker efter kläderna man har på sig, och signalementet läses upp i radion. Garderoben i gömstället, en
+egen garderob och klädbutiken (400 kr) byter allt utom kropp, ansikte, hår, tatueringar och smycken. Efterlysningen
+försvinner om ingen polis har sett en på tre sekunder och minst två plagg som syns på håll är nya. Butiken släpper inte in
+maskerade eller beväpnade, låser när larmet går i närheten och tipsar polisen 25 sekunder efteråt. Poliser byter uniform
+i skåpen, även till civil spanare.
+
 **Gripande.** Elpistol, batong eller vapenhot, sedan handfängsel. Den gripne sitter inne 45 sekunder och mer för
 varje stjärna. Olagliga saker blir bevis, verktyg och material får man behålla.
 
@@ -103,7 +109,7 @@ de 5 minuter på sig. Det finns ett tak för hur mycket som får beslagtas, och 
 
 **Order.** Håll Z för att be en medspelare följa, vakta, samla material eller bygga vidare. Bottar lyder.
 
-**Figuren.** Kön, kroppsbyggnad, tolv reglage för ansiktet, tolv hudtoner, 18 frisyrer, skägg, smink, ärr, tatueringar på 16 ställen
+**Figuren.** Tolv färdiga stilar att utgå från. Kön, kroppsbyggnad, tolv reglage för ansiktet, tolv hudtoner, 18 frisyrer, skägg, smink, ärr, tatueringar på 16 ställen
 (även egen text), kläder med sömmar, fickor och veck, smycken, rånarmask och polisuniform.
 
 ## 5. Teknik

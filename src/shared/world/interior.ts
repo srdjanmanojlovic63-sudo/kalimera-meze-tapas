@@ -34,7 +34,7 @@ const ROOMS: Record<string, Room> = {
   gomstalle: {
     items: [
       // Verkstaden
-      ['project', -3, 0.5], ['oil', -3.1, 0.6, 0.3, { w: 1.8 }], ['oil', -1.9, 2.9, 1.2, { w: 1.2 }], ['workbench', -1.5, -4.42, 0, { w: 2.5 }], ['stashbox', 1.4, -4.42], ['toolcab', -6.08, -2.75, H], ['boombox', -6.1, -2.75, H, { y: 1.0 }], ['hoist', -5.6, 1.5, 0], ['worklight', -0.9, -1.5, -0.8], ['fusebox', 0.15, -4.84, 0, { y: 1.7 }], ['pipes', 0.4, -4.84, 0, { y: 3.3, w: 4.6 }], ['spraycans', -0.1, 4.45], ['shelving', 6.05, -1.75, -H, { w: 1.6 }], ['drums', -4.2, -4.18, 0.04],
+      ['project', -3, 0.5], ['oil', -3.1, 0.6, 0.3, { w: 1.8 }], ['oil', -1.9, 2.9, 1.2, { w: 1.2 }], ['workbench', -1.5, -4.42, 0, { w: 2.5 }], ['stashbox', 1.4, -4.42], ['toolcab', -6.08, -2.75, H], ['boombox', -6.1, -2.75, H, { y: 1.0 }], ['hoist', -5.6, 1.5, 0], ['worklight', -0.9, -1.5, -0.8], ['fusebox', 0.15, -4.84, 0, { y: 1.7 }], ['pipes', 0.4, -4.84, 0, { y: 3.3, w: 4.6 }], ['spraycans', -0.1, 4.45], ['shelving', 6.05, -1.75, -H, { w: 1.6 }], ['drums', -4.2, -4.18, 0.04], ['garderob', 2.68, -4.57],
       // Vardagsrummet
       ['rug', 5.1, 2.9, 0, { w: 2.6, d: 1.7, txt: 'frans' }], ['lowtable', 5.1, 2.75, 0, { w: 0.9 }], ['neonw', 5, 4.84, U, { y: 2.75, w: 2.5, h: 0.6, txt: 'NATTSKIFT', c: 0xff3f8f, v: 0 }], ['bulbs', 3, 1, 0, { y: 3.95, w: 6.4 }], ['kitchen', 0.72, 4.52, U, { w: 1.5 }], ['retrofridge', 1.86, 4.5, U], ['plantable', 3.7, -0.75], ['stool', 3.1, -1.7], ['stool', 4.4, 0.2, 0, { c: 0x2f6bb0 }], ['punchbag', -0.2, 0.7, 0, { h: 4 }], ['dart', 6.34, -3.4, -H, { y: 1.75 }],
     ],

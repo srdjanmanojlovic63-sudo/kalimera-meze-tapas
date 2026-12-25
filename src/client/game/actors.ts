@@ -5,6 +5,8 @@ import { CARS } from '../../shared/data/cars.ts';
 import { GUNS, MELEE } from '../../shared/data/items.ts';
 import { EMOTES, PRATAR, SITTER } from '../../shared/data/emotes.ts';
 import { AF } from '../../shared/net/proto.ts';
+import { BYTE_T } from '../../shared/sim/klad.ts';
+import type { Look } from '../../shared/data/look.ts';
 import { atelje } from '../char/atelje.ts';
 import { Character, type Bar } from '../char/character.ts';
 import type { FigOpt } from '../char/bygg.ts';
@@ -16,12 +18,14 @@ import type { RActor, Sync } from './sync.ts';
 /** Det vi själva vet om vår egen figur innan servern hunnit svara. */
 export interface OwnState { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; pitch: number; ay: number; ap: number; cr: number; gr: boolean; sprint: boolean; swim: boolean; climb: boolean; k: string; ads: number; swing: number; swingK: string; reload: number; hide: boolean; fire: boolean }
 export class ActorView {
-  c: Character | null = null; elk: ElkMesh | null = null; acc = 0; ready = 0; ads = 0; climb = 0; draw = 0; thrT = -1; k = ''; fl = -1; seat = -1; vis = false; d = 0; n = 0; steer = 0; fade = 0; lastY = 0; vy = 0; foot = 0; look = 0; /** beställd hos ateljén */ vantar = false; /** sekunder kvar av rörelsen när masken åker på eller av */ mt = 0;
+  c: Character | null = null; elk: ElkMesh | null = null; acc = 0; ready = 0; ads = 0; climb = 0; draw = 0; thrT = -1; k = ''; fl = -1; seat = -1; vis = false; d = 0; n = 0; steer = 0; fade = 0; lastY = 0; vy = 0; foot = 0; look = 0; /** beställd hos ateljén */ vantar = false; /** sekunder kvar av rörelsen när masken åker på eller av */ mt = 0; /** hur länge man har hållit på att byta om */ bt = 0; /** räknas upp för varje nytt klädbyte */ ver = 0; /** nya kläder som sys i förväg */ redo: { key: string; p: Promise<Character> } | null = null;
   constructor(public a: RActor) {}
 }
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), SC = new THREE.Vector3(), SPH = new THREE.Sphere(new THREE.Vector3(), 1.7), FR = new THREE.Frustum(); const FLIP = new THREE.Matrix4().makeRotationY(Math.PI);
 /** Vad flaggorna säger att figuren har på sig utanpå kläderna. */
 const bar = (fl: number): Bar => ({ mask: !!(fl & AF.mask), vest: fl & AF.vest2 ? 2 : fl & AF.vest ? 1 : 0, bag: !!(fl & AF.bag) });
+/** Ryms den nya figuren i den gamlas rörelser? Bara kroppen räknas, inte kläderna. */
+const sammaKropp = (a: Look, b: Look): boolean => a.sex === b.sex && a.h === b.h && a.w === b.w && a.m === b.m && a.hip === b.hip && a.sho === b.sho;
 const MASK_T = 0.62;
 const WORK = new Set(['open', 'pick', 'drill', 'pc', 'hgrab', 'hpick', 'hdrill', 'van', 'call', 'load', 'armory', 'harvest', 'feed', 'clone', 'seize', 'leta', 'sow', 'fuel', 'soda', 'desk', 'job', 'cut', 'carpick', 'shop', 'trade']); const KNEEL = new Set(['revive', 'cuff', 'strip']);
 
@@ -30,13 +34,24 @@ export class Actors {
   constructor(private g: Gfx, private s: Sync, private cars: Cars) {}
   add(a: RActor): void { this.list.set(a.id, new ActorView(a)); }
   remove(id: number): void { const v = this.list.get(id); if (!v) return; this.list.delete(id); this.drop(v); }
-  private drop(v: ActorView): void { if (v.c) { v.c.group.removeFromParent(); v.c.dispose(); v.c = null; } if (v.elk) { v.elk.group.removeFromParent(); v.elk = null; } }
+  private drop(v: ActorView): void { this.kasta(v); if (v.c) { v.c.group.removeFromParent(); v.c.dispose(); v.c = null; } if (v.elk) { v.elk.group.removeFromParent(); v.elk = null; } }
   /** Ställer ut en älg direkt, eller ger måtten på figuren som ska sys. */
   private opt(v: ActorView): FigOpt | null { const a = v.a, w = this.g.world.mat, i = a.info; if (i.kind === 'elk') { v.elk = new ElkMesh(w.world, w.depth); this.g.scene.add(v.elk.group); return null; } const pl = i.kind === 'pl'; return { cop: pl && i.team === 2 || i.kind === 'desk', q: a.id === this.s.id ? 1 : pl ? 0.8 : 0.42, atlas: pl ? 1024 : 512 }; }
   private ut(v: ActorView, c: Character): void { v.c = c; v.fl = -1; v.k = '\u0000'; c.pose.yaw = v.a.yaw; this.g.scene.add(c.group); }
   private build(v: ActorView): void { const o = this.opt(v), w = this.g.world.mat; if (o) this.ut(v, new Character(v.a.info.look, { world: w.world, depth: w.depth }, o, bar(v.a.fl))); }
   /** Beställer figuren hos ateljén. Den ställs ut när den är klar, om någon fortfarande står där. */
-  private async be(v: ActorView): Promise<void> { const o = this.opt(v), w = this.g.world.mat; if (!o) return; v.vantar = true; const c = await Character.skapa(v.a.info.look, { world: w.world, depth: w.depth }, o, bar(v.a.fl), v.a.info.kind === 'pl'); v.vantar = false; if (this.list.get(v.a.id) === v && !v.c) this.ut(v, c); else c.dispose(); }
+  private async be(v: ActorView): Promise<void> { const o = this.opt(v), w = this.g.world.mat, n = v.ver; if (!o) return; v.vantar = true; const c = await Character.skapa(v.a.info.look, { world: w.world, depth: w.depth }, o, bar(v.a.fl), v.a.info.kind === 'pl'); v.vantar = false; if (this.list.get(v.a.id) === v && !v.c) { this.ut(v, c); if (n !== v.ver) this.look(v.a.id); } else c.dispose(); }
+  // ---------- Nya kläder ----------
+  private sy(v: ActorView, L: Look): Promise<Character> { const o = this.opt(v)!, w = this.g.world.mat, m = { world: w.world, depth: w.depth }, g = bar(v.a.fl); return this.tradar ? Character.skapa(L, m, o, g, v.a.info.kind === 'pl') : Promise.resolve(new Character(L, m, o, g)); }
+  private kasta(v: ActorView): void { const r = v.redo; v.redo = null; if (r) void r.p.then((c) => c.dispose()); }
+  /** Syr de nya kläderna redan när man valt dem, så att bytet sker på sekunden. */
+  forbered(id: number, L: Look): void { const v = this.list.get(id), key = JSON.stringify(L); if (!v?.c || v.redo?.key === key) return; this.kasta(v); v.redo = { key, p: this.sy(v, L) }; }
+  /** Samma person i andra kläder. Den gamla figuren står kvar tills den nya är klar, och rörelsen fortsätter där den var. */
+  look(id: number): void {
+    const v = this.list.get(id); if (!v) return; const n = ++v.ver; if (!v.c) return; const key = JSON.stringify(v.a.info.look); if (v.redo && v.redo.key !== key) this.kasta(v); const p = v.redo?.p ?? this.sy(v, v.a.info.look); v.redo = null;
+    void p.then((c) => { const g = v.c; if (this.list.get(id) !== v || v.ver !== n || !g) { c.dispose(); return; } const P = c.pose = g.pose, d = P.dt; if (sammaKropp(g.L, c.L)) { c.rig = g.rig; c.rig.b = c.fig.b; } c.hold(v.k); c.gear(bar(v.a.fl)); P.dt = 0; c.animate(); P.dt = d; c.group.position.copy(g.group.position); c.group.quaternion.copy(g.group.quaternion); c.group.visible = g.group.visible; this.g.scene.add(c.group); c.group.updateMatrixWorld(true); v.c = c; g.group.removeFromParent(); g.dispose(); this.onByt(v); });
+  }
+  onByt: (v: ActorView) => void = () => {};
   /** Bygger allt i närheten på en gång (under laddskärmen). */
   async warm(cam: THREE.Vector3, r: number, tick: (n: number, of: number) => Promise<void>): Promise<void> { const l = [...this.list.values()].filter((v) => !v.c && !v.elk && Math.hypot(v.a.x - cam.x, v.a.z - cam.z) < r).sort((p, q) => +(q.a.id === this.s.id) - +(p.a.id === this.s.id)); let i = 0; if (this.tradar) await Promise.all(l.map((v) => this.be(v).then(() => tick(++i, l.length)))); else for (const v of l) { this.build(v); await tick(++i, l.length); } }
   /** Syr ateljén? Testskript som kör bild för bild syr på plats i stället, så att ingen saknas på bilden. */
@@ -58,7 +73,7 @@ export class Actors {
 
   private one(v: ActorView, dt: number, o: OwnState | null, x: number, y: number, z: number, me: RActor | undefined): void {
     const a = v.a, c = v.c!, P = c.pose, fl = a.fl, k = o ? o.k : a.k; const pl = a.info.kind === 'pl';
-    if (fl !== v.fl) { const m = v.fl >= 0 && !a.car && !a.st && !!((fl ^ v.fl) & AF.mask); v.fl = fl; if (m) v.mt = MASK_T; else { v.mt = 0; c.gear(bar(fl)); } } if (v.mt > 0) { const q = v.mt; v.mt = Math.max(0, q - dt); if (q > MASK_T / 2 && v.mt <= MASK_T / 2) c.gear(bar(fl)); } /* masken byts när händerna är halvvägs */ P.mask = v.mt > 0 ? (fl & AF.mask ? 1 : -1) * (1 - v.mt / MASK_T) : 0;
+    if (fl !== v.fl) { const m = v.fl >= 0 && !a.car && !a.st && !!((fl ^ v.fl) & AF.mask); v.fl = fl; if (m && a.act !== 'klad') v.mt = MASK_T; else { v.mt = 0; c.gear(bar(fl)); } } if (v.mt > 0) { const q = v.mt; v.mt = Math.max(0, q - dt); if (q > MASK_T / 2 && v.mt <= MASK_T / 2) c.gear(bar(fl)); } /* masken byts när händerna är halvvägs */ P.mask = v.mt > 0 ? (fl & AF.mask ? 1 : -1) * (1 - v.mt / MASK_T) : 0; v.bt = a.act === 'klad' ? Math.min(BYTE_T, v.bt + dt) : 0; P.byt = v.bt > 0 ? Math.max(0.001, v.bt / BYTE_T) : 0;
     const sits = a.em === SITTER; const kk = a.st || sits ? '' : k; if (kk !== v.k) { v.k = kk; v.draw = GUNS[kk] ? 1 : 0.6; c.hold(kk); } v.draw = Math.max(0, v.draw - dt * (GUNS[kk] ? 1 / Math.max(0.2, GUNS[kk]!.draw) : 4)); v.ready = Math.max(0, v.ready - dt); const aim = o ? o.ads > 0.05 : !!(fl & AF.aim); if (aim || (o ? o.fire : !!(fl & AF.fire))) v.ready = 1.6; v.ads = o ? o.ads : damp(v.ads, aim && !!GUNS[kk] ? 1 : 0, 12, dt); const cl = o ? o.climb : !!(fl & AF.climb); v.climb = cl ? Math.min(1, v.climb + dt * 2.6) : 0; if (a.thr >= 0) { a.thr += dt / 0.8; if (a.thr >= 1) a.thr = -1; } if (a.swing >= 0) { a.swing += dt / ((MELEE[a.swingK] ?? MELEE['']!).rate * 0.95); if (a.swing >= 1) a.swing = -1; } if (a.reload >= 0) { a.reload += dt / a.relD; if (a.reload >= 1 || (!o && a.reload > 0.3 && !(fl & AF.rel))) a.reload = -1; }
     const car = a.car ? this.cars.get(a.car) : undefined; c.group.visible = v.vis && !(o && o.hide); if (!v.vis && v.d > 8) { c.group.position.set(x, y, z); if (v.acc > 0.5) v.acc = 0.5; return; } const every = o || v.d < 26 ? 1 : v.d < 55 ? 2 : v.d < 95 ? 4 : 7; const go = (v.n + a.id) % every === 0; c.level(!o && v.d > this.g.world.lodDist * 0.26 ? 1 : 0);
     if (car && car.m) { // sitter i bil
@@ -67,7 +82,7 @@ export class Actors {
     }
     if (v.seat >= 0) { v.seat = -1; c.group.rotation.set(0, c.group.rotation.y, 0); }
     c.group.position.set(x, y, z); if (!go) return; const D = (P.dt = Math.min(v.acc, 0.3)); v.acc = 0; const vx = o ? o.vx : a.vx, vz = o ? o.vz : a.vz, sp = Math.hypot(vx, vz); P.seat = 0; P.recl = 0; P.steer = 0; P.vx = vx; P.vz = vz; P.vy = o ? o.vy : v.vy; const gun = !!GUNS[kk]; const facing = pl && !sits ? (gun || v.ready > 0 ? (o ? o.ay : a.ay) : o ? o.yaw : a.yaw) : a.yaw; P.yaw = facing; P.pitch = sits ? 0 : pl || a.info.kind === 'guard' ? (o ? (gun ? o.ap : o.pitch * 0.7) : a.ap) : 0; P.gr = o ? o.gr : !(fl & AF.air); P.cr = sits ? 0 : o ? o.cr : a.cr; P.sprint = o ? o.sprint : !!(fl & AF.sprint) || (!pl && sp > 4); P.swim = o ? o.swim : !!(fl & AF.swim); P.climb = v.climb;
-    P.ads = v.ads; P.ready = (gun || !!MELEE[kk] || kk === '') && v.ready > 0; P.swing = o ? o.swing : a.swing; P.swingK = o ? o.swingK : a.swingK; P.reload = o ? o.reload : a.reload; P.draw = v.draw; P.thr = a.thr; P.st = a.st === 1 ? 1 : a.st === 2 ? 2 : 0; P.stun = !!(fl & AF.stun); P.hands = !!(fl & AF.hands); P.cuffs = false; P.act = a.act === 'heal' ? 'heal' : KNEEL.has(a.act) ? 'kneel' : a.act && (WORK.has(a.act) || pl) ? 'work' : ''; P.emote = a.em === SITTER ? 'bank' : a.em ? EMOTES[a.em]?.[0] ?? '' : '';
+    P.ads = v.ads; P.ready = (gun || !!MELEE[kk] || kk === '') && v.ready > 0; P.swing = o ? o.swing : a.swing; P.swingK = o ? o.swingK : a.swingK; P.reload = o ? o.reload : a.reload; P.draw = v.draw; P.thr = a.thr; P.st = a.st === 1 ? 1 : a.st === 2 ? 2 : 0; P.stun = !!(fl & AF.stun); P.hands = !!(fl & AF.hands); P.cuffs = false; P.act = a.act === 'klad' ? '' : a.act === 'heal' ? 'heal' : KNEEL.has(a.act) ? 'kneel' : a.act && (WORK.has(a.act) || pl) ? 'work' : ''; P.emote = a.em === SITTER ? 'bank' : a.em ? EMOTES[a.em]?.[0] ?? '' : '';
     // Civila tittar på dig och pratar när du är nära
     P.lookX = P.lookY = 0; if (pl && sits) { P.lookX = clamp(wrapAngle((o ? o.ay : a.ay) - a.yaw), -1.2, 1.2); P.lookY = clamp(o ? o.ap : a.ap, -0.5, 0.5); } P.talk = false; P.phone = false; if (!pl && me && a.st === 0) { const mx = o ? 0 : (this.own?.x ?? me.x) - x, mz = o ? 0 : (this.own?.z ?? me.z) - z, d = Math.hypot(mx, mz); if (d < 6 && d > 0.3 && sp < 2) { const ly = wrapAngle(Math.atan2(-mx, -mz) - a.yaw); v.look = damp(v.look, Math.abs(ly) < 1.5 ? clamp(ly, -1, 1) : 0, 5, D); } else v.look = damp(v.look, 0, 3, D); P.lookX = v.look; if (d < 3.4 && a.info.kind !== 'ped' && a.info.kind !== 'dancer') P.talk = Math.sin(this.t * 0.9 + a.id) > -0.2; if (a.info.kind === 'ped' && a.id % 6 === 1 && sp < 1.8 && a.mood === 0 && a.em !== PRATAR) P.phone = true; if (a.em === PRATAR || (a.em === SITTER && a.id % 3)) P.talk = Math.sin(this.t * 0.7 + (a.id & 1) * Math.PI) > (a.em === PRATAR ? 0.05 : 0.6); /* den ena pratar medan den andra lyssnar */ }
     const ph0 = c.rig.stepPhase; c.animate(); c.group.updateMatrixWorld(true); if (P.gr && !P.st && sp > 0.8 && v.d < 38) { const q0 = Math.floor(ph0 * 2), q1 = Math.floor(c.rig.stepPhase * 2); if (q0 !== q1) this.onStep(v, sp > 3.2); } this.mat(v, a);

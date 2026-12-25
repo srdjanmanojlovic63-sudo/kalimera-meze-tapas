@@ -25,7 +25,7 @@ export interface Actor {
   inv: Slot[]; sel: number; cool: number; rel: number; spread: number; swing: number; swingK: string; draw: number; ads: number;
   q: Input[]; seq: number; idle: number; hist: number[]; act: Act | null; car: number; seat: number;
   wanted: number; wantT: number; seenT: number; /** sekunder som polisen haft ögonen på en under jakten */ hunt: number; mask: boolean; hands: boolean; cuffs: number;
-  craft: CraftJob[]; open: number; bed: number; stats: Stats; emote: number; emT: number; /** sitsen man sitter på, och var man stod innan */ sits: Sitter | null; /** när masken senast åkte av eller på */ maskT: number; lamp: boolean; lastHit: number; lastHitT: number;
+  craft: CraftJob[]; open: number; bed: number; stats: Stats; emote: number; emT: number; /** sitsen man sitter på, och var man stod innan */ sits: Sitter | null; /** när masken senast åkte av eller på */ maskT: number; /** kläderna man håller på att byta till */ nyk: number[] | null; lamp: boolean; lastHit: number; lastHitT: number;
   noise: number; protect: number; fx: number;
   /** NPC-tillstånd */ npc: NpcState | null; ai: unknown; gone: boolean; speedM: number; food: number;
 }

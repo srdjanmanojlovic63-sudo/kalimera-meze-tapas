@@ -73,7 +73,7 @@ export function dress(m: MapData, S: Site): void {
   /** Någon som står här och säljer. */
   const seller = (p: Prop | null, lx: number, lz: number) => { if (!p) return; const c = Math.cos(p.r), n = Math.sin(p.r); m.npcs.push({ x: p.x + lx * c + lz * n, y: p.y, z: p.z - lx * n + lz * c, yaw: p.r + U, k: 'seller', shell: -1, key: p.txt ?? p.t } satisfies NpcSpot); };
 
-  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar(); folk();
+  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar(); folk(); klader();
 
   function torget(): void {
     // Två rader stånd mot söder med ryggen mot gatan, serveringar runt fontänen
@@ -126,6 +126,7 @@ export function dress(m: MapData, S: Site): void {
     all([['vagvisare', -2.6, -63.6, 0, { txt: 'TALLMO|<BJÖRKBY|ÖSTERVIK' }], ['vagvisare', -96.6, -106.4, H, { txt: 'BJÖRKBY|<STRANDNÄS' }], ['vagvisare', 97, -96.4, -H, { txt: 'ÖSTERVIK|SÅGEN' }], ['vagvisare', 70.2, -201.6, U, { txt: '<FLYGFÄLT|STATION' }], ['vagvisare', -154.4, -116.8, H, { txt: 'STRANDNÄS|STATION' }], ['vagvisare', 206.4, -66.6, -H, { txt: '<FLYGFÄLT|HAMN' }]]);
   }
   /** Folk: gäster på bänkar och serveringar, några som står och pratar och några som strosar. Ställs ut sist så att inget annat flyttas. */
+  function klader(): void { put('clothes', 45.9, 95.35, 0, { w: 1.7, v: 0.05 }, 0.1, 2); put('clothes', 52.6, 95.35, 0, { w: 1.4, v: 0.4, txt: 'REA' }, 0.1, 2); }
   function folk(): void {
     let h = 0; const slump = () => hash2(++h, 4711), ny = (x: number, y: number, z: number, yaw: number, key: string) => { m.npcs.push({ x, y, z, yaw, k: 'ped', shell: -1, key }); };
     /* lx, lz = sitsens plats på möbeln, dx, dz = hållet man tittar åt */

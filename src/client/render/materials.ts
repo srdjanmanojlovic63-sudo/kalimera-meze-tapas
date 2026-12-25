@@ -212,14 +212,23 @@ export function windowMaterial(): THREE.ShaderMaterial {
           PUT(bx(vec2(x,p.y),vec2(.016,.12+.22*step(.5,q))),wh*.8) PUT(bx(vec2(x,y-.13),vec2(.2,.012)),wh*rnd(x,.21))
           float n=1.+floor(r*2.99); for(float t=0.;t<n;t++){ float cw=.15-.042*t, cy=.145+t*.115; vec3 cc=pas(q+t*.17); PUT(bx(vec2(x,y-cy-.055),vec2(cw,.055)),cc*rnd(x,cw)) float dr=.028+.016*sin(x*70.+t*2.); PUT(bx(vec2(x,y-cy-.11+dr*.5),vec2(cw,dr*.5)),vec3(1.,.97,.94)*rnd(x,cw)) }
           PUT(length(vec2(x,y-.165-n*.115))-.024,vec3(.86,.1,.14)) }
-        else if(k==2){ float w=.98,i=floor(p.x/w),x=p.x-(i+.5)*w,r=r1(vec2(i,3.)),q=r1(vec2(i,4.)); float y=p.y+.12; vec3 c1=mix(hue(r)*.75+.12,vec3(.12,.13,.17),step(.7,q)), c2=mix(vec3(.16,.2,.32),vec3(.82,.76,.66),step(.5,q)), sk=vec3(.88,.84,.8);
-          PUT(bx(vec2(x,y-.02),vec2(.17,.02)),vec3(.5)) PUT(bx(vec2(x,y-.3),vec2(.014,.3)),vec3(.6))
-          float sh=y>1.18?mix(.225,.06,smoothstep(1.24,1.36,y)):y>.92?mix(.135,.215,smoothstep(.95,1.18,y)):mix(.18,.135,smoothstep(.72,.95,y)); bool dress=r>.55;
-          if(y>.72&&y<1.36) PUT(abs(x)-sh,c1*rnd(x,sh+.01))
-          if(dress){ if(y>.42&&y<=.73){ float dw=mix(.33,.17,smoothstep(.42,.73,y)); PUT(abs(x)-dw,c1*rnd(x,dw)*(.86+.14*sin(x*60.))) } }
-          else if(y<=.73&&y>.12){ float lx=abs(x)-.092; PUT(abs(lx)-mix(.055,.082,smoothstep(.12,.7,y)),c2*rnd(lx,.09)) }
-          float ar=abs(seg(vec2(abs(x),y),vec2(.215,1.2),vec2(.285,.8)))-.042; PUT(ar,mix(sk,c1,step(.92,y))*.86)
-          PUT(bx(vec2(x,y-1.39),vec2(.04,.06)),sk*.8) PUT(length(vec2(x*1.18,y-1.54))-.105,sk*rnd(x,.1)) }
+        else if(k==2){ float w=1.02,i=floor(p.x/w),x=p.x-(i+.5)*w,r=r1(vec2(i,3.)),q=r1(vec2(i,4.)),z=r1(vec2(i,6.)); if(z>.5) x=-x; float y=p.y+.1,T=floor(r*5.999); x-=.018*sin(y*4.2); float ax=abs(x), fo=1.+.06*sin(x*58.+y*11.)+.05*sin(y*41.+x*23.);
+          /* 0 skinnjacka, 1 trenchcoat, 2 klänning, 3 stickad tröja, 4 kavaj och slips, 5 huvtröja och shorts */
+          vec3 sk=vec3(.9,.86,.81), c1=T<1.?(q<.5?vec3(.16,.15,.17):vec3(.55,.13,.11)):T<2.?vec3(.76,.60,.40):T<3.?(q<.5?vec3(.13,.55,.50):vec3(.86,.38,.50)):T<4.?vec3(.90,.64,.16):T<5.?vec3(.14,.20,.38):vec3(.32,.50,.27), ci=T<1.?vec3(.93,.90,.84):T<2.?vec3(.22,.24,.30):vec3(.95,.94,.90), c2=T<1.?vec3(.19,.30,.50):T<2.?vec3(.12,.13,.17):T<4.?vec3(.30,.32,.38):T<5.?vec3(.13,.18,.34):vec3(.62,.52,.36);
+          #define SID(X,W) (.46+.62*sqrt(max(0.,1.-sq((X)/(W)+.3)/1.69)))
+          PUT(length(vec2(x,(y-.02)*7.))-.2,vec3(.42)) PUT(bx(vec2(x,y-.3),vec2(.011,.3)),vec3(.62))
+          float lb=smoothstep(.12,.72,y), lx=ax-mix(.1,.086,lb), lw=mix(.05,.084,lb); bool bar=T==2.||(T>4.5&&y<.44);
+          if(y>.1&&y<.78) PUT(abs(lx)-(bar?lw*.72:lw),(bar?sk:c2*fo)*SID(lx*sign(x),lw)*(.8+.25*lb)) if(T>4.5&&y<.47&&y>.43) PUT(abs(lx)-lw*1.12,c2*.7)
+          PUT(max(length(vec2(lx*.85,(y-.09)*1.25))-.062,.052-y),(T<1.||T>4.5?vec3(.93):vec3(.15,.10,.08))*SID(lx,.09)) PUT(bx(vec2(lx,y-.052),vec2(.064,.01)),vec3(.8))
+          float sh=y>1.27?mix(.206,.05,smoothstep(1.26,1.40,y)):y>.95?mix(.140,.206,smoothstep(.95,1.23,y)):mix(.176,.140,smoothstep(.70,.95,y)), hem=T==1.?.38:T==2.?.42:T==3.?.72:.68; if(y<.72) sh=T==2.?mix(.29,.176,smoothstep(.42,.74,y)):mix(.236,.176,smoothstep(.38,.72,y)); if(T!=2.) sh+=.012;
+          vec3 ty=c1*(T==2.&&y<.86?.84+.18*sin(x*(74.-60.*(y-.42))):fo); if(T==3.) ty=mix(ty,vec3(.93,.89,.80),step(.62,fract(y*8.5)))*(.93+.07*sin(y*420.)); if(y>hem&&y<1.4) PUT(ax-sh,ty*SID(x,sh)*(.72+.3*smoothstep(hem,1.25,y)))
+          if(T<2.||T==4.){ float op=T<1.?.05+.02*sat(y-1.):max(0.,(y-1.)*.24); if(y>max(hem,T<1.?0.:1.)&&y<1.385) { PUT(ax-op,ci*(.7+.3*SID(x,.1))) PUT(abs(ax-op-.012)-.012,c1*1.25*SID(x,.2)) } if(T==4.&&y<1.35) PUT(max(ax-.011-.02*sat((1.3-y)*1.6),1.02-y),vec3(.72,.14,.12)) if(T>.5&&y<1.) for(float n=0.;n<3.;n++) PUT(length(vec2(x-.03,y-.95+n*.09))-.008,c1*.45) }
+          if(T==1.) PUT(max(ax-sh,abs(y-.90)-.02),c1*.68) if(T==2.) PUT(max(ax-sh,abs(y-.92)-.016),vec3(.95,.9,.8)) if(T>4.5){ PUT(abs(ax-.026)-.004+step(1.32,y)+step(y,1.12),vec3(.95)) PUT(max(abs(length(vec2(x,(y-.84)*1.5))-.12)-.004,y-.9),c1*.6) }
+          vec2 am=vec2(ax,y); bool bj=x>0.&&q>.3; vec2 a0=vec2(.192,1.27),a1=bj?vec2(.345,1.07):vec2(.262,1.04),a2=bj?vec2(.185,.93):vec2(.238,.80); float hud=T==2.?step(y,1.16):0.; PUT(seg(am,a1,a2)-.036,mix(c1*fo,sk,hud)*SID(x-sign(x)*.25,.12)*.92) PUT(seg(am,a0,a1)-.045,mix(c1*fo,sk,hud)*SID(x-sign(x)*.22,.12)) PUT(length((am-a2-vec2(0.,-.02))*vec2(1.2,.9))-.03,sk*.9)
+          if(T==2.){ PUT(seg(vec2(x,y),vec2(-.236,.80),vec2(-.25,.66))-.005,vec3(.35,.2,.12)) PUT(bx(vec2(x+.25,y-.6),vec2(.072,.055))-.01,vec3(.55,.30,.16)*fo) }
+          PUT(bx(vec2(x,y-1.40),vec2(.036,.06)),sk*.72) if(T==1.||T==4.) PUT(max(abs(x)-.07,abs(y-1.375-.3*ax)-.016),c1*1.1) if(T>4.5) PUT(length(vec2(x*.8,(y-1.385)*1.7))-.075,c1*.8) if(T==3.) PUT(bx(vec2(x,y-1.385),vec2(.056,.026)),c1*.85)
+          PUT(length(vec2(x*(1.24+1.1*sat(1.53-y)),y-1.555))-.108,sk*SID(x,.1)*(.88+.14*smoothstep(1.46,1.62,y)))
+          if(T<1.) PUT(bx(vec2(ax-.042,y-1.565),vec2(.034,.019))-.004,vec3(.05)) if(T==1.){ PUT(bx(vec2(x,y-1.612-.25*x*x),vec2(.155,.009)),c1*.55) PUT(bx(vec2(x,y-1.665),vec2(.088-.12*sat(y-1.64),.048)),c1*.62*SID(x,.1)) PUT(bx(vec2(x,y-1.632),vec2(.089,.012)),vec3(.12)) } if(T==3.){ PUT(max(length(vec2(x*1.16,y-1.56))-.121,1.595-y),vec3(.62,.16,.14)*(.9+.12*sin(x*210.))*SID(x,.11)) PUT(length(vec2(x,y-1.695))-.03,vec3(.95)) } }
         else if(k==3){ float w=.6,i=floor(p.x/w),x=p.x-(i+.5)*w,row=step(1.02,p.y),r=r1(vec2(i,5.+row)); float y=p.y-mix(.56,1.44,row)-.06*(r-.5); PUT(max(abs(abs(x)-.12)-.004,.3-y),vec3(.1)) PUT(bx(vec2(x,y),vec2(.215,.29)),vec3(.09,.08,.08)) PUT(bx(vec2(x,y),vec2(.185,.26)),vec3(.95,.92,.84))
           vec2 u=vec2(x,y)*7.; vec3 ink=r<.5?vec3(.74,.08,.1):vec3(.08,.1,.14); float D=9.;
           if(r<.22){ vec2 h=vec2(abs(u.x),u.y+.15); D=h.y+h.x>1.?length(h-vec2(.3,.7))-.42:min(length(h-vec2(0.,1.)),length(h-.5*max(h.x+h.y,0.)))*sign(h.x-h.y)*.8; }
@@ -291,8 +300,8 @@ export function windowMaterial(): THREE.ShaderMaterial {
         vec3 room=c*(lc*il*on*tv+ambientAt(N)*.10);
         if(!shop){ float gl=exp(-dot((h.xy-lp.xy)*vec2(1.,1.),(h.xy-lp.xy))*3.)*step(dep-.1,h.z); room+=lc*gl*on*1.2; }
         else { // skyltföremål nära glaset
-          int kd=int(vW.y+.5)-2; if(kd>=0){ float dist=length(vP-cameraPosition), aa=.0009*dist+.0012; vec3 il2=lc*1.25*on+ambientAt(N)*.15; 
-            for(int L=1;L>=0;L--){ float zt=(L==0?.42:1.15)/max(d.z,.05); vec3 k=o+d*zt; vec2 p=vec2(k.x+vW.x*3.+float(L)*7.3,k.y+ws.y*.5-.03); if(abs(k.x)>hw) continue; float em; vec4 g=goods(kd,p,ws.y,aa,em); float dk=L==0?1.:.62; vec3 pl=mix(vec3(.33,.24,.17),vT*.5,.3)*(.7+.3*step(.02,abs(p.y+.02))); if(p.y<0.){ g=vec4(pl,1.); em=0.; }
+          int kd=int(vW.y+.5)-2; if(kd>=0){ float dist=length(vP-cameraPosition), aa=.0009*dist+.0012; vec3 dag=ambientAt(N)*.3+uSunCol*shadowAt(vP,N)*.1; 
+            for(int L=1;L>=0;L--){ float zt=(L==0?.42:1.15)/max(d.z,.05); vec3 k=o+d*zt; vec2 p=vec2(k.x+vW.x*3.+float(L)*7.3,k.y+ws.y*.5-.03); if(abs(k.x)>hw) continue; float em; vec4 g=goods(kd,p,ws.y,aa,em); float dk=L==0?1.:.62; vec3 il2=lc*1.25*on+dag*(L==0?1.:.35); vec3 pl=mix(vec3(.33,.24,.17),vT*.5,.3)*(.7+.3*step(.02,abs(p.y+.02))); if(p.y<0.){ g=vec4(pl,1.); em=0.; }
               room=mix(room,g.rgb*mix(il2*dk,vec3(em*mix(.35,1.,uNight)*(on+.25)),step(.01,em)),g.a); } } }
         // Gardiner / persienn
         if(!shop){ float cw=ws.x*(.10+.22*hs(10.)); float e=ws.x*.5-abs(q.x); float cu=step(e,cw); vec3 cc=mix(vec3(.92,.88,.80),pal(hs(11.))*1.3,step(.5,hs(12.))); float fold=.75+.25*sin(q.x*46.+hs(13.)*6.); vec3 cs=cc*fold*(lc*on*.62*tv+ambientAt(N)*.35*sat(.3+N.y)+uSunCol*.05); room=mix(room,cs,cu);

@@ -26,6 +26,7 @@ import { Sfx } from '../game/sfx.ts';
 import { Gfx, type Quality } from '../render/gfx.ts';
 import { buildIcons } from '../ui/icons3d.ts';
 import { Ingame } from '../ui/ingame.ts';
+import { Portraits } from '../ui/portrait.ts';
 import { mapImage } from '../ui/mapview.ts';
 import css from '../ui/style.css';
 
@@ -89,7 +90,7 @@ async function main(): Promise<void> {
   const vp = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value')!, satt = new WeakMap<AudioParam, number>(); Object.defineProperty(AudioParam.prototype, 'value', { configurable: true, get(this: AudioParam) { return satt.get(this) ?? vp.get!.call(this); }, set(this: AudioParam, v: number) { if (satt.has(this)) this.setValueAtTime(v, lt); else vp.set!.call(this, v); satt.set(this, v); } }); AudioNode.prototype.disconnect = () => {};
   (window as unknown as { AudioContext: unknown }).AudioContext = function () { return ljud; }; const sfx = new Sfx(set);
   const game = new Game(g, link, inp, sfx, set); W.game = game; W.gfx = g; W.THREE = THREE; const sla = window.setInterval(() => link.tick(), 33); await game.begin(() => {}); clearInterval(sla); g.resize(bw, bh, 1); cv.style.width = '100vw'; cv.style.height = '100vh'; let ui: Ingame | null = null;
-  if (q.get('hud') === '1') { await buildIcons(g.r); mapImage(); ui = new Ingame(game, { quality: () => {}, volume: () => {}, hud: () => {}, auto: 'Hög', leave: () => {}, again: () => {}, save: () => {} }); ui.headless = true; game.ui = ui; uiEl.appendChild(ui.root); W.ui = ui; }
+  if (q.get('hud') === '1') { await buildIcons(g.r); mapImage(); ui = new Ingame(game, { por: new Portraits(g.r, { world: g.world.mat.world, depth: g.world.mat.depth }), quality: () => {}, volume: () => {}, hud: () => {}, auto: 'Hög', leave: () => {}, again: () => {}, save: () => {} }); ui.headless = true; game.ui = ui; uiEl.appendChild(ui.root); W.ui = ui; }
 
   const roller: Roll[] = [], efter: { t: number; f: () => void }[] = []; let kam: ((c: THREE.PerspectiveCamera, t: number) => void) | null = null, gomd = true, yaw = 0, n = 0, over: ((c: CanvasRenderingContext2D, t: number) => void) | null = null, fore: ((t: number) => void) | null = null; const duk = document.createElement('canvas'); duk.width = bw; duk.height = bh; const cx = duk.getContext('2d')!;
   Object.defineProperty(game.own, 'hide', { get: () => gomd, set: () => {} }); game.onCam = (c) => { if (!kam) return false; kam(c, F.t); c.updateMatrixWorld(true); const e = new THREE.Euler().setFromQuaternion(c.quaternion, 'YXZ'); yaw = e.y; return true; };

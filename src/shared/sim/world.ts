@@ -6,7 +6,7 @@ import { getMap, groundHeight, groundKindAt, WATER_Y } from '../world/map.ts';
 import { buildSolid, OWN_DOOR, type Solid } from '../world/solid.ts';
 import { F_MOVE, F_SIGHT, type CollisionWorld, type Shape } from '../world/collide.ts';
 import type { MapData } from '../world/types.ts';
-import { DEFAULT_LOOK, randomLook, type Look } from '../data/look.ts';
+import { beskriv, DEFAULT_LOOK, randomLook, type Look } from '../data/look.ts';
 import { DEMAND, GUNS, ITEMS, RECIPES, COP_CRAFT } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
 import { SITTER } from '../data/emotes.ts';
@@ -77,7 +77,7 @@ export class World {
 
   // ---------- Aktörer ----------
   addActor(kind: ActorKind, team: Team, name: string, look: Look, x: number, y: number, z: number, yaw: number): Actor {
-    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, nyk: null, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a); this.mark('A', a.id); return a;
   }
   addPlayer(team: Team, name: string, look: Look | null, bot: boolean): Actor {
@@ -170,7 +170,7 @@ export class World {
   private once(k: string, t: number): boolean { if ((this.told.get(k) ?? -1) > this.t) return false; this.told.set(k, this.t + t); return true; }
   crime(a: Actor, lvl: number, what: string): void {
     if (a.team !== CRIME) return; let seen = false, cop = false; for (const b of this.actors.values()) { if (b === a || b.st !== OK || b.gone || b.team === CRIME) continue; if (b.kind === 'buyer' || b.kind === 'dealer') continue; if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : FOLK.has(b.key) ? 12 : 32) && this.sees(b, a, 70)) { seen = true; if (b.team === COP && b.kind === 'pl') cop = true; } }
-    if (!seen) return; /* masken gör att vittnen inte vet vem det var, bara en polis på plats kan peka ut en */ const lv = a.mask && !cop ? Math.max(0, lvl - 3) : lvl; if (lv > 0) { const was = a.wanted; a.wanted = Math.min(5, Math.max(a.wanted, lv) + (a.wanted >= lv && was < 5 ? 0.5 : 0)); a.wantT = 70 + 40 * a.wanted; a.seenT = 0; if (Math.floor(a.wanted) > Math.floor(was)) { this.toast(a, `Efterlyst för ${what}`, 'bad'); if (this.once('w' + a.id + what, 30)) this.team(COP, `Efterlyst: ${a.name}, ${what}`, 'cop'); } } else if (a.mask && this.once('m' + a.id + what, 40)) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}`, 'cop');
+    if (!seen) return; /* masken gör att vittnen inte vet vem det var, bara en polis på plats kan peka ut en */ const lv = a.mask && !cop ? Math.max(0, lvl - 3) : lvl; if (lv > 0) { const was = a.wanted; a.wanted = Math.min(5, Math.max(a.wanted, lv) + (a.wanted >= lv && was < 5 ? 0.5 : 0)); a.wantT = 70 + 40 * a.wanted; a.seenT = 0; if (Math.floor(a.wanted) > Math.floor(was)) { this.toast(a, `Efterlyst för ${what}`, 'bad'); if (this.once('w' + a.id + what, 30)) this.team(COP, `Efterlyst: ${a.name}, ${what}. ${beskriv(a.look)}.`, 'cop'); } } else if (a.mask && this.once('m' + a.id + what, 40)) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}. ${beskriv(a.look)}.`, 'cop');
   }
   /** Närmaste platsnamn i ord. */
   place(x: number, z: number): string {

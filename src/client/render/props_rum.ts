@@ -3,6 +3,9 @@ import { Geo, shade, FL_FLICK, FL_NOWET } from './geo.ts';
 import { text, type PropCtx, type PropFn } from './props_out.ts';
 import { ART } from './art.ts';
 import { carInto } from '../models/vehicles.ts';
+import { MOBLER } from '../models/hem_mobler.ts';
+import { kladrad, skor, type Plagg } from '../models/plagg.ts';
+import { kurva } from './form.ts';
 
 const HP = Math.PI / 2, TAU = Math.PI * 2, W = FL_NOWET;
 const metal = (g: Geo, c = 0x3a4045, r = 0.5) => g.m({ c, l: 'metal', r, f: W });
@@ -147,6 +150,14 @@ export const RUM: Record<string, PropFn> = {
   /** Tunna med äpplen. */
   applebarrel(g, _p, c) { wood(g, 0x8a6238, 0.8); g.lathe([[0.25, 0], [0.31, 0.22], [0.32, 0.4], [0.27, 0.68], [0.24, 0.68], [0.24, 0.6]], 16); metal(g, 0x3a3f43); for (const [y, r] of [[0.1, 0.284], [0.34, 0.326], [0.58, 0.296]] as const) g.cyl(r, r, 0.04, 16, { y, cap: 'none' }); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt(i / 26) * 0.2; flat(g, c.r.pick([0xc22a22, 0xd8432f, 0x9ab03a, 0xe0803c]), 0.3); g.sphere(0.052, 8, { x: Math.sin(a) * r, y: 0.63 + (1 - r / 0.2) * 0.07, z: Math.cos(a) * r }); } },
   lantern(g) { metal(g, 0x23272a); g.tube([[0, 0, 0], [0, -0.3, 0]], 0.006, 4); g.cyl(0.1, 0.04, 0.07, 10, { y: -0.37 }); g.cyl(0.1, 0.1, 0.03, 10, { y: -0.62 }); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; g.box(0.012, 0.24, 0.012, 0, { x: Math.sin(a) * 0.09, y: -0.6, z: Math.cos(a) * 0.09 }); } glow(g, 0xffb45a, 6, FL_FLICK); g.cyl(0.03, 0.012, 0.12, 8, { y: -0.58 }); },
-  /** Tygrullar och kläder på en stång. */
-  clothes(g, p, c) { const w = p.w ?? 1.6; metal(g, 0x3a3f43); for (const x of [-w / 2, w / 2]) { g.box(0.04, 1.6, 0.04, 0, { x }); g.box(0.04, 0.04, 0.5, 0.005, { x }); } g.cyl(0.015, 0.015, w, 7, { x: -w / 2, y: 1.58, rz: -HP }); for (let i = 0; i < Math.round(w / 0.13); i++) { const x = -w / 2 + 0.1 + i * 0.13, k = c.r.pick([0x7a2f2a, 0x23476e, 0x3f6a4a, 0xc9ae7a, 0x4a3a30, 0xd8a02c]); g.m({ c: k, l: i % 3 ? 'fabric' : 'knit', r: 0.95, f: W }); g.box(0.06, 0.72, 0.42, 0.025, { x, y: 0.78, ry: c.r.range(-0.12, 0.12) }); g.box(0.05, 0.42, 0.1, 0.02, { x, y: 0.94, z: 0.25, rx: 0.12 }); metal(g, 0x9aa3a8, 0.3); g.tube([[x, 1.5, 0], [x, 1.6, 0]], 0.005, 4); } },
+  /** Garderoben i gömstället, samma modell som den man snickrar själv. */
+  garderob(g, _p, c) { MOBLER.garderob!(g, { r: c.r, on: true, v: 0 }); },
+  /** Klädställning på hjul: krökt rörram, plagg på galgar och skor på hyllan under. p.txt = skylt ovanpå. */
+  clothes(g, p, c) {
+    const w = p.w ?? 1.6, X = w / 2, r = c.r; chrome(g, 0xc4ccd1, 0.22); g.tube(kurva([[-X, 0.13, 0], [-X, 0.8, 0], [-X, 1.42, 0], [-X + 0.03, 1.535, 0], [-X + 0.14, 1.57, 0], [0, 1.57, 0], [X - 0.14, 1.57, 0], [X - 0.03, 1.535, 0], [X, 1.42, 0], [X, 0.8, 0], [X, 0.13, 0]], 3), 0.0155, 8); for (const s of [-1, 1]) { g.tube([[s * X, 0.115, -0.24], [s * X, 0.13, 0], [s * X, 0.115, 0.24]], 0.015, 7); for (const z of [-0.225, 0.225]) { flat(g, 0x1d2023, 0.6); g.cyl(0.038, 0.038, 0.024, 12, { x: s * X + 0.012, y: 0.038, z, rz: HP }); metal(g, 0x8d969b, 0.4); g.box(0.034, 0.05, 0.03, 0.005, { x: s * X, y: 0.062, z }); } }
+    wood(g, 0xb58a5a, 0.5); g.box(w - 0.04, 0.02, 0.36, 0.005, { y: 0.17 }); chrome(g); for (const z of [-0.16, 0.16]) g.cyl(0.008, 0.008, w, 6, { x: -X, y: 0.165, z, rz: -HP });
+    const S: [Plagg, number, number?][] = [['rock', 0x9a7b52], ['skjorta', 0xeceade], ['jacka', 0x2a2e35, 0xb0382c], ['troja', 0x2f5d8a, 0x23476a], ['huva', 0x6a7c4c], ['kavaj', 0x4a4038], ['vast', 0xd9741f], ['skjorta', 0xc9605a], ['byxor', 0x39527a], ['troja', 0xd8a93c, 0xb8862a], ['jacka', 0x35694f, 0xe6dfcc], ['huva', 0x8a4a86], ['rock', 0x2d3340], ['byxor', 0x6b5a43], ['skjorta', 0x5f93bb]], n = Math.round((w - 0.24) / 0.108), k0 = Math.floor(p.v * 15); kladrad(g, r, -X + 0.12, X - 0.12, 1.568, 0, Array.from({ length: n }, (_, i) => S[(k0 + i * 4) % 15]!), 0.97);
+    const N = Math.max(1, Math.floor(w / 0.42)); for (let i = 0; i < N; i++) { const q = (i + k0) % 4; skor(g, [0xe9e6dc, 0x6b4327, 0x1c1a1c, 0xb23a30][q]!, [0xf6f3ea, 0x2a2320, 0x101012, 0xf6f3ea][q]!, -X + 0.24 + (i * (w - 0.48)) / Math.max(1, N - 1), 0.19, 0.02, r.range(-0.2, 0.2), [0, 1, 2, 0][q]!); }
+    if (p.txt) { chrome(g); g.cyl(0.008, 0.008, 0.12, 6, { y: 1.57 }); flat(g, 0xc7352d, 0.55); g.box(0.5, 0.24, 0.016, 0.006, { y: 1.68 }); for (const s of [0, Math.PI]) text(g, c, p.txt, 'flat', 0.44, 0.19, Math.sin(s) * 0.0095, 1.8, Math.cos(s) * 0.0095, 0xfff4dc, 0, true, s); }
+  },
 };

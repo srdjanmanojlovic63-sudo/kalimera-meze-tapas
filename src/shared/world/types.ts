@@ -120,6 +120,8 @@ export interface MapData {
   hq: { armory: P; evidence: P; board: P; garage: P & { yaw: number } };
   hideout: { x: number; y: number; z: number; stash: P; bed: P; bench: P };
   dealer: P;
+  /** Där man kan byta kläder: gömställets garderob, klädbutiken och polisens skåp. t = vilket lag, v = halva bredden */
+  klad: (P & { t: 1 | 2; n: string; pris: number; v: number })[];
   blocks: { x0: number; z0: number; x1: number; z1: number }[];
 }
 export interface P { x: number; y: number; z: number }

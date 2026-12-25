@@ -8,6 +8,7 @@ import { Rng, fbm2, noise2, hash2 } from '../rng.ts';
 import { furnish } from './interior.ts';
 import { dress } from './exterior.ts';
 import { clamp, dist2, lerp, segDist, smooth, yawTo, TAU } from '../math.ts';
+import { KLADPRIS } from '../data/items.ts';
 import {
   GROUNDS, type Building, type BuildingStyle, type CarSpot, type Clearing, type DoorDef, type ExtractPoint, type GroundKind, type HeistPoint,
   type LightDef, type LockKind, type LootSpot, type MapData, type NpcSpot, type Opening, type OpeningKind, type Pane, type Prop, type RoadPath, type RockDef,
@@ -66,7 +67,7 @@ export class MapBuilder {
       villages: [], extracts: [], clearings: [], loot: [], cars: [], peds: [], npcs: [], wires: [], poles: [], heists: [],
       spawns: { police: [], crime: [] }, cells: [],
       hq: { armory: P0(), evidence: P0(), board: P0(), garage: { ...P0(), yaw: 0 } },
-      hideout: { x: 0, y: 0, z: 0, stash: P0(), bed: P0(), bench: P0() }, dealer: P0(), blocks: this.blocks,
+      hideout: { x: 0, y: 0, z: 0, stash: P0(), bed: P0(), bench: P0() }, dealer: P0(), klad: [], blocks: this.blocks,
     };
   }
 
@@ -426,7 +427,7 @@ export class MapBuilder {
       this.bld(32, 88.6, 22, 14, 2, 'plaster', { lift: 5.2, tint: 0xc9b48e, roof: 'hip', roofTint: 0x5f8f7f, seed: 77 });
       this.sign(32, 4.6, 95.95, 0, 10, 0.8, 'NORRHAMNS SPARBANK', 'plate', 0xe8c46a); this.sign(32, 12.6, 95.9, 0, 3.6, 1.5, 'BANK', 'neon', 0xffd052);
       this.bld(14.6, 88, 10, 12.8, 4, 'plaster', { shops: [S('S', 1, 9, 'cafe', 'KONDITORI', 0xffb6d2), S('W', 2, 11, 'shop', 'BOKHANDEL', 0x9fe0ff)] });
-      this.bld(49.2, 88, 10.4, 12.8, 5, 'plaster', { shops: [S('S', 1, 9.4, 'shop', 'KLÄDER', 0xff6fcf), S('E', 2, 11, 'shop', 'UR & GULD', 0xffd76a)] });
+      this.bld(49.2, 88, 10.4, 12.8, 5, 'plaster', { shops: [S('S', 1, 9.4, 'shop', 'KLÄDER', 0xff6fcf), S('E', 2, 11, 'shop', 'UR & GULD', 0xffd76a)] }); this.m.klad.push({ x: 49.2, y: CURB, z: 94.5, t: 1, n: 'Klädbutiken', pris: KLADPRIS, v: 1 });
       this.prop('fountain', 32, 112.5, 0, { s: 1.15 }); this.light(32, 1.4, 112.5, 0x6fd8ff, 1.1, 9, 'neon');
       for (const [x, z, a] of [[25, 107, 0.7], [39, 107, -0.7], [25, 118, 2.4], [39, 118, -2.4]] as const) this.prop('bench', x, z, a);
       for (const [x, z] of [[14, 102], [50, 102], [14, 122.5], [50, 122.5], [32, 124]] as const) { this.prop('tree_city', x, z, 0, { s: 0.8 }); this.prop('treebox', x, z); }
@@ -497,7 +498,7 @@ export class MapBuilder {
     this.npc(p, 'desk', 0, 7, 0);
     this.bld(-102.9, 100, 30, 24, 3, 'modern', { lift: 4.2, tint: 0x6d7f92, roof: 'flat', fh: 3.5, seed: 9 });
     const A = (lx: number, lz: number) => { const [x, z] = p.at(lx, lz); return { x, y: p.s.y, z }; };
-    this.m.hq.armory = A(-10.4, 1); this.m.hq.evidence = A(-7, -11); this.m.hq.board = A(10.4, 0.5);
+    this.m.hq.armory = A(-10.4, 1); this.m.hq.evidence = A(-7, -11); this.m.hq.board = A(10.4, 0.5); this.m.klad.push({ ...A(-6, -3.3), t: 2, n: 'Skåpen', pris: 0, v: 2.6 });
     this.m.heists.push({ id: this.m.heists.length, key: 'polis-evidence', shell: p.s.id, k: 'evidence', ...A(-7, -12.6), r: 2 });
     this.m.cells = [A(8, -6.8), A(8, -12.2)];
     for (const [lx, lz] of [[-3, 11.5], [3, 11.5], [-7, 9.5], [7, 9.5]] as const) this.m.spawns.police.push({ ...A(lx, lz), yaw: p.yaw + Math.PI });
@@ -717,7 +718,7 @@ export class MapBuilder {
       });
       g.P('bed', 5.4, -3.6, HP); g.P('carlift', -3, 0.5, 0); g.P('toolrack', -6.2, -1, HP); g.P('tires', -5.6, -4.2, 0); g.P('couch', 5.1, 1.5, 0); g.P('tv', 5.1, 4.55, Math.PI); g.P('barrel', -5.9, 3.7); g.P('barrel', -5.2, 4.2);
       const A = (lx: number, lz: number) => { const [x, z] = g.at(lx, lz); return { x, y: g.s.y, z }; };
-      this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -3.9), bench: A(-1.5, -3.9) };
+      this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -3.9), bench: A(-1.5, -3.9) }; this.m.klad.push({ ...A(2.68, -4.4), t: 1, n: 'Garderoben', pris: 0, v: 0.5 });
       for (const [lx, lz] of [[2, 0], [0.6, 2], [3.4, 2.6], [1, -2]] as const) this.m.spawns.crime.push({ ...A(lx, lz), yaw: Math.PI });
       this.m.cars.push({ x: gx - 9.5, z: gz + 4, yaw: 0.1, k: 'van' }, { x: gx + 9.4, z: gz + 6, yaw: -0.5, k: 'moped' });
       this.sign(gx - 2.5, g.s.y + 3.44, gz + 5.2, 0, 4, 0.44, 'BILVERKSTAD', 'flat', 0xe4d2ac); this.prop('wrecks', gx + 11, gz - 5, 0.4, { h: 1 }); this.prop('tires', gx + 8.4, gz + 1.6); this.prop('lamp_village', gx - 7.6, gz + 8); this.light(gx - 7.6, g.s.y + 3.9, gz + 8, 0xffb060, 0.9, 11);

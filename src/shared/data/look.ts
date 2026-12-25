@@ -62,6 +62,24 @@ export function sanitizeLook(v: unknown): Look {
   o.tat = (Array.isArray(s.tat) ? s.tat : []).slice(0, 10).map((t: Tat) => ({ z: clamp(Math.floor(num(t?.z, 0)), 0, TAT_ZONE.length - 1), d: clamp(Math.floor(num(t?.d, 0)), 0, TAT.length - 1), c: clamp(Math.floor(num(t?.c, 0)), 0, TAT_COL.length - 1), ...(t?.t ? { t: cleanText(t.t, 12) } : {}) }));
   return o as unknown as Look;
 }
+/** Det som byts i en garderob, i den ordning det skickas. Kropp, ansikte, hår, smycken och tatueringar följer alltid med. */
+export const PLAGG = ['top', 'topC', 'topP', 'jack', 'jackC', 'leg', 'legC', 'shoe', 'shoeC', 'hat', 'hatC', 'glass', 'glove'] as const;
+export const UNIFORM = ['uni', 'uhat', 'ublue'] as const;
+export interface Stil { n: string; p: number[] }
+/** Färdiga klädstilar i karaktärsskaparen, garderoben och klädbutiken. Talen står i samma ordning som PLAGG. */
+export const STILAR: Stil[] = [
+  { n: 'Turisten', p: [1, 12, 6, 0, 0, 4, 15, 3, 16, 4, 15, 1, 0] }, { n: 'Bygget', p: [3, 2, 0, 7, 8, 2, 3, 2, 16, 2, 9, 0, 3] }, { n: 'Kontoret', p: [5, 1, 0, 8, 3, 3, 3, 4, 0, 0, 0, 4, 0] }, { n: 'Joggaren', p: [1, 17, 0, 4, 4, 5, 0, 0, 1, 7, 0, 5, 0] },
+  { n: 'Fiskaren', p: [6, 15, 1, 0, 0, 2, 11, 6, 9, 1, 6, 0, 0] }, { n: 'Raggaren', p: [1, 1, 0, 2, 0, 8, 19, 2, 0, 0, 0, 2, 2] }, { n: 'Fjället', p: [6, 6, 1, 3, 12, 1, 2, 2, 16, 6, 6, 0, 1] }, { n: 'Hockeyfan', p: [7, 4, 9, 0, 0, 0, 3, 1, 0, 3, 9, 0, 0] },
+  { n: 'Klubben', p: [1, 13, 8, 1, 18, 7, 0, 7, 0, 0, 0, 5, 0] }, { n: 'Antikvariatet', p: [5, 5, 2, 0, 0, 3, 16, 4, 16, 8, 2, 3, 0] }, { n: 'Detektiven', p: [9, 0, 0, 6, 15, 3, 2, 4, 16, 8, 16, 0, 1] }, { n: 'Countrykväll', p: [5, 6, 2, 5, 19, 0, 19, 2, 16, 9, 16, 0, 0] },
+];
+/** Polisens skåp: uniform, huvudbonad och färg. */
+export const UNIFORMER: Stil[] = [{ n: 'Skjorta', p: [0, 2, 0] }, { n: 'Taktisk', p: [1, 3, 0] }, { n: 'Uniformsjacka', p: [2, 1, 0] }, { n: 'Regnjacka', p: [3, 3, 0] }, { n: 'Insats', p: [1, 4, 1] }, { n: 'Vinter', p: [2, 5, 1] }, { n: 'Civil spanare', p: [4, 0, 0] }, { n: 'Civil i mössa', p: [4, 5, 0] }];
+/** Klädseln som tal, för garderoben och för att jämföra. */
+export const kladsel = (L: Look, cop = false): number[] => (cop ? UNIFORM : PLAGG).map((k) => L[k]);
+/** Samma person i andra kläder. Okänd indata städas. */
+export function kladOm(L: Look, p: readonly unknown[], cop = false): Look { const o = { ...L } as unknown as Record<string, unknown>; (cop ? UNIFORM : PLAGG).forEach((k, i) => { if (typeof p[i] === 'number') o[k] = p[i]; }); return sanitizeLook(o); }
+/** Kläderna med ord, så som de beskrivs på radion: "Skinnjacka (svart), jeans (denim), keps". */
+export function beskriv(L: Look): string { const f = (c: number) => ` (${COL[c]![0].toLowerCase()})`, s = [L.jack ? JACK[L.jack]! + f(L.jackC) : TOP[L.top]! + (L.top ? f(L.topC) : ''), LEG[L.leg]! + f(L.legC), ...(L.hat ? [HAT[L.hat]!] : [])]; return s.map((q, i) => (i ? q.toLowerCase() : q)).join(', '); }
 export function randomLook(seed: number, plain = false): Look {
   const r = new Rng(seed), L = structuredClone(DEFAULT_LOOK); L.sex = r.chance(0.5) ? 1 : 0; for (const k of SL) (L[k] as number) = clamp(r.gauss() * 0.42, -1, 1); L.face = FACE_KEYS.map(() => clamp(r.gauss() * 0.45, -1, 1));
   L.skin = r.weighted([{ w: 3, v: 0 }, { w: 4, v: 1 }, { w: 4, v: 2 }, { w: 3, v: 3 }, { w: 2, v: 4 }, { w: 2, v: 5 }, { w: 1.5, v: 6 }, { w: 1.5, v: 7 }, { w: 1.2, v: 8 }, { w: 1.2, v: 9 }, { w: 1, v: 10 }, { w: 0.8, v: 11 }]);

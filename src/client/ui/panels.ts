@@ -17,7 +17,7 @@ export abstract class Panel {
   protected fresh(k: string): boolean { if (this.k === k) return false; this.k = k; return true; }
   protected count(k: string): number { return this.g.p.count(k); }
 }
-const hd = (g: string, t: string, sub = '', ...r: (Node | null)[]) => h('div', 'hd', glyph(g), t, h('span', 'sp'), sub ? h('small', '', sub) : null, ...r);
+export const hd = (g: string, t: string, sub = '', ...r: (Node | null)[]) => h('div', 'hd', glyph(g), t, h('span', 'sp'), sub ? h('small', '', sub) : null, ...r);
 const dem = (v: number) => { const n = Math.round(clamp((v - 0.3) / 0.7, 0, 1) * 5); const e = h('div', 'dem' + (n <= 1 ? ' lo' : n <= 3 ? ' md' : '')); for (let i = 0; i < 5; i++) e.appendChild(h('i', i < Math.max(1, n) ? 'on' : '')); return e; };
 
 /** Byns uppköpare och handelsbod, eller Rostig på skroten. */

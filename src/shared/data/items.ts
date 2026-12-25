@@ -91,6 +91,8 @@ export const RECIPES: Recipe[] = [
 ];
 
 /** Mat i torgstånden: vad, pris, läkning och hur länge man är pigg (sekunder). */
+/** Vad ett ombyte kostar i klädbutiken. */
+export const KLADPRIS = 400;
 export const SNACK: Record<string, { n: string; p: number; hp: number; t: number }> = { frukt: { n: 'ett äpple', p: 20, hp: 6, t: 40 }, ost: { n: 'en ostmacka', p: 45, hp: 12, t: 80 }, fisk: { n: 'rökt makrill', p: 60, hp: 15, t: 90 }, honung: { n: 'en honungskaka', p: 35, hp: 10, t: 60 }, icecart: { n: 'en glass', p: 30, hp: 8, t: 50 } };
 /** Utgångspris i handelsbodar och hos skroten. */
 export interface Shop { sells: [string, number, number][] /* vara, antal, pris */; }

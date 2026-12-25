@@ -14,6 +14,7 @@ import { ElkMesh, PROP, propGeo, transportGeo } from '../models/loot.ts';
 import { pieceGeo } from '../models/build.ts';
 import { depGeo, grenGeo, plantGeo } from '../models/deps.ts';
 import { depthMaterial, foliageMaterial, ghostMaterial, signMaterial, windowMaterial, worldMaterial } from '../render/materials.ts';
+import { ask, hatt, keps, plagg, skor, type Plagg } from '../models/plagg.ts';
 import { Geo } from '../render/geo.ts';
 import { SigGeo, WinGeo } from '../render/city.ts';
 import { Leaf, bushGeometry, leafTexture } from '../render/nature.ts';
@@ -42,6 +43,7 @@ export const KINDS: Record<string, Kind> = {
   /** Byggdelar. o.list = [{k,g,x,y,z,ry}] */
   piece(c, o) { for (const e of o.list as any[]) { const m = new c.THREE.Mesh(pieceGeo(e.k as PieceKind, e.g, e.k === 'roof' ? e.h ?? 0 : 0), c.wm); m.userData.depth = c.dm; m.position.set(e.x ?? 0, e.y ?? 0, e.z ?? 0); m.rotation.y = e.ry ?? 0; if (e.h && e.k !== 'roof') m.scale.y = e.h; c.holder.add(m); } },
   /** Inredning. o.list = [[namn,på,v]] radvis */
+  plagg(c, o) { const g = new Geo(); g.lod = true; const L = o.list as [Plagg, number, number?, number?][], gap = o.gap ?? 0.6; L.forEach(([k, a, b, ry], i) => { g.push().t((i - (L.length - 1) / 2) * gap, 1.5, 0).ry(ry ?? 0); plagg(g, k, a, b ?? undefined, i * 0.17); g.pop(); }); if (o.skor) { skor(g, 0xe9e6dc, 0xf6f3ea, -0.5, 0, 0.6, 0.4, 0); skor(g, 0x6b4327, 0x2a2320, 0, 0, 0.6, 0.5, 1); skor(g, 0x1c1a1c, 0x101012, 0.5, 0, 0.6, 0.6, 2); keps(g, 0xc7352d, 0xc7352d, -1, 0, 0.6, 0.5); hatt(g, 0x7a5636, 0x2f2620, 1, 0, 0.6, 0.5); ask(g, 0x5a8f8a, 0xe8b23c, 1.5, 0, 0.6); } const l = g.levels(); console.log('mått plagg', l.map((q) => q.index!.count / 3).join('/')); c.holder.add(new c.THREE.Mesh(l[o.lv ?? 0]!, worldMaterial())); },
   dep(c, o) { const L = o.list as [string, number?, number?][], cols = o.cols ?? 6, sx = o.sx ?? 2.1, sz = o.sz ?? 2.2; const dbl = worldMaterial({ double: true }); L.forEach(([k, on, v], i) => { const col = i % cols, row = Math.floor(i / cols); const g0 = k.startsWith('plant:') ? plantGeo(+k.slice(6), v ?? 0) : k === 'gren' ? grenGeo(v ?? 0) : depGeo(k, on !== 0, v ?? 0), g = (g0.userData.lv as typeof g0[])[o.lv ?? 0]!; console.log('mått', k, (g0.userData.lv as typeof g0[]).map((q) => q.index!.count / 3).join('/')); const m = new c.THREE.Mesh(g, k.startsWith('plant:') || k === 'gren' ? dbl : c.wm); m.userData.depth = c.dm; const y = ['growlamp', 'sprinkler', 'filter', 'lampc', 'disco', 'gren'].includes(k) ? 1.1 : ['ac', 'neon', 'cam', 'alarm', 'poster'].includes(k) ? 0.75 : 0; m.position.set((col - (cols - 1) / 2) * sx, y, row * sz); m.rotation.y = o.ry ?? 0.35; c.holder.add(m); }); },
   /** Färdiga modeller. o.list = [{n,ry,x,y,z,c,r,e,lv,col}], lv = detaljnivå 0–2, col = rekvisita vars kollisionslådor visas genomskinligt */
   model(c, o) {

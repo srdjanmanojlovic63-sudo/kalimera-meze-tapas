@@ -1,7 +1,8 @@
 /** De kriminella bottarna: bygger, odlar, rånar, säljer, tvättar pengar och håller sig undan. */
 import { clamp, dist2 } from '../math.ts';
-import { ITEMS, RECIPES, SHOPS } from '../data/items.ts';
+import { GUNS, ITEMS, RECIPES, SHOPS } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
+import { kladsel, STILAR } from '../data/look.ts';
 import { F_SIGHT } from '../world/collide.ts';
 import { OWN_ROCK, OWN_TREE } from '../world/solid.ts';
 import type { Shell } from '../world/types.ts';
@@ -10,6 +11,7 @@ import { B_CROUCH, B_FIRE } from './move.ts';
 import { COP, CRIME, DOWN, OK, type Actor, type Cont, type DepS, type Slot } from './types.ts';
 import { canPay, count, nItems, recipeFor } from './inv.ts';
 import { command, plantPos } from './uses.ts';
+import { kladNej, OSEDD, type KladPlats } from './klad.ts';
 import { findDepSpot, pieceShapes } from './building.ts';
 import { buildCtx } from './base.ts';
 import { EXPORT, heistUse, unitPrice } from './econ.ts';
@@ -215,11 +217,24 @@ const brave = (b: Bot) => { const { w, a } = b; if (!b.gun(15) || a.hp < 36 + (b
 function* evacuate(b: Bot, x: number, z: number): Gen { const { w, a } = b; b.say('Razzia på väg! Jag räddar det viktigaste.', 60, 'bad'); for (const d of boxes(w)) if (worth(d.s!) > 800 && dist2(d.x, d.z, x, z) < 20 && b.dist(d.x, d.z) < 70) { if (yield* b.open(d)) { yield* b.wait(0.4); for (const k of ['dirty', 'gold', 'jewel', 'stolen', 'pack', 'moon', 'gpu']) b.grab(k); command(w, a, 'close', []); } } for (const d of own(w, 'packer')) if (count(d.s!, 'pack') > 5 && b.dist(d.x, d.z) < 30) yield* empty(b, d, ['pack']); b.fx = x; b.fz = z; b.fy = a.mv.y; for (let i = 0; i < 3 && b.dist(x, z) < 60; i++) { const p = away(b); yield* b.walk(p[0], p[1], 2, { run: true, t: 12 }); } b.mem.evac = w.t + 60; return true; }
 /** Närmaste lediga bänk, helst med folk omkring. */
 function bank(b: Bot): number { const { w, a } = b, S = sitsar(w.m); let o = -1, bs = 42; S.forEach((s, i) => { const d = b.dist(s.x, s.z); if (d > 42 || Math.abs(s.y - a.mv.y) > 1.2 || b.shunned('bank' + i) || w.sitsTagen(s.x, s.z, s.y)) return; let folk = 0; for (const q of w.actors.values()) if (q.kind === 'ped' && !q.gone && dist2(q.mv.x, q.mv.z, s.x, s.z) < 9) folk++; const v = d - Math.min(4, folk) * 5; if (v < bs) { bs = v; o = i; } }); return o; }
-/** Håller sig undan: sätter sig bland folket om det finns en bänk nära, annars hem. */
+/** Närmaste ställe att byta om på: garderoben i gömstället, en egen, eller klädbutiken om det finns pengar. */
+function ombyte(b: Bot, max: number): KladPlats | null {
+  const { w, a } = b, L: KladPlats[] = w.m.klad.filter((q) => q.t === CRIME); for (const d of own(w, 'garderob')) L.push({ n: 'g' + d.id, pris: 0, x: d.x, y: d.y, z: d.z }); let o: KladPlats | null = null, bs = max;
+  for (const q of L) { const d = b.dist(q.x, q.z) + (q.pris ? 12 : 0); if (d < bs && !b.shunned('klad' + q.n) && !/låst|behöver/.test(kladNej(w, a, q))) { bs = d; o = q; } } return o;
+}
+/** Går dit, stoppar undan vapnet och tar på sig något helt annat. */
+function* bytOm(b: Bot, q: KladPlats): Gen {
+  const { w, a } = b; b.shun('klad' + q.n, 90); b.mask(false); const s = b.stand(q.x, q.y + 1, q.z, 2.4); if (!(yield* b.walk(s?.[0] ?? q.x, s?.[1] ?? q.z, s ? 0.5 : 1.8, { run: true, t: 30, stop: () => b.vis }))) return false;
+  if (w.armed(a)) { const i = a.inv.findIndex((v, j) => j < 6 && !(v && GUNS[v.k])); if (i < 0) return false; command(w, a, 'sel', [i]); yield* b.wait(0.4); } const e = w.t + 5; while (a.seenT <= OSEDD && w.t < e) { if (b.vis) return false; b.lookAt(q.x, q.y + 1.2, q.z); yield; }
+  const har = kladsel(a.look).join(), V = STILAR.filter((v) => v.p.join() !== har); command(w, a, 'klad', V[Math.floor(b.rnd(0, V.length - 0.01))]!.p); if (!a.act) return false; b.say('Jag byter om. Ge mig en sekund.', 90, 'crime'); while (a.act?.k === 'klad') { b.lookAt(q.x, q.y + 1.2, q.z); yield; } return true;
+}
+/** Håller sig undan: byter om eller sätter sig bland folket om det går i närheten, annars hem. */
 function* lieLow(b: Bot): Gen {
+  if (!b.a.car && b.w.t - b.seen > 4) { const q = ombyte(b, 70); if (q && (yield* bytOm(b, q)) && b.a.wanted < 1) return true; }
   const { w, a } = b, i = !a.car && w.t - b.seen > 4 && !w.players(COP).some((c) => c.st === OK && b.dist(c.mv.x, c.mv.z) < 25) ? bank(b) : -1; b.mask(false);
   if (i >= 0) { const s = sitsar(w.m)[i]!; b.shun('bank' + i, 60); if ((yield* b.use('sitt', i, s.x, s.y + 0.55, s.z, 1.8, { t: 20 })) && a.sits) { b.say('Jag sitter still en stund. De känner inte igen mig här.', 90, 'crime'); while (a.sits && a.wanted >= 1) yield; w.res(a); return true; } }
-  const H = home(b) ?? b.w.m.hideout; yield* b.travel(H.x, H.z + 7, 6, { fast: true }); if (!inCity(a.mv.x, a.mv.z)) return true; return yield* b.idle(8); }
+  const H = home(b) ?? b.w.m.hideout; yield* b.travel(H.x, H.z + 7, 6, { fast: true }); const g = a.car || b.vis ? null : ombyte(b, 26); if (g && a.wanted >= 1) yield* bytOm(b, g); if (!inCity(a.mv.x, a.mv.z)) return true; return yield* b.idle(8);
+}
 
 /** Väljer nästa uppgift. Bara sådant som är viktigare än min räknas. */
 export function crimePlan(b: Bot, min: number): Want | null {

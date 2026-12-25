@@ -9,7 +9,8 @@ import { COP, CRIME, DOWN, JAIL, OK, S_MASK, type Actor, type DepS } from '../sr
 import { yawTo } from '../src/shared/math.ts';
 import { addEv, requestWarrant } from '../src/shared/sim/police.ts';
 import { panic } from '../src/shared/sim/npc.ts';
-import { randomLook } from '../src/shared/data/look.ts';
+import { beskriv, kladsel, PLAGG, randomLook, STILAR, UNIFORM, UNIFORMER, type Look } from '../src/shared/data/look.ts';
+import { KLADPRIS } from '../src/shared/data/items.ts';
 import { sitsar } from '../src/shared/world/sitsar.ts';
 
 const run = (w: World, s: number, f?: (t: number) => void) => { for (let i = 0; i < s * 30; i++) { f?.(i); w.step(); } };
@@ -36,6 +37,36 @@ describe('sitta', () => {
     const { w, c, p } = mkWorld(); const s = satt(w, c), ställ = (f: number) => { put(p, s.x - Math.sin(s.yaw!) * f, s.y, s.z - Math.cos(s.yaw!) * f); aim(w, p, s.x, s.y + 1, s.z); }; c.wanted = 2; c.wantT = 150; c.seenT = 10; ställ(40); command(w, c, 'mask', []); w.step(); expect(c.mask).toBe(true); expect(w.smalter(c)).toBe(false); /* masken avslöjar */ run(w, 1); command(w, c, 'mask', []); w.step(); expect(c.mask).toBe(false); expect(c.inv[S_MASK]).toBeNull(); expect(count(c.inv, 'mask')).toBe(1); ställ(12); c.seenT = 10;
     run(w, 3, () => p.q.push(input(p, {}))); expect(c.seenT).toBeGreaterThan(12); expect(c.wantT).toBeLessThan(146); ställ(5); run(w, 1, () => p.q.push(input(p, {}))); expect(c.seenT).toBeLessThan(1);
   });
+});
+describe('byta om', () => {
+  const utom = (L: Look, bort: readonly string[]) => JSON.stringify(Object.entries(L).filter(([k]) => !bort.includes(k)));
+  /** Ställer någon framför garderoben, butiken eller skåpen, tittande på stället. */
+  const vid = (w: World, a: Actor, i: number, dx: number, dz: number) => { const q = w.m.klad[i]!; put(a, q.x + dx, q.y, q.z + dz); aim(w, a, q.x, q.y + 1.2, q.z); return q; };
+  const [POL, BUT, HEM] = [0, 1, 2], stil = (n: string) => STILAR.find((q) => q.n === n)!.p;
+  it('nya kläder skakar av polisen, men bara om ingen ser på', () => {
+    const { w, c, p } = mkWorld(); expect(w.m.klad.map((q) => q.n)).toEqual(['Skåpen', 'Klädbutiken', 'Garderoben']); vid(w, c, HEM, 0, 1.7); expect(findUse(w, c)?.k).toBe('klad'); w.ev.length = 0; command(w, c, 'use', ['klad', findUse(w, c)!.id]); expect(w.ev.some((e) => e.e === 'ui' && e.k === 'klad')).toBe(true); expect(c.act).toBeNull();
+    const före = utom(c.look, PLAGG), nu = kladsel(c.look).join(); c.wanted = 3; c.wantT = 180; c.seenT = 20; command(w, c, 'klad', stil('Fiskaren')); run(w, 1); expect(kladsel(c.look).join()).toBe(nu); expect(c.act?.k).toBe('klad'); run(w, 0.6); expect(kladsel(c.look).join()).toBe(stil('Fiskaren').join()); expect(c.wanted).toBe(3); run(w, 1.3); expect(c.act).toBeNull(); expect(c.wanted).toBe(0); expect(utom(c.look, PLAGG)).toBe(före);
+    /* samma sak med en polis i rummet */ c.wanted = 3; c.wantT = 180; c.seenT = 0; put(p, c.mv.x - 2, c.mv.y, c.mv.z + 2.5); command(w, c, 'klad', stil('Kontoret')); run(w, 3, () => { aim(w, p, c.mv.x, c.mv.y + 1, c.mv.z); p.q.push(input(p, {})); }); expect(kladsel(c.look).join()).toBe(stil('Kontoret').join()); expect(c.wanted).toBeGreaterThanOrEqual(3);
+  });
+  it('nästan samma kläder lurar ingen, och ett avbrutet ombyte ändrar inget', () => {
+    const { w, c } = mkWorld(); vid(w, c, HEM, 0, 1.7); const n = kladsel(c.look); n[PLAGG.indexOf('shoe')] = (c.look.shoe + 1) % 5; c.wanted = 2; c.wantT = 150; c.seenT = 20; command(w, c, 'klad', n); run(w, 3); expect(kladsel(c.look).join()).toBe(n.join()); expect(c.wanted).toBe(2);
+    command(w, c, 'klad', stil('Turisten')); run(w, 0.6); put(c, c.mv.x + 2, c.mv.y, c.mv.z); run(w, 0.2); expect(c.act).toBeNull(); expect(kladsel(c.look).join()).toBe(n.join()); vid(w, c, HEM, 0, 1.7); w.ev.length = 0; command(w, c, 'use', ['klad', findUse(w, c)!.id]); expect(w.ev.some((e) => e.e === 'ui' && e.k === 'klad')).toBe(true); expect(kladsel(c.look).join()).toBe(n.join());
+  });
+  it('butiken tar betalt, släpper inte in rånare och tipsar polisen', () => {
+    const { w, c } = mkWorld(); vid(w, c, BUT, 0, 1.4); const har = kladsel(c.look).join(), nej = (re: RegExp) => { const u = findUse(w, c); expect(u?.k).toBe('klad'); expect(u?.sub).toMatch(re); expect(u?.bad).toBe(true); command(w, c, 'klad', stil('Turisten')); expect(c.act).toBeNull(); expect(kladsel(c.look).join()).toBe(har); };
+    const kr = count(c.inv, 'dirty'); expect(kr).toBeGreaterThanOrEqual(KLADPRIS); command(w, c, 'mask', []); w.step(); nej(/maskerade/); run(w, 1); command(w, c, 'mask', []); w.step(); expect(c.mask).toBe(false); const t0 = w.t; w.alarms.set(w.m.shells.find((q) => q.kind === 'guld')!.id, { t: w.t + 60 } as never); nej(/larmet/); w.alarms.clear(); c.inv[4] = mk('pistol', 1); command(w, c, 'sel', [4]); run(w, 0.5); nej(/vapnet/); command(w, c, 'sel', [0]); run(w, 0.5); expect(w.t).toBeGreaterThan(t0);
+    c.wanted = 2; c.wantT = 150; c.seenT = 20; command(w, c, 'klad', stil('Turisten')); run(w, 3); expect(c.wanted).toBe(0); expect(count(c.inv, 'dirty')).toBe(kr - KLADPRIS); w.pings.length = 0; run(w, 25); const tips = w.pings.find((q) => q.k === 'tip'); expect(tips?.tm).toBe(COP); expect(Math.hypot(tips!.x - w.m.klad[BUT]!.x, tips!.z - w.m.klad[BUT]!.z)).toBeLessThan(6);
+    for (let i = 0; i < c.inv.length; i++) if (c.inv[i]?.k === 'dirty') c.inv[i] = null; const u = findUse(w, c); expect(u?.sub).toMatch(/400/); expect(u?.bad).toBe(true);
+  });
+  it('polisen byter uniform i skåpen och behåller sina egna kläder', () => {
+    const { w, c, p } = mkWorld(); const q = vid(w, p, POL, 1.6, 0); expect(q.t).toBe(COP); expect(findUse(w, p)?.k).toBe('klad'); const före = utom(p.look, UNIFORM), U = UNIFORMER.find((o) => o.p.join() !== kladsel(p.look, true).join())!; command(w, p, 'klad', U.p); run(w, 3); expect(kladsel(p.look, true).join()).toBe(U.p.join()); expect(utom(p.look, UNIFORM)).toBe(före);
+    /* tjuven kommer inte åt skåpen */ vid(w, c, POL, 1.6, 0); expect(findUse(w, c)?.k).not.toBe('klad'); command(w, c, 'klad', stil('Turisten')); expect(c.act).toBeNull();
+  });
+  it('en egen garderob i huset fungerar för laget men inte för polisen', () => {
+    const { w, c, p } = mkWorld(); const q = w.m.clearings[0]!, y = w.col.height(q.x, q.z); addDep(w, CRIME, 'garderob', q.x, y, q.z, 0, c.id); const fram = (a: Actor) => { put(a, q.x, y, q.z + 1.6); aim(w, a, q.x, y + 1.2, q.z); return findUse(w, a); };
+    expect(fram(p)?.k).not.toBe('klad'); command(w, p, 'klad', UNIFORMER[4]!.p); expect(p.act).toBeNull(); put(p, q.x + 30, y, q.z); const u = fram(c); expect(u?.k).toBe('klad'); w.ev.length = 0; command(w, c, 'use', ['klad', u!.id]); expect(w.ev.some((e) => e.e === 'ui' && e.k === 'klad')).toBe(true); command(w, c, 'klad', stil('Detektiven')); run(w, 3); expect(kladsel(c.look).join()).toBe(stil('Detektiven').join());
+  });
+  it('beskrivningen säger det man ser på håll', () => { const L = randomLook(5); L.jack = 2; L.jackC = 0; L.leg = 0; L.legC = 19; L.hat = 2; expect(beskriv(L)).toBe('Skinnjacka (svart), jeans (denim), keps'); L.jack = 0; L.top = 4; L.topC = 6; L.hat = 0; expect(beskriv(L)).toBe('Hoodie (röd), jeans (denim)'); });
 });
 describe('strid', () => {
   it('skott skadar, fäller och gripande ger poäng', () => {
