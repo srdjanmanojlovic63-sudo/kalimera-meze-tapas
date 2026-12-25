@@ -435,7 +435,7 @@ export class MapBuilder {
       for (const [x, z] of [[14, 97.6], [17.5, 98.6], [12.8, 100]] as const) this.prop('cafetable', x, z, r.range(0, 3));
       this.kiosk(48, 113, -HP, 'MUNKAR', 0xff7ab8); this.prop('foodtruck', 14.5, 113.5, 0.15); this.light(16.5, 2.4, 113.5, 0xffcf7a, 1.2, 8, 'street');
       this.prop('stringlights', 32, 112, 0, { w: 30, d: 20, h: 5.2 });
-      this.m.loot.push({ x: 47, y: CURB, z: 97.4, r: 0, k: 'trash' });
+      this.m.loot.push({ x: 49.6, y: CURB, z: 125.4, r: 0, k: 'trash' });
     }
     // --- r1c3 Guldsmeden, hotellet, bion och parkeringsdäcket
     {

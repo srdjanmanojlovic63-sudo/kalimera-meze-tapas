@@ -80,7 +80,7 @@ export function dress(m: MapData, S: Site): void {
     const K: [string, number][] = [['frukt', 0xd8432f], ['blom', 0xd85a8e], ['ost', 0xe0a63a], ['fisk', 0x2f7fb0], ['honung', 0x3c8a5a], ['stick', 0x7a5aa8]];
     [18.2, 22, 25.8, 38.2, 42, 45.8].forEach((x, i) => { const p = put('stall', x, 123.2, U, { txt: K[i]![0], c: K[i]![1] }, 0.25, 3); seller(p, 0.1, -0.75); glow(p, 0xffc27a, 0.55, 6, 2.1); });
     for (const [x, z, c] of [[19.2, 109.6, 0xd8432f], [19.8, 117.2, 0xd8432f], [44.4, 108.8, 0x2f7fb0], [43.6, 116.6, 0x2f7fb0], [23, 113.2, 0xd8432f]] as const) glow(put('parasol', x, z, hash2(x, z) * 3, { c }), 0xffc890, 0.35, 5, 2.1);
-    all([['flowerbed', 24.6, 101.6, 0, { w: 2.8 }], ['flowerbed', 39.4, 101.6, 0, { w: 2.8 }], ['chess', 50.4, 106.6, 0], ['infoboard', 36.4, 98.4, 0], ['phonebooth', 53.6, 119.4, -H], ['postbox', 53.8, 103.2, -H], ['townclock', 32, 119.4, 0], ['bikerow', 11.2, 106.6, H], ['adpillar', 52.8, 99.2], ['adpillar', 11, 122.6], ['pigeons', 28.4, 108.6, 0.4, { w: 9 }], ['pigeons', 36.6, 116.6, 1.4, { w: 7 }], ['scooters', 11.4, 101.6, H]]);
+    all([['flowerbed', 24.6, 101.6, 0, { w: 2.8 }], ['flowerbed', 39.4, 101.6, 0, { w: 2.8 }], ['chess', 50.4, 106.6, 0], ['infoboard', 36.4, 98.4, 0], ['phonebooth', 53.6, 119.4, -H], ['postbox', 53.8, 103.2, -H], ['townclock', 32, 119.4, 0], ['bikerow', 11.2, 106.6, H], ['adpillar', 53.4, 110.4], ['adpillar', 11, 122.6], ['pigeons', 28.4, 108.6, 0.4, { w: 9 }], ['pigeons', 36.6, 116.6, 1.4, { w: 7 }], ['scooters', 11.4, 101.6, H]]);
     seller(put('icecart', 36.6, 107.2, 0.5), 0, -1);
   }
   function parken(): void {
