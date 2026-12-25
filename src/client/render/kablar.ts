@@ -11,7 +11,7 @@ interface Ande { d: DepInfo; P: V; tak: boolean; vagg: boolean; over?: number; u
 
 /** Var sladden sitter på golvsaker: [höjd, avstånd bakom mitten]. Annars halva höjden, högst en halvmeter, på baksidan. */
 const UTTAG: Record<string, [number, number]> = { fan: [0.03, 0.15], flood: [0.25, 0.06], stereo: [0.08, 0.1], battery: [0.2, 0.19], rig: [0.22, 0.25], trap: [0.12, 0.3], tvset: [0.3, 0.2] };
-const R = 0.0085, HAL = R + 0.003, VAGG = /^(wall|door|win|garage)$/, CELL = /^(fsq|ftri|floor|floortri)$/;
+const R = 0.0085, HAL = R + 0.003, VAGG = /^(wall|door|win|garage)$/, CELL = /^(fsq|ftri|floor|floortri|lucka)$/, UPPE = /^(floor|floortri|lucka)$/;
 const len = (a: V, b: V): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
 /** Ligger x, z på byggdelen? e = marginal i meter. */
 function pa(p: PieceInfo, x: number, z: number, e: number): boolean {
@@ -28,8 +28,8 @@ function runda(L: V[], r: number): V[] {
 
 export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: CollisionWorld): Geo | null {
   const celler = pieces.filter((p) => CELL.test(p.k)), vaggar = pieces.filter((p) => VAGG.test(p.k)), tak = pieces.filter((p) => p.k === 'roof'); const antal = new Map<number, number>();
-  const golv = (x: number, y: number, z: number): { y: number; mark: boolean } => { let b = col.height(x, z), mark = true; for (const p of celler) if (p.y <= y && p.y > b && pa(p, x, z, 0.02)) { b = p.y; mark = p.k[1] !== 'l'; } return { y: b, mark }; };
-  const over = (x: number, y: number, z: number): number | undefined => { let b: number | undefined; for (const p of celler) if (p.k[1] === 'l' && p.y - FLOOR_T > y - 0.12 && p.y < y + 3.4 && (b === undefined || p.y < b) && pa(p, x, z, 0.16)) b = p.y; return b; };
+  const golv = (x: number, y: number, z: number): { y: number; mark: boolean } => { let b = col.height(x, z), mark = true; for (const p of celler) if (p.y <= y && p.y > b && pa(p, x, z, 0.02)) { b = p.y; mark = !UPPE.test(p.k); } return { y: b, mark }; };
+  const over = (x: number, y: number, z: number): number | undefined => { let b: number | undefined; for (const p of celler) if (UPPE.test(p.k) && p.y - FLOOR_T > y - 0.12 && p.y < y + 3.4 && (b === undefined || p.y < b) && pa(p, x, z, 0.16)) b = p.y; return b; };
   const ande = (d: DepInfo): Ande => {
     const f = DEPLOY[d.k]!, s = Math.sin(d.yaw), c = Math.cos(d.yaw), T = f.at === 'ceil', W = f.at === 'wall' || f.at === 'win' || f.at === 'door'; const n = antal.get(d.id) ?? 0; antal.set(d.id, n + 1); const u = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.045, q = UTTAG[d.k], b = W ? 0.004 : T ? 0 : -(q?.[1] ?? f.dp * 0.5);
     const P: V = [d.x + s * b + c * u, T ? d.y - 0.04 : W ? d.y : d.y + (q?.[0] ?? Math.min(0.5, f.h * 0.5)), d.z + c * b - s * u], G = golv(P[0], P[1] + (T || W ? -0.3 : 0.1), P[2]); return { d, P, tak: T, vagg: W, over: over(P[0], P[1], P[2]), under: G.y, mark: G.mark, fore: [] };
@@ -47,7 +47,7 @@ export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: Col
   };
   const vagg = (x: number, z: number, y: number): number => { let m = 9; for (const w of vaggar) if (Math.abs(w.y + 1.5 - y) < 2) { const s = Math.sin(w.yaw), c = Math.cos(w.yaw), l = Math.max(0, Math.abs((x - w.x) * c - (z - w.z) * s) - APO), n = (x - w.x) * s + (z - w.z) * c; m = Math.min(m, Math.sqrt(l * l + n * n)); } return m; };
   /** Hörnet på en rät väg mellan två punkter i taket, helst längs en vägg inomhus. */
-  const horn = (a: V, b: V): V[] => { if (Math.abs(a[0] - b[0]) < 0.05 || Math.abs(a[2] - b[2]) < 0.05) return []; const K: V[] = [[b[0], a[1], a[2]], [a[0], a[1], b[2]]], w = K.map((p) => vagg(p[0], p[2], p[1]) + (celler.some((q) => q.k[1] === 'l' && Math.abs(q.y - p[1]) < 0.4 && pa(q, p[0], p[2], -0.02)) ? 0 : 3)); return [K[w[0]! <= w[1]! ? 0 : 1]!]; };
+  const horn = (a: V, b: V): V[] => { if (Math.abs(a[0] - b[0]) < 0.05 || Math.abs(a[2] - b[2]) < 0.05) return []; const K: V[] = [[b[0], a[1], a[2]], [a[0], a[1], b[2]]], w = K.map((p) => vagg(p[0], p[2], p[1]) + (celler.some((q) => UPPE.test(q.k) && Math.abs(q.y - p[1]) < 0.4 && pa(q, p[0], p[2], -0.02)) ? 0 : 3)); return [K[w[0]! <= w[1]! ? 0 : 1]!]; };
   const g = new Geo(); let ngn = false;
   for (const d of deps.values()) for (const id of d.cn ?? []) {
     if (id < d.id) continue; const o = deps.get(id); if (!o) continue; const A = ande(d), B = ande(o); let L: V[] | null = null, klamma: [V, V][] = [];

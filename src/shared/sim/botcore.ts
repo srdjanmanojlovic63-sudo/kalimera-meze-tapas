@@ -14,6 +14,7 @@ import { command, startUse, store } from './uses.ts';
 import { toggleDoor } from './base.ts';
 import { BUILT, FREE, nearestNode, roadPath } from './nav.ts';
 import { driveTo } from './botdrive.ts';
+import { hogt, ner, till, uppe } from './vaning.ts';
 import { carSpeed } from './drive.ts';
 import type { World } from './world.ts';
 
@@ -133,6 +134,7 @@ export class Bot {
     while (w.t < end && a.st === OK) {
       if (a.car) { yield* this.alight(); continue; } const d = dist2(a.mv.x, a.mv.z, x, z); if (d <= r && (o.y === undefined || Math.abs(a.mv.y - o.y) < 1.7)) return true; if (o.stop?.()) return false;
       if (!this.path) {
+        if (uppe(this)) { if (!(yield* ner(this, { stop: o.stop, tick: o.tick, bryt: o.breach }))) { if (++fails > 2) return false; yield; } continue; }
         if (!this.mayPath()) { o.tick?.(); yield; continue; } const far = d > 75, [tx, tz] = far ? this.leg(x, z) : [x, z]; const p = w.grid.path(a.mv.x, a.mv.z, tx, tz, far ? 6000 : 9000, 2, a.team === COP, !!o.breach);
         if (!p?.length || !w.grid.full) { if (++fails > 3) return this.dist(x, z) <= r + 0.6; if (!p?.length) { const an = this.rnd(0, 6.28), e = w.t + 0.5; while (w.t < e) { this.go(Math.cos(an), Math.sin(an)); o.tick?.(); yield; } continue; } } this.path = p; this.pi = 0;
       }
@@ -146,7 +148,7 @@ export class Bot {
   doors(dx = 0, dz = 0): void {
     const { w, a } = this; if ((w.tick + a.id) % 4) return; const X = a.mv.x, Z = a.mv.z, toward = (x: number, z: number) => (x - X) * dx + (z - Z) * dz > -0.3;
     w.m.doors.forEach((q, i) => { if (Math.abs(q.x - X) > 1.9 || Math.abs(q.z - Z) > 1.9) return; const d = w.doors[i]!; if (d.open || q.lock === 'cell' || q.lock === 'vault' || (d.lock && a.team !== COP) || !toward(q.x, q.z)) return; w.setDoor(i, true); });
-    for (const d of w.deps.values()) if (d.team === a.team && !d.on && DEPLOY[d.k]!.use === 'door') { const r = Math.max(1.9, DEPLOY[d.k]!.w * 0.5 + 0.7); if (Math.abs(d.x - X) < r && Math.abs(d.z - Z) < r && toward(d.x, d.z)) toggleDoor(w, d, true); }
+    for (const d of w.deps.values()) if (d.team === a.team && !d.on && DEPLOY[d.k]!.use === 'door' && DEPLOY[d.k]!.at !== 'lucka') { const r = Math.max(1.9, DEPLOY[d.k]!.w * 0.5 + 0.7); if (Math.abs(d.x - X) < r && Math.abs(d.z - Z) < r && toward(d.x, d.z)) toggleDoor(w, d, true); }
   }
   /** Fri ruta nära något, med fri väg mellan händerna och målet. */
   stand(x: number, y: number, z: number, r = 1.9, own = 0, fx = 0, fz = 0): [number, number] | null {
@@ -159,8 +161,8 @@ export class Bot {
   }
   /** Går fram, vänder sig mot saken och gör handgreppet klart. */
   *use(k: string, id: number, x: number, y: number, z: number, r = 1.9, o: { own?: number; fx?: number; fz?: number; tick?: () => void; t?: number; breach?: boolean } = {}): Gen {
-    const { w, a } = this; const e0 = w.eye(a); const near = Math.hypot(e0.x - x, e0.z - z) < r && !a.car; let free = near; if (near) { const l = Math.hypot(x - e0.x, y - e0.y, z - e0.z), h = w.col.raycast(e0.x, e0.y, e0.z, (x - e0.x) / l, (y - e0.y) / l, (z - e0.z) / l, l, F_MOVE, o.own ?? 0); free = !h || h.t > l - 0.8; }
-    if (!free) { const s = this.stand(x, y, z, r, o.own ?? 0, o.fx ?? 0, o.fz ?? 0); if (!(yield* this.walk(s?.[0] ?? x, s?.[1] ?? z, s ? 0.45 : r * 0.8, { tick: o.tick, t: o.t, breach: o.breach }))) return false; }
+    const { w, a } = this; const e0 = w.eye(a); const near = Math.hypot(e0.x - x, e0.z - z) < r && !a.car && Math.abs(y - a.mv.y - 1) < 2.05; let free = near; if (near) { const l = Math.hypot(x - e0.x, y - e0.y, z - e0.z), h = w.col.raycast(e0.x, e0.y, e0.z, (x - e0.x) / l, (y - e0.y) / l, (z - e0.z) / l, l, F_MOVE, o.own ?? 0); free = !h || h.t > l - 0.8; }
+    if (!free && (uppe(this) || hogt(w, x, y, z))) { if (!(yield* till(this, x, y, z, r, { own: o.own, bryt: o.breach, tick: o.tick }))) return false; } else if (!free) { const s = this.stand(x, y, z, r, o.own ?? 0, o.fx ?? 0, o.fz ?? 0); if (!(yield* this.walk(s?.[0] ?? x, s?.[1] ?? z, s ? 0.45 : r * 0.8, { tick: o.tick, t: o.t, breach: o.breach }))) return false; }
     const t = w.t + 1.5; while (w.t < t) { this.lookAt(x, y, z, 8); if (this.off(x, z) < 0.25) break; yield; } return yield* this.act(k, id, () => this.lookAt(x, y, z));
   }
   /** Gör handgreppet där vi står och väntar tills det är klart. */

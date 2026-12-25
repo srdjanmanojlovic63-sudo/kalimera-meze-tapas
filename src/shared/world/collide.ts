@@ -14,6 +14,7 @@ export const F_GLASS = 8;  // glas – kan krossas
 export const F_WATERY = 16;
 export const F_NOBUILD = 32;
 export const F_LOS = 64;   // lös sak som en bil kör omkull (se data/losa.ts)
+export const F_LADDER = 128; // stege: stoppar ingenting, går bara att klättra på
 export const F_SOLID = F_MOVE | F_SHOT | F_SIGHT;
 
 export type SurfaceMat = 'stone' | 'wood' | 'metal' | 'glass' | 'dirt' | 'grass' | 'flesh' | 'cloth' | 'water' | 'sand';
@@ -91,6 +92,8 @@ export class CollisionWorld {
   shapes = new Map<number, Shape>();
   /** Rörliga hinder (fordon). Testas linjärt. */
   dynamic: Shape[] = [];
+  /** Stegar. De ligger utanför rutnätet, så inget annat märker av dem. */
+  stegar: Shape[] = [];
   /** Lösa saker, efter nummer i kartans lista över rekvisita. */
   losa = new Map<number, LosForm>();
   /** Anropas när en bil kör omkull något löst. broms = så stor del av farten som är kvar efteråt. */
@@ -102,6 +105,7 @@ export class CollisionWorld {
   add(s: Shape): Shape {
     s.id = this.nextId++;
     this.shapes.set(s.id, s);
+    if (s.f === F_LADDER) { this.stegar.push(s); return s; }
     const x0 = this.ci(s.x - s.r), x1 = this.ci(s.x + s.r), z0 = this.ci(s.z - s.r), z1 = this.ci(s.z + s.r);
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const i = z * GRID + x;
@@ -112,6 +116,7 @@ export class CollisionWorld {
 
   remove(s: Shape): void {
     if (!this.shapes.delete(s.id)) return;
+    if (s.f === F_LADDER) { const i = this.stegar.indexOf(s); if (i >= 0) this.stegar.splice(i, 1); return; }
     const x0 = this.ci(s.x - s.r), x1 = this.ci(s.x + s.r), z0 = this.ci(s.z - s.r), z1 = this.ci(s.z + s.r);
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const a = this.cells[z * GRID + x];
@@ -414,7 +419,8 @@ export function shapeCorners(s: Shape): number[] {
   }
   return out;
 }
-function separated(A: number[], B: number[]): boolean {
+/** Går det att dra en rak linje mellan hörnlistorna A och B? Prova åt båda hållen. */
+export function separated(A: number[], B: number[]): boolean {
   const n = A.length / 2;
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;

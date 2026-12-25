@@ -10,7 +10,7 @@ import { command } from './uses.ts';
 import { inCity, onRoad, type Bot, type Gen, type Want } from './botcore.ts';
 import { revive, rummage } from './botcrime.ts';
 import { requestWarrant, seizeCap } from './police.ts';
-import { bite } from './base.ts';
+import { hogt, slaSig, till, uppe } from './vaning.ts';
 import type { World } from './world.ts';
 
 const taken = (b: Bot, k: string) => { const c = b.mind.claims.get(k); return !!c && c.by !== b.a.id && c.t > b.w.t && b.w.actors.has(c.by); };
@@ -33,6 +33,9 @@ function* cuff(b: Bot, q: Actor): Gen { const { w } = b; b.claim('cuff' + q.id, 
 const gain = (b: Bot, x: number, z: number) => { const R = onRoad(b.w.m, x, z); return b.dist(x, z) - dist2(R.x, R.z, x, z); };
 /** Så länge letar vi efter någon som kommit utom synhåll. */
 const keen = (b: Bot, car: boolean) => (car ? [7, 10, 14] : [6, 8, 11])[b.skill]!;
+/** Den vi jagar är på en annan våning. Dörrar får bara slås in när det är razzia. */
+function* efter(b: Bot): Gen { const { w, a } = b, R = w.bases.some((r) => r.state === 'raid' && dist2(r.x, r.z, b.fx, b.fz) < r.r + 10); if (!(yield* till(b, b.fx, b.fy + 1, b.fz, 3, { bryt: R, stop: () => (b.vis && b.dist(b.fx, b.fz) < 7 && Math.abs(b.fy - a.mv.y) < 1.6) || w.t - b.seen > keen(b, false) })) && !b.vis) b.shun('upp', 9); return true; }
+const annan = (b: Bot): boolean => b.dist(b.fx, b.fz) < 13 && !b.a.car && !b.shunned('upp') && (uppe(b) || (Math.abs(b.fy - b.a.mv.y) > 1.9 && hogt(b.w, b.fx, b.fy + 1, b.fz)));
 /** Jakt till fots och i bil tills någon grips eller försvinner. */
 export function* chase(b: Bot): Gen {
   const { w, a } = b, t0 = w.t; let next = 0;
@@ -43,10 +46,10 @@ export function* chase(b: Bot): Gen {
     if (a.car) { if (d < 24 || a.seat !== 0 || gain(b, b.fx, b.fz) < 14) { yield* b.alight(); continue; } if (!b.car()!.siren) command(w, a, 'siren', []); yield* b.drive(b.fx, b.fz, 12, { fast: true, t: 20, goal: () => [b.fx, b.fz], stop: () => b.dist(q.mv.x, q.mv.z) < 20 || !!q.car || w.t - b.seen > keen(b, true) }); if (!q.car) yield* b.alight(); continue; }
     const armed = w.armed(q) || (a.lastHit === q.id && w.t - a.lastHitT < 9) || (q.wanted >= 3 && b.skill > 0 && d > 12); if (armed) {
       if (a.hp < 36 && b.n('bandage') + b.n('medkit') > 0 && w.t > next) { next = w.t + 15; const c = b.cover(b.fx, b.fy, b.fz, 11); if (c && (yield* b.walk(c[0], c[1], 0.8, { run: true, t: 5 }))) yield* b.heal(62); continue; }
-      if (b.vis) { b.shoot(q); b.dance(q, 14); yield; continue; } b.reload(); if (lost < 1.6) { b.lookAt(b.fx, b.fy + 1.3, b.fz); yield; continue; } yield* b.walk(b.fx, b.fz, 2, { t: 3, stop: () => b.vis }); if (!b.vis && b.dist(b.fx, b.fz) < 3) yield* b.idle(1.2); continue;
+      if (b.vis) { b.shoot(q); b.dance(q, 14); yield; continue; } b.reload(); if (lost < 1.6) { b.lookAt(b.fx, b.fy + 1.3, b.fz); yield; continue; } if (annan(b)) { yield* efter(b); continue; } yield* b.walk(b.fx, b.fz, 2, { t: 3, stop: () => b.vis }); if (!b.vis && b.dist(b.fx, b.fz) < 3) yield* b.idle(1.2); continue;
     }
     if (d > 45 && gain(b, b.fx, b.fz) > 35) { const c = b.findCar(20); if (c && (yield* b.board(c))) continue; } const zap = (a.inv.find((s) => s?.k === 'taser')?.d ?? 0) > 0 || b.n('atz') > 0; if (!b.vis || d > 9) b.mem.zap = w.t; if (b.vis && d < 8.2 && zap) { if (w.t - (b.mem.zap ?? 0) > [1, 0.6, 0.2][b.skill]!) b.shoot(q, { taser: true }); else b.lookAt(q.mv.x, q.mv.y + 1.1, q.mv.z); if (d > 4.5) b.go(q.mv.x - a.mv.x, q.mv.z - a.mv.z); yield; continue; } if (b.vis && d < 2.4) { b.melee(q); b.go(q.mv.x - a.mv.x, q.mv.z - a.mv.z, true); yield; continue; }
-    const lead = Math.min(1.2, d * 0.05); yield* b.walk(b.fx + (b.vis ? q.mv.vx * lead : 0), b.fz + (b.vis ? q.mv.vz * lead : 0), 1.2, { run: true, t: 1.1, stop: () => b.vis && b.dist(q.mv.x, q.mv.z) < 8 && zap });
+    if (annan(b)) { yield* efter(b); continue; } const lead = Math.min(1.2, d * 0.05); yield* b.walk(b.fx + (b.vis ? q.mv.vx * lead : 0), b.fz + (b.vis ? q.mv.vz * lead : 0), 1.2, { run: true, t: 1.1, stop: () => b.vis && b.dist(q.mv.x, q.mv.z) < 8 && zap });
   } return true;
 }
 
@@ -58,8 +61,7 @@ function* breach(b: Bot, x: number, z: number, r: number, stop: () => boolean): 
     yield* b.beat(); if (a.car) { yield* b.alight(); continue; } if (b.dist(x, z) < r) return true; if (!p || i >= p.length) { p = w.grid.path(a.mv.x, a.mv.z, x, z, 14000, 2, true, true); i = 0; if (!p) return false; yield; if (!p.length) return false; }
     const q = p[i]!, dx = q[0] - a.mv.x, dz = q[1] - a.mv.z, d = Math.hypot(dx, dz); if (d < 0.5) { i++; continue; }
     let own = 0, hx = 0, hz = 0, hy = 0; for (const h of [0.95, 1.6]) { const s = w.col.raycast(a.mv.x, a.mv.y + h, a.mv.z, dx / d, 0, dz / d, Math.min(1.35, d + 0.35), F_MOVE); if (s?.shape && s.shape.own > 0 && s.shape.own < 1e6 && !w.cars.has(s.shape.own)) { own = s.shape.own; hx = s.x + dx / d * 0.1; hz = s.z + dz / d * 0.1; hy = s.y; break; } }
-    if (own && !b.n('ram') && !(b.n('pump') && b.n('a12')) && bite(w, own) < 0.5) { /* batongen biter inte på betong och stål */ if (w.players(COP).some((q) => q !== a && q.st === OK && count(q.inv, 'ram') > 0 && b.dist(q.mv.x, q.mv.z) < 40)) { yield* b.wait(1.2, () => b.lookAt(hx, hy, hz)); p = null; continue; } b.mem.ram = w.t; b.say('Det här är för hårt för batongen. Vi behöver murbräckan!', 60, 'cop'); return false; }
-    if (own) { b.say(DEPLOY[w.deps.get(own)?.k ?? '']?.link ? 'Vi bryter oss igenom muren!' : 'Slår in dörren!', 40, 'cop'); if (!(yield* b.smash(hx, hy, hz, () => { const o = w.deps.get(own); /* bara dörrar kan öppnas, en mur eller barrikad måste bort */ return o ? DEPLOY[o.k]!.use === 'door' && !!o.on : !w.pieces.has(own); }, 50, stop))) { if (stop()) return false; stuck += 2; } p = null; continue; }
+    if (own) { const r = yield* slaSig(b, own, hx, hy, hz, stop); if (!r) { if (stop() || b.mem.ram === w.t) return false; stuck += 2; } p = null; continue; }
     b.go(dx, dz, d > 4); b.doors(dx, dz); if (w.t > ck) { ck = w.t + 1; if (dist2(a.mv.x, a.mv.z, cx, cz) < 0.4) { p = null; b.i.b |= 1; if (++stuck > 6) return false; } cx = a.mv.x; cz = a.mv.z; } yield;
   } return b.dist(x, z) < r;
 }
@@ -68,8 +70,8 @@ const HOT = new Set(['bud', 'weed', 'pack', 'moon', 'jewel', 'gold', 'stolen', '
 export function* raid(b: Bot, id: number): Gen {
   const { w, a } = b; const B = () => w.bases.find((q) => q.id === id && q.state === 'raid'); let q = B(); if (!q) return false; const off = () => !B(); const R = onRoad(w.m, q.x, q.z), an = Math.atan2(R.x - q.x, R.z - q.z); if (b.dist(q.x, q.z) > q.r + 26 && !(yield* b.travel(q.x + Math.sin(an) * (q.r + 9), q.z + Math.cos(an) * (q.r + 9), 4, { fast: true, siren: true, stop: off }))) if (off()) return false;
   b.say('Polis! Vi går in!', 60, 'cop'); const no = new Set<number>(); for (let n = 0; n < 40; n++) {
-    q = B(); if (!q) return true; if (seizeCap(q) - q.seized <= 0) return true; let o: DepS | null = null, bs = 1e9; for (const d of w.deps.values()) { if (d.team !== CRIME || no.has(d.id) || dist2(d.x, d.z, q.x, q.z) > q.r + 6 || !holds(d) || taken(b, 'z' + d.id)) continue; if (d.y > w.col.height(d.x, d.z) + 4) continue; const s = b.dist(d.x, d.z) + (DEPLOY[d.k]!.at === 'ceil' ? 6 : 0); if (s < bs) { bs = s; o = d; } } if (!o) break;
-    b.claim('z' + o.id, 40); const f = DEPLOY[o.k]!, y = f.at === 'ceil' ? o.y - 0.1 : o.y + Math.min(1.1, f.h * 0.6); if (!(yield* breach(b, o.x, o.z, 2.2, off))) { b.drop('z' + o.id); if (off() || b.mem.ram === w.t) return true; no.add(o.id); continue; } if (!w.deps.has(o.id)) continue; if (!(yield* b.act('seize', o.id, () => b.lookAt(o!.x, y, o!.z)))) { no.add(o.id); if (!(yield* b.use('seize', o.id, o.x, y, o.z, 2.2, { own: o.id, t: 9 })) && off()) return true; else if (w.deps.has(o.id) && !holds(o)) no.add(o.id); } b.drop('z' + o.id);
+    q = B(); if (!q) return true; if (seizeCap(q) - q.seized <= 0) return true; let o: DepS | null = null, bs = 1e9; for (const d of w.deps.values()) { if (d.team !== CRIME || no.has(d.id) || dist2(d.x, d.z, q.x, q.z) > q.r + 6 || !holds(d) || taken(b, 'z' + d.id)) continue; const s = b.dist(d.x, d.z) + Math.abs(d.y - a.mv.y - 0.5) * 2.5 + (DEPLOY[d.k]!.at === 'ceil' ? 6 : 0); if (s < bs) { bs = s; o = d; } } if (!o) break;
+    b.claim('z' + o.id, 40); const f = DEPLOY[o.k]!, y = f.at === 'ceil' ? o.y - 0.1 : o.y + Math.min(1.1, f.h * 0.6); if (!(yield* (uppe(b) || hogt(w, o.x, y, o.z) ? till(b, o.x, y, o.z, 1.9, { own: o.id, bryt: true, stop: off }) : breach(b, o.x, o.z, 2.2, off)))) { b.drop('z' + o.id); if (off() || b.mem.ram === w.t) return true; no.add(o.id); continue; } if (!w.deps.has(o.id)) continue; if (!(yield* b.act('seize', o.id, () => b.lookAt(o!.x, y, o!.z)))) { no.add(o.id); if (!(yield* b.use('seize', o.id, o.x, y, o.z, 2.2, { own: o.id, t: 9 })) && off()) return true; else if (w.deps.has(o.id) && !holds(o)) no.add(o.id); } b.drop('z' + o.id);
   } return true;
 }
 function* deliver(b: Bot): Gen { const { w } = b, h = w.m.hq.evidence; b.say(`Jag kör in beslagen: ${b.n('evid')} poäng`, 60, 'cop'); if (!(yield* b.travel(h.x, h.z, 2.6, { fast: true, siren: true }))) return false; return yield* b.act('evid', 0, () => b.lookAt(h.x, h.y + 1, h.z)); }

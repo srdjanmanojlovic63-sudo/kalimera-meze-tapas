@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/shared/sim/world.ts';
-import { noInput, B_SPRINT, B_FIRE, B_AIM, B_HORN, B_JUMP, type Input } from '../src/shared/sim/move.ts';
+import { noInput, B_CROUCH, B_SPRINT, B_FIRE, B_AIM, B_HORN, B_JUMP, type Input } from '../src/shared/sim/move.ts';
 import { command, findUse } from '../src/shared/sim/uses.ts';
 import { addDep, addPiece, buildCtx, cross, hurtDep, link, removePiece } from '../src/shared/sim/base.ts';
-import { findDepSpot, findPieceSpot, linkEnds } from '../src/shared/sim/building.ts';
+import { findDepSpot, findPieceSpot, linkEnds, ut } from '../src/shared/sim/building.ts';
+import { loadWorld, saveWorld } from '../src/shared/net/save.ts';
 import { count, give, mk } from '../src/shared/sim/inv.ts';
 import { COP, CRIME, DOWN, JAIL, OK, S_MASK, type Actor, type DepS } from '../src/shared/sim/types.ts';
 import { yawTo } from '../src/shared/math.ts';
@@ -13,7 +14,7 @@ import { explode } from '../src/shared/sim/combat.ts';
 import { beskriv, kladsel, PLAGG, randomLook, STILAR, UNIFORM, UNIFORMER, type Look } from '../src/shared/data/look.ts';
 import { KLADPRIS } from '../src/shared/data/items.ts';
 import { sitsar } from '../src/shared/world/sitsar.ts';
-import { F_MOVE } from '../src/shared/world/collide.ts';
+import { F_MOVE, F_SHOT } from '../src/shared/world/collide.ts';
 import { OWN_LOS } from '../src/shared/world/solid.ts';
 import { LOSA } from '../src/shared/data/losa.ts';
 import { CARS } from '../src/shared/data/cars.ts';
@@ -101,6 +102,52 @@ describe('bygge', () => {
     expect(bad).toEqual([]);
   });
   it('får inte bygga i stan', () => { const { w, c } = mkWorld(); put(c, -30, 0.14, 100); give(c, 'wood', 900); command(w, c, 'sel', [2]); command(w, c, 'place', ['fsq', -30, 0.3, 96, 0]); expect(w.pieces.size).toBe(0); });
+});
+describe('stege, luckor, räcken och trekantstak', () => {
+  /** Ett litet hus i två plan: två golvrutor nere, väggar runt om och ett hål med stege i den ena rutan. Stegen står mot väggen i söder (+z). */
+  const hus = (w: World, g = 1) => {
+    const q = w.m.clearings[0]!, y = Math.max(...[-3, 0, 3].flatMap((a) => [-3, 0, 3].map((b) => w.col.height(q.x + a, q.z + b)))) + 0.22, P = (k: Parameters<typeof addPiece>[2], x: number, z: number, yaw = 0, h = 0) => addPiece(w, CRIME, k, q.x + x, y + h, q.z + z, yaw, g);
+    P('fsq', 0, -1.5); P('fsq', 0, 1.5); P('wall', 0, 3); P('wall', 0, -3, Math.PI); for (const z of [-1.5, 1.5]) { P('wall', 1.5, z, Math.PI / 2); P('wall', -1.5, z, -Math.PI / 2); } P('floor', 0, -1.5, 0, 3); const l = P('lucka', 0, 1.5, 0, 3); run(w, 0.2); expect([...w.pieces.values()].some((p) => p.k === 'lucka')).toBe(true); return { q, y, l };
+  };
+  /** Rakt mot stegen är söder, och då är vinkeln π. */
+  const S = Math.PI, gå = (w: World, a: Actor, sek: number, o: Partial<Input>) => run(w, sek, () => a.q.push(input(a, { yaw: S, ay: S, pitch: 0, ap: 0, ...o })));
+  it('går man mot stegen klättrar man upp, kliver av och blir kvar där uppe', () => {
+    const { w, c } = mkWorld(), { q, y } = hus(w); put(c, q.x, y, q.z + 0.6); let på = 0; run(w, 3, () => { c.q.push(input(c, { yaw: S, ay: S, mz: 1 })); if (c.mv.lad > 0) på++; }); expect(på).toBeGreaterThan(20); expect(på).toBeLessThan(75);
+    expect(c.mv.y).toBeCloseTo(y + 3, 1); expect(c.mv.gr).toBe(true); gå(w, c, 3, { mz: 1 }); expect(c.mv.y, 'W hålls inne: man går inte ner i hålet igen').toBeCloseTo(y + 3, 1); expect(c.hp).toBe(100);
+    gå(w, c, 0.2, {}); gå(w, c, 0.8, { yaw: 0, ay: 0, mz: 1 }); expect(c.mv.z).toBeLessThan(q.z - 0.3);
+  });
+  it('man går ner i hålet, tar tag i stegen och kommer ner utan skada', () => {
+    const { w, c } = mkWorld(), { q, y } = hus(w); put(c, q.x, y + 3, q.z - 0.6); let lägst = 0; run(w, 2.5, () => { c.q.push(input(c, { yaw: S, ay: S, mz: 1 })); lägst = Math.min(lägst, c.mv.vy); }); expect(c.mv.y).toBeCloseTo(y, 1); expect(lägst).toBeGreaterThan(-6); expect(c.hp).toBe(100);
+    /* och glider man går det nästan dubbelt så fort */ const ner = (o: Partial<Input>) => { put(c, q.x, y + 1.1, q.z + 2.24 - 0.02); c.mv.lad = 1; c.mv.gr = false; let n = 0; while (c.mv.y > y + 0.05 && n < 90) { c.q.push(input(c, { yaw: S, ay: S, ...o })); w.step(); n++; } return n; }; const s = ner({ mz: -1 }), g = ner({ b: B_CROUCH }); expect(s).toBeLessThan(20); expect(g).toBeLessThan(s * 0.75);
+  });
+  it('hänger man stilla blir man kvar, och mellanslag släpper taget', () => {
+    const { w, c } = mkWorld(), { q, y } = hus(w); put(c, q.x, y, q.z + 0.9); gå(w, c, 0.9, { mz: 1 }); expect(c.mv.lad).toBe(1); const h = c.mv.y; expect(h).toBeGreaterThan(y + 0.4); gå(w, c, 1, {}); expect(c.mv.y).toBeCloseTo(h, 2); /* vapnet går inte att använda med händerna på stegen */ c.inv[0] = mk('pistol', 1, 12); command(w, c, 'sel', [0]); gå(w, c, 0.8, { b: B_FIRE }); expect(c.inv[0]!.d).toBe(12); gå(w, c, 0.8, { b: B_JUMP }); expect(c.mv.lad).toBeLessThanOrEqual(0); expect(c.mv.y).toBeCloseTo(y, 1);
+  });
+  it('en stängd lucka stoppar den som klättrar, och den går inte att stänga på någon', () => {
+    const { w, c, p } = mkWorld(), { q, y, l } = hus(w); const f = findDepSpot('lucka1', buildCtx(w), q.x, y + 4.6, q.z - 0.6, 0, -0.62, 0.78, 0)!; expect(f.ok).toBe(true); expect(f.pid).toBe(l.id); c.inv[2] = mk('lucka1', 1); put(c, q.x, y + 3, q.z - 0.6); command(w, c, 'sel', [2]); command(w, c, 'dep', [2, f.x, f.y, f.z, f.yaw]); const d = [...w.deps.values()].find((v) => v.k === 'lucka1')!; expect(d).toBeTruthy(); expect(d.on).toBe(false); expect(findDepSpot('lucka2', buildCtx(w), q.x, y + 4.6, q.z - 0.6, 0, -0.62, 0.78, 0)!.ok).toBe(false); /* man går på den stängda luckan, men ställer inget där */ expect(findDepSpot('box1', buildCtx(w), q.x, y + 4.6, q.z + 0.3, 0, -0.62, 0.78, 0)!.why).toBe('Inte på en lucka');
+    gå(w, c, 1, { mz: 1 }); expect(c.mv.y).toBeCloseTo(y + 3, 1); put(c, q.x, y, q.z + 0.6); gå(w, c, 3, { mz: 1 }); expect(c.mv.lad).toBe(1); expect(c.mv.y + 1.8).toBeLessThan(y + 3 - 0.02);
+    /* polisen under en stängd lucka får ingen fråga om att öppna den */ put(p, q.x, y, q.z - 1); aim(w, p, d.x, d.y, d.z); expect(findUse(w, p)).toBeNull(); aim(w, c, d.x, d.y, d.z); const u = findUse(w, c)!; expect(u.k).toBe('dep'); expect(u.label).toBe('Öppna luckan'); command(w, c, 'use', ['dep', d.id]); expect(d.on).toBe(true); gå(w, c, 0.35, { mz: 1 }); expect(c.mv.y + 1.8).toBeGreaterThan(d.y + 0.1); gå(w, c, 0.05, {}); w.ev.length = 0; command(w, c, 'dep', []); aim(w, c, d.x, d.y + 0.06, d.z); command(w, c, 'use', ['dep', d.id]); expect(d.on).toBe(true); gå(w, c, 2, { mz: 1 }); expect(c.mv.y).toBeCloseTo(y + 3, 1);
+  });
+  it('bottar som går i huset fastnar inte på stegen', () => { const { w, c } = mkWorld(), { q, y } = hus(w); c.bot = true; put(c, q.x, y, q.z + 0.6); expect(w.modOf(c).lad).toBe(false); });
+  it('räcket bär inget tak, släpper igenom skott och går att hoppa över', () => {
+    const { w, c } = mkWorld(), { q, y } = hus(w); const P = (k: Parameters<typeof addPiece>[2], x: number, z: number, yaw: number, h: number) => addPiece(w, CRIME, k, q.x + x, y + h, q.z + z, yaw, 1); P('racke', 0, -3, Math.PI, 3); run(w, 0.2); expect([...w.pieces.values()].some((p) => p.k === 'racke')).toBe(true);
+    expect(w.col.raycast(q.x + 0.3, y + 3.5, q.z - 2, 0, 0, -1, 2, F_SHOT)).toBeNull(); expect(w.col.raycast(q.x + 0.3, y + 3.5, q.z - 2, 0, 0, -1, 2, F_MOVE)).toBeTruthy(); put(c, q.x, y + 3, q.z - 1.5); gå(w, c, 1.2, { yaw: 0, ay: 0, mz: 1 }); expect(c.mv.z).toBeGreaterThan(q.z - 3); expect(c.mv.y).toBeCloseTo(y + 3, 1);
+    P('roof', 0, -1.5, 0, 6); run(w, 0.2); expect([...w.pieces.values()].some((p) => p.k === 'roof'), 'taket rasar: ett räcke bär inget').toBe(false); gå(w, c, 0.1, {}); gå(w, c, 1.6, { yaw: 0, ay: 0, mz: 1, b: B_JUMP }); expect(c.mv.z).toBeLessThan(q.z - 3);
+  });
+  it('sex trekantstak blir en spetsig huv utan öppna gavlar', () => {
+    const { w } = mkWorld(), q = w.m.clearings[0]!, y = Math.max(...[-3, 0, 3].flatMap((a) => [-3, 0, 3].map((b) => w.col.height(q.x + a, q.z + b)))) + 0.22, R = 1.732, A = [0, 1, 2, 3, 4, 5].map((i) => (i * Math.PI) / 3);
+    for (const a of A) { addPiece(w, CRIME, 'ftri', q.x - Math.sin(a) * R, y, q.z - Math.cos(a) * R, a, 1); addPiece(w, CRIME, 'wall', q.x - Math.sin(a) * R * 1.5, y, q.z - Math.cos(a) * R * 1.5, a + Math.PI, 1); } const t = A.map((a) => addPiece(w, CRIME, 'rooftri', q.x - Math.sin(a) * R, y + 3, q.z - Math.cos(a) * R, a, 1)); run(w, 0.3); expect([...w.pieces.values()].filter((p) => p.k === 'rooftri').length).toBe(6); expect(t.map((p) => p.h! & 3)).toEqual([0, 0, 0, 0, 0, 0]); expect(w.col.ground(q.x, q.z, 0.05, y + 9).y).toBeCloseTo(y + 3 + 2.1, 1);
+    removePiece(w, t[2]!.id); run(w, 0.2); expect(t.map((p) => p.h! & 3).filter((h) => h).length, 'grannarna får gavlar').toBe(2);
+  });
+  it('polisens bottar tar sig upp till övervåningen vid en razzia, genom luckan och tillbaka ner', () => {
+    const { w, c, p } = mkWorld(), { q, y, l } = hus(w), D = (k: string, x: number, h: number, z: number, yaw = 0, pid?: number) => addDep(w, CRIME, k, q.x + x, y + h, q.z + z, yaw, c.id, pid), [hx, hz] = ut(l, 0, 0.75), L = D('lucka1', hx - q.x, 2.92, hz - q.z, l.yaw, l.id); for (const z of [-1.5, 1.5]) for (const x of [-1.5, 1.5]) addPiece(w, CRIME, 'wall', q.x + x, y + 3, q.z + z, x > 0 ? Math.PI / 2 : -Math.PI / 2, 1);
+    const box = D('box2', 0, 3, -2.4), rig = D('rig', -0.9, 3, -1, Math.PI / 2); box.s![0] = mk('pack', 40); rig.s![0] = mk('gpu', 2); put(c, q.x + 250, w.col.height(q.x + 200, q.z), q.z); run(w, 1); const B = w.bases[0]!; expect(B).toBeTruthy(); w.removeActor(p);
+    const P = ['A', 'B'].map((n, i) => { const a = w.addPlayer(COP, n, randomLook(i + 5), true); a.key = 'bot'; put(a, B.x + 14 + i, w.col.height(B.x + 14 + i, B.z + 6), B.z + 6); a.inv[8] = mk('ram', 1, 100); return a; }); B.ev = 100; B.state = 'wait'; B.t = 1; let uppe = 0; run(w, 75, () => { if (P.some((a) => a.mv.y > y + 2.8)) uppe++; });
+    expect(uppe).toBeGreaterThan(30); expect(L.on || !w.deps.has(L.id), 'luckan är inslagen').toBe(true); expect(B.seized).toBeGreaterThan(3); expect(P.every((a) => a.mv.y < y + 1.5), 'nere igen').toBe(true); expect(P.every((a) => a.hp === 100)).toBe(true);
+  }, 20000);
+  it('allt nytt följer med när man sparar och öppnar igen', () => {
+    const { w, c } = mkWorld(), { q, y, l } = hus(w, 3), [hx, hz] = ut(l, 0, 0.75); addDep(w, CRIME, 'lucka2', hx, l.y - 0.08, hz, l.yaw, c.id, l.id); addPiece(w, CRIME, 'racke', q.x, y + 3, q.z - 3, Math.PI, 3); run(w, 0.2); const s = JSON.parse(JSON.stringify(saveWorld(w))), v = new World({ seed: 3 }); loadWorld(v, s); run(v, 0.2); expect(v.pieces.size).toBe(w.pieces.size); expect(v.col.stegar.length).toBe(1); expect([...v.deps.values()].map((d) => [d.k, d.on])).toEqual([['lucka2', false]]);
+  });
 });
 /** En färdig liten bas med el, odling och rigg. */
 export function base(w: World, c: Actor) {

@@ -1,6 +1,6 @@
 /** Rörelse till fots. Exakt samma kod körs på servern och i klientens prediktion. */
 import { clamp, damp, fwdX, fwdZ } from '../math.ts';
-import type { CollisionWorld } from '../world/collide.ts';
+import { F_MOVE, toLocal, type CollisionWorld, type Shape } from '../world/collide.ts';
 import { WATER_Y } from '../world/map.ts';
 
 export const TICK = 1 / 30;
@@ -16,16 +16,51 @@ export interface MoveState {
   mt: number; tx: number; ty: number; tz: number;
   jl: boolean; // hoppknapp nere förra steget
   land: number; // hårdaste landningen sedan sist (för fallskada)
+  /** Stege: 0 fri, 1 på stegen, 2 kom ner i hålet med W nere (då betyder W nedåt tills man släpper), −1 nyss avkliven (W räknas inte förrän man släpper eller vänder sig bort) */
+  lad: number;
 }
-export const newMove = (x: number, y: number, z: number): MoveState => ({ x, y, z, vx: 0, vy: 0, vz: 0, gr: true, cr: 0, st: 1, sw: false, sp: false, mt: 0, tx: 0, ty: 0, tz: 0, jl: false, land: 0 });
+export const newMove = (x: number, y: number, z: number): MoveState => ({ x, y, z, vx: 0, vy: 0, vz: 0, gr: true, cr: 0, st: 1, sw: false, sp: false, mt: 0, tx: 0, ty: 0, tz: 0, jl: false, land: 0, lad: 0 });
 
-export interface MoveMod { speed: number; down: boolean; frozen: boolean; noSprint: boolean; own: number; /** sitter: kroppen flyttar sig inte alls */ sit?: boolean }
+export interface MoveMod { speed: number; down: boolean; frozen: boolean; noSprint: boolean; own: number; /** sitter: kroppen flyttar sig inte alls */ sit?: boolean; /** kan klättra på stegar */ lad?: boolean }
 export const MOD0: MoveMod = { speed: 1, down: false, frozen: false, noSprint: false, own: 0 };
 
 export const R = 0.32, STEP = 0.5, STAND = 1.8, CROUCH = 1.2, GRAV = 17, JUMP = 5.9;
 export const eyeH = (cr: number, down = false) => (down ? 0.45 : 1.62 - 0.55 * cr);
 export const bodyH = (cr: number, down = false) => (down ? 0.6 : STAND - (STAND - CROUCH) * cr);
 const n = { x: 0, z: 0 };
+
+// ---------- Stegar ----------
+/** Så långt framför stegens mitt står den som klättrar, och farterna upp, ner och när man låter sig glida. */
+export const HALL = 0.46, UPP_V = 2.6, NER_V = 3.2, GLID_V = 5.6;
+/** Närmaste stege inom r meter, med platsen i stegens egna mått: bakom stegen är plus, framför är minus. */
+export function narStege(col: CollisionWorld, x: number, y: number, z: number, r: number): { s: Shape; lx: number; lz: number } | null {
+  let b: { s: Shape; lx: number; lz: number } | null = null, bd = r; for (const s of col.stegar) { if (Math.abs(s.x - x) > r || Math.abs(s.z - z) > r || y < s.y0 - 0.6 || y > s.y1 + 0.4) continue; const d = Math.sqrt((s.x - x) * (s.x - x) + (s.z - z) * (s.z - z)); if (d < bd) { const [lx, lz] = toLocal(s, x, z); bd = d; b = { s, lx, lz }; } } return b;
+}
+/** Var kliver man av högst upp? Bakåt ut på golvet, annars rakt fram (ett tak), annars åt sidan. Aldrig genom en vägg. (x, z) = den som klättrar. */
+export function avkliv(col: CollisionWorld, s: Shape, X: number, Z: number, own: number): { x: number; y: number; z: number; las: number } | null {
+  for (const [lx, lz, las] of [[0, -HALL - 0.95, -1], [0, 1 - HALL, 0], [0.92, -HALL, 0], [-0.92, -HALL, 0]] as const) {
+    const x = s.x + lx * s.c + lz * s.s, z = s.z - lx * s.s + lz * s.c, g = col.ground(x, z, 0.16, s.y1 + 0.3, own).y; if (Math.abs(g - s.y1) > 0.15 || col.ceiling(x, z, 0.24, g + 0.05, own) < g + 1.25) continue;
+    const q = { x, z }; if (col.pushOut(q, R * 0.9, g + STEP, g + 1.25, n, own)) continue; const dx = x - X, dz = z - Z, d = Math.sqrt(dx * dx + dz * dz); if (col.raycast(X, s.y1 + 0.9, Z, dx / d, 0, dz / d, d + 0.2, F_MOVE, own)) continue; return { x, y: g + 0.01, z, las };
+  } return null;
+}
+function kliv(m: MoveState, col: CollisionWorld, s: Shape, own: number): boolean { const q = avkliv(col, s, m.x, m.z, own); if (!q) return false; m.mt = 0.24 + (s.y1 - m.y) * 0.34; m.tx = q.x; m.ty = q.y; m.tz = q.z; m.lad = q.las; return true; }
+/** Ett steg på stegen. Falskt = man släppte taget, och då gäller vanlig rörelse igen. */
+function klattra(m: MoveState, i: Input, col: CollisionWorld, mod: MoveMod, dt: number, mz: number, fresh: boolean): boolean {
+  const q = narStege(col, m.x, m.y, m.z, 1.6); if (!q || mod.down || mod.frozen) { m.lad = 0; return false; } const { s } = q, dot = fwdX(i.yaw) * s.s + fwdZ(i.yaw) * s.c; m.st = clamp(m.st + dt / 11, 0, 1); m.sp = false; m.cr = damp(m.cr, 0, 14, dt); m.land = 0;
+  if (fresh) { m.vx = -s.s * 2.4; m.vz = -s.c * 2.4; m.vy = 1.2; m.gr = false; m.lad = -1; return true; }
+  if (m.lad === 2 && mz <= 0.3) m.lad = 1; if (mz > 0.3 && m.lad === 1 && dot < -0.2) { m.lad = 0; m.gr = false; m.vy = 0; return false; }
+  let v = mz > 0.3 ? (m.lad === 2 || i.pitch < -0.55 ? -UPP_V : UPP_V) : mz < -0.3 ? -NER_V : 0; if (i.b & B_CROUCH) v = -GLID_V;
+  const tx = clamp(q.lx, -0.06, 0.06); m.x = damp(m.x, s.x + tx * s.c - HALL * s.s, 10, dt); m.z = damp(m.z, s.z - tx * s.s - HALL * s.c, 10, dt); const H = bodyH(m.cr); col.pushOut(m, R * 0.95, m.y + STEP, m.y + H, n, mod.own); let y = m.y + v * dt; m.vx = m.vz = 0; m.gr = false;
+  if (v > 0) { const c = col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own); y = Math.max(m.y, Math.min(y, c - H)); if (y > s.y1 - 0.55) { if (kliv(m, col, s, mod.own)) return true; y = Math.max(m.y, Math.min(y, s.y1 - 0.5)); } }
+  else if (v < 0) { const g = col.ground(m.x, m.z, R * 0.72, m.y + STEP, mod.own).y; if (y <= g) { m.y = g; m.vy = 0; m.gr = true; m.lad = mz > 0.3 ? -1 : 0; return true; } if (y < s.y0 - 0.1) { m.lad = 0; m.y = y; m.vy = v * 0.5; return true; } }
+  m.vy = (y - m.y) / dt; m.y = y; return true;
+}
+/** Tar man tag i en stege nu? Från golvet genom att gå mot den, i luften genom att falla in i den. */
+function greppa(m: MoveState, i: Input, col: CollisionWorld, mz: number): void {
+  const q = narStege(col, m.x, m.y, m.z, 1.5); if (!q) return; const { s, lx, lz } = q; if (Math.abs(lx) > 0.56 || lz > 0.12) return;
+  if (m.gr) { if (mz > 0.3 && lz > -0.8 && Math.abs(lx) < 0.5 && m.y < s.y1 - 0.4 && m.y > s.y0 - 0.5 && fwdX(i.yaw) * s.s + fwdZ(i.yaw) * s.c > 0.6) m.lad = 1; return; }
+  if (m.vy > -0.4 || m.vx * m.vx + m.vz * m.vz > 25 || m.y > s.y1 + 0.05 || m.y < s.y0 + 0.3 || lz < (m.y > s.y1 - 0.9 ? -1.1 : -0.75)) return; m.lad = mz > 0.3 && m.y > s.y1 - 0.6 ? 2 : 1; m.vy = 0;
+}
 
 export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveMod = MOD0, dt = TICK): void {
   if (mod.sit) { m.vx = m.vy = m.vz = 0; m.gr = true; m.sp = false; m.mt = 0; m.jl = (i.b & B_JUMP) !== 0; return; }
@@ -36,6 +71,10 @@ export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveM
   }
   const jump = (i.b & B_JUMP) !== 0, fresh = jump && !m.jl; m.jl = jump;
   let mx = clamp(i.mx, -1, 1), mz = clamp(i.mz, -1, 1); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } if (mod.frozen) mx = mz = 0;
+  if (mod.lad && col.stegar.length) {
+    if (m.lad < 0) { const q = mz > 0.3 ? narStege(col, m.x, m.y, m.z, 1.7) : null; if (q && fwdX(i.yaw) * q.s.s + fwdZ(i.yaw) * q.s.c > 0.2) mz = 0; else if (m.gr) m.lad = 0; /* har man släppt taget faller man ända ner */ }
+    if (m.lad === 0 && !mod.down && !m.sw) greppa(m, i, col, mz); if (m.lad > 0 && klattra(m, i, col, mod, dt, mz, fresh)) return;
+  } else m.lad = 0;
   // Huk: res dig bara om det finns plats
   let want = (i.b & B_CROUCH) !== 0 && !m.sw ? 1 : 0; if (mod.down) want = 1;
   if (want === 0 && m.cr > 0.01 && col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own) < m.y + STAND) want = 1;

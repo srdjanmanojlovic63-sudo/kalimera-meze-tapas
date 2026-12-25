@@ -2,9 +2,9 @@
 import type { Look } from '../data/look.ts';
 import type { ContK, Team } from '../sim/types.ts';
 
-export const PROTO = 7;
+export const PROTO = 8;
 /** Flaggor för en gestalt. */
-export const AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072 };
+export const AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072, stege: 262144 };
 export const CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
 
 export interface Hello { t: 'hello'; v: number; name: string; look: Look; team: 0 | 1 | 2; tok: string; room?: string; opt?: RoomOpt; save?: unknown }

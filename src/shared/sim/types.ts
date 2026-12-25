@@ -26,7 +26,7 @@ export interface Actor {
   q: Input[]; seq: number; idle: number; hist: number[]; act: Act | null; car: number; seat: number;
   wanted: number; wantT: number; seenT: number; /** sekunder som polisen haft ögonen på en under jakten */ hunt: number; mask: boolean; hands: boolean; cuffs: number;
   craft: CraftJob[]; open: number; bed: number; stats: Stats; emote: number; emT: number; /** sitsen man sitter på, och var man stod innan */ sits: Sitter | null; /** när masken senast åkte av eller på */ maskT: number; /** kläderna man håller på att byta till */ nyk: number[] | null; /** när man senast körde omkull saker på gatan */ vard: number[]; lamp: boolean; lastHit: number; lastHitT: number;
-  noise: number; protect: number; fx: number;
+  noise: number; protect: number; fx: number; /** en bot som ska klättra. Människor får alltid */ kl?: boolean;
   /** NPC-tillstånd */ npc: NpcState | null; ai: unknown; gone: boolean; speedM: number; food: number;
 }
 export interface NpcState { home: { x: number; y: number; z: number; yaw: number }; shell: number; path: number; pi: number; dir: number; mood: number; t: number; fx: number; fz: number; tgt: number; robbed: number; talk: number; hold: number }

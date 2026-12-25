@@ -61,7 +61,7 @@ function hurtCarAt(w: World, c: Car, dmg: number, by: Actor | null, y: number): 
 function glassHit(w: World, own: number, dmg: number, by: Actor): void { if (own >= OWN_PANE && own < OWN_TREE) { const i = own - OWN_PANE; w.breakPane(i); w.emit({ e: '_break', id: by.id, shell: w.m.panes[i]!.shell, x: w.m.panes[i]!.x, z: w.m.panes[i]!.z }); } else hitOwn(w, own, dmg, 'bullet', by, 0, 0, 0); }
 
 export function stepWeapon(w: World, a: Actor, i: Input): void {
-  const dt = TICK; a.cool = Math.max(0, a.cool - dt); a.draw = Math.max(0, a.draw - dt); a.spread = Math.max(0, a.spread - dt * (0.055 + a.spread * 3.2)); const it = held(a), k = it?.k ?? '', g = GUNS[k]; const can = a.st === OK && a.stun <= 0 && !a.hands && a.draw <= 0 && !a.act && !a.emote;
+  const dt = TICK; a.cool = Math.max(0, a.cool - dt); a.draw = Math.max(0, a.draw - dt); a.spread = Math.max(0, a.spread - dt * (0.055 + a.spread * 3.2)); const it = held(a), k = it?.k ?? '', g = GUNS[k]; const can = a.st === OK && a.stun <= 0 && !a.hands && a.draw <= 0 && !a.act && !a.emote && a.mv.lad <= 0;
   a.ads = clamp(a.ads + (g && can && (i.b & B_AIM) !== 0 && a.rel <= 0 ? dt / g.adsT : -dt / (g?.adsT ?? 0.2)), 0, 1);
   if (a.swing > 0) { a.swing -= dt; if (a.swing <= 0) { meleeHit(w, a, i); } }
   if (!can) { if (a.st !== OK) a.rel = 0; return; } const fire = (i.b & B_FIRE) !== 0, fresh = fire && !(a.pb & B_FIRE);

@@ -2,7 +2,7 @@
 import { ITEMS, RECIPES, DEPLOY_NAME, type ItemDef, type Recipe } from './items.ts';
 
 export const S = 3, WALL_H = 3, FLOOR_T = 0.2, WALL_T = 0.2, APO = S / 2, APO3 = 0.8660254;
-export type PieceKind = 'fsq' | 'ftri' | 'wall' | 'door' | 'win' | 'half' | 'garage' | 'floor' | 'floortri' | 'stairs' | 'roof' | 'ramp';
+export type PieceKind = 'fsq' | 'ftri' | 'wall' | 'door' | 'win' | 'half' | 'racke' | 'garage' | 'floor' | 'floortri' | 'lucka' | 'stairs' | 'roof' | 'rooftri' | 'ramp';
 export interface PieceDef { k: PieceKind; n: string; mul: number; hp: number; sock: 'found' | 'edge' | 'cell' | 'inner' | 'step'; d: string }
 export const PIECES: Record<PieceKind, PieceDef> = {
   fsq: { k: 'fsq', n: 'Grund', mul: 1.5, hp: 1.4, sock: 'found', d: 'Fyrkantig grund. Börja här.' },
@@ -11,14 +11,17 @@ export const PIECES: Record<PieceKind, PieceDef> = {
   door: { k: 'door', n: 'Dörrkarm', mul: 0.9, hp: 1, sock: 'edge', d: 'Sätt en dörr i öppningen.' },
   win: { k: 'win', n: 'Fönstervägg', mul: 0.9, hp: 0.95, sock: 'edge', d: 'Skjut ut. Eller få in ljus.' },
   half: { k: 'half', n: 'Halvvägg', mul: 0.5, hp: 0.8, sock: 'edge', d: 'Skydd på taket.' },
+  racke: { k: 'racke', n: 'Räcke', mul: 0.25, hp: 0.4, sock: 'edge', d: 'Runt terrassen. Går att skjuta igenom och hoppa över.' },
   garage: { k: 'garage', n: 'Garageöppning', mul: 1, hp: 1, sock: 'edge', d: 'Rymmer en bil med plåtport.' },
   floor: { k: 'floor', n: 'Bjälklag', mul: 0.7, hp: 0.8, sock: 'cell', d: 'Golv och tak mellan våningar.' },
   floortri: { k: 'floortri', n: 'Bjälklag, trekant', mul: 0.45, hp: 0.8, sock: 'cell', d: 'Till trekantiga rum.' },
+  lucka: { k: 'lucka', n: 'Bjälklag med stege', mul: 0.7, hp: 0.8, sock: 'cell', d: 'Klättra med W. Sätt en lucka i hålet så är det låst.' },
   stairs: { k: 'stairs', n: 'Trappa', mul: 0.8, hp: 0.8, sock: 'inner', d: 'Upp till nästa våning.' },
   roof: { k: 'roof', n: 'Sluttande tak', mul: 0.8, hp: 0.8, sock: 'cell', d: 'Stiger inåt från väggen.' },
+  rooftri: { k: 'rooftri', n: 'Sluttande tak, trekant', mul: 0.5, hp: 0.8, sock: 'cell', d: 'Till hörn och torn. Sex stycken blir en spetsig huv.' },
   ramp: { k: 'ramp', n: 'Ramp', mul: 0.6, hp: 0.8, sock: 'step', d: 'Från marken upp på grunden.' },
 };
-export const PIECE_ORDER: PieceKind[] = ['fsq', 'ftri', 'wall', 'door', 'win', 'garage', 'half', 'floor', 'floortri', 'stairs', 'roof', 'ramp'];
+export const PIECE_ORDER: PieceKind[] = ['fsq', 'ftri', 'wall', 'door', 'win', 'garage', 'half', 'racke', 'floor', 'floortri', 'lucka', 'stairs', 'roof', 'rooftri', 'ramp'];
 export interface GradeDef { n: string; hp: number; cost: Record<string, number>; mat: 'wood' | 'stone' | 'metal' }
 export const GRADES: GradeDef[] = [
   { n: 'Stomme', hp: 40, cost: { wood: 15 }, mat: 'wood' }, { n: 'Trä', hp: 250, cost: { wood: 60 }, mat: 'wood' }, { n: 'Tegel', hp: 500, cost: { stone: 120 }, mat: 'stone' }, { n: 'Betong', hp: 1000, cost: { stone: 200, metal: 40 }, mat: 'stone' }, { n: 'Stål', hp: 2000, cost: { metal: 160, tech: 2 }, mat: 'metal' },
@@ -26,7 +29,7 @@ export const GRADES: GradeDef[] = [
 export const pieceCost = (k: PieceKind, g: number): Record<string, number> => Object.fromEntries(Object.entries(GRADES[g]!.cost).map(([a, b]) => [a, Math.max(1, Math.round(b * PIECES[k].mul))]));
 export const pieceHp = (k: PieceKind, g: number) => Math.round(GRADES[g]!.hp * PIECES[k].hp);
 
-export type Place = 'floor' | 'wall' | 'ceil' | 'ground' | 'door' | 'garage' | 'win' | 'any';
+export type Place = 'floor' | 'wall' | 'ceil' | 'ground' | 'door' | 'garage' | 'win' | 'lucka' | 'any';
 export interface DepDef {
   k: string; n: string; d: string; w: number; h: number; dp: number; hp: number; at: Place; tab: Recipe['tab'] | 'inredning'; wb: 0 | 1 | 2 | 3; cost: Record<string, number>; t?: number;
   /** ström: + ger, − drar */ pw?: number; store?: number; light?: { c: number; i: number; r: number; y: number }; solid?: boolean; hot?: number; use?: string; mat?: 'wood' | 'metal' | 'stone' | 'cloth' | 'glass'; el?: boolean; /** polisen får använda */ cop?: boolean; stack?: number; /** plank, murar och grindar: står på mark och hakar i varandra ände mot ände */ link?: boolean;
@@ -37,6 +40,8 @@ const defs: DepDef[] = [
   D('cupboard', 'Byggskåp', 1, 1.9, 0.5, 400, 'floor', 'bygg', 0, { wood: 300, metal: 30 }, 'Ditt lag äger marken 20 meter runt skåpet. Lägg material här så lagas huset.', { store: 12, use: 'store' }),
   D('door1', 'Trädörr', 1.1, 2.2, 0.08, 220, 'door', 'bygg', 0, { wood: 180 }, 'Låst för alla utom ditt lag.', { use: 'door' }), D('door2', 'Plåtdörr', 1.1, 2.2, 0.08, 700, 'door', 'bygg', 1, { metal: 150 }, 'Håller mot yxor. Inte mot murbräckor.', { use: 'door', mat: 'metal' }), D('door3', 'Säkerhetsdörr', 1.1, 2.2, 0.1, 1700, 'door', 'bygg', 2, { metal: 420, tech: 6 }, 'Stål med sju låskolvar.', { use: 'door', mat: 'metal' }),
   D('gdoor', 'Garageport', 2.5, 2.5, 0.1, 900, 'garage', 'bygg', 2, { metal: 300, tech: 4 }, 'Rullar upp. Rymmer en skåpbil.', { use: 'door', mat: 'metal' }), D('bars', 'Fönstergaller', 1.3, 1.1, 0.06, 500, 'win', 'bygg', 1, { metal: 80 }, 'Du kan skjuta ut. Ingen kan klättra in.', { mat: 'metal' }), D('pane', 'Fönsterruta', 1.3, 1.1, 0.06, 22, 'win', 'bygg', 0, { wood: 40, metal: 20 }, 'Stänger ute regn och ovälkomna, tills någon krossar den.', { mat: 'glass' }), D('shut', 'Fönsterluckor', 1.3, 1.1, 0.06, 200, 'win', 'bygg', 0, { wood: 80 }, 'Döljer ljuset från växtlamporna.', {}),
+  D('lucka1', 'Trälucka', 1.1, 0.1, 1.1, 200, 'lucka', 'bygg', 0, { wood: 120 }, 'Stänger hålet i ett bjälklag med stege. Låst för alla utom ditt lag.', { use: 'door' }), D('lucka2', 'Stållucka', 1.1, 0.1, 1.1, 900, 'lucka', 'bygg', 1, { metal: 170, tech: 1 }, 'Ratt och låskolvar. Övervåningen blir ett kassaskåp.', { use: 'door', mat: 'metal' }),
+  D('panorama', 'Panoramafönster', 2.5, 2.5, 0.08, 40, 'garage', 'bygg', 1, { wood: 60, metal: 60 }, 'Glas från golv till tak. Snyggt inifrån, och utifrån.', { mat: 'glass' }),
   D('barricade', 'Barrikad', 2, 1.2, 0.5, 200, 'any', 'bygg', 0, { wood: 100 }, 'Snabbt skydd. Går att ställa var som helst.', { cop: true }), D('sandbag', 'Sandsäckar', 1.8, 0.9, 0.6, 500, 'any', 'bygg', 1, { cloth: 40, stone: 60 }, 'Tål mycket kulor.', { mat: 'cloth', cop: true }), D('spikes', 'Spikmatta', 3.4, 0.08, 0.5, 150, 'any', 'bygg', 1, { metal: 90 }, 'Punkterar alla bilar som kör över.', { solid: false, mat: 'metal', cop: true, stack: 3 }),
   D('plank', 'Högt plank', 4, 3, 0.22, 420, 'ground', 'bygg', 0, { wood: 200 }, 'Tre meter högt. Hakar i nästa del, så ni får en hel inhägnad.', { link: true, stack: 10 }), D('mur', 'Betongmur', 4, 3, 0.3, 1300, 'ground', 'bygg', 2, { stone: 240, metal: 50 }, 'Betong med taggtråd på toppen. Stoppar kulor, bilar och blickar.', { link: true, mat: 'stone', stack: 10 }),
   D('grind1', 'Plankgrind', 4, 3, 0.22, 380, 'ground', 'bygg', 0, { wood: 260, metal: 40 }, 'Bred nog för bilen. Tuta så öppnas den.', { link: true, use: 'door', stack: 3 }), D('grind2', 'Stålgrind', 4, 3, 0.26, 1200, 'ground', 'bygg', 2, { metal: 340, tech: 4 }, 'Tung och seg att bryta upp. Tuta så öppnas den.', { link: true, use: 'door', mat: 'metal', stack: 3 }),

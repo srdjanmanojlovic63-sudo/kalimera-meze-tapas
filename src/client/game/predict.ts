@@ -17,7 +17,7 @@ export class Predict {
   /** Fart som gått åt till det vi kört omkull, per steg: omspelningen måste räkna likadant fast saken redan är borta. */ private bet: { s: number; f: number }[] = []; private nu = 0;
   constructor(private s: Sync) {}
 
-  private mod(): MoveMod { const m = this.s.me!.mod; return { speed: m[0], down: !!m[1], frozen: !!m[2], noSprint: !!m[3] || this.rel > 0, own: 0, sit: !!m[4] }; }
+  private mod(): MoveMod { const m = this.s.me!.mod; return { speed: m[0], down: !!m[1], frozen: !!m[2], noSprint: !!m[3] || this.rel > 0, own: 0, sit: !!m[4], lad: true }; }
   private grip(c: CarBody): number { const k = groundKindAt(this.s.m, c.x, c.z); const g = k === 'asphalt' || k === 'walk' || k === 'concrete' ? 1 : k === 'cobble' ? 0.93 : k === 'dirt' || k === 'gravel' ? 0.82 : 0.68; return g * (1 - this.s.W.wet * 0.16); }
   /** Något löst flög iväg i steget som räknas just nu. */
   tapp(f: number): void { this.bet.push({ s: this.nu, f }); }
@@ -25,7 +25,7 @@ export class Predict {
   /** Svar från servern: ta serverns läge och spela om allt den inte hunnit se. */
   ack(me: MeRow): void {
     this.pend = this.pend.filter((i) => i.s > me.s); this.shots = this.shots.filter((q) => q > me.s); if (this.bet.length) this.bet = this.bet.filter((b) => b.s > me.s); const m = me.m, v = this.mv, ox = v.x, oy = v.y, oz = v.z; const was = this.alive; this.alive = true;
-    v.x = m[0]!; v.y = m[1]!; v.z = m[2]!; v.vx = m[3]!; v.vy = m[4]!; v.vz = m[5]!; v.gr = !!m[6]; v.cr = m[7]!; v.st = m[8]!; v.sw = !!m[9]; v.sp = !!m[10]; v.mt = m[11]!; v.tx = m[12]!; v.ty = m[13]!; v.tz = m[14]!; v.jl = !!m[15];
+    v.x = m[0]!; v.y = m[1]!; v.z = m[2]!; v.vx = m[3]!; v.vy = m[4]!; v.vz = m[5]!; v.gr = !!m[6]; v.cr = m[7]!; v.st = m[8]!; v.sw = !!m[9]; v.sp = !!m[10]; v.mt = m[11]!; v.tx = m[12]!; v.ty = m[13]!; v.tz = m[14]!; v.jl = !!m[15]; v.lad = m[16] ?? 0;
     if (me.s >= this.relSeq) this.rel = me.rel > 0.02 ? me.rel : this.rel > 0.12 ? 0 : this.rel; if (me.s >= this.selSeq) this.sel = me.sel;
     if (me.car && me.seat === 0 && me.c) {
       const info = this.s.cinfo.get(me.car), r = this.s.cars.get(me.car); if (info && r) { const c = me.c, o = this.car, fresh = !o || o.id !== me.car; const b: CarBody = o && !fresh ? o : { id: me.car, k: info.k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, yr: 0, steer: 0, gr: true, flat: false, hp: 1, thr: 0 }; const bx = b.x, by = b.y, bz = b.z, bw = b.yaw; b.x = c[0]!; b.y = c[1]!; b.z = c[2]!; b.yaw = c[3]!; b.vx = c[4]!; b.vy = c[5]!; b.vz = c[6]!; b.yr = c[7]!; b.steer = c[8]!; b.gr = !!c[9]; b.pitch = c[10]!; b.roll = c[11]!; b.hp = r.hp > 0 ? 100 : 0; b.flat = (r.fl & 16) !== 0;
@@ -46,7 +46,7 @@ export class Predict {
 
   /** Kör fram simuleringen. make() anropas en gång per steg och ger knapparna. */
   update(dt: number, make: () => Input, send: (i: Input) => void): void {
-    this.setHeld(); this.acc += dt; let n = 0; while (this.acc >= TICK && n++ < 6) { this.acc -= TICK; const i = make(); i.s = ++this.seq; this.px = this.mv.x; this.py = this.mv.y; this.pz = this.mv.z; this.pcr = this.mv.cr; this.pend.push(i); if (this.pend.length > 60) this.pend.shift(); const me = this.s.me!; if (this.car) { const c = this.car; Object.assign(this.pc, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, roll: c.roll }); const h = this.kor(c, i, false); if (h && h.v > 3.5) this.onCrash(h); this.mv.x = c.x; this.mv.y = c.y; this.mv.z = c.z; this.mv.vx = c.vx; this.mv.vz = c.vz; } else if (!me.car) { const g = this.mv.gr, vy = this.mv.vy; this.jumped = false; stepMove(this.mv, i, this.s.col, this.mod()); if (g && !this.mv.gr && this.mv.vy > 3) this.jumped = true; if (!g && this.mv.gr && vy < -2.5) this.onLand(-vy); this.mv.land = 0; } this.weapon(i); this.pb = i.b; this.last = i; send(i); }
+    this.setHeld(); this.acc += dt; let n = 0; while (this.acc >= TICK && n++ < 6) { this.acc -= TICK; const i = make(); i.s = ++this.seq; this.px = this.mv.x; this.py = this.mv.y; this.pz = this.mv.z; this.pcr = this.mv.cr; this.pend.push(i); if (this.pend.length > 60) this.pend.shift(); const me = this.s.me!; if (this.car) { const c = this.car; Object.assign(this.pc, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, roll: c.roll }); const h = this.kor(c, i, false); if (h && h.v > 3.5) this.onCrash(h); this.mv.x = c.x; this.mv.y = c.y; this.mv.z = c.z; this.mv.vx = c.vx; this.mv.vz = c.vz; } else if (!me.car) { const g = this.mv.gr, vy = this.mv.vy; this.jumped = false; const lad = this.mv.lad > 0; stepMove(this.mv, i, this.s.col, this.mod()); if (g && !this.mv.gr && this.mv.vy > 3) this.jumped = true; if (!g && !lad && this.mv.gr && vy < -2.5) this.onLand(-vy); this.mv.land = 0; } this.weapon(i); this.pb = i.b; this.last = i; send(i); }
     if (this.acc > 0.2) this.acc = 0; const e = Math.exp(-dt * 11); this.ex *= e; this.ey *= e; this.ez *= e; this.eyaw *= e;
   }
   /** Var ska kroppen ritas? */
@@ -54,7 +54,7 @@ export class Predict {
   carPos(o: CarBody): CarBody { const c = this.car!, p = this.pc, k = clamp(this.acc / TICK, 0, 1); Object.assign(o, c); o.x = p.x + (c.x - p.x) * k + this.ex; o.y = p.y + (c.y - p.y) * k + this.ey; o.z = p.z + (c.z - p.z) * k + this.ez; o.yaw = p.yaw + (c.yaw - p.yaw) * k + this.eyaw; o.pitch = p.pitch + (c.pitch - p.pitch) * k; o.roll = p.roll + (c.roll - p.roll) * k; return o; }
 
   private weapon(i: Input): void { // speglar stepWeapon på servern
-    const dt = TICK, me = this.s.me!, k = this.k, g = GUNS[k]; this.cool = Math.max(0, this.cool - dt); this.draw = Math.max(0, this.draw - dt); this.spread = Math.max(0, this.spread - dt * (0.055 + this.spread * 3.2)); const can = me.st === 0 && me.stun <= 0 && !me.mod[2] && this.draw <= 0 && !me.act; if (this.swing >= 0) { this.swing += dt / this.swingD; if (this.swing >= 1) this.swing = -1; }
+    const dt = TICK, me = this.s.me!, k = this.k, g = GUNS[k]; this.cool = Math.max(0, this.cool - dt); this.draw = Math.max(0, this.draw - dt); this.spread = Math.max(0, this.spread - dt * (0.055 + this.spread * 3.2)); const can = me.st === 0 && me.stun <= 0 && !me.mod[2] && this.draw <= 0 && !me.act && this.mv.lad <= 0; if (this.swing >= 0) { this.swing += dt / this.swingD; if (this.swing >= 1) this.swing = -1; }
     this.ads = clamp(this.ads + (g && can && i.b & B_AIM && this.rel <= 0 ? dt / g.adsT : -dt / (g?.adsT ?? 0.2)), 0, 1); if (!can || (me.car && me.seat === 0)) return; const fire = (i.b & B_FIRE) !== 0, fresh = fire && !(this.pb & B_FIRE);
     if (g) {
       if (this.rel > 0) { this.rel -= dt; if (g.shell && fresh && this.mag() > 0) this.rel = 0; if (this.rel < 0) this.rel = 0; return; }

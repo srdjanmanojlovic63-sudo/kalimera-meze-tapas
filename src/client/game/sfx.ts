@@ -12,7 +12,7 @@ import type { Game } from './game.ts';
 
 interface P3 { x: number; y: number; z: number }
 interface Loop { src: AudioBufferSourceNode; g: GainNode; f: BiquadFilterNode; p: PannerNode | null; key: string; rate: number; used: number; send: GainNode }
-const FAR: Record<string, number> = { boom: 260, shot: 230, treefall: 90, collapse: 120, alarmstart: 120, glass: 60, garage: 40, grindtra: 45, grindstal: 60, ram: 90, crash: 90, horn: 90, horn_car: 90, horn_boat: 400, horn_train: 500, horn_plane: 400, flashbang: 160, screamf: 70, screamm: 70, vault: 70, drill: 60 };
+const FAR: Record<string, number> = { boom: 260, shot: 230, treefall: 90, collapse: 120, alarmstart: 120, glass: 60, garage: 40, grindtra: 45, grindstal: 60, luckastal: 40, luckatra: 30, ram: 90, crash: 90, horn: 90, horn_car: 90, horn_boat: 400, horn_train: 500, horn_plane: 400, flashbang: 160, screamf: 70, screamm: 70, vault: 70, drill: 60 };
 export class Sfx {
   ctx: AudioContext | null = null; private master!: GainNode; private fx!: GainNode; private amb!: GainNode; private mus!: GainNode; private verb!: ConvolverNode; private wet!: GainNode; private comp!: DynamicsCompressorNode; private buf = new Map<string, AudioBuffer>(); private loops = new Map<string, Loop>(); private frameN = 0; private L = { x: 0, y: 0, z: 0, yaw: 0 }; private voices = 0; private birdT = 4; private indoor = 0; private last = new Map<string, number>(); music: Music | null = null; private game: Game | null = null; private duck = 0; private heartT = 0; muted = false;
   constructor(public set: Settings) {}
