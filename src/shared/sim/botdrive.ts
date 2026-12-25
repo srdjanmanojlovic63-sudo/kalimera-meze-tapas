@@ -4,7 +4,8 @@ import { CARS } from '../data/cars.ts';
 import { F_MOVE, type Shape } from '../world/collide.ts';
 import { WATER_Y } from '../world/map.ts';
 import { B_HORN, B_JUMP, TICK } from './move.ts';
-import { DEAD, OK, type Actor, type Car } from './types.ts';
+import { CRIME, DEAD, OK, type Actor, type Car } from './types.ts';
+import { gate } from './base.ts';
 import { command } from './uses.ts';
 import { roadPath } from './nav.ts';
 import { carCircles, carSpeed } from './drive.ts';
@@ -33,8 +34,9 @@ class Track {
 // ---------- Banan ----------
 /** Väg i höger fil från bilen till målet, med utfart från parkering eller gård. */
 function route(w: World, c: Car, x: number, z: number): Track {
+  const team = w.actors.get(c.seats[0]!)?.team ?? 0;
   const M = w.m, N = M.nav; const pre: P2[] = [[c.x, c.z]]; let sx = c.x, sz = c.z, S = onRoad(M, sx, sz), slow = 0;
-  if (S.d > S.e.w * 0.5 - 0.6) { const busy = new Set<number>(); for (const q of w.cars.values()) { if (q === c || dist2(q.x, q.z, c.x, c.z) > 45 || Math.hypot(q.vx, q.vz) > 1.5) continue; const D = CARS[q.k]!, fx = fwdX(q.yaw), fz = fwdZ(q.yaw), R = D.hw + CARS[c.k]!.hw; for (let l = -D.hl; l <= D.hl + 0.1; l += D.hl / 2) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < (R + 0.2) ** 2) busy.add(w.grid.idx(q.x + fx * l + i, q.z + fz * l + j)); } const p = w.grid.exit(c.x, c.z, busy, (X, Z) => { const o = onRoad(M, X, Z); return o.d < o.e.w * 0.5 - 1; }); if (p) { for (const q of p) pre.push(q); [sx, sz] = p[p.length - 1]!; S = onRoad(M, sx, sz); for (let i = 1; i < pre.length; i++) slow += dist2(pre[i]![0], pre[i]![1], pre[i - 1]![0], pre[i - 1]![1]); } }
+  if (S.d > S.e.w * 0.5 - 0.6) { const busy = new Set<number>(); for (const q of w.cars.values()) { if (q === c || dist2(q.x, q.z, c.x, c.z) > 45 || Math.hypot(q.vx, q.vz) > 1.5) continue; const D = CARS[q.k]!, fx = fwdX(q.yaw), fz = fwdZ(q.yaw), R = D.hw + CARS[c.k]!.hw; for (let l = -D.hl; l <= D.hl + 0.1; l += D.hl / 2) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < (R + 0.2) ** 2) busy.add(w.grid.idx(q.x + fx * l + i, q.z + fz * l + j)); } const p = w.grid.exit(c.x, c.z, busy, (X, Z) => { const o = onRoad(M, X, Z); return o.d < o.e.w * 0.5 - 1; }, team ? [...w.deps.values()].filter((d) => d.team === team && gate(d) && dist2(d.x, d.z, c.x, c.z) < 40) : []); if (p) { for (const q of p) pre.push(q); [sx, sz] = p[p.length - 1]!; S = onRoad(M, sx, sz); for (let i = 1; i < pre.length; i++) slow += dist2(pre[i]![0], pre[i]![1], pre[i - 1]![0], pre[i - 1]![1]); } }
   const T = onRoad(M, x, z); let pts: { x: number; z: number; n: number }[] = [];
   if (S.e === T.e) pts = [{ x: S.x, z: S.z, n: -1 }, { x: T.x, z: T.z, n: -1 }]; else { let bc = 1e9; const yaw = pre.length > 1 ? yawTo(pre[pre.length - 2]![0], pre[pre.length - 2]![1], sx, sz) : c.yaw; for (const u of [S.e.a, S.e.b]) for (const v of [T.e.a, T.e.b]) { const p = roadPath(M, u, v); if (!p.length) continue; let q = dist2(S.x, S.z, N[u]!.x, N[u]!.z) + dist2(T.x, T.z, N[v]!.x, N[v]!.z); for (let i = 1; i < p.length; i++) q += dist2(N[p[i]!]!.x, N[p[i]!]!.z, N[p[i - 1]!]!.x, N[p[i - 1]!]!.z); if (Math.abs(wrapAngle(yawTo(S.x, S.z, N[u]!.x, N[u]!.z) - yaw)) > 1.8) q += 14; if (q < bc) { bc = q; pts = [{ x: S.x, z: S.z, n: -1 }, ...p.map((n) => ({ x: N[n]!.x, z: N[n]!.z, n })), { x: T.x, z: T.z, n: -1 }]; } } }
   const o: P2[] = pre; for (let i = 0; i < pts.length - 1; i++) { const p = pts[i]!, q = pts[i + 1]!, l = dist2(p.x, p.z, q.x, q.z); if (l < 0.5) continue; const dx = (q.x - p.x) / l, dz = (q.z - p.z) / l, wd = p.n >= 0 && q.n >= 0 ? edgeW(M, p.n, q.n) : i === 0 ? S.e.w : T.e.w, off = Math.min(2.3, wd * 0.24), c1 = i === 0 ? Math.min(5, l * 0.4) : Math.min(6, l * 0.3), c2 = i === pts.length - 2 ? 0 : Math.min(6, l * 0.3); o.push([p.x + dx * c1 - dz * off, p.z + dz * c1 + dx * off], [q.x - dx * c2 - dz * off, q.z - dz * c2 + dx * off]); }
@@ -90,7 +92,7 @@ export function* driveTo(b: Bot, x: number, z: number, r: number, o: DriveOpt): 
   const { w, a } = b; let c = b.car(); if (!c || a.seat !== 0) return false; const car = c, D = CARS[c.k]!, pl = new Pilot(w, c, a); let T = route(w, c, x, z), s = 0, off = 0, mode = 0, hold = 0, mx = 0, want = 0, block = 0, tries = 0, re = 0, end = w.t + (o.t ?? 35 + dist2(c.x, c.z, x, z) / 3.4), jam = 0, plan: Move[] | null = null, odo = 0, think = 0, man = false, mark = w.t + 8, mpx = c.x, mpz = c.z, lost = false;
   const quit = function* (): Gen { b.shun('car' + car.id, 75); yield* b.alight(); return false; };
   for (;;) {
-    c = b.car(); if (!c || c.hp <= 0 || a.seat !== 0 || a.st !== OK) return false; if (w.t > end || tries > 6 || c.y < WATER_Y + 0.25) return yield* quit(); if (o.stop?.()) return true; if (w.night && !c.lights && !D.two) command(w, a, 'lights', []);
+    c = b.car(); if (!c || c.hp <= 0 || a.seat !== 0 || a.st !== OK) return false; if (w.t > end || tries > 6 || c.y < WATER_Y + 0.25) return yield* quit(); if (o.stop?.()) return true; if (w.night && !c.lights && !D.two) command(w, a, 'lights', []); if (a.team === CRIME && w.tick % 20 === 0) for (const d of w.deps.values()) if (d.team === CRIME && !d.on && gate(d) && dist2(d.x, d.z, c.x, c.z) < 12) { b.i.b |= B_HORN; break; }
     const v = carSpeed(c), sp = Math.abs(v), ch = o.chase?.() ?? null, cd = ch ? dist2(ch.mv.x, ch.mv.z, c.x, c.z) : 0; const g = o.goal?.(); if (g && !ch && w.t > re && dist2(g[0], g[1], x, z) > 9) { x = g[0]; z = g[1]; T = route(w, c, x, z); s = 0; re = w.t + 1.2; end = Math.max(end, w.t + 25); }
     if (w.t > mark) { if (dist2(c.x, c.z, mpx, mpz) < 2.2 && mode !== 2 && w.t > jam) { tries += 1; mode = mode ? 0 : 1; hold = w.t + 1.2; mx = w.rng.sign() * w.rng.next(); jam = w.t; if (tries >= 2) { T = route(w, c, x, z); s = 0; } } mark = w.t + 5; mpx = c.x; mpz = c.z; }
     if ((w.tick + a.id) % 3 === 0) {

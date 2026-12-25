@@ -4,7 +4,7 @@ import { CollisionWorld, type Shape } from '../../shared/world/collide.ts';
 import { getMap } from '../../shared/world/map.ts';
 import { buildSolid, type Solid } from '../../shared/world/solid.ts';
 import type { MapData } from '../../shared/world/types.ts';
-import { depShape, pieceShapes, type Dep, type Piece } from '../../shared/sim/building.ts';
+import { depShapes, pieceShapes, type Dep, type Piece } from '../../shared/sim/building.ts';
 import { carShape, type CarBody } from '../../shared/sim/drive.ts';
 import type { ActorInfo, ActorRow, CarInfo, CarRow, ContInfo, DepInfo, EcoInfo, Hint, MeRow, PieceInfo, ScoreRow, SlotRow, Snap, TeamRow, WorldRow } from '../../shared/net/proto.ts';
 import { CF } from '../../shared/net/proto.ts';
@@ -23,7 +23,7 @@ export type Heist = { st: number; amt: number };
 
 export class Sync {
   m: MapData; sol: Solid; col: CollisionWorld; me: MeRow | null = null; id = 0; team = 0; T = 0; prevT = 0; paused = false; ready = false; private off = 0; private first = true; delay = 0.06; private step = 1 / 30;
-  actors = new Map<number, RActor>(); cars = new Map<number, RCar>(); infos = new Map<number, ActorInfo>(); cinfo = new Map<number, CarInfo>(); pieces = new Map<number, PieceInfo>(); deps = new Map<number, DepInfo>(); conts = new Map<number, ContInfo>(); private ps = new Map<number, Shape[]>(); private ds = new Map<number, Shape>();
+  actors = new Map<number, RActor>(); cars = new Map<number, RCar>(); infos = new Map<number, ActorInfo>(); cinfo = new Map<number, CarInfo>(); pieces = new Map<number, PieceInfo>(); deps = new Map<number, DepInfo>(); conts = new Map<number, ContInfo>(); private ps = new Map<number, Shape[]>(); private ds = new Map<number, Shape[]>();
   doors: { open: boolean; lock: boolean }[]; panes: boolean[]; nodes = new Set<number>(); scraps = new Set<number>(); heists: (Heist | null)[] = []; thrown: [number, string, number, number, number][] = []; fires: [number, number, number, number, number, number][] = [];
   W: WorldRow = { t: 0, day: 1, hour: 12, rain: 0, wet: 0, cloud: 0.3, pts: [0, 0], over: 0, days: 3, target: 150, mode: 'match', left: 0 }; inv: SlotRow[] = []; craft: { q: [number, number, number][]; wb: number } = { q: [], wb: 0 }; cont: Snap['cont'] = 0; hint: Hint | 0 = 0; mates: TeamRow[] = []; eco: EcoInfo | null = null; score: ScoreRow[] = [];
   /** Anropas när något i världen byts ut. */
@@ -53,7 +53,7 @@ export class Sync {
       case 'A': if (v) { const i = v as ActorInfo, old = this.infos.get(id); this.infos.set(id, i); const a = this.actors.get(id); if (a) { const re = JSON.stringify(old?.look) !== JSON.stringify(i.look); a.info = i; if (re) { this.onActor(a, true); this.onActor(a, false); } } } else this.infos.delete(id); break;
       case 'V': if (v) { this.cinfo.set(id, v as CarInfo); const c = this.cars.get(id); if (c) c.info = v as CarInfo; } else this.cinfo.delete(id); break;
       case 'P': { const old = this.pieces.get(id), p = v as PieceInfo | null; const same = old && p && old.g === p.g && old.x === p.x && old.y === p.y && old.z === p.z && old.yaw === p.yaw && old.h === p.h; if (!same) { for (const s of this.ps.get(id) ?? []) C.remove(s); this.ps.delete(id); if (p) this.ps.set(id, pieceShapes(p as unknown as Piece).map((s) => C.add(s))); } if (p) this.pieces.set(id, p); else this.pieces.delete(id); this.onPiece(p, id, old); break; }
-      case 'D': { const old = this.deps.get(id), q = v as DepInfo | null; if (!old || !q || old.on !== q.on || old.x !== q.x || old.z !== q.z) { const s = this.ds.get(id); if (s) C.remove(s); this.ds.delete(id); if (q) { const n = depShape(q as unknown as Dep); if (n) this.ds.set(id, C.add(n)); } } if (q) this.deps.set(id, q); else this.deps.delete(id); this.onDep(q, id, old); break; }
+      case 'D': { const old = this.deps.get(id), q = v as DepInfo | null; if (!old || !q || old.on !== q.on || old.x !== q.x || old.z !== q.z) { for (const s of this.ds.get(id) ?? []) C.remove(s); this.ds.delete(id); if (q) this.ds.set(id, depShapes(q as unknown as Dep).map((s) => C.add(s))); } if (q) this.deps.set(id, q); else this.deps.delete(id); this.onDep(q, id, old); break; }
       case 'C': if (v) this.conts.set(id, v as ContInfo); else this.conts.delete(id); this.onCont(v as ContInfo | null, id); break;
       case 'd': { const [o, l] = (v as [number, number] | null) ?? [0, 0], q = this.doors[id]; if (!q) break; if (q.open !== !!o) { q.open = !!o; const s = this.sol.doors[id]!; if (o) C.remove(s); else C.add(s); this.onDoor(id, !!o, first); } q.lock = !!l; break; }
       case 'g': if (this.panes[id] !== !!v) { this.panes[id] = !!v; const s = this.sol.panes[id]!; if (v) C.remove(s); else C.add(s); this.onPane(id, !!v); } break;

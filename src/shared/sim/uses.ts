@@ -15,6 +15,8 @@ import type { World } from './world.ts';
 export interface Use { k: string; id: number; label: string; dur: number; q: number; arg?: number; x: number; y: number; z: number; /** visas i rött */ bad?: boolean; sub?: string }
 const D = { x: 0, y: 0, z: 0 };
 const tool = (a: Actor, k: string) => count(a.inv, k) > 0;
+/** Samma text för en vanlig bokhylla och en lönndörr, så att texten inte avslöjar vilken det är. */
+const LETA = 'Leta igenom bokhyllan';
 
 /** Letar upp det bästa man kan göra just nu. want = bara den handlingen, och då räcker det att stå nära (bottar siktar inte på pixeln). */
 export function findUse(w: World, a: Actor, want?: { k: string; id: number }): Use | null {
@@ -31,9 +33,9 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
     if (tool(a, 'pickset')) add('pick', i, j ? 'Bryt ut din kompis' : 'Dyrka upp', q.lock === 'cell' ? 7 : q.lock === 'police' ? 9 : 5, q.x, y, q.z, 2.7, W + 0.2, { bad: true }); else add('info', i, 'Låst. Kräver dyrkset.', 0, q.x, y, q.z, 2.7, W + 0.2, { bad: true }); });
   for (const d of w.deps.values()) {
     if (Math.abs(d.x - me.x) > 4 || Math.abs(d.z - me.z) > 4) continue; const f = DEPLOY[d.k]!, own = d.team === a.team; const y = f.at === 'ceil' ? d.y - f.h / 2 : f.at === 'wall' ? d.y : d.y + Math.min(1.1, f.h * 0.6);
-    if (f.use === 'door') { if (own) add('dep', d.id, d.on ? 'Stäng' : 'Öppna', 0, d.x, d.y + 1.1, d.z, 2.9, f.w * 0.55 + 0.3); else if (cop && w.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) add('info', d.id, 'Slå in dörren med murbräcka, skott eller sprängdeg', 0, d.x, d.y + 1.1, d.z, 2.6, 0.9, { bad: true }); continue; }
+    if (f.use === 'door') { if (own) add('dep', d.id, d.on ? 'Stäng' : 'Öppna', 0, d.x, d.y + 1.1, d.z, 2.9, f.w * 0.55 + 0.3); else if (cop && !d.on && w.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, d.x, d.z) < b.r + (f.link ? 28 : 14))) { if (d.k === 'lonn') add('leta', d.id, LETA, 3, d.x, d.y + 1.1, d.z, 2.7, 0.8); else add('info', d.id, `Slå in ${f.link ? 'grinden' : 'dörren'} med murbräcka, skott eller sprängdeg`, 0, d.x, d.y + 1.1, d.z, 2.6, f.link ? 2 : 0.9, { bad: true }); } continue; }
     if (own) { const wd = Math.max(0.5, f.w * 0.45); if (f.use === 'store') add('open', d.id, f.n, 0, d.x, y, d.z, 2.7, wd); else if (f.use === 'plant') plantUse(w, a, d, add); else if (f.use === 'tank') add('info', d.id, `Vatten: ${Math.floor(d.wtr)} liter`, 0, d.x, y, d.z, 2.4, 0.7); else if (f.use === 'pc') add('pc', d.id, d.p > 0.4 ? 'Använd datorn' : 'Datorn saknar ström', 0, d.x, y, d.z, 2.5, 0.8); else if (f.use === 'switch') add('toggle', d.id, d.on ? 'Slå av' : 'Slå på', 0, d.x, y, d.z, 2.5, 0.5); else if (f.use === 'bed') add('bed', d.id, a.bed === d.id ? 'Du vaknar här' : 'Gör till din säng', 0, d.x, y, d.z, 2.3, 0.8); else if (f.use === 'bench') add('bench', d.id, 'Tillverka', 0, d.x, y, d.z, 2.7, 1); else if (f.use === 'text') add('text', d.id, 'Skriv på skylten', 0, d.x, y, d.z, 3, 0.8); else if (f.el && d.k !== 'cam') add('toggle', d.id, d.on ? 'Slå av' : 'Slå på', 0, d.x, y, d.z, 2.4, 0.45); }
-    else if (cop && w.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) { const h = (d.pl ? d.pl.some((p) => p) : false) || (d.s && nItems(d.s) > 0) || (f.hot && d.k !== 'planter'); if (h) add('seize', d.id, d.pl ? 'Beslagta odlingen' : `Genomsök ${f.n.toLowerCase()}`, d.k === 'safebox' ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5)); } else if (crime && f.cop && !own) add('info', d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
+    else if (cop && w.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) { const h = (d.pl ? d.pl.some((p) => p) : false) || (d.s && nItems(d.s) > 0) || (f.hot && d.k !== 'planter'); if (h || d.k === 'shelf') add(h ? 'seize' : 'leta', d.id, d.pl ? 'Beslagta odlingen' : d.k === 'shelf' ? LETA : `Genomsök ${f.n.toLowerCase()}`, d.k === 'safebox' ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5)); } else if (crime && f.cop && !own) add('info', d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
   }
   for (const c of w.conts.values()) { if (c.k === 'trunk' || Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) continue; if (c.k === 'loot' && nItems(c.s) === 0) continue; if (c.k === 'bag' && nItems(c.s) === 1) { const q = c.s.find((s) => s)!; add('grab', c.id, `Plocka upp ${itemName(q.k).toLowerCase()}${q.n > 1 ? ` × ${q.n}` : ''}`, 0, c.x, c.y + 0.2, c.z, 2.6, 0.7); continue; } /* en ensam sak tas direkt, utan att öppna något */ add('open', c.id, c.k === 'bag' ? (c.ev ? 'Beslagsväska' : 'Väska') : LOOT[c.lk ?? 'crate'] ?? 'Låda', 0, c.x, c.y + (c.k === 'bag' ? 0.2 : 0.5), c.z, 2.6, 0.7); }
   for (const c of w.cars.values()) {
@@ -99,6 +101,7 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
     case 'bed': a.bed = id; w.toast(a, 'Du vaknar här nästa gång', 'good'); break;
     case 'sow': case 'harvest': case 'feed': case 'clone': plantAct(w, a, k, id); break;
     case 'seize': { const d = w.deps.get(id); if (d) seize(w, a, d); break; }
+    case 'leta': { const d = w.deps.get(id); if (!d) break; if (d.k !== 'lonn') { w.toast(a, 'Bara böcker', 'info'); break; } toggleDoor(w, d, true); d.t = w.t + 90; w.toast(a, 'En lönndörr!', 'good'); break; }
     case 'hgrab': case 'hpick': case 'hdrill': heistDone(w, a, id, k); break;
     case 'call': callExtract(w, a, id); break; case 'load': depositExtract(w, a, id); break;
     case 'evid': depositEvidence(w, a); break; case 'job': callDone(w, a, id); break;

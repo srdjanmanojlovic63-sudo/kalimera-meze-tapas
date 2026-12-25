@@ -59,6 +59,12 @@ Ett ställe kan ge rånpoäng högst en gång var femte minut.
 bjälklag, trappor och tak. Stomme → trä → tegel → betong → stål. Huset bär sin egen vikt: rivs det som håller
 uppe faller resten. Byggskåpet ger byggrätt.
 
+**Tomten.** Högt plank eller betongmur med taggtråd hakar i varandra till en hel inhägnad, med en grind som bilen ryms
+igenom (tuta så öppnas den). R vänder muren. Muren stoppar kulor, bilar och blickar, så polisen ser inte in, men lukt och
+ljud går över. Lönndörren ser ut som en bokhylla: polisen måste leta efter den. Strålkastare tänds när det blir mörkt.
+Byggskåpet lagar både hus och mur om det ligger material i. Polisen får bara röra muren med husrannsakan. Murbräckan går
+igenom betong, batongen gör det inte, så den som saknar bräcka får hämta en på stationen.
+
 **El.** Generator, solpanel, batteri eller tjuvkoppling från stolpen. Kablar dras för hand. Räcker inte strömmen
 slocknar det. Tjuvkoppling är gratis men syns hos polisen.
 

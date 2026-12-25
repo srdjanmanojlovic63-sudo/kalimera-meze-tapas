@@ -146,7 +146,7 @@ export class Bot {
   doors(dx = 0, dz = 0): void {
     const { w, a } = this; if ((w.tick + a.id) % 4) return; const X = a.mv.x, Z = a.mv.z, toward = (x: number, z: number) => (x - X) * dx + (z - Z) * dz > -0.3;
     w.m.doors.forEach((q, i) => { if (Math.abs(q.x - X) > 1.9 || Math.abs(q.z - Z) > 1.9) return; const d = w.doors[i]!; if (d.open || q.lock === 'cell' || q.lock === 'vault' || (d.lock && a.team !== COP) || !toward(q.x, q.z)) return; w.setDoor(i, true); });
-    for (const d of w.deps.values()) if (d.team === a.team && !d.on && DEPLOY[d.k]!.use === 'door' && Math.abs(d.x - X) < 1.9 && Math.abs(d.z - Z) < 1.9 && toward(d.x, d.z)) toggleDoor(w, d, true);
+    for (const d of w.deps.values()) if (d.team === a.team && !d.on && DEPLOY[d.k]!.use === 'door') { const r = Math.max(1.9, DEPLOY[d.k]!.w * 0.5 + 0.7); if (Math.abs(d.x - X) < r && Math.abs(d.z - Z) < r && toward(d.x, d.z)) toggleDoor(w, d, true); }
   }
   /** Fri ruta nära något, med fri väg mellan händerna och målet. */
   stand(x: number, y: number, z: number, r = 1.9, own = 0, fx = 0, fz = 0): [number, number] | null {

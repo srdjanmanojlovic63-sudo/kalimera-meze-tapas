@@ -7,7 +7,7 @@ import { OWN_DOOR, OWN_PANE, OWN_ROCK, OWN_TREE } from '../world/solid.ts';
 import { groundKindAt, WATER_Y } from '../world/map.ts';
 import { GROUND_SOUND } from '../world/types.ts';
 import { B_AIM, B_FIRE, B_RELOAD, bodyH, TICK, type Input } from './move.ts';
-import { COP, CRIME, DEAD, DOWN, GUARD, JAIL, OK, type Actor, type Car } from './types.ts';
+import { CIV, COP, CRIME, DEAD, DOWN, GUARD, JAIL, OK, type Actor, type Car } from './types.ts';
 import { count, held, heldK, take } from './inv.ts';
 import type { World } from './world.ts';
 import { hurtDep, hurtPiece, waterCan } from './base.ts';
@@ -84,7 +84,7 @@ function startReload(w: World, a: Actor, g: GunDef, k: string): void { a.rel = g
 export const TREE_WOOD = 260, ROCK_AMT = 260, SCRAP_AMT = 130;
 function meleeHit(w: World, a: Actor, i: Input): void {
   const k = heldK(a) === a.swingK ? a.swingK : ''; const m = MELEE[k] ?? MELEE['']!; const e = w.eye(a); dirFrom(i.ay, i.ap, D); const h = w.col.raycast(e.x, e.y, e.z, D.x, D.y, D.z, m.reach + 0.35, F_SHOT); let tw = h ? h.t : m.reach + 0.35, best: Actor | null = null, bh = false;
-  for (const b of w.actors.values()) { if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL) continue; const dx = b.mv.x - a.mv.x, dz = b.mv.z - a.mv.z, d = Math.hypot(dx, dz); if (d > m.reach + 0.25 || Math.abs(b.mv.y - a.mv.y) > 1.4) continue; const an = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - i.ay)); if (an > (d < 0.9 ? 1.1 : 0.55) || d - 0.3 > tw) continue; if (!best || d < tw) { best = b; tw = Math.max(0, d - 0.3); bh = Math.abs(e.y + D.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22; } }
+  for (const b of w.actors.values()) { if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL || (a.team !== CIV && b.team === a.team)) continue; const dx = b.mv.x - a.mv.x, dz = b.mv.z - a.mv.z, d = Math.hypot(dx, dz); if (d > m.reach + 0.25 || Math.abs(b.mv.y - a.mv.y) > 1.4) continue; const an = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - i.ay)); if (an > (d < 0.9 ? 1.1 : 0.55) || d - 0.3 > tw) continue; if (!best || d < tw) { best = b; tw = Math.max(0, d - 0.3); bh = Math.abs(e.y + D.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22; } }
   if (best) { const back = Math.abs(wrapAngle(best.yaw - a.yaw)) < 0.9; w.hurt(best, m.dmg * (bh ? 1.35 : 1) * (k === 'knife' && back ? 2.4 : 1), a, k || 'fist', { head: bh, dx: D.x, dz: D.z }); if (m.stun) best.stun = Math.max(best.stun, m.stun); w.snd('hit_' + m.snd, best.mv.x, best.mv.y + 1.2, best.mv.z, 24); w.fx('blood', best.mv.x, best.mv.y + 1.2, best.mv.z, 40, { dx: D.x, dz: D.z }); return; }
   // Skrothögar är inte solida: kolla dem först
   for (const s of w.m.scraps) { const nd = w.scraps.get(s.id); if (nd && nd.left <= 0) continue; const px = e.x + D.x * Math.min(tw, 1.9), pz = e.z + D.z * Math.min(tw, 1.9); if (Math.hypot(s.x - px, s.z - pz) > 1.05 && Math.hypot(s.x - a.mv.x, s.z - a.mv.z) > 1) continue; if (Math.abs(s.y - a.mv.y) > 1.5) continue; const n = nd ?? { left: SCRAP_AMT, t: 0 }; const amt = Math.min(n.left, m.metal ? Math.round(m.metal * 0.9) + 6 : 5); n.left -= amt; w.scraps.set(s.id, n); w.giveOrDrop(a, 'metal', amt); if (w.rng.chance(0.4)) w.giveOrDrop(a, 'tech', w.rng.int(1, 2)); w.snd('hit_metal', s.x, s.y + 0.4, s.z, 30); w.fx('chips', s.x, s.y + 0.4, s.z, 40, { m: 2 }); if (n.left <= 0) { n.t = w.t + 260; } w.mark('k', s.id); return; }

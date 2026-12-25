@@ -4,7 +4,7 @@
 
 ![RAZZIA](docs/bilder/meny.jpg)
 
-De kriminella bygger ett eget hus i skogen, odlar, minar krypto och bränner hemma, säljer till byarna,
+De kriminella bygger ett eget hus i skogen med mur och grind, odlar, minar krypto och bränner hemma, säljer till byarna,
 rånar banken i stan och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren, samlar bevis
 och slår in dörren.
 

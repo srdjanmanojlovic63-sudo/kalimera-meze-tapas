@@ -16,7 +16,7 @@ import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK,
 import { count, give, hasBag, heavy, heldK, mk, nItems, pay, take } from './inv.ts';
 import { stepWeapon, stepThrown, stepFires } from './combat.ts';
 import { stepAct } from './uses.ts';
-import { stepBase, type Net } from './base.ts';
+import { honk, stepBase, type Net } from './base.ts';
 import { stepEcon } from './econ.ts';
 import { addEv, stepPolice } from './police.ts';
 import { initNpcs, stepNpc } from './npc.ts';
@@ -183,7 +183,7 @@ export class World {
   applyInput(a: Actor, i: Input): void {
     a.seq = i.s; a.pb = a.b; a.b = i.b | 0; a.yaw = wrapAngle(+i.yaw || 0); a.pitch = clamp(+i.pitch || 0, -1.55, 1.55); a.ay = wrapAngle(+i.ay || 0); a.ap = clamp(+i.ap || 0, -1.57, 1.57); if (a.emote && (Math.abs(i.mx) + Math.abs(i.mz) > 0.1 || i.b & ~B_CROUCH)) a.emote = 0;
     if (a.car) {
-      const c = this.cars.get(a.car); if (!c) { a.car = 0; return; } if (a.seat === 0 && a.st === OK) { const gr = this.gripAt(c.x, c.z); const h = stepCar(c, a.stun > 0 ? 0 : i.mx, a.stun > 0 ? 0 : i.mz, i.b, this.col, TICK, gr); c.seq = i.s; c.idle = 0; c.horn = (i.b & 1024) !== 0; if (h) this.crash(c, h.v, h.x, h.z, a); this.carHits(c, a); }
+      const c = this.cars.get(a.car); if (!c) { a.car = 0; return; } if (a.seat === 0 && a.st === OK) { const gr = this.gripAt(c.x, c.z); const h = stepCar(c, a.stun > 0 ? 0 : i.mx, a.stun > 0 ? 0 : i.mz, i.b, this.col, TICK, gr); c.seq = i.s; c.idle = 0; const hn = (i.b & 1024) !== 0; if (hn && !c.horn) honk(this, a, c.x, c.z); c.horn = hn; if (h) this.crash(c, h.v, h.x, h.z, a); this.carHits(c, a); }
       const p = seatPos(c, a.seat); a.mv.x = p.x; a.mv.y = c.y; a.mv.z = p.z; a.mv.vx = c.vx; a.mv.vz = c.vz; a.mv.vy = 0;
     } else { stepMove(a.mv, i, this.col, a.kind === 'pl' ? this.modOf(a) : MOD0); if (a.mv.land > 0) { const v = a.mv.land; a.mv.land = 0; if (v > 12.5) this.hurt(a, (v - 12.5) * 11, null, 'fall', { raw: true }); this.snd('land', a.mv.x, a.mv.y, a.mv.z, 14, clamp(v / 14, 0.3, 1), a.id); } }
     const v = Math.hypot(a.mv.vx, a.mv.vz); a.noise = Math.max(a.noise, a.car ? 45 : v > 5 ? 22 : v > 2.6 ? 13 : v > 0.5 ? 4 : 0); stepWeapon(this, a, i);

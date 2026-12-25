@@ -3,7 +3,7 @@ import { APO, APO3, DEPLOY, FLOOR_T, GRADES, PIECES, S, WALL_H, WALL_T, type Dep
 import { boxShape, CollisionWorld, F_GLASS, F_MOVE, F_SHOT, F_SOLID, rampShape, triShape, type Shape } from '../world/collide.ts';
 import { CITY, groundHeight } from '../world/map.ts';
 import type { MapData } from '../world/types.ts';
-import { segDist } from '../math.ts';
+import { segDist, wrapAngle } from '../math.ts';
 
 export interface Piece { id: number; k: PieceKind; x: number; y: number; z: number; yaw: number; g: number; hp: number; st: number; b: number; /** ramp: fallhöjd, tak: vilka sidor som är stängda (se roofMask) */ h?: number }
 export interface Dep { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: number; own: number; /** öppen/på */ on?: boolean; txt?: string; v?: number; pid?: number }
@@ -55,11 +55,20 @@ export function roofMask(p: Piece, all: Iterable<Piece>): number {
   }
   return m;
 }
-export function depShape(d: Dep, def: DepDef = DEPLOY[d.k]!): Shape | null {
-  if (!def.solid && def.at !== 'door') return null; if (def.use === 'door' && d.on) return null;
+export function depShapes(d: Dep, def: DepDef = DEPLOY[d.k]!): Shape[] {
+  if (!def.solid && def.at !== 'door') return []; if (def.link) return linkShapes(d, def); if (def.use === 'door' && d.on) return [];
   const f = def.at === 'win' ? F_MOVE | (d.k === 'shut' ? F_SHOT | 4 : d.k === 'pane' ? F_SHOT | F_GLASS : 0) : F_SOLID; const y0 = def.at === 'ceil' ? d.y - def.h : def.at === 'wall' ? d.y - def.h / 2 : d.y;
-  return boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === 'glass' ? 'glass' : def.mat) ?? 'wood', d.id);
+  return [boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === 'glass' ? 'glass' : def.mat) ?? 'wood', d.id)];
 }
+/** Så djupt går plank och murar ner i marken, så att det aldrig blir en glipa i en slänt. */
+export const DIG = 2.2, /** grindstolpens bredd */ POST = 0.24;
+/** En mur är en låda. En grind är två stolpar som alltid står kvar och ett blad som försvinner när den är öppen. */
+function linkShapes(d: Dep, def: DepDef): Shape[] {
+  const c = Math.cos(d.yaw), n = Math.sin(d.yaw), box = (lx: number, hw: number, y0: number) => boxShape(d.x + lx * c, d.z - lx * n, d.y + y0, d.y + def.h, hw, def.dp / 2, d.yaw, F_SOLID, def.mat ?? 'wood', d.id);
+  if (!def.use) return [box(0, def.w / 2, -DIG)]; const o = [box(-(def.w - POST) / 2, POST / 2, -DIG), box((def.w - POST) / 2, POST / 2, -DIG)]; if (!d.on) o.push(box(0, def.w / 2 - POST, -0.4)); return o;
+}
+/** Murens två ändar. */
+export const linkEnds = (d: { k: string; x: number; z: number; yaw: number }): [[number, number], [number, number]] => { const w = DEPLOY[d.k]!.w / 2, c = Math.cos(d.yaw) * w, n = Math.sin(d.yaw) * w; return [[d.x + c, d.z - n], [d.x - c, d.z + n]]; };
 
 /** Var får man bygga? Inte i stan, byarna, på vägar eller vid extraktionsplatser. */
 export function zoneOk(m: MapData, x: number, z: number): string | null {
@@ -151,11 +160,33 @@ export function stability(ps: Piece[]): Piece[] {
   return ps.filter((p) => p.st < 0.12);
 }
 
+/** Så långt från byggskåpet får plank och murar stå. */
+export const YARD = 24;
+/** Får en mur stå precis här? Används av servern och av spökmodellen. */
+export function checkLink(k: string, c: BuildCtx, x: number, z: number, yaw: number): Spot {
+  const def = DEPLOY[k]!, gate = !!def.use, hw = def.w / 2, cs = Math.cos(yaw), sn = Math.sin(yaw), l = [-1, -0.5, 0, 0.5, 1].map((t) => c.col.height(x + cs * hw * t, z - sn * hw * t)), lo = Math.min(...l), /* mätt från högsta punkten, så att muren aldrig blir låg nog att klättra över */ y = Math.max(...l) - 0.03, s: Spot = { x, y, z, yaw, ok: true }; const bad = (w: string) => { s.ok = false; s.why ??= w; };
+  const ds = [...c.deps]; if (!ds.some((d) => d.k === 'cupboard' && Math.hypot(d.x - x, d.z - z) < YARD)) bad(ds.some((d) => d.k === 'cupboard') ? 'För långt från byggskåpet' : 'Ställ ut ett byggskåp först'); if (lo < 0.05) bad('För nära vattnet'); if (y - lo > (gate ? 0.5 : 1.9)) bad(gate ? 'En grind behöver plan mark' : 'För brant mark'); const zo = zoneOk(c.m, x, z); if (zo) bad(zo);
+  const walls = new Set<number>(), me = linkEnds({ k, x, z, yaw }); for (const d of ds) { const e = DEPLOY[d.k]; if (!e?.link) continue; walls.add(d.id); const r = Math.hypot(d.x - x, d.z - z); if (r > (def.w + e.w) / 2 + 0.2) continue; if (r < 1.3 && Math.abs(Math.sin(d.yaw - yaw)) < 0.5) bad('Där står redan en mur'); /* inget får stå tvärs genom en grindöppning */ if ((gate || e.use) && crossing(me, linkEnds(d), gate, !!e.use)) bad('Muren hamnar i grindens öppning'); }
+  if (c.col.overlapBox(x, z, y + 0.35, y + def.h - 0.3, hw - 0.1, def.dp / 2, yaw, F_MOVE, (q) => !walls.has(q.own))) bad('Något är i vägen'); return s;
+}
+/** Korsar två murar varandra mitt i? ga/gb = den delen är en grind. */
+function crossing(a: [number, number][], b: [number, number][], ga: boolean, gb: boolean): boolean {
+  const [[ax, az], [bx, bz]] = a as [[number, number], [number, number]], [[cx, cz], [dx, dz]] = b as [[number, number], [number, number]]; const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, D = rx * sz - rz * sx; if (Math.abs(D) < 1e-3) return false; const t = ((cx - ax) * sz - (cz - az) * sx) / D, u = ((cx - ax) * rz - (cz - az) * rx) / D; const inn = (q: number, m: number) => q > m && q < 1 - m; return inn(t, ga ? 0.07 : -0.01) && inn(u, gb ? 0.07 : -0.01);
+}
+/** Vridknappen ger 15 grader i taget. Sådant som sitter fast vänds i stället fram och tillbaka. */
+const odd = (rot: number) => Math.round(rot / (Math.PI / 12)) % 2 !== 0;
+/** Var hamnar muren man siktar ut? Nära änden på en annan mur hakar den i, i steg om 15 grader. */
+function linkSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rot: number, reach: number): Spot | null {
+  const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE); if (!hit) return null; const hw = DEPLOY[k]!.w / 2, ds: Dep[] = []; for (const d of c.deps) if (DEPLOY[d.k]?.link && Math.hypot(d.x - hit.x, d.z - hit.z) < 9) ds.push(d);
+  let bd = 2.7, best: { e: [number, number]; s: number; d: Dep } | null = null; for (const d of ds) linkEnds(d).forEach((e, i) => { const l = Math.hypot(hit.x - e[0], hit.z - e[1]); if (l < bd && !ds.some((q) => q !== d && linkEnds(q).some((p) => Math.hypot(p[0] - e[0], p[1] - e[1]) < 0.35))) { bd = l; best = { e, s: i ? -1 : 1, d }; } });
+  const B = best as { e: [number, number]; s: number; d: Dep } | null; if (!B) return hit.shape && hit.shape.own > 0 && ds.some((d) => d.id === hit.shape!.own) ? null : checkLink(k, c, hit.x, hit.z, /* framsidan utåt, bort från den som bygger */ snapYaw(Math.atan2(dx, dz) + rot, null));
+  const ux = (hit.x - B.e[0]) * B.s, uz = (hit.z - B.e[1]) * B.s, st = Math.PI / 12; let t = Math.round(wrapAngle(Math.atan2(-uz, ux) - B.d.yaw) / st) * st; if (Math.hypot(ux, uz) < 0.25 || Math.abs(t) > 2.2) t = 0; const yaw = B.d.yaw + t; return checkLink(k, c, B.e[0] + Math.cos(yaw) * hw * B.s, B.e[1] - Math.sin(yaw) * hw * B.s, yaw + (odd(rot) ? Math.PI : 0));
+}
 /** Placering av föremål: golv, vägg, tak, dörrkarm eller mark. */
 export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rot: number, reach = 5, /** exakt vridning (servern kontrollerar spelarens val) */ want?: number): Spot | null {
-  const def = DEPLOY[k]; if (!def) return null; const face = Math.atan2(-dx, -dz); // vänd mot spelaren
+  const def = DEPLOY[k]; if (!def) return null; if (def.link) return linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach); const face = Math.atan2(-dx, -dz); // vänd mot spelaren
   if (def.at === 'door' || def.at === 'garage' || def.at === 'win') {
-    const pk = def.at; let best: Spot | null = null, bs = 1.6; for (const p of c.pieces) { if (p.k !== pk || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue; const cy = p.y + (pk === 'win' ? 1.45 : 1.1); const vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz); const q = Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z); if (q >= bs) continue; let taken = false; for (const d of c.deps) if (d.pid === p.id) { taken = true; break; } const flip = Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 ? Math.PI : 0; bs = q; best = { x: p.x, y: p.y + (pk === 'win' ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken, why: taken ? 'Öppningen är redan fylld' : undefined, pid: p.id }; } return best;
+    const pk = def.at; let best: Spot | null = null, bs = 1.6; for (const p of c.pieces) { if (p.k !== pk || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue; const cy = p.y + (pk === 'win' ? 1.45 : 1.1); const vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz); const q = Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z); if (q >= bs) continue; let taken = false; for (const d of c.deps) if (d.pid === p.id) { taken = true; break; } const flip = (want !== undefined ? Math.cos(want - p.yaw) < 0 : Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 !== odd(rot)) ? Math.PI : 0; bs = q; best = { x: p.x, y: p.y + (pk === 'win' ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken, why: taken ? 'Öppningen är redan fylld' : undefined, pid: p.id }; } return best;
   }
   const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE); if (!hit) return null;
   const s: Spot = { x: hit.x, y: hit.y, z: hit.z, yaw: face + rot, ok: true }; const bad = (w: string) => { s.ok = false; s.why ??= w; };

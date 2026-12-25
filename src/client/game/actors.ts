@@ -18,7 +18,7 @@ export class ActorView {
   constructor(public a: RActor) {}
 }
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), SC = new THREE.Vector3(), SPH = new THREE.Sphere(new THREE.Vector3(), 1.7), FR = new THREE.Frustum(); const FLIP = new THREE.Matrix4().makeRotationY(Math.PI);
-const WORK = new Set(['open', 'pick', 'drill', 'pc', 'hgrab', 'hpick', 'hdrill', 'van', 'call', 'load', 'armory', 'harvest', 'feed', 'clone', 'seize', 'sow', 'fuel', 'soda', 'desk', 'job', 'cut', 'carpick', 'shop', 'trade']); const KNEEL = new Set(['revive', 'cuff', 'strip']);
+const WORK = new Set(['open', 'pick', 'drill', 'pc', 'hgrab', 'hpick', 'hdrill', 'van', 'call', 'load', 'armory', 'harvest', 'feed', 'clone', 'seize', 'leta', 'sow', 'fuel', 'soda', 'desk', 'job', 'cut', 'carpick', 'shop', 'trade']); const KNEEL = new Set(['revive', 'cuff', 'strip']);
 
 export class Actors {
   list = new Map<number, ActorView>(); private queue: ActorView[] = []; private t = 0; onStep: (v: ActorView, run: boolean) => void = () => {}; budget = 1;

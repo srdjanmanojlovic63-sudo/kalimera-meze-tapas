@@ -35,7 +35,7 @@ export class Instancer {
   flush(): void { for (const p of this.pools.values()) if (p.dirty) { p.dirty = false; p.mesh.visible = p.ids.length > 0; if (p.ids.length) { p.mesh.instanceMatrix.needsUpdate = true; p.mesh.instanceColor!.needsUpdate = true; p.mesh.computeBoundingSphere(); } } }
 }
 
-interface Mover { k: string; g: THREE.Group; o: number; want: number; d: DepInfo; spin?: THREE.Object3D; hinge?: THREE.Object3D }
+interface Mover { k: string; g: THREE.Group; o: number; want: number; d: DepInfo; spin?: THREE.Object3D; hinge?: THREE.Object3D; /** högra grindbladet */ blad?: THREE.Object3D }
 export class Structures {
   inst: Instancer; group = new THREE.Group(); private mov = new Map<number, Mover>(); private deps = new Map<number, DepInfo>(); private pieces = new Map<number, PieceInfo>(); private wires: THREE.Mesh | null = null; private wireT = -1; private volT = -1; private time = 0; private dbl: THREE.ShaderMaterial; private post = new THREE.Group(); private pmat: THREE.ShaderMaterial | null = null; private region: { x0: number; z0: number; x1: number; z1: number } | null = null;
   constructor(private g: Gfx, private wm: THREE.Material, private dm: THREE.Material, private col: CollisionWorld) { this.inst = new Instancer(dm); this.dbl = worldMaterial({ double: true }); this.group.add(this.inst.group, this.post); g.scene.add(this.group); }
@@ -45,10 +45,10 @@ export class Structures {
     const h = p.hp / 100, v = 0.94 + 0.1 * hash2(p.id, 3); COL.setRGB(v * (0.5 + 0.5 * h), v * (0.42 + 0.58 * h), v * (0.4 + 0.6 * h)); const rm = p.k === 'roof' ? p.h ?? 0 : 0; this.inst.set('P' + id, `${p.k}${p.g}.${rm}`, () => pieceGeo(p.k as PieceKind, p.g, rm), this.wm, mat(p.x, p.y, p.z, p.yaw, 1, p.k === 'ramp' ? p.h ?? 1 : 1, 1), COL);
   }
   dep(d: DepInfo | null, id: number): void {
-    const old = this.deps.get(id); this.wireT = 0.15; if (!old || !d || (DEPLOY[d.k]!.light && (old.p > 0.3) !== (d.p > 0.3))) this.touch((d ?? old)?.x, (d ?? old)?.z); if (!d) { this.deps.delete(id); this.clear(id); return; } this.deps.set(id, d);
+    const old = this.deps.get(id); this.wireT = 0.15; if (!old || !d || (DEPLOY[d.k]!.light && (old.p > 0.3) !== (d.p > 0.3))) this.touch((d ?? old)?.x, (d ?? old)?.z, (d ?? old)?.k === 'flood' ? 14 : 5); if (!d) { this.deps.delete(id); this.clear(id); return; } this.deps.set(id, d);
     const f = DEPLOY[d.k]!; const pw = !f.pw || f.pw > 0 ? d.on : d.p > 0.3; let v = 0, on = pw; const k = d.k;
     if (f.use === 'door' && k !== 'shut') { this.mover(d); return; }
-    if (k === 'rig') { v = Math.min(4, d.n?.gpu ?? 0); on = d.p > 0.3; } else if (k === 'tank') v = Math.round(Math.min(1, (d.wtr ?? 0) / 400) * 5) / 5; else if (k === 'battery') v = Math.round((d.chg ?? 0) * 5) / 5; else if (k === 'rug' || k === 'sofa') v = d.v ?? id % 5; else if (k === 'shut') { on = d.on; } else if (k === 'gen') on = d.p > 0.3;
+    if (k === 'rig') { v = Math.min(4, d.n?.gpu ?? 0); on = d.p > 0.3; } else if (k === 'tank') v = Math.round(Math.min(1, (d.wtr ?? 0) / 400) * 5) / 5; else if (k === 'battery') v = Math.round((d.chg ?? 0) * 5) / 5; else if (k === 'rug' || k === 'sofa') v = d.v ?? id % 5; else if (k === 'plank' || k === 'mur') v = id % 3; else if (k === 'shut') { on = d.on; } else if (k === 'gen') on = d.p > 0.3;
     if (!f.el && f.use !== 'door' && !f.light) on = true;
     this.inst.set('D' + id, `${k}|${on}|${v}`, () => depGeo(k, on, v), this.wm, mat(d.x, d.y, d.z, d.yaw), COL.setScalar(0.55 + 0.45 * Math.min(1, d.hp / 100)));
     if (k === 'pane') this.inst.set(`D${id}g`, 'ruta', () => new THREE.PlaneGeometry(1.2, 1.0), this.g.glass, mat(d.x, d.y + 0.54, d.z, d.yaw));
@@ -61,7 +61,7 @@ export class Structures {
   private mover(d: DepInfo): Mover {
     let m = this.mov.get(d.id); if (!m) {
       const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.y = d.yaw; const mesh = (geo: THREE.BufferGeometry, x = 0) => { const me = new THREE.Mesh(geo, this.wm); me.userData.depth = this.dm; me.position.x = x; return me; }; m = { k: d.k, g, o: d.on ? 1 : 0, want: 0, d };
-      if (d.k === 'gdoor') { const h = mesh(depGeo('gdoor')); g.add(h); m.hinge = h; } else if (d.k === 'fan') { const s = mesh(depGeo('fanblade')); s.position.set(0, 0.94, 0.06); g.add(s); m.spin = s; } else if (d.k === 'disco') { const s = mesh(depGeo('ball')); s.position.y = -0.38; g.add(s); m.spin = s; } else { const h = new THREE.Group(); h.position.x = -0.53; h.add(mesh(depGeo(d.k), 0.53)); g.add(h); m.hinge = h; }
+      if (d.k === 'gdoor') { const h = mesh(depGeo('gdoor')); g.add(h); m.hinge = h; } else if (DEPLOY[d.k]!.link) { g.add(mesh(depGeo(d.k + 'p'))); for (const s of [-1, 1]) { const h = new THREE.Group(); h.position.x = s * 1.76; h.add(mesh(depGeo(d.k + (s < 0 ? 'a' : 'b')))); g.add(h); if (s < 0) m.hinge = h; else m.blad = h; } } else if (d.k === 'fan') { const s = mesh(depGeo('fanblade')); s.position.set(0, 0.94, 0.06); g.add(s); m.spin = s; } else if (d.k === 'disco') { const s = mesh(depGeo('ball')); s.position.y = -0.38; g.add(s); m.spin = s; } else { const h = new THREE.Group(); h.position.x = -0.53; h.add(mesh(depGeo(d.k), 0.53)); g.add(h); m.hinge = h; }
       this.group.add(g); this.mov.set(d.id, m);
     } m.d = d; m.want = d.on ? 1 : 0; return m;
   }
@@ -76,21 +76,22 @@ export class Structures {
   }
 
   // ---------- Ljus ----------
-  private touch(x?: number, z?: number): void { if (x === undefined || z === undefined) return; const r = this.region; if (!r) this.region = { x0: x - 5, z0: z - 5, x1: x + 5, z1: z + 5 }; else { r.x0 = Math.min(r.x0, x - 5); r.z0 = Math.min(r.z0, z - 5); r.x1 = Math.max(r.x1, x + 5); r.z1 = Math.max(r.z1, z + 5); } this.volT = 0.35; }
+  private touch(x?: number, z?: number, R = 5): void { if (x === undefined || z === undefined) return; const r = this.region; if (!r) this.region = { x0: x - R, z0: z - R, x1: x + R, z1: z + R }; else { r.x0 = Math.min(r.x0, x - R); r.z0 = Math.min(r.z0, z - R); r.x1 = Math.max(r.x1, x + R); r.z1 = Math.max(r.z1, z + R); } this.volT = 0.35; }
   private bakeRegion(): void {
-    const r = this.region; if (!r) return; this.region = null; const ps = [...this.pieces.values()].filter((p) => p.x > r.x0 - 8 && p.x < r.x1 + 8 && p.z > r.z0 - 8 && p.z < r.z1 + 8), ds = [...this.deps.values()].filter((d) => d.p > 0.3 && DEPLOY[d.k]!.light && d.x > r.x0 - 9 && d.x < r.x1 + 9 && d.z > r.z0 - 9 && d.z < r.z1 + 9);
-    const lamps = ds.map((d) => { const l = DEPLOY[d.k]!.light!, ce = DEPLOY[d.k]!.at === 'ceil'; return { x: d.x + (DEPLOY[d.k]!.at === 'wall' ? Math.sin(d.yaw) * 0.5 : 0), y: d.y + (ce ? -0.5 : l.y ?? 0.4), z: d.z + (DEPLOY[d.k]!.at === 'wall' ? Math.cos(d.yaw) * 0.5 : 0), c: glow(d), i: l.i * 0.75, r: l.r + 2, k: 'player' as const }; });
+    const r = this.region; if (!r) return; this.region = null; const ps = [...this.pieces.values()].filter((p) => p.x > r.x0 - 8 && p.x < r.x1 + 8 && p.z > r.z0 - 8 && p.z < r.z1 + 8), ds = [...this.deps.values()].filter((d) => d.p > 0.3 && DEPLOY[d.k]!.light && d.x > r.x0 - 14 && d.x < r.x1 + 14 && d.z > r.z0 - 14 && d.z < r.z1 + 14);
+    const lamps = ds.map((d) => { const l = DEPLOY[d.k]!.light!, ce = DEPLOY[d.k]!.at === 'ceil'; if (d.k === 'flood') return { x: d.x + Math.sin(d.yaw) * 4, y: d.y + 2.1, z: d.z + Math.cos(d.yaw) * 4, c: glow(d), i: 1.7, r: 13, k: 'player' as const }; return { x: d.x + (DEPLOY[d.k]!.at === 'wall' ? Math.sin(d.yaw) * 0.5 : 0), y: d.y + (ce ? -0.5 : l.y ?? 0.4), z: d.z + (DEPLOY[d.k]!.at === 'wall' ? Math.cos(d.yaw) * 0.5 : 0), c: glow(d), i: l.i * 0.75, r: l.r + 2, k: 'player' as const }; });
     let y0 = 1e9, y1 = -1e9; for (const p of ps) { y0 = Math.min(y0, p.y - 1); y1 = Math.max(y1, p.y + 4); } for (const l of lamps) { y0 = Math.min(y0, l.y - 4); y1 = Math.max(y1, l.y + 3); } if (y0 > y1) { y0 = 0; y1 = 8; } this.g.vol.region(r.x0, r.z0, r.x1, r.z1, y0, y1, ps.length > 0, (x, y, z, X, Y, Z) => this.col.los(x, y, z, X, Y, Z, F_SIGHT), lamps);
   }
   /** Lampor nära kameran som riktiga ljuskällor. */
   lights(cam: THREE.Vector3, out: DynLight[]): void {
     for (const d of this.deps.values()) { const f = DEPLOY[d.k]!; if (!f.light || d.p <= 0.3 || Math.abs(d.x - cam.x) > 45 || Math.abs(d.z - cam.z) > 45) continue; const l = f.light, ce = f.at === 'ceil', w = f.at === 'wall'; const lc = glow(d), q = (s: number) => (((lc >> s) & 255) / 255) ** 2.2 * l.i * 2.4;
       if (d.k === 'disco') { for (let i = 0; i < 3; i++) { const a = this.time * 1.4 + i * 2.1, c = [[4, 0.4, 2.4], [0.4, 2.6, 4], [3.4, 2.4, 0.3]][i]!; out.push({ x: d.x, y: d.y - 0.4, z: d.z, r: 8, c: c as [number, number, number], dir: [Math.cos(a), -0.75, Math.sin(a)], cos: 0.88 }); } continue; }
+      if (d.k === 'flood') { const sx = Math.sin(d.yaw), sz = Math.cos(d.yaw); out.push({ x: d.x + sx * 0.3, y: d.y + 2.6, z: d.z + sz * 0.3, r: l.r, c: [q(16) * d.p * 2.2, q(8) * d.p * 2.2, q(0) * d.p * 2.2], dir: [sx * 0.9, -0.42, sz * 0.9], cos: 0.52 }); continue; }
       out.push({ x: d.x + (w ? Math.sin(d.yaw) * 0.35 : 0), y: d.y + (ce ? -0.42 : l.y ?? 0.4), z: d.z + (w ? Math.cos(d.yaw) * 0.35 : 0), r: l.r, c: [q(16) * d.p, q(8) * d.p, q(0) * d.p], ...(ce ? { dir: [0, -1, 0] as [number, number, number], cos: 0.25 } : {}) }); }
   }
   update(dt: number): void {
     this.time += dt; if (this.wireT > 0 && (this.wireT -= dt) <= 0) { this.wireT = -1; this.buildWires(); } if (this.volT > 0 && (this.volT -= dt) <= 0) { this.volT = -1; this.bakeRegion(); }
-    for (const m of this.mov.values()) { if (m.hinge) { const o = m.o; m.o = damp(m.o, m.want, m.k === 'gdoor' ? 4 : 9, dt); if (Math.abs(m.o - o) < 1e-5 && m.o !== o) m.o = m.want; if (m.k === 'gdoor') { m.hinge.position.y = m.o * 2.3; m.hinge.scale.y = 1 - m.o * 0.9; } else m.hinge.rotation.y = -m.o * 1.75; } if (m.spin) { if (m.k === 'fan') m.spin.rotation.z += dt * 22 * m.d.p; else m.spin.rotation.y += dt * 0.8 * (m.d.p > 0.3 ? 1 : 0); } }
+    for (const m of this.mov.values()) { if (m.hinge) { const o = m.o; m.o = damp(m.o, m.want, m.blad ? 3.2 : m.k === 'gdoor' ? 4 : m.k === 'lonn' ? 5 : 9, dt); if (Math.abs(m.o - o) < 1e-5 && m.o !== o) m.o = m.want; if (m.k === 'gdoor') { m.hinge.position.y = m.o * 2.3; m.hinge.scale.y = 1 - m.o * 0.9; } else if (m.blad) { m.hinge.rotation.y = m.o * 1.62; m.blad.rotation.y = -m.o * 1.62; } else m.hinge.rotation.y = -m.o * 1.75; } if (m.spin) { if (m.k === 'fan') m.spin.rotation.z += dt * 22 * m.d.p; else m.spin.rotation.y += dt * 0.8 * (m.d.p > 0.3 ? 1 : 0); } }
     this.inst.flush();
   }
   depMesh(id: number): DepInfo | undefined { return this.deps.get(id); }

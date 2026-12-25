@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/shared/sim/world.ts';
-import { noInput, B_SPRINT, B_FIRE, B_AIM, type Input } from '../src/shared/sim/move.ts';
+import { noInput, B_SPRINT, B_FIRE, B_AIM, B_HORN, B_JUMP, type Input } from '../src/shared/sim/move.ts';
 import { command, findUse } from '../src/shared/sim/uses.ts';
-import { addDep, addPiece, buildCtx, cross, link, removePiece } from '../src/shared/sim/base.ts';
-import { findPieceSpot } from '../src/shared/sim/building.ts';
+import { addDep, addPiece, buildCtx, cross, hurtDep, link, removePiece } from '../src/shared/sim/base.ts';
+import { findDepSpot, findPieceSpot, linkEnds } from '../src/shared/sim/building.ts';
 import { count, give, mk } from '../src/shared/sim/inv.ts';
-import { COP, CRIME, DOWN, JAIL, OK, type Actor } from '../src/shared/sim/types.ts';
+import { COP, CRIME, DOWN, JAIL, OK, type Actor, type DepS } from '../src/shared/sim/types.ts';
 import { yawTo } from '../src/shared/math.ts';
 import { addEv, requestWarrant } from '../src/shared/sim/police.ts';
 import { panic } from '../src/shared/sim/npc.ts';
+import { randomLook } from '../src/shared/data/look.ts';
 
 const run = (w: World, s: number, f?: (t: number) => void) => { for (let i = 0; i < s * 30; i++) { f?.(i); w.step(); } };
 const input = (a: Actor, o: Partial<Input>): Input => ({ ...noInput(), s: a.seq + 1, yaw: a.yaw, pitch: a.pitch, ay: a.ay, ap: a.ap, ...o });
@@ -66,6 +67,45 @@ describe('illegal ekonomi', () => {
 describe('polisen', () => {
   it('bevis leder till husrannsakan, razzia och beslag', () => {
     const { w, c, p } = mkWorld(); const b = base(w, c); for (let i = 0; i < 4; i++) b.planter.pl![i] = { g: 'GGSSHD', gr: 0.9, w: 1, hp: 1, x: true, f: 0 }; run(w, 3); const B = w.bases[0]!; put(p, b.q.x + 1.5, b.y, b.q.z + 5); const wall = [...w.pieces.values()].find((q) => q.k === 'wall')!; const hp = wall.hp; command(w, p, 'sel', [2]); w.step(); addEv(w, B, 80, 'syn'); expect(B.state).toBe('none'); addEv(w, B, 30, 'vittnen'); expect(B.state).toBe('ready'); requestWarrant(w, p, B.id); run(w, 22); expect(B.state).toBe('raid'); expect(wall.hp).toBe(hp); put(p, b.planter.x + 1.5, b.y, b.planter.z + 1.2); aim(w, p, b.planter.x, b.planter.y + 0.4, b.planter.z); expect(findUse(w, p)?.k).toBe('seize'); command(w, p, 'use', ['seize', b.planter.id]); run(w, 4); const n = count(p.inv, 'evid'); expect(n).toBeGreaterThan(3); const h = w.m.hq.evidence; put(p, h.x, h.y, h.z + 1); aim(w, p, h.x, h.y + 1, h.z); const s = w.match.pts[2]; command(w, p, 'use', ['evid', 0]); run(w, 2); expect(w.match.pts[2]).toBe(s + n);
+  });
+});
+describe('tomten', () => {
+  /** Går runt huset och ställer ut murar ände mot ände, precis som en spelare gör. gateAt = vilken i ordningen som blir grind. */
+  const ring = (w: World, c: Actor, k = 'mur', gateAt = -1) => {
+    const b = base(w, c); addDep(w, CRIME, 'cupboard', b.q.x + 0.9, b.y, b.q.z + 1.6, 0, c.id); const R = 10, out: DepS[] = []; const place = (x: number, z: number, tx: number, tz: number, rot = 0) => {
+      const n = out.length === gateAt ? 'grind2' : k; const slot = c.inv.findIndex((q, i) => i < 6 && (!q || DEPS.has(q.k))); c.inv[slot] = mk(n, 1); command(w, c, 'sel', [slot]); put(c, x, w.col.height(x, z), z); const v = aim(w, c, tx, w.col.height(tx, tz), tz), e = w.eye(c); const s = findDepSpot(n, buildCtx(w), e.x, e.y, e.z, -Math.sin(v.yaw) * Math.cos(v.ap), Math.sin(v.ap), -Math.cos(v.yaw) * Math.cos(v.ap), rot, 7);
+      expect(s, `mur ${out.length}`).toBeTruthy(); expect(s!.ok, `mur ${out.length}: ${s!.why}`).toBe(true); const was = new Set(w.deps.keys()); command(w, c, 'dep', [slot, s!.x, s!.y, s!.z, s!.yaw]); const d = [...w.deps.values()].find((q) => !was.has(q.id)); expect(d, `mur ${out.length} ställdes ut`).toBeTruthy(); out.push(d!); return d!; };
+    const DEPS = new Set(['mur', 'plank', 'grind1', 'grind2']); const first = place(b.q.x - R + 2, b.q.z - R + 4, b.q.x - R + 2, b.q.z - R); let end = linkEnds(first).sort((p, q) => q[0] - p[0])[0]!, dir: [number, number] = [(end[0] - first.x) / 2, (end[1] - first.z) / 2]; const start = linkEnds(first).find((p) => p !== end && Math.hypot(p[0] - end[0], p[1] - end[1]) > 1)!;
+    for (let i = 1; i < 20; i++) { if (i % 5 === 0) dir = [-dir[1], dir[0]]; const t = [end[0] + dir[0] * 1.6, end[1] + dir[1] * 1.6] as const, inn = [-dir[1], dir[0]] as const; const d = place(t[0] + inn[0] * 2.6, t[1] + inn[1] * 2.6, t[0], t[1]); const E = linkEnds(d); expect(Math.min(...E.map((p) => Math.hypot(p[0] - end[0], p[1] - end[1])))).toBeLessThan(0.02); end = Math.hypot(E[0][0] - end[0], E[0][1] - end[1]) > 1 ? E[0] : E[1]; }
+    return { ...b, out, gap: Math.hypot(end[0] - start[0], end[1] - start[1]) };
+  };
+  it('murar hakar i varandra, ringen sluts och ingen kommer in', () => {
+    const { w, c, p } = mkWorld(); const r = ring(w, c); expect(r.gap).toBeLessThan(0.05); const o = [r.q.x + 17, r.q.z + 2] as const; run(w, 0.2); for (const cop of [true, false]) { const path = w.grid.path(o[0], o[1], r.q.x + 5, r.q.z + 5, 20000, 6, cop, false); expect(!!path && w.grid.full, cop ? 'polisen' : 'tjuven').toBe(false); } expect(!!w.grid.path(o[0], o[1], r.q.x + 5, r.q.z + 5, 20000, 6, true, true) && w.grid.full, 'razzia').toBe(true);
+    // Ingen tar sig över genom att hoppa och klättra
+    for (const d of r.out.filter((_, i) => i % 3 === 0)) { const nx = d.x - r.q.x, nz = d.z - r.q.z, side = Math.sign(Math.sin(d.yaw) * nx + Math.cos(d.yaw) * nz), X = d.x + Math.sin(d.yaw) * side * 2, Z = d.z + Math.cos(d.yaw) * side * 2; put(p, X, w.col.height(X, Z), Z); const yaw = yawTo(X, Z, d.x, d.z); run(w, 4, (t) => { p.q.push(input(p, { mz: 1, yaw, ay: yaw, b: B_SPRINT | (t % 20 < 4 ? B_JUMP : 0) })); }); expect((p.mv.x - d.x) * Math.sin(d.yaw) * side + (p.mv.z - d.z) * Math.cos(d.yaw) * side, `mur vid ${d.x.toFixed(0)} ${d.z.toFixed(0)}`).toBeGreaterThan(0); }
+  }, 30000);
+  it('grinden öppnas för laget och av tutan, men inte för polisen', () => {
+    const { w, c, p } = mkWorld(); const r = ring(w, c, 'plank', 2), g = r.out[2]!; expect(g.k).toBe('grind2'); const n = [Math.sin(g.yaw), Math.cos(g.yaw)] as const, side = Math.sign((g.x - r.q.x) * n[0] + (g.z - r.q.z) * n[1]); const X = g.x + n[0] * side * 2, Z = g.z + n[1] * side * 2; for (const [a, k] of [[p, null], [c, 'dep']] as const) { put(a, X, w.col.height(X, Z), Z); aim(w, a, g.x, g.y + 1.2, g.z); const u = findUse(w, a); if (k) expect(u?.k).toBe(k); else expect(u === null || !!u.bad).toBe(true); command(w, a, 'use', ['dep', g.id]); run(w, 0.3); expect(g.on).toBe(!!k); if (!k) put(a, X + 40, w.col.height(X + 40, Z), Z); }
+    put(c, X + n[0] * side * 6, w.col.height(X, Z), Z + n[1] * side * 6); run(w, 14); expect(g.on, 'stängs av sig själv').toBe(false);
+    const car = [...w.cars.values()].find((q) => q.k === 'sedan') ?? [...w.cars.values()].find((q) => q.k !== 'police')!; car.x = g.x + n[0] * side * 9; car.z = g.z + n[1] * side * 9; car.y = w.col.height(car.x, car.z); car.yaw = yawTo(car.x, car.z, g.x, g.z); w.enterCar(c, car, 0); expect(c.car).toBe(car.id); run(w, 0.4, () => c.q.push(input(c, { b: B_HORN }))); expect(g.on, 'tutan').toBe(true); run(w, 5, () => c.q.push(input(c, { mz: 0.6 }))); expect((car.x - g.x) * n[0] * side + (car.z - g.z) * n[1] * side, 'bilen kom in').toBeLessThan(-1);
+  }, 30000);
+  it('polisen får inte röra muren utan husrannsakan, och byggskåpet lagar den', () => {
+    const { w, c, p } = mkWorld(); const r = ring(w, c), m = r.out[7]!, B = w.bases[0]!, hp = m.hp; hurtDep(w, m.id, 200, 'ram', p); expect(m.hp).toBe(hp); B.state = 'raid'; B.t = w.t + 200; hurtDep(w, m.id, 200, 'ram', p); expect(m.hp).toBeLessThan(hp); B.state = 'none'; const cup = [...w.deps.values()].find((d) => d.k === 'cupboard')!; cup.s![0] = mk('stone', 500); cup.s![1] = mk('metal', 200); m.hurt = -99; run(w, 20); expect(m.hp).toBe(hp); expect(count(cup.s!, 'stone')).toBeLessThan(500);
+  }, 30000);
+  it('polisbottarna slår sig igenom muren i en razzia, och hämtar murbräckan om de saknar den', () => {
+    for (const ram of [true, false]) {
+      const { w, c, p } = mkWorld(); const r = ring(w, c, 'mur', 2), box = addDep(w, CRIME, 'box2', r.q.x + 0.4, r.y, r.q.z - 0.6, 0, c.id); box.s![0] = mk('pack', 40); box.s![1] = mk('dirty', 8000); put(c, -200, w.col.height(-200, -200), -200); put(p, -200, w.col.height(-200, 0), 0); w.budget = 2000;
+      for (const n of ['Lind', 'Berg']) { const a = w.addPlayer(COP, n, randomLook(5), true); a.key = 'bot'; put(a, r.q.x + 24, w.col.height(r.q.x + 24, r.q.z + 12), r.q.z + 12); if (ram && n === 'Lind') a.inv[9] = mk('ram', 1); }
+      run(w, 0.4); const B = w.bases[0]!; B.ev = 80; B.state = 'wait'; B.t = 1; let t = 0; while (t < 240 && w.deps.has(box.id) && count(box.s!, 'pack')) { run(w, 1); t++; } expect(t, ram ? 'med murbräcka' : 'utan').toBeLessThan(ram ? 90 : 230); expect(r.out.some((d) => !w.deps.has(d.id) || d.on), 'det finns ett hål').toBe(true);
+    }
+  }, 60000);
+  it('murar kräver byggskåp', () => { const { w, c } = mkWorld(); const q = w.m.clearings[0]!; put(c, q.x, w.col.height(q.x, q.z), q.z); c.inv[3] = mk('mur', 2); command(w, c, 'sel', [3]); const n = w.deps.size; command(w, c, 'dep', [3, q.x, w.col.height(q.x, q.z - 4), q.z - 4, 0]); expect(w.deps.size).toBe(n); expect(count(c.inv, 'mur')).toBe(2); });
+  it('vridknappen vänder muren på samma plats, och framsidan hamnar utåt', () => {
+    const { w, c } = mkWorld(); const b = base(w, c); addDep(w, CRIME, 'cupboard', b.q.x + 0.9, b.y, b.q.z + 1.6, 0, c.id); const see = (x: number, z: number, tx: number, tz: number, rot: number) => { put(c, x, w.col.height(x, z), z); const v = aim(w, c, tx, w.col.height(tx, tz), tz), e = w.eye(c); return findDepSpot('plank', buildCtx(w), e.x, e.y, e.z, -Math.sin(v.yaw) * Math.cos(v.ap), Math.sin(v.ap), -Math.cos(v.yaw) * Math.cos(v.ap), rot, 7)!; };
+    const X = b.q.x, Z = b.q.z - 10, s = see(X, Z + 4, X, Z, 0); expect(s.ok, s.why).toBe(true); expect(Math.cos(s.yaw)).toBeLessThan(-0.9); addDep(w, CRIME, 'plank', s.x, s.y, s.z, s.yaw, c.id); const p = see(X + 3.4, Z + 4, X + 3.4, Z, 0), q = see(X + 3.4, Z + 4, X + 3.4, Z, Math.PI / 12); expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeLessThan(0.01); expect(Math.cos(p.yaw - q.yaw)).toBeCloseTo(-1, 3); expect(Math.cos(p.yaw - s.yaw)).toBeCloseTo(1, 3);
+  });
+  it('lönndörren hittas bara av den som letar', () => {
+    const { w, c, p } = mkWorld(); const b = base(w, c), D = [...w.pieces.values()].find((q) => q.k === 'door')!; const d = addDep(w, CRIME, 'lonn', D.x, D.y, D.z, D.yaw, c.id, D.id); run(w, 0.2); const B = w.bases[0]!; put(p, D.x + Math.sin(D.yaw) * 1.4, b.y, D.z + Math.cos(D.yaw) * 1.4); aim(w, p, d.x, d.y + 1.2, d.z); expect(findUse(w, p)?.k).not.toBe('leta'); B.state = 'raid'; B.t = w.t + 200; const u = findUse(w, p); expect(u?.k).toBe('leta'); expect(u!.label ?? '').not.toMatch(/lönn/i); command(w, p, 'use', ['leta', d.id]); run(w, 3.6); expect(d.on).toBe(true);
   });
 });
 describe('användknappen', () => {
