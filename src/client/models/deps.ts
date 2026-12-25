@@ -9,6 +9,7 @@ import { ODLING } from './hem_odling.ts';
 import { TEKNIK } from './hem_teknik.ts';
 import { grenLv, plantLv } from './planta.ts';
 import { LUCKA } from './lucka.ts';
+import { EXTRA, vaggsak } from './hem_extra.ts';
 
 const HP = Math.PI / 2, TAU = Math.PI * 2;
 type Bo = { ry?: number; rx?: number; rz?: number; c?: boolean };
@@ -124,7 +125,7 @@ const MOV: Record<string, Fn> = {
 export const medNiva = (l: THREE.BufferGeometry[]): THREE.BufferGeometry => { l[0]!.userData.lv = l; return l[0]!; };
 const cache = new Map<string, THREE.BufferGeometry>();
 export function depGeo(k: string, on = true, v = 0): THREE.BufferGeometry {
-  const key = `${k}|${on ? 1 : 0}|${v}`, hit = cache.get(key); if (hit) return hit; const g = new Geo(); g.lod = true; (ODLING[k] ?? TEKNIK[k] ?? MOBLER[k] ?? DEPS[k] ?? MOV[k] ?? LUCKA[k] ?? ((q: Geo) => { const d = DEPLOY[k]; q.m({ c: 0xff00ff }); q.box(d?.w ?? 0.3, d?.h ?? 0.3, d?.dp ?? 0.3, 0.01); }))(g, { on, v, r: new Rng(11 + k.length * 13 + k.charCodeAt(0) * 7 + k.charCodeAt(k.length - 1)) }); const b = medNiva(g.levels()); cache.set(key, b); return b;
+  const key = `${k}|${on ? 1 : 0}|${v}`, hit = cache.get(key); if (hit) return hit; if (k.startsWith('vs:')) { const b = medNiva(vaggsak(k.slice(3)).levels()); cache.set(key, b); return b; } const g = new Geo(); g.lod = true; (ODLING[k] ?? TEKNIK[k] ?? MOBLER[k] ?? DEPS[k] ?? MOV[k] ?? LUCKA[k] ?? EXTRA[k] ?? ((q: Geo) => { const d = DEPLOY[k]; q.m({ c: 0xff00ff }); q.box(d?.w ?? 0.3, d?.h ?? 0.3, d?.dp ?? 0.3, 0.01); }))(g, { on, v, r: new Rng(11 + k.length * 13 + k.charCodeAt(0) * 7 + k.charCodeAt(k.length - 1)) }); const b = medNiva(g.levels()); cache.set(key, b); return b;
 }
 export const plantGeo = (st: number, strain: number): THREE.BufferGeometry => medNiva(plantLv(st, strain));
 export const grenGeo = (v: number): THREE.BufferGeometry => medNiva(grenLv(v));

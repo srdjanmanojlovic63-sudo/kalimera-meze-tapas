@@ -36,7 +36,7 @@ export interface Cont { id: number; k: ContK; x: number; y: number; z: number; y
 
 export interface Plant { g: string; gr: number; w: number; hp: number; x: boolean; f: number }
 export interface DepS extends Dep {
-  s: Slot[] | null; pl: (Plant | null)[] | null; wtr: number; p: number; t: number; cn: number[]; net: number; heat: number; coin: number; chg: number; code: number; hurt: number; dose: number; /** tunnellucka: grävda meter härifrån, och om polisen har hittat den */ dug?: number; hitt?: boolean;
+  s: Slot[] | null; pl: (Plant | null)[] | null; wtr: number; p: number; t: number; cn: number[]; net: number; heat: number; coin: number; chg: number; code: number; hurt: number; dose: number; /** tunnellucka: grävda meter härifrån, och om polisen har hittat den */ dug?: number; hitt?: boolean; /** panikknapp: det den släckte */ av?: number[];
 }
 export interface PieceS extends Piece { team: Team; hurt: number }
 

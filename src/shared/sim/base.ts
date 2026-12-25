@@ -1,6 +1,6 @@
 /** Spelarnas hus: placering, uppgradering, ras, el, odling, mining, hembränning och larm. */
 import { clamp, damp, dirFrom, dist2, fwdX, fwdZ } from '../math.ts';
-import { DEPLOY, GRADES, PIECES, pieceCost, pieceHp, type PieceKind } from '../data/build.ts';
+import { DEPLOY, GRADES, PAVAGG, PIECES, pieceCost, pieceHp, type PieceKind } from '../data/build.ts';
 import { ITEMS } from '../data/items.ts';
 import { CARS } from '../data/cars.ts';
 import { F_MOVE, F_SHOT } from '../world/collide.ts';
@@ -8,6 +8,7 @@ import { YARD, checkLink, depShapes, findDepSpot, isFloor, isRoof, pieceShapes, 
 import { COP, CRIME, DEAD, JAIL, OK, type Actor, type Base, type DepS, type Item, type PieceS, type Plant, type Slot, type Team } from './types.ts';
 import { addTo, canPay, count, held, heldK, mk, nItems, pay, take } from './inv.ts';
 import { knyt, rasa } from './tunnel.ts';
+import { elda, vakter } from './hus.ts';
 import type { World } from './world.ts';
 
 /** Listorna hämtas på nytt varje gång de läses, annars är de tomma vid andra genomgången. */
@@ -81,10 +82,12 @@ export function cmdWire(w: World, a: Actor, i: number, j: number): void { const 
 const gpus = (d: DepS) => count(d.s!, 'gpu');
 export const draw = (d: DepS): number => { const q = DEPLOY[d.k]!; if (!q.pw || q.pw > 0 || !d.on) return 0; if (d.k === 'rig') { const g = gpus(d); return g ? 1 + 3 * g : 0; } if (d.k === 'packer') return count(d.s!, 'weed') ? 2 : 0; if (d.k === 'still') return d.t > 0 || count(d.s!, 'potato') >= 10 ? 3 : 0; return -q.pw; };
 export interface Net { id: number; sup: number; dem: number; bat: number; cap: number; n: number }
-function power(w: World): void {
+/** Bruten strömbrytare, eller en rörelsevakt som inte ser någon. */
+const bruten = (d: DepS): boolean => (d.k === 'switch' && !d.on) || (d.k === 'sensor' && d.p < 0.5);
+export function power(w: World): void {
   let id = 0; const seen = new Set<number>(); const sun = w.sun(), /* strålkastaren har en skymningssensor */ sleep = (d: DepS) => d.k === 'flood' && sun > 0.35; w.nets.clear();
   for (const s of w.deps.values()) {
-    if (seen.has(s.id) || !DEPLOY[s.k]!.el) continue; id++; const q = [s], g: DepS[] = []; seen.add(s.id); while (q.length) { const d = q.pop()!; g.push(d); if (d.k === 'switch' && !d.on) continue; for (const c of d.cn) { const o = w.deps.get(c); if (o && !seen.has(o.id) && !(o.k === 'switch' && !o.on)) { seen.add(o.id); q.push(o); } } }
+    if (seen.has(s.id) || !DEPLOY[s.k]!.el) continue; id++; const q = [s], g: DepS[] = []; seen.add(s.id); while (q.length) { const d = q.pop()!; g.push(d); if (bruten(d)) continue; for (const c of d.cn) { const o = w.deps.get(c); if (o && !seen.has(o.id) && !bruten(o)) { seen.add(o.id); q.push(o); } } }
     let sup = 0, dem = 0; const gens: DepS[] = [], bats: DepS[] = []; for (const d of g) { d.net = id; if (!sleep(d)) dem += draw(d); if (d.k === 'solar') { d.p = clamp(sun * 1.05, 0, 1); sup += 6 * d.p; } else if (d.k === 'tap') { d.p = d.on ? 1 : 0; sup += d.on ? 26 : 0; } else if (d.k === 'gen') gens.push(d); else if (d.k === 'battery') bats.push(d); }
     for (const e of gens) { const need = dem > sup + 0.01 || bats.some((b) => b.chg < 0.98); const run = !!e.on && need && (e.t > 0 || count(e.s!, 'fuel') > 0); const was = e.p; if (run) { if (e.t <= 0) { take(e.s!, 'fuel', 1); e.t = 9; } e.t -= 0.55 + 0.45 * clamp((dem - sup) / 16, 0, 1); sup += 16; e.p = 1; } else e.p = 0; if (was !== e.p) w.mark('D', e.id); }
     let extra = sup - dem; for (const b of bats) { const old = Math.round(b.chg * 10); if (extra > 0) { const c = Math.min(extra, 14, (1 - b.chg) * 900); b.chg = Math.min(1, b.chg + c / 900); extra -= c; } else if (extra < 0 && b.chg > 0) { const c = Math.min(-extra, 14, b.chg * 900); b.chg -= c / 900; extra += c; sup += c; } b.p = b.chg > 0.01 ? 1 : 0; if (Math.round(b.chg * 10) !== old) w.mark('D', b.id); }
@@ -127,6 +130,7 @@ function machines(w: World, dt: number): void {
     else if (d.k === 'cam' && d.p > 0.5) sentry(w, d, 20, 0.45, rout.some((r) => Math.hypot(r.x - d.x, r.z - d.z) < 30)); else if (d.k === 'alarm' && d.p > 0.5) { for (const a of w.actors.values()) if (a.kind === 'pl' && a.team !== d.team && a.st === OK && !a.mv.tn && Math.hypot(a.mv.x - d.x, a.mv.y + 1 - d.y, a.mv.z - d.z) < 7 && w.t > d.t) { d.t = w.t + 12; w.snd('alarmhome', d.x, d.y, d.z, 90); w.team(d.team, 'Rörelselarmet tjuter!', 'bad'); w.emit({ e: 'ping', tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: 'enemy' }); } }
     else if (d.k === 'cupboard' && w.tick % 90 < 30) { let b: PieceS | null = null; for (const p of w.pieces.values()) if (p.team === d.team && p.hp < pieceHp(p.k, p.g) - 1 && w.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < 20 && (!b || p.hp / pieceHp(p.k, p.g) < b.hp / pieceHp(b.k, b.g))) b = p; if (b) { const c = Object.fromEntries(Object.entries(pieceCost(b.k, b.g)).map(([k, n]) => [k, Math.max(1, Math.ceil(n * 0.1))])); if (canPay(d.s!, c)) { pay(d.s!, c); b.hp = Math.min(pieceHp(b.k, b.g), b.hp + pieceHp(b.k, b.g) * 0.25); w.mark('P', b.id); } } else { /* sedan murar, grindar och dörrar */ let e: DepS | null = null; for (const p of w.deps.values()) { const f = DEPLOY[p.k]!; if (p.team === d.team && (f.link || f.use === 'door') && p.hp < f.hp - 1 && w.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < YARD + 2 && (!e || p.hp / f.hp < e.hp / DEPLOY[e.k]!.hp)) e = p; } if (e) { const f = DEPLOY[e.k]!, c = Object.fromEntries(Object.entries(f.cost).map(([k, n]) => [k, Math.max(1, Math.ceil(n * 0.1))])); if (canPay(d.s!, c)) { pay(d.s!, c); e.hp = Math.min(f.hp, e.hp + f.hp * 0.25); w.mark('D', e.id); } } } }
     else if (d.k === 'spikes') for (const c of w.cars.values()) { if (c.flat || Math.hypot(c.vx, c.vz) < 2 || dist2(c.x, c.z, d.x, d.z) > CARS[c.k]!.hl + 1.6) continue; c.flat = true; w.snd('tire', c.x, c.y, c.z, 60); w.mark('V', c.id); hurtDep(w, d.id, 60, 'melee', null); }
+    else if (d.k === 'kamin') elda(w, d);
     else if (d.k === 'switch' || d.k === 'stereo') d.p = d.k === 'switch' ? (d.on ? 1 : 0) : d.p;
   }
 }
@@ -136,9 +140,10 @@ function sentry(w: World, d: DepS, r: number, cone: number, net: boolean): void 
 function traps(w: World): void { for (const d of w.deps.values()) { if (d.k !== 'trap' || w.t < d.t || !count(d.s!, 'a12')) continue; for (const a of w.actors.values()) { if (a.kind !== 'pl' || a.team === d.team || a.st !== OK || a.car) continue; const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz); if (l > 8.5 || Math.abs(a.mv.y - d.y) > 1.6 || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < 0.72 || !w.col.los(d.x + Math.sin(d.yaw) * 0.5, d.y + 0.75, d.z + Math.cos(d.yaw) * 0.5, a.mv.x, a.mv.y + 1.1, a.mv.z, F_SHOT)) continue; take(d.s!, 'a12', 1); d.t = w.t + 1.3; w.snd('shotgun', d.x, d.y + 0.8, d.z, 200); w.emit({ e: 'shot', a: 0, g: 'shotgun', ...dRef(d), y: d.y + 0.78, h: [a.mv.x, a.mv.y + 1.1, a.mv.z, 6], r: 200 }); w.hurt(a, 52 * (1 - l / 14), null, 'trap', { dx: dx / l, dz: dz / l }); w.mark('D', d.id); break; } } }
 
 // ---------- Ras och baser ----------
+const vaggBakom = (w: World, d: DepS, h: number): boolean => { const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw); return !!w.col.raycast(d.x + nx * 0.2, d.y + h, d.z + nz * 0.2, -nx, 0, -nz, 0.8, F_MOVE, d.id); };
 function collapse(w: World): void {
   const l = [...w.pieces.values()]; const before = l.map((p) => p.st); const bad = stability(l); l.forEach((p, i) => { if (Math.abs(p.st - before[i]!) > 0.05) w.mark('P', p.id); }); w.stabDirty = false; if (bad.length) { for (const p of bad) removePiece(w, p.id); w.snd('collapse', bad[0]!.x, bad[0]!.y, bad[0]!.z, 120); w.stabDirty = true; }
-  for (const d of [...w.deps.values()]) { const def = DEPLOY[d.k]!; if (def.link) continue; if (d.pid) { if (!w.pieces.has(d.pid)) removeDep(w, d.id, true); continue; } if (def.at === 'floor' || def.at === 'any' || def.at === 'ground') { const g = w.col.ground(d.x, d.z, 0.15, d.y + 0.12, d.id).y; if (d.y - g > 0.25 && !(d.k === 'switch' || d.k === 'tap' || d.k === 'router')) removeDep(w, d.id, true); } else if (def.at === 'ceil') { const c = w.col.ceiling(d.x, d.z, 0.1, d.y - 0.2, d.id); if (c > d.y + 0.3) removeDep(w, d.id, true); } else if (def.at === 'wall') { const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw); const h = w.col.raycast(d.x + nx * 0.2, d.y, d.z + nz * 0.2, -nx, 0, -nz, 0.8, F_MOVE, d.id); if (!h) removeDep(w, d.id, true); } }
+  for (const d of [...w.deps.values()]) { const def = DEPLOY[d.k]!; if (def.link) continue; if (d.pid) { if (!w.pieces.has(d.pid)) removeDep(w, d.id, true); continue; } if (def.at === 'floor' || def.at === 'any' || def.at === 'ground') { const g = w.col.ground(d.x, d.z, 0.15, d.y + 0.12, d.id).y; if (d.y - g > 0.25 && !(PAVAGG.has(d.k) && vaggBakom(w, d, def.h / 2))) removeDep(w, d.id, true); } else if (def.at === 'ceil') { const c = w.col.ceiling(d.x, d.z, 0.1, d.y - 0.2, d.id); if (c > d.y + 0.3) removeDep(w, d.id, true); } else if (def.at === 'wall' && !vaggBakom(w, d, 0)) removeDep(w, d.id, true); }
 }
 /** Grupperar allt de kriminella byggt till baser som polisen kan utreda. */
 function cluster(w: World): void {
@@ -146,5 +151,5 @@ function cluster(w: World): void {
   for (let i = 0; i < pts.length; i++) { if (used[i]) continue; const g = [i]; used[i] = true; for (let q = 0; q < g.length; q++) for (let j = 0; j < pts.length; j++) if (!used[j] && dist2(pts[g[q]!]!.x, pts[g[q]!]!.z, pts[j]!.x, pts[j]!.z) < 13) { used[j] = true; g.push(j); } if (g.length < 3 && !g.some((q) => pts[q]!.h > 0)) continue; let x = 0, y = 0, z = 0; for (const q of g) { x += pts[q]!.x; y += pts[q]!.y; z += pts[q]!.z; } x /= g.length; y /= g.length; z /= g.length; let r = 3; for (const q of g) r = Math.max(r, dist2(x, z, pts[q]!.x, pts[q]!.z) + 2); const m = old.find((b) => !out.includes(b) && dist2(b.x, b.z, x, z) < Math.max(18, b.r)); const an = w.rng.next() * 6.28, of = 22 + w.rng.next() * 38; const b: Base = m ?? { id: w.id(), x, y, z, r, ev: 0, hot: 0, smell: 0, pow: 0, state: 'none', t: 0, seized: 0, scan: 0, ox: Math.cos(an) * of, oz: Math.sin(an) * of, imm: 0, born: w.t, src: {} }; b.x = x; b.y = y; b.z = z; b.r = r; out.push(b); }
   for (const b of old) if (!out.includes(b) && b.state === 'raid') out.push(b); w.bases = out;
 }
-export function stepBase(w: World, dt: number): void { if (w.stabDirty && w.tick % 3 === 0) collapse(w); if (w.baseDirty && w.tick % 15 === 1) cluster(w); const s = w.tick % 30; if (s === 2) power(w); if (s === 5) grow(w, 1); if (s === 9) machines(w, 1); if (w.tick % 6 === 4) traps(w); void dt; }
+export function stepBase(w: World, dt: number): void { if (w.stabDirty && w.tick % 3 === 0) collapse(w); if (w.baseDirty && w.tick % 15 === 1) cluster(w); const s = w.tick % 30; if (s === 2) power(w); if (s === 5) grow(w, 1); if (s === 9) machines(w, 1); if (w.tick % 6 === 4) { traps(w); vakter(w, 0.2); } void dt; }
 export { held, dirFrom, zoneOk };

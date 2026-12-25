@@ -42,12 +42,20 @@ varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varyin
 ${BERG_GLSL}
 ${JORD_GLSL}
 ${MARK_GLSL}
+/* Eld på ett stående ark: q.x 0–1 tvärs, q.y 0 vid veden och 1 överst. Fyra tydliga färgband som slickar uppåt. a = 0 utanför lågan */
+vec4 eld(vec2 q,float fas){
+  float t=uTime+fas*7.3, k=abs(q.x*2.-1.), y=q.y, sv=(texture(uNoise,vec2(fas*3.7,y*.21-t*.19)).g-.5)*.55*y, x=q.x+sv;
+  float n=texture(uNoise,vec2(x*.36+fas*2.1,y*.17-t*.24)).r*.6+texture(uNoise,vec2(x*.83-fas*1.7,y*.40-t*.46)).g*.4;
+  float f=n*2.5+.55*(1.-k*k)-y*1.42-1.02-.5*smoothstep(.8,1.,k);
+  vec3 c=mix(vec3(1.3,.09,.01),vec3(2.7,.44,.02),smoothstep(.06,.12,f)); c=mix(c,vec3(3.7,1.2,.06),smoothstep(.27,.34,f)); c=mix(c,vec3(4.6,2.7,.42),smoothstep(.56,.66,f));
+  return vec4(c,step(.0,f)); }
 void main(){
   if(vP.y<uClipY||(uEj<.5&&ihal(vP))) discard;
   int lay=int(vM.x+.5), fl=int(vM.w+.5);
   float em=vM.y/255.; em=em*em*10.;
   float ro=vM.z/255.; bool paint=(fl&64)!=0;
   if((fl&128)!=0){ int k=int(vM.z/8.+.5); em*=k==0?uCarA.x:k==1?uCarA.y:k==2?uCarA.z:k==3?uCarA.w:k==4?uCarB.x:k==5?uCarB.y:uCarB.w; ro=.25; }
+  if(lay==${L.hud}){ vec4 e=eld(vUv,ro); if(e.a<.5) discard; gl_FragColor=vec4(fogged(e.rgb*em*.25,vP,cameraPosition),1.); return; } // rörlig eld
   bool mdl=lay>=64; float metal=(fl&16)!=0?1.:0.; vec2 uv=vUv; vec4 ta,tn;
   if(mdl){ // färdig modell: egen bild i stället för världens lager
     vec3 q=vec3(vUv,float(lay-64)); ta=texture(uMdl,q); vec4 mr=texture(uMdn,q); em*=ta.a; ta=vec4(toLin(ta.rgb)*.8,1.); tn=vec4(mr.x,1.-mr.y,mr.z*.8,1.); metal=mr.w;

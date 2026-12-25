@@ -136,6 +136,8 @@ float D_ggx(float nh,float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; return a2/(PI*d
 vec3 grassTone(vec3 a, vec2 p){ float m1=texture(uNoise,p*.017).r, m2=texture(uNoise,p*.0041+.21).g, m3=texture(uNoise,p*.0013+.6).b; a*=.72+.34*m1+.26*m2; return mix(a,a*vec3(1.13,1.01,.80),smoothstep(.45,.75,m3)*.55); }
 
 /** Stylized men fysiskt förankrad ljussättning. */
+// Hur kulört ett ljus är: 0 = vanlig varm lampa, 1 = neon
+float kulor(vec3 c){ float a=max(c.r,max(c.g,c.b)); return smoothstep(.62,.93,1.-min(c.r,min(c.g,c.b))/max(a,1e-4)); }
 vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 L=uSunDir;
   float nl=dot(s.n,L), gl=dot(s.ng,L);
@@ -160,11 +162,11 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   #ifdef LEAF
   float hk=0.;
   #else
-  float hk=.6*smoothstep(.3,.5,s.sss); lampL=mix(lampL,vec3(dot(lampL,vec3(.36,.44,.20))),hk);
+  float hk=.6*smoothstep(.3,.5,s.sss); lampL=mix(lampL,vec3(dot(lampL,vec3(.36,.44,.20))),hk*mix(.3,1.,kulor(lampL)));
   #endif
   vec3 amb=ambientAt(s.n)*mix(.1,1.,skyv)*s.ao;
   // Lyft skuggor mot kallt, ljus mot varmt
-  vec3 dif=amb+lampL*s.ao+uSunCol*direct;
+  vec3 dif=amb+uSunCol*direct, lam=lampL*s.ao;
   // Varm terminator (ger hudton och målad känsla)
   float term=smoothstep(-.25,.12,nl)*(1.-smoothstep(.12,.55,nl))*sh;
   dif+=uSunCol*term*(gSk>.9?vec3(.21,.080,.045):gSk>.1?vec3(.115,.085,.055):vec3(.34,.10,.04))*(.25+s.sss*1.3); // hår får ingen blodröd skuggkant
@@ -188,10 +190,13 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
     if(ld.w>-1.5) att*=smoothstep(ld.w,mix(ld.w,1.,.45),dot(-d,ld.xyz));
     if(att<.002) continue;
     float n0=dot(s.n,d);
-    dif+=mix(lc.rgb,vec3(dot(lc.rgb,vec3(.36,.44,.20))),hk*.7)*(1.-hk*.3)*att*sat((n0+.28)/1.28);
+    lam+=mix(lc.rgb,vec3(dot(lc.rgb,vec3(.36,.44,.20))),hk*.7*mix(.3,1.,kulor(lc.rgb)))*(1.-hk*.3)*att*sat((n0+.28)/1.28);
     vec3 H=normalize(d+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);
     spec+=lc.rgb*att*sat(n0*3.)*min(D_ggx(nh,a)*.22,5.)*(F0+(1.-F0)*f);
   }
+  // Under en stark lampa får ansiktet färg i stället för att bränna ut till vitt
+  if(hk>0.){ float q=dot(lam,vec3(.36,.44,.20))-.8; if(q>0.) lam*=mix(1.,(.8+q/(1.+q*.8))/(.8+q),hk/.6); }
+  dif+=lam;
   float fr=pow(1.-nv,4.)*mix(.35,1.,thin);
   vec3 R=reflect(-V,s.n);
   vec3 F=F0+(max(vec3(1.-s.r),F0)-F0)*fr;

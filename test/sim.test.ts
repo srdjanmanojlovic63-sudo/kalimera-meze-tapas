@@ -3,7 +3,8 @@ import { World } from '../src/shared/sim/world.ts';
 import { noInput, B_CROUCH, B_SPRINT, B_FIRE, B_AIM, B_HORN, B_JUMP, type Input } from '../src/shared/sim/move.ts';
 import { command, findUse } from '../src/shared/sim/uses.ts';
 import { addDep, addPiece, buildCtx, cross, hurtDep, link, removeDep, removePiece } from '../src/shared/sim/base.ts';
-import { findDepSpot, findPieceSpot, gangNej, linkEnds, ut, verifySpot } from '../src/shared/sim/building.ts';
+import { findDepSpot, findPieceSpot, gangNej, krok, linkEnds, ut, verifySpot } from '../src/shared/sim/building.ts';
+import { grasrok } from '../src/shared/sim/hus.ts';
 import type { Gang } from '../src/shared/world/gang.ts';
 import { loadWorld, saveWorld } from '../src/shared/net/save.ts';
 import { count, give, mk } from '../src/shared/sim/inv.ts';
@@ -155,6 +156,42 @@ export function base(w: World, c: Actor) {
   const q = w.m.clearings[0]!, y = Math.max(...[-3, 0, 3].flatMap((a) => [-3, 0, 3].map((b) => w.col.height(q.x + a, q.z + b)))) + 0.22; for (const x of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) addPiece(w, CRIME, 'fsq', q.x + x, y, q.z + z, 0, 1); for (const x of [-1.5, 1.5]) { addPiece(w, CRIME, x > 0 ? 'door' : 'wall', q.x + x, y, q.z + 3, 0, 1); addPiece(w, CRIME, 'wall', q.x + x, y, q.z - 3, Math.PI, 1); addPiece(w, CRIME, 'wall', q.x + 3, y, q.z + x, Math.PI / 2, 1); addPiece(w, CRIME, 'wall', q.x - 3, y, q.z + x, -Math.PI / 2, 1); } for (const x of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) addPiece(w, CRIME, 'floor', q.x + x, y + 3, q.z + z, 0, 1);
   const D = (k: string, x: number, h: number, z: number, yaw = 0) => addDep(w, CRIME, k, q.x + x, y + h, q.z + z, yaw, c.id); const planter = D('planter', -1.8, 0, -1.8), lamp = D('growlamp', -1.8, 2.78, -1.8), gen = D('gen', 2.2, 0, -2.2), rig = D('rig', 2.2, 0, 0), router = D('router', 2.2, 0.95, 0), tank = D('tank', -2.2, 0, 1.4), spr = D('sprinkler', -1.6, 2.78, -0.8); for (const d of [lamp, rig, router, spr]) link(w, gen, d); gen.s![0] = mk('fuel', 200); gen.s![1] = mk('fuel', 200); rig.s![0] = mk('gpu', 2); tank.wtr = 300; run(w, 1); for (const h of w.bases) h.born = -999; return { q, y, planter, lamp, gen, rig, router, tank };
 }
+describe('rörelsevakt, panikknapp, kamin och vapenvägg', () => {
+  /** Klipper alla kablar till d och kopplar in den mellan de andra. */
+  const koppla = (w: World, d: DepS, ...till: DepS[]) => { for (const o of w.deps.values()) o.cn = o.cn.filter((i) => i !== d.id); d.cn = []; for (const o of till) link(w, d, o); };
+  const anv = (w: World, a: Actor, x: number, y: number, z: number, k: string, id: number) => { aim(w, a, x, y, z); const u = findUse(w, a); expect(u?.k, u?.label).toBe(k); command(w, a, 'use', [k, id]); return u!; };
+  it('rörelsevakten tänder när någon kommer, håller i sig tio sekunder och går att ställa om', () => {
+    const { w, c, p } = mkWorld(), { q, y, gen } = base(w, c); put(c, q.x + 40, w.col.height(q.x + 40, q.z), q.z); put(p, q.x + 40, w.col.height(q.x + 40, q.z + 4), q.z + 4); const v = addDep(w, CRIME, 'sensor', q.x, y + 1.5, q.z - 2.84, 0, c.id), l = addDep(w, CRIME, 'lampc', q.x, y + 2.78, q.z, 0, c.id); koppla(w, v, gen); koppla(w, l, v); run(w, 1.5); expect(l.p).toBe(0);
+    put(c, q.x, y, q.z + 1); run(w, 0.4); expect(v.p).toBe(1); expect(l.p, 'strömmen släpps fram direkt').toBe(1); put(c, q.x + 40, w.col.height(q.x + 40, q.z), q.z); run(w, 8); expect(l.p).toBe(1); run(w, 3); expect(l.p).toBe(0);
+    /* bakom väggen syns man inte */ put(c, q.x, w.col.height(q.x, q.z - 5), q.z - 5); run(w, 0.5); expect(v.p).toBe(0);
+    put(c, q.x, y, q.z - 1.2); run(w, 0.3); const u = anv(w, c, v.x, v.y + 0.16, v.z, 'vakt', v.id); expect(u.sub).toContain('tänder för alla'); expect(v.v).toBe(1); run(w, 0.4); expect(l.p, 'nu bryr den sig bara om främlingar').toBe(0); put(p, q.x, y, q.z + 1); run(w, 0.4); expect(l.p).toBe(1);
+    command(w, c, 'use', ['vakt', v.id]); expect(v.v).toBe(2); expect(v.p, 'släcker när polisen är där').toBe(0); run(w, 0.2); expect(l.p).toBe(0); put(p, q.x + 40, w.col.height(q.x + 40, q.z + 4), q.z + 4); run(w, 11); expect(l.p).toBe(1);
+  });
+  it('panikknappen släcker och stänger allt, och sätter på just det igen', () => {
+    const { w, c } = mkWorld(), { q, y, gen, rig, lamp, router } = base(w, c); const dörr = addDep(w, CRIME, 'door1', q.x + 1.5, y, q.z + 3, 0, c.id, [...w.pieces.values()].find((r) => r.k === 'door')!.id), b = addDep(w, CRIME, 'panik', q.x, y + 1.2, q.z - 2.83, 0, c.id), tv = addDep(w, CRIME, 'tvset', q.x - 2, y, q.z + 2.4, 0, c.id); tv.on = false; run(w, 1.2); expect(lamp.p).toBe(1); command(w, c, 'close', []); put(c, q.x, y, q.z - 1.3);
+    dörr.on = true; dörr.t = w.t + 99; const u = anv(w, c, b.x, b.y + 0.16, b.z, 'panik', b.id); expect(u.bad).toBe(true); expect([gen.on, rig.on, lamp.on, router.on, dörr.on]).toEqual([false, false, false, true, false]); expect(lamp.p, 'mörkt på en gång').toBe(0); expect(b.v).toBe(1);
+    run(w, 1); expect(anv(w, c, b.x, b.y + 0.16, b.z, 'panik', b.id).label).toBe('Sätt på allt igen'); expect([gen.on, rig.on, lamp.on, tv.on, dörr.on]).toEqual([true, true, true, false, false]); run(w, 1.2); expect(lamp.p).toBe(1);
+  });
+  it('kaminen eldar ved, läker och bränner upp bevisen men inte metallen', () => {
+    const { w, c } = mkWorld(), { q, y } = base(w, c); const k = addDep(w, CRIME, 'kamin', q.x, y, q.z + 2.5, Math.PI, c.id); k.s![0] = mk('weed', 60); k.s![1] = mk('pistol', 1, 5); k.s![2] = mk('dirty', 9000); put(c, q.x, y, q.z + 0.4); c.hp = 70; run(w, 3); expect(k.p, 'utan ved blir det ingen eld').toBe(0); expect(count(k.s!, 'weed')).toBe(60);
+    k.s![3] = mk('wood', 50); run(w, 3); expect(k.p).toBe(1); expect(grasrok(k)).toBe(true); run(w, 12); expect(count(k.s!, 'weed')).toBe(0); expect(count(k.s!, 'dirty')).toBe(0); expect(count(k.s!, 'pistol')).toBe(1); expect(grasrok(k)).toBe(false); expect(c.hp).toBeGreaterThan(85); expect(count(k.s!, 'wood')).toBeGreaterThan(36); expect(count(k.s!, 'wood')).toBeLessThan(44);
+    const hp = c.hp; put(c, q.x, y, q.z + 1.5); k.s![0] = mk('moon', 1); run(w, 1.2); expect(c.hp, 'spriten flammar upp').toBeLessThan(hp - 8); /* släck den från panelen */ aim(w, c, k.x, k.y + 0.6, k.z); command(w, c, 'use', ['open', k.id]); expect(c.open).toBe(k.id); command(w, c, 'av', []); expect(k.on).toBe(false); expect(k.p).toBe(0); const n = count(k.s!, 'wood'); run(w, 4); expect(count(k.s!, 'wood')).toBe(n); command(w, c, 'av', []); run(w, 1.2); expect(k.p).toBe(1);
+  });
+  it('på vapenväggen hänger man upp det man håller i, och det kommer tillbaka i handen med samma skott', () => {
+    const { w, c } = mkWorld(), { q, y } = base(w, c); put(c, q.x - 1.5, y, q.z + 0.6); c.inv[1] = mk('vapen', 1); const e = w.eye(c), f = findDepSpot('vapen', buildCtx(w), e.x, e.y, e.z, 0, 0, 1, 0)!; expect(f.why).toBeUndefined(); expect(f.ok).toBe(true); command(w, c, 'dep', [1, f.x, f.y, f.z, f.yaw]); const d = [...w.deps.values()].find((v) => v.k === 'vapen')!; expect(d).toBeTruthy();
+    /* halvvägs ut i dörrhålet får den inte plats */ expect(findDepSpot('vapen', buildCtx(w), q.x + 0.4, e.y, e.z, 0, 0, 1, 0)?.ok ?? false).toBe(false);
+    c.inv[0] = mk('rifle', 1, 17); command(w, c, 'sel', [0]); const [x, h, z] = krok(d, 2); expect(anv(w, c, x, h, z, 'upp', d.id).label).toBe('Häng upp Karbin AK 7'); expect(c.inv[0]).toBeNull(); expect(d.s![2]).toMatchObject({ k: 'rifle', d: 17 }); expect(anv(w, c, x, h, z, 'ner', d.id).label).toBe('Ta ner Karbin AK 7'); expect(c.inv[0]).toMatchObject({ k: 'rifle', d: 17 }); expect(d.s![2]).toBeNull();
+    /* bara vapen och verktyg, och mitt emellan krokarna öppnar man hela väggen */ c.inv[0] = mk('wood', 50); aim(w, c, x, h, z); expect(findUse(w, c)!.k).toBe('open'); command(w, c, 'use', ['open', d.id]); command(w, c, 'mv', [0, 0, 1, 0, 0]); expect(d.s!.every((r) => !r)).toBe(true);
+  });
+  it('röken blir grön medan det brinner gräs, och allt är som man lämnade det när man laddar sparfilen', () => {
+    const { w, c } = mkWorld(), { q, y, lamp } = base(w, c); put(c, q.x, y, q.z); const k = addDep(w, CRIME, 'kamin', q.x, y, q.z + 2.5, Math.PI, c.id), v = addDep(w, CRIME, 'sensor', q.x + 1.5, y + 1.5, q.z - 2.84, 0, c.id), p = addDep(w, CRIME, 'panik', q.x, y + 1.2, q.z - 2.83, 0, c.id), g = addDep(w, CRIME, 'vapen', q.x - 1.5, y + 1.6, q.z - 2.83, 0, c.id);
+    k.s![0] = mk('wood', 40); run(w, 2.2); expect(k.p).toBe(1); expect(k.v ?? 0).toBe(0); k.s![1] = mk('weed', 200); run(w, 1.2); expect(k.v, 'grön rök').toBe(1); v.v = 2; g.s![4] = mk('rifle', 1, 17); put(c, q.x, y, q.z - 1.3); anv(w, c, p.x, p.y + 0.16, p.z, 'panik', p.id); expect(p.v).toBe(1); expect(lamp.on).toBe(false); expect(p.av).toContain(lamp.id);
+    const d = JSON.parse(JSON.stringify(saveWorld(w))), n = new World({ seed: 9 }); expect(loadWorld(n, d)).toBe(true); const D = (o: DepS) => n.deps.get(o.id)!; expect(D(v).v).toBe(2); expect(D(g).s![4]).toMatchObject({ k: 'rifle', d: 17 }); expect(D(p).av).toContain(lamp.id); run(n, 2.2); expect(D(k).p, 'elden brinner vidare').toBe(1); expect(D(k).v).toBe(1);
+    /* knappen kommer ihåg vad den släckte */ const o = n.players(CRIME)[0]!; put(o, q.x, y, q.z - 1.3); anv(n, o, p.x, p.y + 0.16, p.z, 'panik', p.id); expect(D(p).v).toBe(0); expect(D(lamp).on).toBe(true);
+    /* sista gräset */ D(k).s![1] = null; run(n, 1.2); expect(D(k).v).toBe(0);
+  });
+  it('det som sitter på väggen följer med när väggen försvinner', () => { const { w, c } = mkWorld(), { q, y } = base(w, c); const a = addDep(w, CRIME, 'sensor', q.x - 1.5, y + 1.5, q.z - 2.84, 0, c.id), b = addDep(w, CRIME, 'panik', q.x - 2.84, y + 1.5, q.z - 1.5, Math.PI / 2, c.id); run(w, 0.5); const m = [...w.pieces.values()].find((r) => r.k === 'wall' && Math.abs(r.x - q.x + 1.5) < 0.1 && r.z < q.z - 2)!; removePiece(w, m.id); w.stabDirty = true; run(w, 0.5); expect(w.deps.has(a.id)).toBe(false); expect(w.deps.has(b.id)).toBe(true); });
+});
 describe('flykttunnel', () => {
   /** Husets ena lucka ligger mitt på golvet, den andra ute i skogen. Båda ställs ut med riktiga kommandon. */
   const tunnel = (w: World, c: Actor, klar = false) => {

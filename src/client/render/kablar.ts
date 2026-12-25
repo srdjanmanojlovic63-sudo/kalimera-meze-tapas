@@ -16,7 +16,7 @@ const len = (a: V, b: V): number => Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1])
 /** Ligger x, z på byggdelen? e = marginal i meter. */
 function pa(p: PieceInfo, x: number, z: number, e: number): boolean {
   const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 2.4 || Math.abs(dz) > 2.4) return false;
-  if (p.k === 'ftri' || p.k === 'floortri') return [Math.PI, Math.PI / 3, -Math.PI / 3].every((a) => dx * Math.sin(a + p.yaw) + dz * Math.cos(a + p.yaw) <= APO3 + e);
+  if (p.k === 'ftri' || p.k === 'floortri' || p.k === 'rooftri') return [Math.PI, Math.PI / 3, -Math.PI / 3].every((a) => dx * Math.sin(a + p.yaw) + dz * Math.cos(a + p.yaw) <= APO3 + e);
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return Math.abs(dx * c - dz * s) <= APO + e && Math.abs(dx * s + dz * c) <= APO + e;
 }
 /** Rundar av hörnen så att kabeln böjer sig mjukt. */
@@ -27,7 +27,7 @@ function runda(L: V[], r: number): V[] {
 }
 
 export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: CollisionWorld): Geo | null {
-  const celler = pieces.filter((p) => CELL.test(p.k)), vaggar = pieces.filter((p) => VAGG.test(p.k)), tak = pieces.filter((p) => p.k === 'roof'); const antal = new Map<number, number>();
+  const celler = pieces.filter((p) => CELL.test(p.k)), vaggar = pieces.filter((p) => VAGG.test(p.k)), tak = pieces.filter((p) => p.k === 'roof' || p.k === 'rooftri'); const antal = new Map<number, number>();
   const golv = (x: number, y: number, z: number): { y: number; mark: boolean } => { let b = col.height(x, z), mark = true; for (const p of celler) if (p.y <= y && p.y > b && pa(p, x, z, 0.02)) { b = p.y; mark = !UPPE.test(p.k); } return { y: b, mark }; };
   const over = (x: number, y: number, z: number): number | undefined => { let b: number | undefined; for (const p of celler) if (UPPE.test(p.k) && p.y - FLOOR_T > y - 0.12 && p.y < y + 3.4 && (b === undefined || p.y < b) && pa(p, x, z, 0.16)) b = p.y; return b; };
   const ande = (d: DepInfo): Ande => {
@@ -36,8 +36,9 @@ export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: Col
   };
   /** Lampa under snedtak: kabeln följer taket ner till väggen och sedan ner till golvet. */
   const snett = (E: Ande): boolean => {
-    const p = tak.find((q) => q.y < E.P[1] + 0.3 && q.y + ROOF_H > E.P[1] - 0.6 && pa(q, E.P[0], E.P[2], 0.08)); if (!p) return false; const s = Math.sin(p.yaw), c = Math.cos(p.yaw), lx = (E.P[0] - p.x) * c - (E.P[2] - p.z) * s, z = -APO + 0.14, x = p.x + lx * c + z * s, q = p.z - lx * s + z * c, y = p.y + 0.06; const G = golv(x, y - 0.4, q);
-    if (!vaggar.some((w) => Math.abs((x - w.x) * Math.sin(w.yaw) + (q - w.z) * Math.cos(w.yaw)) < 0.3 && (x - w.x) ** 2 + (q - w.z) ** 2 < 2.6)) return false; E.fore = [E.P, [x, y, q]]; E.P = [x, G.y + 0.3, q]; E.tak = false; E.over = undefined; E.under = G.y; E.mark = G.mark; return true;
+    const p = tak.find((q) => q.y < E.P[1] + 0.3 && q.y + ROOF_H > E.P[1] - 0.6 && pa(q, E.P[0], E.P[2], 0.08)); if (!p) return false; const s = Math.sin(p.yaw), c = Math.cos(p.yaw), z = 0.14 - (p.k === 'rooftri' ? APO3 : APO), y = p.y + 0.06; let lx = (E.P[0] - p.x) * c - (E.P[2] - p.z) * s, x = p.x + lx * c + z * s, q = p.z - lx * s + z * c;
+    const w = vaggar.find((v) => Math.abs(v.y + 3 - p.y) < 0.4 && Math.abs((x - v.x) * Math.sin(v.yaw) + (q - v.z) * Math.cos(v.yaw)) < 0.3 && (x - v.x) ** 2 + (q - v.z) ** 2 < 2.6); if (!w) return false;
+    /* är det ett fönster eller en dörr där går kabeln ner vid stolpen bredvid */ if (w.k !== 'wall') { lx = lx < 0 ? -1.33 : 1.33; x = p.x + lx * c + z * s; q = p.z - lx * s + z * c; } const G = golv(x, y - 0.4, q); E.fore = [E.P, [x, y, q]]; E.P = [x, G.y + 0.3, q]; E.tak = false; E.over = undefined; E.under = G.y; E.mark = G.mark; return true;
   };
   /** Lampa i ett rum, den andra änden utomhus: längs taket till ytterväggen, ner där och ut vid golvet. */
   const vidVagg = (E: Ande, o: V): boolean => {

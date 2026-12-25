@@ -1,5 +1,5 @@
 /** Placeringsregler, kollisionsformer och stabilitet för spelarbyggda hus. Körs både på servern och i klientens förhandsvisning. */
-import { APO, APO3, DEPLOY, FLOOR_T, GRADES, PIECES, S, WALL_H, WALL_T, type DepDef, type PieceKind } from '../data/build.ts';
+import { APO, APO3, DEPLOY, FLOOR_T, GRADES, PAVAGG, PIECES, S, WALL_H, WALL_T, type DepDef, type PieceKind } from '../data/build.ts';
 import { boxShape, CollisionWorld, F_GLASS, F_LADDER, F_MOVE, F_NOBUILD, F_SHOT, F_SOLID, rampShape, separated, triShape, type Shape } from '../world/collide.ts';
 import { Gang, GANG_MAX, GANG_MIN } from '../world/gang.ts';
 import { CITY, groundHeight } from '../world/map.ts';
@@ -239,10 +239,11 @@ export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: 
   if (def.at === 'wall') { if (Math.abs(hit.ny) > 0.3) bad('Måste sitta på en vägg'); s.yaw = Math.atan2(hit.nx, hit.nz); s.x += hit.nx * (def.dp / 2 + 0.01); s.z += hit.nz * (def.dp / 2 + 0.01); }
   else if (def.at === 'ceil') { if (hit.ny > -0.5) bad('Måste hänga i ett tak'); s.y -= 0.01; s.yaw = Math.round((face + rot) / (Math.PI / 4)) * (Math.PI / 4); }
   else {
-    if (hit.ny < 0.7) { if (k === 'switch' || k === 'tap' || k === 'router') { s.yaw = Math.atan2(hit.nx, hit.nz); s.x += hit.nx * (def.dp / 2 + 0.01); s.z += hit.nz * (def.dp / 2 + 0.01); s.y -= def.h / 2; } else bad('Måste stå på plan yta'); }
+    if (hit.ny < 0.7) { if (PAVAGG.has(k) && hit.ny > -0.3) { s.yaw = Math.atan2(hit.nx, hit.nz); s.x += hit.nx * (def.dp / 2 + 0.01); s.z += hit.nz * (def.dp / 2 + 0.01); s.y -= def.h / 2; } else bad('Måste stå på plan yta'); }
     s.yaw = hit.ny >= 0.7 ? snapYaw(face + rot, hit.shape) : s.yaw;
     if (def.at === 'floor' && !indoor && hit.shape) bad('Bygg en grund först'); if (def.at === 'ground' && hit.shape) bad('Måste grävas ner i mark');
   }
+  if (k === 'vapen' && s.ok) { /* hela tavlan ska ha vägg bakom sig */ const c1 = Math.cos(s.yaw), n1 = Math.sin(s.yaw); for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) { const x = s.x + u * (def.w / 2 - 0.05) * c1 + n1 * 0.1, z = s.z - u * (def.w / 2 - 0.05) * n1 + c1 * 0.1; if (!c.col.raycast(x, s.y + v * (def.h / 2 - 0.05), z, -n1, 0, -c1, 0.4, F_MOVE)) { bad('Får inte plats på väggen'); break; } } }
   const tun = k === 'tunnel'; if (tun) { let g = !hit.shape; if (indoor) for (const p of c.pieces) if (p.id === hit.shape!.own && (p.k === 'fsq' || p.k === 'ftri')) g = true; if (!g) bad('Måste ligga på marken eller på en grund'); else if (!hit.shape) { if (hit.ny < 0.88) bad('För brant mark'); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) s.y = Math.max(s.y, c.col.height(s.x + u * 0.45, s.z + v * 0.45) - 0.03); } }
   if (want !== undefined && (def.at === 'ceil' || (def.at !== 'wall' && hit.ny >= 0.7))) s.yaw = want;
   if (!indoor) { const z = zoneOk(c.m, s.x, s.z); if (z && !def.cop) bad(z); if (def.at === 'floor' && !hit.shape && !['box1', 'bedroll', 'wb1', 'planter', 'cupboard', 'dryer'].includes(k)) bad('Bygg en grund först'); }
@@ -253,5 +254,7 @@ export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: 
   if (def.dp > 0.5 && def.at === 'floor' && k === 'cupboard') { /* skåpets regler kontrolleras av servern */ }
   return s;
 }
+/** Vapenväggens sex krokar i världen: två spalter och tre rader. */
+export const krok = (d: { x: number; y: number; z: number; yaw: number }, i: number): [number, number, number] => { const [x, z] = ut(d, i % 2 ? 0.51 : -0.51, 0.06); return [x, d.y + 0.4 - (i >> 1) * 0.36, z]; };
 function snapYaw(y: number, s: Shape | null): number { const b = s ? Math.atan2(s.s, s.c) : 0; return b + Math.round((y - b) / (Math.PI / 12)) * (Math.PI / 12); }
 export { groundHeight, S };

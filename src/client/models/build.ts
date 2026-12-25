@@ -38,6 +38,14 @@ const edgesOf = (tri: boolean): { yaw: number; d: number }[] => (tri ? [Math.PI,
 
 function bolts(g: Geo, pts: [number, number][], z: number, r = 0.022): void { for (const [x, y] of pts) for (const s of [1, -1]) { g.push().t(x, y, s * z); if (s < 0) g.ry(Math.PI); g.rx(HP).cyl(r, r * 0.7, 0.016, 6, { cap: 'top' }); g.pop(); } }
 
+/** Tegelväggens insida (-z): kalkat tegel med målad bröstpanel i pärlspont under. */
+const KALK: MatOpt = { c: 0xb4a995, l: 'brick', r: 0.92 }, SPONT = 0x4f6f6b, BROST = 0.9;
+function inne(g: Geo, x0: number, x1: number, y0: number, y1: number): void {
+  const z = -0.095, b = Math.min(y1, BROST), sp = y0 < 0.01 && b > 0.3; g.m(KALK); const k = sp ? b : y0; if (y1 - k > 0.01) g.quad([x1, k, z], [x0, k, z], [x0, y1, z], [x1, y1, z]); if (!sp) return;
+  const n = Math.max(1, Math.round((x1 - x0) / 0.14)), bw = (x1 - x0) / n, f = z - 0.0105, d = z - 0.003, q = 0.008, yb = 0.13, yt = b - 0.04; g.m({ c: SPONT, l: 'grain', r: 0.55, uv: 0.8 });
+  g.only(1, () => { for (let i = 0; i < n; i++) { const a = x0 + bw * i, e = a + bw; g.quad([e - q, yb, f], [a + q, yb, f], [a + q, yt, f], [e - q, yt, f]); g.quad([a + q, yb, f], [a, yb, d], [a, yt, d], [a + q, yt, f]); g.quad([e, yb, d], [e - q, yb, f], [e - q, yt, f], [e, yt, d]); } }); g.only(6, () => g.quad([x1, yb, f], [x0, yb, f], [x0, yt, f], [x1, yt, f]));
+  g.m({ c: shade(SPONT, 0.86), l: 'grain', r: 0.5, uv: 0.8 }); g.box(x1 - x0, 0.045, 0.034, 0.009, { x: (x0 + x1) / 2, y: b - 0.045, z: z - 0.009 });
+}
 /** En rektangulär väggyta, mitten i z = 0. reg = vilka liggande balkar som ritas: b nere, t uppe. */
 function panel(g: Geo, gr: number, x0: number, x1: number, y0: number, y1: number, r: Rng, reg = 'bt'): void {
   const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2; if (w < 0.02 || h < 0.02) return;
@@ -50,7 +58,7 @@ function panel(g: Geo, gr: number, x0: number, x1: number, y0: number, y1: numbe
     if (bn) balk(g, r, BEAM, w, bh, 0.19, cx, y0 + bh / 2); if (tn) balk(g, r, BEAM, w, bh, 0.19, cx, y1 - bh / 2); if (h > 2) balk(g, r, BEAM, w, 0.115, 0.165, cx, y0 + h * 0.5); if (w > 2.4 && h > 2) { const a = Math.atan2(h / 2 - 0.2, w * 0.42), L = Math.sqrt((h / 2 - 0.2) ** 2 + (w * 0.42) ** 2); for (const s of [-1, 1]) balk(g, r, BEAM, L, 0.10, 0.155, cx + s * w * 0.235, y0 + h * 0.255, 0, -a * s, 0.012); }
     if (w > 2.4 && h > 2) { g.m(JARN); for (const s of [-1, 1]) for (const y of [y0 + h * 0.5, y1 - bh / 2]) g.box(0.17, 0.062, 0.2, 0.006, { x: cx + s * (w / 2 - 0.19), y, c: true }); g.m({ c: 0x6f7880, m: true, r: 0.4 }); bolts(g, [-1, 1].flatMap((s) => [y0 + h * 0.5, y1 - bh / 2].flatMap((y) => [-0.05, 0.05].map((q): [number, number] => [cx + s * (w / 2 - 0.19) + q, y]))), 0.1, 0.013); }
   } else if (gr === 2) {
-    g.m(BRICK); g.box(w, h, 0.19, 0.006, { x: cx, y: y0 }); if (y0 < 0.01) { g.m(LIME); g.box(w, 0.14, 0.215, 0.014, { x: cx, y: y0 }); } if (y1 > WALL_H - 0.01) { g.m(LIME); g.box(w, 0.13, 0.215, 0.014, { x: cx, y: y1 - 0.13 }); }
+    g.m(BRICK); g.box(w, h, 0.19, 0.006, { x: cx, y: y0, skip: 'n' }); inne(g, x0, x1, y0, y1); if (y0 < 0.01) { g.m(LIME); g.box(w, 0.14, 0.215, 0.014, { x: cx, y: y0 }); } if (y1 > WALL_H - 0.01) { g.m(LIME); g.box(w, 0.13, 0.215, 0.014, { x: cx, y: y1 - 0.13 }); }
   } else if (gr === 3) {
     const nx = Math.max(1, Math.round(w / 1.5)), ny = Math.max(1, Math.round(h / 1.5)); g.m(CONCD); g.box(w, h, 0.15, 0, { x: cx, y: y0 }); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const pw = w / nx, ph = h / ny, px = x0 + pw * (i + 0.5), py = y0 + ph * j; g.m({ ...CONC, c: shade(CONC.c!, r.range(0.95, 1.05)) }); g.box(pw - 0.014, ph - 0.014, 0.2, 0.012, { x: px, y: py + 0.007 }); if (pw > 0.7 && ph > 0.7) { g.m(HOLE); for (const a of [-0.3, 0.3]) for (const b of [0.2, 0.8]) for (const s of [1, -1]) { g.push().t(px + a * pw, py + b * ph, s * 0.1005); if (s < 0) g.ry(Math.PI); g.rx(HP).cyl(0.026, 0.026, 0.001, 9, { cap: 'top' }); g.pop(); } } }
     if (y0 < 0.01 && h > 0.6) { g.m({ c: 0x667f7e, l: 'concrete', r: 0.6 }); const b = Math.min(h, 0.86); g.box(w - 0.006, b, 0.207, 0.004, { x: cx, y: y0 }); g.m({ c: 0xd8a23c, l: 'flat', r: 0.6 }); g.box(w - 0.006, 0.03, 0.2095, 0.003, { x: cx, y: y0 + b - 0.03 }); }
@@ -245,7 +253,8 @@ function takTri(g: Geo, gr: number, r: Rng, m: number): void {
   const T = gr === 2 ? { ...BEAM, c: 0x4a3425 } : TRIM[gr]!; for (const s of [-1, 1]) {
     const f = s < 0 ? L : H, a = -e, x0 = f(a), x1 = f(t), len = Math.sqrt((x1 - x0) ** 2 + (t - a) ** 2); g.push().t((x0 + x1) / 2, 0, (a + t) / 2).ry(Math.atan2(x1 - x0, t - a));
     if (m & (s < 0 ? 1 : 2)) { g.m(T); g.box(0.045, 0.2, len + 0.02, 0.01, { x: s * 0.01, y: -0.185 }); if (gr === 1) { g.m({ c: 0x4a3425, l: 'grain', r: 0.85 }); g.box(0.1, 0.03, len + 0.03, 0.008, { x: -s * 0.02, y: 0.008 }); } }
-    else { g.rz(-s * VALM); /* i valmens eget plan: lodrätt genom kanten */
+    else { g.rz(-s * VALM); /* i valmens eget plan: lodrätt genom kanten. Gratsparren under skarven delas av två takfall, så bara det ena ritar den */
+      if (s > 0 && gr !== 3) balkz(g, r, gr === 0 ? STICKD : gr === 4 ? STEELD : BEAM, 0.14, 0.17, len - 0.08, 0, -0.155, 0.03);
       if (gr === 0) balkz(g, r, STICKD, 0.09, 0.07, len, 0, 0.02, 0, 0.016); else if (gr === 1) for (const q of [-1, 1]) { tra(g, r, { c: 0x5b4030 }, 0.04, 0.2); g.push().rz(-q * VALM); g.box(0.15, 0.028, len, 0.007, { x: q * 0.07, y: 0.012 }); g.pop(); }
       else if (gr === 2) { const n = Math.round(len / 0.36); for (let i = 0; i < n; i++) { g.m({ c: shade(0x9a4630, r.range(0.9, 1.08)), l: 'flat', r: 0.8 }); g.push().t(0, -0.035, -len / 2 + (len * (i + 0.5)) / n).rx(HP).cyl(0.105, 0.122, len / n + 0.03, 8, { y: -len / n / 2 }); g.pop(); } }
       else if (gr === 3) { g.m(CONCD); for (const q of [-1, 1]) { g.push().rz(-q * VALM); g.box(0.16, 0.02, len, 0.004, { x: q * 0.075, y: 0.006 }); g.pop(); } } else { g.m({ c: 0x39434d, l: 'metal', m: true, r: 0.45 }); for (const q of [-1, 1]) { g.push().rz(-q * VALM); g.box(0.15, 0.02, len, 0.004, { x: q * 0.07, y: 0.012 }); g.pop(); } g.m(STEELD); g.box(0.03, 0.06, len, 0.006, { y: 0.01 }); } }

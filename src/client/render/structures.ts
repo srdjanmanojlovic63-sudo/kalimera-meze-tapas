@@ -1,15 +1,16 @@
 /** Spelarnas hus i 3D: byggdelar och inredning som instanser, plus allt som rör sig (dörrar, fläktar, neon, plantor, kablar). */
 import * as THREE from 'three';
 import { APO3, DEPLOY, type PieceKind } from '../../shared/data/build.ts';
-import { isRoof } from '../../shared/sim/building.ts';
+import { isRoof, krok } from '../../shared/sim/building.ts';
 import type { DepInfo, PieceInfo } from '../../shared/net/proto.ts';
-import type { CollisionWorld } from '../../shared/world/collide.ts';
+import type { CollisionWorld, Shape } from '../../shared/world/collide.ts';
 import { F_SIGHT } from '../../shared/world/collide.ts';
 import { damp } from '../../shared/math.ts';
 import { hash2 } from '../../shared/rng.ts';
 import { pieceGeo } from '../models/build.ts';
 import { depGeo, grenGeo, plantGeo, plantStage } from '../models/deps.ts';
 import { GANGJARN, HALVA } from '../models/lucka.ts';
+import { ROR } from '../models/hem_extra.ts';
 import { Geo } from './geo.ts';
 import { G } from './glsl.ts';
 import { signMaterial, worldMaterial } from './materials.ts';
@@ -20,6 +21,11 @@ import { plantPos } from '../../shared/sim/uses.ts';
 import { NEON_LIGHT, posterAtlas, posterGeo, neonTexture } from './posters.ts';
 /** Ljusfärgen: neon lyser i skyltens egen färg. */
 const glow = (d: DepInfo): number => (d.k === 'neon' ? NEON_LIGHT[(d.v ?? d.id) % 5]! : DEPLOY[d.k]!.light!.c);
+
+/** Eldstadens öppning, dit ljuset från elden flyttas (m framför kaminens mitt). */
+const ELD_X = -0.13, ELD_Z = 0.46;
+/** Elden fladdrar. */
+const fladder = (t: number, id: number): number => 0.86 + 0.09 * Math.sin(t * 11.3 + id) * Math.sin(t * 5.1 + id * 2.3) + 0.07 * Math.sin(t * 23.7 + id * 1.7);
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), COL = new THREE.Color();
 /** Så högt ovanför sin plats (m) en ny byggdel börjar. */
@@ -74,16 +80,18 @@ export class Structures {
     const old = this.deps.get(id); this.wireT = 0.15; if (!old || !d || (DEPLOY[d.k]!.light && (old.p > 0.3) !== (d.p > 0.3))) this.touch((d ?? old)?.x, (d ?? old)?.z, (d ?? old)?.k === 'flood' ? 14 : 5); if (!d) { this.deps.delete(id); this.clear(id); return; } this.deps.set(id, d);
     const f = DEPLOY[d.k]!; const pw = !f.pw || f.pw > 0 ? d.on : d.p > 0.3; let v = 0, on = pw; const k = d.k;
     if (f.use === 'door' && k !== 'shut') { this.mover(d); return; } if (k === 'tunnel') { this.tunnel(d); return; }
-    if (k === 'rig') { v = Math.min(4, d.n?.gpu ?? 0); on = d.p > 0.3; } else if (k === 'tank') v = Math.round(Math.min(1, (d.wtr ?? 0) / 400) * 5) / 5; else if (k === 'battery') v = Math.round((d.chg ?? 0) * 5) / 5; else if (k === 'rug' || k === 'sofa') v = d.v ?? id % 5; else if (k === 'plank' || k === 'mur') v = id % 3; else if (k === 'shut') { on = d.on; } else if (k === 'gen') on = d.p > 0.3;
+    if (k === 'rig') { v = Math.min(4, d.n?.gpu ?? 0); on = d.p > 0.3; } else if (k === 'tank') v = Math.round(Math.min(1, (d.wtr ?? 0) / 400) * 5) / 5; else if (k === 'battery') v = Math.round((d.chg ?? 0) * 5) / 5; else if (k === 'rug' || k === 'sofa') v = d.v ?? id % 5; else if (k === 'plank' || k === 'mur') v = id % 3; else if (k === 'shut') { on = d.on; } else if (k === 'gen' || k === 'kamin') on = d.p > 0.3; else if (k === 'sensor') { on = d.p > 0.3; v = d.v ?? 0; } else if (k === 'panik') v = d.v ?? 0;
     if (!f.el && f.use !== 'door' && !f.light) on = true;
     this.landa('D' + id, !old, (dy) => this.inst.set('D' + id, `${k}|${on}|${v}`, () => depGeo(k, on, v), this.wm, mat(d.x, d.y + dy * (f.at === 'ceil' || f.at === 'wall' ? 0 : 0.6), d.z, d.yaw), COL.setScalar(0.55 + 0.45 * Math.min(1, d.hp / 100))));
     if (k === 'pane') this.inst.set(`D${id}g`, 'ruta', () => new THREE.PlaneGeometry(1.2, 1.0), this.g.glass, mat(d.x, d.y + 0.54, d.z, d.yaw)); else if (k === 'panorama') this.inst.set(`D${id}g`, 'storruta', () => new THREE.PlaneGeometry(2.36, 2.36), this.g.glass, mat(d.x, d.y + 1.25, d.z, d.yaw));
+    if (k === 'kamin') { const c = Math.cos(d.yaw), n = Math.sin(d.yaw); this.inst.set(`D${id}g`, 'kaminruta', () => new THREE.PlaneGeometry(0.37, 0.31), this.g.glass, mat(d.x - 0.13 * c + 0.156 * n, d.y + 0.488, d.z + 0.13 * n + 0.156 * c, d.yaw)); const r = this.rokar.get(id); if (r) { r.on = d.p > 0.3; r.gras = !!d.v; } }
+    if (k === 'vapen') d.sk?.forEach((q, i) => { const [x, y, z] = krok(d, i), u = (i % 2) * 0.016; this.inst.set(`D${id}v${i}`, 'vs:' + q, () => depGeo('vs:' + q), this.wm, mat(x + Math.sin(d.yaw) * u, y, z + Math.cos(d.yaw) * u, d.yaw)); });
     if (k === 'fan' || k === 'disco') this.mover(d); else if (k === 'neon') this.neon(d); else if (k === 'poster') this.poster(d);
     if (d.pl) d.pl.forEach((p, i) => { const q = `D${id}p${i}`; if (!p) { this.inst.del(q); return; } const st = plantStage(p.gr), sn = (p.g.charCodeAt(0) + p.g.charCodeAt(3)) % 4; const [x, z] = plantPos(d, i); const s = (0.88 + 0.24 * p.gr) * (0.93 + 0.14 * hash2(id, i)); const dry = p.w < 0.25 ? 0.72 : 1; this.inst.set(q, `pl${st}${sn}`, () => plantGeo(st, sn), this.dbl, mat(x, d.y + 0.375, z, hash2(id, i, 2) * 6.28, s, s * (p.w < 0.15 ? 0.86 : 1), s), COL.setRGB(dry * (p.w < 0.25 ? 1.25 : 1), dry, dry * 0.9)); });
     if (k === 'dryer') { const b = (d.n?.bud ?? 0) + (d.n?.weed ?? 0), n = Math.min(24, Math.ceil(b / 2)), c = Math.cos(d.yaw), s = Math.sin(d.yaw); for (let i = 0; i < 24; i++) { const q = `D${id}b${i}`; if (i >= n) { this.inst.del(q); continue; } const lx = -0.65 + (i % 6) * 0.26, lz = i % 12 < 6 ? 0.17 : -0.17, y = i < 12 ? 1.6 : 1.0; const dried = i < (d.n?.weed ?? 0) / 2; const slag = (i * 7) % 3; this.inst.set(q, `budd${slag}`, () => grenGeo(slag), this.dbl, mat(d.x + lx * c + lz * s, d.y + y, d.z - lx * s + lz * c, d.yaw + i * 2.1, 0.94 + 0.12 * hash2(id, i), 1, 1, 0, 0), dried ? COL.setRGB(1.12, 0.92, 0.66) : COL.setRGB(0.92, 1.12, 0.86)); } }
     if (k === 'packer') { const n = Math.min(8, d.n?.pack ?? 0); void n; }
   }
-  private clear(id: number): void { const q = 'D' + id; this.nya.delete(q); this.inst.del(q); this.inst.del(q + 'g'); for (let i = 0; i < 4; i++) this.inst.del(`${q}p${i}`); for (let i = 0; i < 24; i++) this.inst.del(`${q}b${i}`); const m = this.mov.get(id); if (m) { this.group.remove(m.g); m.g.traverse((o) => { const me = o as THREE.Mesh; if (me.userData.own) { me.geometry.dispose(); ((me.material as THREE.ShaderMaterial).uniforms.uTex?.value as THREE.Texture | undefined)?.dispose(); (me.material as THREE.Material).dispose(); } }); this.mov.delete(id); } }
+  private clear(id: number): void { const q = 'D' + id; this.nya.delete(q); this.inst.del(q); this.inst.del(q + 'g'); for (let i = 0; i < 4; i++) this.inst.del(`${q}p${i}`); for (let i = 0; i < 24; i++) this.inst.del(`${q}b${i}`); for (let i = 0; i < 6; i++) this.inst.del(`${q}v${i}`); for (let i = 0; i < (this.rorN.get(id) ?? 0); i++) this.inst.del(`${q}r${i}`); this.rorN.delete(id); this.rokar.delete(id); const m = this.mov.get(id); if (m) { this.group.remove(m.g); m.g.traverse((o) => { const me = o as THREE.Mesh; if (me.userData.own) { me.geometry.dispose(); ((me.material as THREE.ShaderMaterial).uniforms.uTex?.value as THREE.Texture | undefined)?.dispose(); (me.material as THREE.Material).dispose(); } }); this.mov.delete(id); } }
   private mover(d: DepInfo): Mover {
     let m = this.mov.get(d.id); if (!m) {
       const g = new THREE.Group(); g.position.set(d.x, d.y, d.z); g.rotation.y = d.yaw; const mesh = (geo: THREE.BufferGeometry, x = 0) => { const me = new THREE.Mesh(geo, this.wm); me.userData.depth = this.dm; me.userData.lv = geo.userData.lv; me.position.x = x; return me; }; m = { k: d.k, g, o: d.on ? 1 : 0, want: 0, d };
@@ -103,22 +111,36 @@ export class Structures {
   // ---------- Kablar ----------
   private buildWires(): void { if (this.wires) { this.group.remove(this.wires); this.wires.geometry.dispose(); this.wires = null; } const g = kablar(this.deps, [...this.pieces.values()], this.col); if (g) { this.wires = new THREE.Mesh(g.build(), this.wm); this.wires.userData.depth = this.dm; this.wires.userData.reach = 2; this.group.add(this.wires); } }
 
+  // ---------- Skorstenar ----------
+  /** Toppen på varje kamins skorsten, där röken kommer ut. gras = det brinner gräs, och då blir röken grön. */
+  readonly rokar = new Map<number, { x: number; y: number; z: number; on: boolean; gras: boolean; acc: number }>(); private rorN = new Map<number, number>();
+  /** Röret går rakt upp genom allt som är byggt ovanför kaminen och slutar en bit över det översta taket. */
+  private skorsten(d: DepInfo): void {
+    const q = `D${d.id}r`, c = Math.cos(d.yaw), n = Math.sin(d.yaw), x = d.x + ROR.x * c + ROR.z * n, z = d.z - ROR.x * n + ROR.z * c, y0 = d.y + ROR.y, L: { u: number; o: number; s: Shape }[] = []; let top = y0 + 1.25, i = 0; const satt = (k: string, m: THREE.Matrix4) => this.inst.set(q + i++, k, () => depGeo(k), this.wm, m);
+    for (const s of this.col.query(x - 0.1, z - 0.1, x + 0.1, z + 0.1, [])) { if (!this.pieces.has(s.own) || !this.col.overlapXZ(s, x, z, 0.02)) continue; const o = this.col.topAt(s, x, z), u = s.th > 0 ? o - s.th : s.y0; if (o > y0 + 0.3 && o - u < 1.2) { L.push({ u, o, s }); top = Math.max(top, o + 0.85); } }
+    const m = Math.max(1, Math.round(top - y0)), h = (top - y0) / m; for (let j = 0; j < m; j++) satt('kaminror', mat(x, y0 + j * h, z, d.yaw, 1, h, 1)); satt('kaminhatt', mat(x, top, z, d.yaw));
+    for (const { u, o, s } of L) { const a = s.slope ? Math.atan(s.slope / s.hz) : 0, r = a ? Math.atan2(s.s, s.c) : d.yaw; satt('kaminkrage', a ? mat(x, o + 0.1, z, r, 1.3, 2, 1.3, -a) : mat(x, o + 0.002, z, r)); if (!a) satt('kaminkrage', mat(x, u - 0.002, z, r, 1, 1, 1, Math.PI)); }
+    for (let j = i; j < (this.rorN.get(d.id) ?? 0); j++) this.inst.del(q + j); this.rorN.set(d.id, i); this.rokar.set(d.id, { x, y: top + 0.12, z, on: d.p > 0.3, gras: !!d.v, acc: this.rokar.get(d.id)?.acc ?? 0 });
+  }
+
   // ---------- Ljus ----------
   private touch(x?: number, z?: number, R = 5): void { if (x === undefined || z === undefined) return; const r = this.region; if (!r) this.region = { x0: x - R, z0: z - R, x1: x + R, z1: z + R }; else { r.x0 = Math.min(r.x0, x - R); r.z0 = Math.min(r.z0, z - R); r.x1 = Math.max(r.x1, x + R); r.z1 = Math.max(r.z1, z + R); } this.volT = 0.35; }
   private bakeRegion(): void {
     const r = this.region; if (!r) return; this.region = null; const ps = [...this.pieces.values()].filter((p) => p.x > r.x0 - 8 && p.x < r.x1 + 8 && p.z > r.z0 - 8 && p.z < r.z1 + 8), ds = [...this.deps.values()].filter((d) => d.p > 0.3 && DEPLOY[d.k]!.light && d.x > r.x0 - 14 && d.x < r.x1 + 14 && d.z > r.z0 - 14 && d.z < r.z1 + 14);
-    const lamps = ds.map((d) => { const l = DEPLOY[d.k]!.light!, ce = DEPLOY[d.k]!.at === 'ceil'; if (d.k === 'flood') return { x: d.x + Math.sin(d.yaw) * 4, y: d.y + 2.1, z: d.z + Math.cos(d.yaw) * 4, c: glow(d), i: 1.7, r: 13, k: 'player' as const }; return { x: d.x + (DEPLOY[d.k]!.at === 'wall' ? Math.sin(d.yaw) * 0.5 : 0), y: d.y + (ce ? -0.5 : l.y ?? 0.4), z: d.z + (DEPLOY[d.k]!.at === 'wall' ? Math.cos(d.yaw) * 0.5 : 0), c: glow(d), i: l.i * 0.75, r: l.r + 2, k: 'player' as const }; });
+    const lamps = ds.map((d) => { const l = DEPLOY[d.k]!.light!, ce = DEPLOY[d.k]!.at === 'ceil'; if (d.k === 'kamin') { const [x, z] = this.eldstad(d); return { x, y: d.y + 0.55, z, c: glow(d), i: l.i * 0.5, r: l.r + 2, k: 'player' as const }; } if (d.k === 'flood') return { x: d.x + Math.sin(d.yaw) * 4, y: d.y + 2.1, z: d.z + Math.cos(d.yaw) * 4, c: glow(d), i: 1.7, r: 13, k: 'player' as const }; return { x: d.x + (DEPLOY[d.k]!.at === 'wall' ? Math.sin(d.yaw) * 0.5 : 0), y: d.y + (ce ? -0.5 : l.y ?? 0.4), z: d.z + (DEPLOY[d.k]!.at === 'wall' ? Math.cos(d.yaw) * 0.5 : 0), c: glow(d), i: l.i * 0.75, r: l.r + 2, k: 'player' as const }; });
     let y0 = 1e9, y1 = -1e9; for (const p of ps) { y0 = Math.min(y0, p.y - 1); y1 = Math.max(y1, p.y + 4); } for (const l of lamps) { y0 = Math.min(y0, l.y - 4); y1 = Math.max(y1, l.y + 3); } if (y0 > y1) { y0 = 0; y1 = 8; } this.g.vol.region(r.x0, r.z0, r.x1, r.z1, y0, y1, ps.length > 0, (x, y, z, X, Y, Z) => this.col.los(x, y, z, X, Y, Z, F_SIGHT), lamps);
   }
+  private eldstad(d: DepInfo): [number, number] { const c = Math.cos(d.yaw), n = Math.sin(d.yaw); return [d.x + ELD_X * c + ELD_Z * n, d.z - ELD_X * n + ELD_Z * c]; }
   /** Lampor nära kameran som riktiga ljuskällor. */
   lights(cam: THREE.Vector3, out: DynLight[]): void {
     for (const d of this.deps.values()) { const f = DEPLOY[d.k]!; if (!f.light || d.p <= 0.3 || Math.abs(d.x - cam.x) > 45 || Math.abs(d.z - cam.z) > 45) continue; const l = f.light, ce = f.at === 'ceil', w = f.at === 'wall'; const lc = glow(d), q = (s: number) => (((lc >> s) & 255) / 255) ** 2.2 * l.i * 2.4;
+      if (d.k === 'kamin') { const [x, z] = this.eldstad(d), k = fladder(this.time, d.id); out.push({ x: x + 0.03 * Math.sin(this.time * 7.7), y: d.y + 0.5 + 0.03 * Math.sin(this.time * 9.1), z, r: l.r, c: [q(16) * k, q(8) * k, q(0) * k] }); continue; }
       if (d.k === 'disco') { for (let i = 0; i < 3; i++) { const a = this.time * 1.4 + i * 2.1, c = [[4, 0.4, 2.4], [0.4, 2.6, 4], [3.4, 2.4, 0.3]][i]!; out.push({ x: d.x, y: d.y - 0.4, z: d.z, r: 8, c: c as [number, number, number], dir: [Math.cos(a), -0.75, Math.sin(a)], cos: 0.88 }); } continue; }
       if (d.k === 'flood') { const sx = Math.sin(d.yaw), sz = Math.cos(d.yaw); out.push({ x: d.x + sx * 0.3, y: d.y + 2.6, z: d.z + sz * 0.3, r: l.r, c: [q(16) * d.p * 2.2, q(8) * d.p * 2.2, q(0) * d.p * 2.2], dir: [sx * 0.9, -0.42, sz * 0.9], cos: 0.52 }); continue; }
       out.push({ x: d.x + (w ? Math.sin(d.yaw) * 0.35 : 0), y: d.y + (ce ? -0.42 : l.y ?? 0.4), z: d.z + (w ? Math.cos(d.yaw) * 0.35 : 0), r: l.r, c: [q(16) * d.p, q(8) * d.p, q(0) * d.p], ...(ce ? { dir: [0, -1, 0] as [number, number, number], cos: 0.25 } : {}) }); }
   }
   update(dt: number): void {
-    this.time += dt; if (this.wireT > 0 && (this.wireT -= dt) <= 0) { this.wireT = -1; this.buildWires(); } if (this.volT > 0 && (this.volT -= dt) <= 0) { this.volT = -1; this.bakeRegion(); }
+    this.time += dt; if (this.wireT > 0 && (this.wireT -= dt) <= 0) { this.wireT = -1; this.buildWires(); for (const d of this.deps.values()) if (d.k === 'kamin') this.skorsten(d); } if (this.volT > 0 && (this.volT -= dt) <= 0) { this.volT = -1; this.bakeRegion(); }
     for (const m of this.mov.values()) { if (m.hinge) { const o = m.o; m.o = damp(m.o, m.want, m.blad ? 3.2 : m.k === 'gdoor' ? 4 : m.k === 'lonn' ? 5 : m.lucka ? 6 : 9, dt); if (Math.abs(m.o - o) < 1e-5 && m.o !== o) m.o = m.want; if (m.k === 'gdoor') { m.hinge.position.y = m.o * 2.3; m.hinge.scale.y = 1 - m.o * 0.9; } else if (m.blad) { m.hinge.rotation.y = m.o * 1.62; m.blad.rotation.y = -m.o * 1.62; } else if (m.lucka) m.hinge.rotation.x = m.o * 1.62; else m.hinge.rotation.y = -m.o * 1.75; } if (m.spin) { if (m.k === 'fan') m.spin.rotation.z += dt * 22 * m.d.p; else m.spin.rotation.y += dt * 0.8 * (m.d.p > 0.3 ? 1 : 0); } }
     let hq = 1e9; G.uHal.value.w = 0; const cp = this.g.cam.position; for (const m of this.mov.values()) { if (!m.ner) continue; m.ner.visible = m.o > 0.015; if (!m.ner.visible) continue; const q = m.g.position, a = (q.x - cp.x) ** 2 + (q.z - cp.z) ** 2; if (a < hq) { hq = a; G.uHal.value.set(q.x, q.z, q.y, HALVA); G.uHalV.value.set(Math.cos(m.d.yaw), Math.sin(m.d.yaw)); } }
     this.igang = true; for (const [id, n] of this.nya) { n.t += dt / 0.15; if (n.t >= 1) this.nya.delete(id); n.satt(FALL * Math.max(0, 1 - n.t * n.t)); }

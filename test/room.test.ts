@@ -24,6 +24,11 @@ describe('spelrum', () => {
   it('återansluter till samma gestalt och låter en bot ta över emellan', () => {
     const r = new Room('T3', { mode: 'match', days: 3, target: 300, size: 2, bots: true, seed: 5 }); const A = r.join(mk(), hello('tok', 2)); if (typeof A === 'string') throw new Error('nej'); const id = A.a.id; r.leave(A); expect(r.w.actors.get(id)!.bot).toBe(true); const B = r.join(mk(), hello('tok', 2)); if (typeof B === 'string') throw new Error('nej'); expect(B.a.id).toBe(id); expect(B.a.bot).toBe(false);
   });
+  it('alla som ser vapenväggen ser vad som hänger där, men inte vad som ligger i lådan', () => {
+    const r = new Room('T6', { mode: 'match', days: 3, target: 300, size: 1, bots: false, seed: 3 }), a = mk(), b = mk(), A = r.join(a, hello('a', 1, 'Tjuv')), B = r.join(b, hello('b', 2, 'Polis')); if (typeof A === 'string' || typeof B === 'string') throw new Error('nej'); const w = r.w, y = w.col.height(-60, -40) + 0.5;
+    addPiece(w, 1, 'fsq', -60, y, -40, 0, 2); addPiece(w, 1, 'wall', -60, y, -41.5, Math.PI, 2); const v = addDep(w, 1, 'vapen', -60, y + 1.6, -41.33, 0, A.a.id), l = addDep(w, 1, 'box1', -60.8, y, -40, 0, A.a.id); v.s![1] = { k: 'rifle', n: 1, d: 30 }; l.s![0] = { k: 'weed', n: 12 }; for (const p of [A.a, B.a]) { p.mv.x = -60; p.mv.z = -36; p.mv.y = w.col.height(-60, -36) + 0.02; } for (let i = 0; i < 40; i++) r.tick();
+    for (const c of [a, b]) { const rad = (id: number) => snaps(c).flatMap((s) => s.d ?? []).filter((d) => d[0] === 'D' && d[1] === id).at(-1)?.[2] as { sk?: string[] } | undefined; expect(rad(v.id)?.sk).toEqual(['', 'rifle', '', '', '', '']); expect(rad(l.id)).toBeTruthy(); expect(JSON.stringify(rad(l.id))).not.toContain('weed'); }
+  });
   it('sparar och läser in ett hus med innehåll', () => {
     const o = { mode: 'sandbox' as const, days: 99, target: 9999, size: 1, bots: false, seed: 5, solo: true }; const r = new Room('T4', o); const A = r.join(mk(), hello('me', 1)); if (typeof A === 'string') throw new Error('nej'); const w = r.w;
     addPiece(w, 1, 'fsq', -60, 6, -40, 0, 2); const d = addDep(w, 1, 'box2', -60, 6, -40, 0, A.a.id); d.s![0] = { k: 'weed', n: 12 }; w.coins = 1.5;

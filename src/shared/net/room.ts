@@ -86,6 +86,7 @@ export class Room {
     const o: DepInfo = { id: d.id, k: d.k, x: r3(d.x), y: r3(d.y), z: r3(d.z), yaw: r3(d.yaw), hp: Math.round((d.hp / DEPLOY[d.k]!.hp) * 100), team: d.team as Team, on: !!d.on, own: d.own, p: r2(d.p) }; if (d.txt) o.txt = d.txt; if (d.v) o.v = d.v; if (d.pid) o.pid = d.pid;
     if (d.pl) o.pl = d.pl.map((p) => (p ? { g: p.g, gr: r2(p.gr), w: r1(p.w), hp: r1(p.hp), f: p.f > 0 ? 1 : 0 } : null)); if (d.k === 'tank') o.wtr = Math.round(d.wtr / 20) * 20; if (d.k === 'battery') o.chg = r1(d.chg);
     if (d.s && ['rig', 'dryer', 'packer', 'still', 'gen'].includes(d.k)) { const n: Record<string, number> = {}; for (const s of d.s) if (s) n[s.k] = (n[s.k] ?? 0) + s.n; o.n = n; if (d.k === 'still' || d.k === 'gen') o.job = Math.ceil(d.t); }
+    if (d.k === 'vapen') o.sk = d.s!.map((q) => q?.k ?? '');
     if (own) { if (d.cn.length) o.cn = d.cn; if (d.k === 'rig') { o.heat = Math.round(d.heat); } const q = d.net ? this.w.nets.get(d.net) : null; if (q) o.net = [Math.round(q.sup), Math.round(q.dem)]; if (d.lk) { o.lk = d.lk; o.dug = Math.floor(d.dug ?? 0); } } return o;
   }
   private contInfo(c: Cont) { return { id: c.id, k: c.k, x: r2(c.x), y: r2(c.y), z: r2(c.z), yaw: r2(c.yaw), lk: c.lk, full: nItems(c.s) > 0, ev: !!c.ev }; }
