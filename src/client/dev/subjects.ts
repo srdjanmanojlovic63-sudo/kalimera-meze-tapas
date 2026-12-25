@@ -10,11 +10,13 @@ import { makeSkeleton } from '../char/skeleton.ts';
 import type { Part } from '../char/figure.ts';
 import { Character } from '../char/character.ts';
 import { CarMesh } from '../models/vehicles.ts';
+import { PROP, propGeo, transportGeo } from '../models/loot.ts';
 import { pieceGeo } from '../models/build.ts';
 import { depGeo, plantGeo } from '../models/deps.ts';
-import { ghostMaterial, signMaterial, windowMaterial, worldMaterial } from '../render/materials.ts';
+import { depthMaterial, foliageMaterial, ghostMaterial, signMaterial, windowMaterial, worldMaterial } from '../render/materials.ts';
 import { Geo } from '../render/geo.ts';
 import { SigGeo, WinGeo } from '../render/city.ts';
+import { Leaf, leafTexture } from '../render/nature.ts';
 import { SignAtlas } from '../render/signs.ts';
 import { OUTSIDE } from '../render/props_all.ts';
 import { IN } from '../render/props_in.ts';
@@ -44,10 +46,12 @@ export const KINDS: Record<string, Kind> = {
   },
   /** Rekvisita ur stan. o.list = [{t,s,w,d,h,c,txt,ry,sc}], o.cols, o.gap */
   prop(c, o) {
-    const L = o.list as any[], cols = o.cols ?? 6, gap = o.gap ?? 3, signs = new SignAtlas(); const S: SigGeo[] = [];
-    L.forEach((e, i) => { const g = new Geo(), sig = new SigGeo(), win = new WinGeo(); g.lod = true; const p = { id: i, t: e.t, x: 0, y: 0, z: 0, r: 0, s: 1, v: 0.37, ...e } as Prop; (OUTSIDE[e.t] ?? IN[e.t])!(g, p, { sig, win, signs, r: new Rng(7 + i) }); S.push(sig); const G2 = new THREE.Group(); if (g.n) { const lv = g.levels(), m = new THREE.Mesh(lv[(e.lv ?? o.lv ?? 0) as 0], c.wm); m.userData.depth = c.dm; G2.add(m); const b = lv[0].boundingBox!; console.log('mått', e.t, (['x', 'y', 'z'] as const).map((k) => `${k} ${b.min[k].toFixed(2)}..${b.max[k].toFixed(2)}`).join('  '), lv.map((q) => q.index!.count / 3).join('/'), 'trianglar'); } if (win.pos.length) G2.add(new THREE.Mesh(win.build(), windowMaterial())); G2.position.set(((i % cols) - (Math.min(cols, L.length) - 1) / 2) * gap, e.y ?? 0, -Math.floor(i / cols) * (o.sz ?? gap)); G2.rotation.y = e.ry ?? o.ry ?? 0.5; G2.scale.setScalar(e.sc ?? 1); c.holder.add(G2); });
+    const L = o.list as any[], cols = o.cols ?? 6, gap = o.gap ?? 3, signs = new SignAtlas(); const S: SigGeo[] = []; const tex = leafTexture(), fm = foliageMaterial(tex), fd = depthMaterial(true); fd.uniforms.uLeaf!.value = tex;
+    L.forEach((e, i) => { const g = new Geo(), sig = new SigGeo(), win = new WinGeo(), fol = new Leaf(); g.lod = true; const p = { id: i, t: e.t, x: 0, y: 0, z: 0, r: 0, s: 1, v: 0.37, ...e } as Prop; (OUTSIDE[e.t] ?? IN[e.t])!(g, p, { sig, win, signs, r: new Rng(7 + i), fol }); S.push(sig); const G2 = new THREE.Group(); if (fol.idx.length && (e.lv ?? o.lv ?? 0) < 2) { const m = new THREE.Mesh(fol.build(), fm); m.userData.depth = fd; G2.add(m); console.log('löv', e.t, fol.idx.length / 3); } if (g.n) { const lv = g.levels(), m = new THREE.Mesh(lv[(e.lv ?? o.lv ?? 0) as 0], c.wm); m.userData.depth = c.dm; G2.add(m); const b = lv[0].boundingBox!; console.log('mått', e.t, (['x', 'y', 'z'] as const).map((k) => `${k} ${b.min[k].toFixed(2)}..${b.max[k].toFixed(2)}`).join('  '), lv.map((q) => q.index!.count / 3).join('/'), 'trianglar'); } if (win.pos.length) G2.add(new THREE.Mesh(win.build(), windowMaterial())); G2.position.set(((i % cols) - (Math.min(cols, L.length) - 1) / 2) * gap, e.y ?? 0, -Math.floor(i / cols) * (o.sz ?? gap)); G2.rotation.y = e.ry ?? o.ry ?? 0.5; G2.scale.setScalar(e.sc ?? 1); c.holder.add(G2); });
     const sm = signMaterial(signs.tex); S.forEach((q, i) => { if (q.pos.length) c.holder.children[i]!.add(new THREE.Mesh(q.build(), sm)); });
   },
+  /** Flykttransporter. o.k = boat | train | plane */
+  trans(c, o) { const g = new THREE.Group(), m = new THREE.Mesh(transportGeo(o.k), c.wm); m.userData.depth = c.dm; g.add(m); if (o.k === 'plane') { const p = new THREE.Mesh(propGeo(), c.wm); p.position.set(...PROP); p.rotation.z = 0.4; m.add(p); } g.rotation.y = o.ry ?? 0; g.position.y = o.y ?? 0; c.holder.add(g); console.log('mått', o.k, transportGeo(o.k).index!.count / 3, 'trianglar'); },
   /** Fordon. o.list = [{k,c,ry,v,steer,lights,siren,who}] */
   car(c, o) {
     const list: any[] = o.list ?? [o]; const gx = o.gap ?? 2.6; list.forEach((e, i) => { const t0 = performance.now(); const C = new CarMesh(e.k, e.c ?? 0x8a1f26, i + 3); for (let q = 0; q < 30; q++) C.update(1 / 60, { v: 0, steer: e.steer ?? 0, yr: 0, lights: !!e.lights, brake: !!e.brake, siren: !!e.siren, burn: e.burn, on: true }); C.group.position.set((i - (list.length - 1) / 2) * gx, 0, 0); C.group.rotation.y = e.ry ?? o.ry ?? 0; if (e.lv ?? o.lv) C.level(e.lv ?? o.lv); c.holder.add(C.group); if (e.who) { const D = CARS[e.k]!; D.seats.slice(0, e.who).forEach((s, j) => { const P = new Character(lookOf({ seed: 5 + j }), { world: c.wm, depth: c.dm }, { q: 0.6 }); P.pose.seat = D.two ? 3 + j : j === 0 ? 1 : 2; if (e.k === 'sport') P.pose.recl = 0.26; P.pose.yaw = 0; for (let q = 0; q < 40; q++) P.animate(); const g = new c.THREE.Group(); g.add(P.group); P.group.position.set(s[0], s[1], s[2]); C.group.add(g); }); } console.log('bil', e.k, Math.round(performance.now() - t0), 'ms'); });

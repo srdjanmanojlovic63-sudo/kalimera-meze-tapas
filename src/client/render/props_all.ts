@@ -2,5 +2,7 @@
 import { BY } from './props_by.ts';
 import { HAMN } from './props_hamn.ts';
 import { OUT, type PropFn } from './props_out.ts';
+import { SKEPP } from './props_skepp.ts';
+import { STORT } from './props_stort.ts';
 
-export const OUTSIDE: Record<string, PropFn> = { ...OUT, ...HAMN, ...BY };
+export const OUTSIDE: Record<string, PropFn> = { ...OUT, ...HAMN, ...BY, ...STORT, ...SKEPP };

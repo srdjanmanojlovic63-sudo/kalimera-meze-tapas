@@ -23,12 +23,12 @@ export function leafTexture(): THREE.CanvasTexture {
 }
 const TILE_UV: [number, number][] = [[0, 0.5], [0.5, 0.5], [0, 0], [0.5, 0]];
 
-class Leaf {
+export class Leaf {
   pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = []; idx: number[] = [];
-  /** Kort med egen normalriktning. Alfa i färgen: 0 = löv, 1 = bark. */
-  card(cx: number, cy: number, cz: number, ax: THREE.Vector3, ay: THREE.Vector3, tile: number, n: (x: number, y: number, z: number) => THREE.Vector3, c: number, k = 1) {
+  /** Kort med egen normalriktning. Alfa i färgen: 0 = löv, 0,3 = liten växt, 1 = bark. */
+  card(cx: number, cy: number, cz: number, ax: THREE.Vector3, ay: THREE.Vector3, tile: number, n: (x: number, y: number, z: number) => THREE.Vector3, c: number, k = 1, a = 0) {
     const b = this.pos.length / 3, [u0, v0] = TILE_UV[tile]!; const C = [((c >> 16) & 255) * k, ((c >> 8) & 255) * k, (c & 255) * k];
-    for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { const x = cx + ax.x * s + ay.x * t, y = cy + ax.y * s + ay.y * t, z = cz + ax.z * s + ay.z * t; const N = n(x, y, z); this.pos.push(x, y, z); this.nor.push(N.x, N.y, N.z); this.uv.push(u0 + (s * 0.5 + 0.5) * 0.496 + 0.002, v0 + (t * 0.5 + 0.5) * 0.496 + 0.002); this.col.push(Math.min(255, C[0]!), Math.min(255, C[1]!), Math.min(255, C[2]!), 0); }
+    for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { const x = cx + ax.x * s + ay.x * t, y = cy + ax.y * s + ay.y * t, z = cz + ax.z * s + ay.z * t; const N = n(x, y, z); this.pos.push(x, y, z); this.nor.push(N.x, N.y, N.z); this.uv.push(u0 + (s * 0.5 + 0.5) * 0.496 + 0.002, v0 + (t * 0.5 + 0.5) * 0.496 + 0.002); this.col.push(Math.min(255, C[0]!), Math.min(255, C[1]!), Math.min(255, C[2]!), a); }
     this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
   bark(g: Geo, c: number) { const b = this.pos.length / 3; for (let i = 0; i < g.n; i++) { this.pos.push(g.pos[i * 3]!, g.pos[i * 3 + 1]!, g.pos[i * 3 + 2]!); this.nor.push(g.nor[i * 4]! / 127, g.nor[i * 4 + 1]! / 127, g.nor[i * 4 + 2]! / 127); this.uv.push(0.75, 0.25); this.col.push((c >> 16) & 255, (c >> 8) & 255, c & 255, 255); } for (const i of g.idx) this.idx.push(b + i); }

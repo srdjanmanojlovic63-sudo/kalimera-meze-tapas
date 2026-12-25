@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { clamp, damp } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import { Geo, shade, type Layer, type MatOpt } from '../render/geo.ts';
-import { OUT } from '../render/props_out.ts';
+import { racerbat } from '../render/props_skepp.ts';
+import { STORT, propeller } from '../render/props_stort.ts';
 import type { Prop } from '../../shared/world/types.ts';
 
 const HP = Math.PI / 2, TAU = Math.PI * 2;
@@ -89,20 +90,14 @@ export class ElkMesh {
 }
 
 // ---------- Transporterna ----------
-/** Smugglarbåten: mattsvart racerbåt med dubbla utombordare. Fören pekar mot +z. */
-function speedboat(g: Geo): void {
-  const S: number[][][] = []; const n = 12, L0 = 9.4; for (let i = 0; i <= n; i++) { const t = i / n, z = -L0 / 2 + t * L0; const w = 1.35 * (t < 0.55 ? 1 : Math.sqrt(Math.max(0, 1 - ((t - 0.55) / 0.45) ** 2.2))), k = t < 0.6 ? 0 : ((t - 0.6) / 0.4) ** 2; S.push([[0, -0.42 + k * 1.15, z], [w * 0.72, -0.12 + k * 0.95, z], [w, 0.42 + k * 0.42, z], [w * 0.97, 0.78 + k * 0.26, z]]); }
-  for (let i = 0; i < n; i++) { const a = S[i]!, b = S[i + 1]!; for (let k = 0; k < 3; k++) { g.m({ c: k === 0 ? 0x8f2a22 : k === 1 ? 0x1a1d21 : 0x23272c, l: 'metal', r: 0.28 }); g.quad(b[k + 1]!, a[k + 1]!, a[k]!, b[k]!); const m = (p: number[]) => [-p[0]!, p[1]!, p[2]!]; g.quad(m(a[k + 1]!), m(b[k + 1]!), m(b[k]!), m(a[k]!)); } g.m({ c: 0xe2572f, l: 'metal', r: 0.3 }); const st = (p: number[], q: number[], s: number) => { const A = [s * (p[0]! + 0.006), p[1]! - 0.1, p[2]!], Q2 = [s * (q[0]! + 0.006), q[1]! - 0.1, q[2]!], D = [A[0]!, A[1]! - 0.05, A[2]!], E = [Q2[0]!, Q2[1]! - 0.05, Q2[2]!]; if (s > 0) g.quad(Q2, A, D, E); else g.quad(A, Q2, E, D); }; st(a[3]!, b[3]!, 1); st(a[3]!, b[3]!, -1);
-    if (i >= 7) { g.m({ c: 0x30353b, l: 'metal', r: 0.4 }); const y = 0.02; g.quad([-a[3]![0]!, a[3]![1]! + y, a[3]![2]!], [a[3]![0]!, a[3]![1]! + y, a[3]![2]!], [b[3]![0]!, b[3]![1]! + y, b[3]![2]!], [-b[3]![0]!, b[3]![1]! + y, b[3]![2]!]); } }
-  const a = S[0]!; g.m({ c: 0x1a1d21, l: 'metal', r: 0.4 }); g.quad([-a[3]![0]!, a[3]![1]!, a[3]![2]!], [-a[1]![0]!, a[1]![1]!, a[1]![2]!], [a[1]![0]!, a[1]![1]!, a[1]![2]!], [a[3]![0]!, a[3]![1]!, a[3]![2]!]);
-  B(g, 0x8a6a48, 'planks', 2.4, 0.04, 5.4, 0, 0.3, -1.9, 0.004); B(g, 0x262a30, 'metal', 1.1, 0.62, 0.55, 0.45, 0.34, 0.3, 0.05); g.m({ c: 0x37c3ff, e: 2 }); g.box(0.4, 0.1, 0.01, 0, { x: 0.45, y: 0.8, z: 0.02 }); g.m({ c: 0x101418, l: 'metal', r: 0.2 }); g.push().t(0.45, 0.88, -0.02).rx(1.1); g.tube(Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * TAU) * 0.17, 0, Math.sin((i / 14) * TAU) * 0.17]), 0.016, 6, true); g.pop();
-  g.m({ c: 0x1c2c34, r: 0.06 }); g.box(2.3, 0.42, 0.03, 0.01, { y: 0.92, z: 0.72, rx: -0.55 }); for (const x of [-0.5, 0.5]) { B(g, 0xb8452e, 'leather', 0.52, 0.14, 0.5, x, 0.52, -0.65, 0.04); B(g, 0xb8452e, 'leather', 0.52, 0.56, 0.13, x, 0.6, -0.92, 0.04, { rx: -0.12 }); B(g, 0x23272c, 'metal', 0.12, 0.22, 0.12, x, 0.32, -0.65); }
-  for (const x of [-0.42, 0.42]) { B(g, 0x14171a, 'metal', 0.42, 0.56, 0.6, x, 0.82, -4.95, 0.1, { r: 0.3 }); B(g, 0xe2572f, 'metal', 0.43, 0.06, 0.5, x, 1.08, -4.97, 0.02); B(g, 0x1f2327, 'metal', 0.16, 1.2, 0.26, x, -0.4, -4.98, 0.03); } for (const [x, z, k] of [[-0.6, -2.4, 0], [0.55, -2.7, 1], [-0.1, -3.4, 0]] as const) { g.push().t(x, 0.34, z).ry(x); LOOT[k ? 'weapon' : 'crate']!(g, true, new Rng(3)); g.pop(); }
-  g.m({ c: 0xff3a30, e: 6 }); g.sphere(0.05, 8, { x: 0.5, y: 1.08, z: 3.2 }); g.m({ c: 0x35e08a, e: 6 }); g.sphere(0.05, 8, { x: -0.5, y: 1.08, z: 3.2 }); g.m({ c: 0xfff2d0, e: 6 }); g.sphere(0.06, 8, { y: 1.9, z: -4.3 }); C(g, 0xc4cbce, 'metal', 0.02, 0.02, 1.2, 0, 0.75, -4.3, 6);
-}
+/** Smugglarbåten med last ombord. Fören pekar mot +z. */
+function speedboat(g: Geo): void { racerbat(g); for (const [x, z, k] of [[-0.55, -2.1, 0], [0.5, -2.3, 1], [0.0, -3.7, 0]] as const) { g.push().t(x, 0.32, z).ry(x); LOOT[k ? 'weapon' : 'crate']!(g, true, new Rng(3)); g.pop(); } }
 const fake = (v: number, c?: number): Prop => ({ id: 1, t: '', x: 0, y: 0, z: 0, r: 0, s: 1, v, c });
 /** Transport som rör sig: båt, tåg eller flygplan. Fronten pekar mot +z. */
 export function transportGeo(k: 'boat' | 'train' | 'plane'): THREE.BufferGeometry {
-  let b = cache.get('T' + k); if (b) return b; const g = new Geo(); const ctx = { r: new Rng(1) } as never; if (k === 'boat') speedboat(g); else if (k === 'train') { g.push().t(0, 0, 21); OUT.loco!(g, fake(0.2), ctx); g.pop(); for (const [z, v] of [[7, 0.1], [-6.5, 0.5]] as const) { g.push().t(0, 0, z); OUT.boxcar!(g, fake(v), ctx); g.pop(); } g.push().t(0, 0, -20); OUT.tankcar!(g, fake(0.4), ctx); g.pop(); for (const z of [14, 0.2, -13]) B(g, 0x2a2e31, 'metal', 0.2, 0.2, 1.6, 0, 0.85, z, 0.02); } else OUT.propplane!(g, fake(0.3), ctx);
+  let b = cache.get('T' + k); if (b) return b; const g = new Geo(); g.mask = 1; /* bara närnivån */ const ctx = { r: new Rng(1) } as never; if (k === 'boat') speedboat(g); else if (k === 'train') { g.push().t(0, 0, 21); STORT.loco!(g, fake(0.2), ctx); g.pop(); for (const [z, v] of [[7, 0.1], [-6.5, 0.5]] as const) { g.push().t(0, 0, z); STORT.boxcar!(g, fake(v), ctx); g.pop(); } g.push().t(0, 0, -20); STORT.tankcar!(g, fake(0.4), ctx); g.pop(); for (const z of [14, 0.2, -13]) B(g, 0x2a2e31, 'metal', 0.2, 0.2, 1.6, 0, 0.85, z, 0.02); } else STORT.propplane!(g, fake(0.3), ctx);
   b = g.build(); cache.set('T' + k, b); return b;
 }
+/** Propellern för sig, så att den kan snurra. Sitter vid PROP i planets eget rum. */
+export const PROP = [0, 1.36, 3.06] as const;
+export function propGeo(): THREE.BufferGeometry { let b = cache.get('Tprop'); if (!b) { const g = new Geo(); propeller(g); b = g.build(); cache.set('Tprop', b); } return b; }

@@ -84,7 +84,7 @@ void main(){
   Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
   float g=(fl&1)!=0?uNight:1.; if((fl&2)!=0){ float k=floor(uTime*9.+vP.x*3.1+vP.z*1.7); g*=.72+.28*step(.22,hash12(vec2(k,3.)))*(.9+.1*sin(uTime*60.)); }
   s.e=(mdl?a*1.6:toLin(vC.rgb))*em*g;
-  if(em>.05) s.a*=.35;
+  if(em>.05){ s.a*=.35; if((fl&1)!=0&&ro<.12) s.a=mix(vec3(.012,.02,.027),s.a,uNight); } // glasrutor: mörka på dagen, tända på natten
   float skyv; vec3 c=shade(s,vP,V,skyv);
   if(ground&&uReflOn>.5&&uPass<.5&&up>.5&&vP.y<.6&&vP.y>-.4){
     vec4 q=uReflM*vec4(vP,1.); vec2 ruv=q.xy/q.w; float rl=clamp(rr*6.5,0.,5.);
@@ -350,7 +350,7 @@ export function foliageMaterial(leaf: THREE.Texture, grass?: THREE.Vector3): THR
           /* vindbyar som rullar fram över fältet */
           vec2 wp=mm[3].xz; float gu=textureLod(uNoise,wp*.012-vec2(uTime*.030,uTime*.018),0.).r; gu=smoothstep(.42,.78,gu); vG=gu; float hh=max(position.y,0.); w.xz+=vec2(.9,.55)*hh*(gu*.42+.05*sin(uTime*2.3+ph*4.)*(.4+gu));
         #else
-        w.xz+=vec2(sin(uTime*1.1+ph),cos(uTime*.9+ph))*.03*k*.2; if(aCol.a<.5) w.xyz+=.035*vec3(sin(uTime*3.1+position.x*5.+ph),cos(uTime*2.7+position.z*5.),sin(uTime*2.3+position.y*4.));
+        float sm=step(.2,aCol.a)*step(aCol.a,.5); /* små växter i lådor och rabatter darrar bara lite */ w.xz+=vec2(sin(uTime*1.1+ph),cos(uTime*.9+ph))*.03*k*.2*(1.-sm); if(aCol.a<.5) w.xyz+=.035*(1.-.72*sm)*vec3(sin(uTime*3.1+position.x*5.+ph),cos(uTime*2.7+position.z*5.),sin(uTime*2.3+position.y*4.));
         #endif
         vP=w.xyz; vN=normalize(mat3(mm)*normal); vUv=uv; vC=aCol; vS=position.y;
         #ifdef GRASS
@@ -377,7 +377,7 @@ export function foliageMaterial(leaf: THREE.Texture, grass?: THREE.Vector3): THR
         #ifdef GRASS
           if(lod<1.5&&uPass<.5&&ign(gl_FragCoord.xy)>smoothstep(.35,1.5,lod)) discard;
         #else
-          if(lod<3.4&&uPass<.5&&ign(gl_FragCoord.xy)>smoothstep(1.3,3.4,lod)+(bark?.35:0.)) discard;
+          if(lod<3.4&&uPass<.5&&(vC.a<.2||bark)&&ign(gl_FragCoord.xy)>smoothstep(1.3,3.4,lod)+(bark?.35:0.)) discard;
         #endif
         vec3 N=normalize(vN), V=normalize(cameraPosition-vP);
         Surf s; s.a=toLin(vC.rgb); 

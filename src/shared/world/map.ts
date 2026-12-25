@@ -588,9 +588,10 @@ export class MapBuilder {
     for (let x = -117; x <= 120; x += 26) { this.prop('lamp', x, 199.8, Math.PI); this.light(x, 5.4, 198.2, 0xffb469, 1.15, 13); }
     this.prop('pier', -93.7, 222, 0, { w: 5, d: 40, y: 0 }); this.prop('pier', 93.7, 226, 0, { w: 6, d: 48, y: 0 }); this.prop('pier', -100, 238, HP, { w: 4, d: 14, y: 0 });
     for (const z of [212, 230]) { this.prop('lamp_park', -91.6, z, 0, { y: 0.1 }); this.light(-91.6, 3.2, z, 0xffc27a, 0.8, 9); } for (const z of [214, 236]) { this.prop('lamp_park', 96.3, z, 0, { y: 0.1 }); this.light(96.3, 3.2, z, 0xffc27a, 0.8, 9); }
-    this.prop('fishboat', -99.5, 215, 0, { y: WATER_Y, c: 0x3a6f9c }); this.prop('fishboat', -88.5, 226, Math.PI, { y: WATER_Y, c: 0xb8432f }); this.prop('rowboat', -88.3, 209, 0.1, { y: WATER_Y }); this.prop('ferry', 20, 219, HP, { y: WATER_Y });
-    this.light(8, 6, 212, 0xfff0d0, 1.4, 16, 'always'); this.light(32, 6, 212, 0xfff0d0, 1.4, 16, 'always');
-    this.sign(18, 5.7, 216.36, Math.PI, 9, 0.72, 'M/S NORRSKEN', 'flat', 0x21507a);
+    this.prop('fishboat', -99.5, 215, 0, { y: WATER_Y, c: 0x3a6f9c }); this.prop('fishboat', -88.5, 226, Math.PI, { y: WATER_Y, c: 0xb8432f }); this.prop('rowboat', -88.3, 209, 0.1, { y: WATER_Y }); this.prop('ferry', 20, 205.9, HP, { y: WATER_Y });
+    this.prop('freighter', 62, 207.15, HP, { y: WATER_Y }); this.m.loot.push({ x: 72.5, y: WATER_Y + 2.15, z: 209.8, r: 0, k: 'weapon' });
+    this.light(11, 2.4, 205.9, 0xffe0b0, 1.2, 9, 'street'); this.light(24, 2.4, 202.8, 0xffe0b0, 0.9, 9, 'street'); this.light(31, 5.6, 205.9, 0xfff0d0, 1, 12, 'street'); this.light(13, 5, 205.9, 0xffe0b0, 0.8, 9, 'street');
+    this.m.loot.push({ x: 13, y: WATER_Y + 1.62, z: 208, r: -HP, k: 'crate' }, { x: 18.5, y: WATER_Y + 4.25, z: 205.9, r: 0, k: 'tool' });
     this.m.cars.push({ x: 50, z: 190.6, yaw: HP, k: 'sedan' }, { x: -52, z: 190.6, yaw: HP, k: 'wagon' });
   }
 

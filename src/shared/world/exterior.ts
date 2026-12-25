@@ -96,7 +96,7 @@ export function dress(m: MapData, S: Site): void {
   }
   function containerhamnen(): void {
     all([['reachstacker', 79.4, 181.6, H], ['cabledrum', 70.4, 153.6, 0, { v: 0.2 }], ['cabledrum', 70.4, 156, 0, { v: 0.9 }], ['cabledrum', 70.4, 163.6, 0.1, { v: 0.3 }], ['pipestack', 100, 183.8, 0], ['pipestack', 104.6, 184, 0.1], ['palletstack', 108.6, 178, 0.1], ['palletstack', 117.6, 165, 0.3], ['palletstack', 88.6, 184.6, 0], ['tarp', 92, 184, 0.1], ['tarp', 116.6, 152, 1.6], ['trailerboat', 70.6, 183, 0]]);
-    nail('freighter', 62, 208.4, H, { y: S.water }); for (const x of [47, 62, 77]) m.lights.push({ x, y: 7.5, z: 204, c: 0xffd9a0, i: 1, r: 14, k: 'street' });
+    for (const x of [47, 62, 77]) m.lights.push({ x, y: 7.5, z: 204, c: 0xffd9a0, i: 1, r: 14, k: 'street' });
   }
   function bjorkby(): void { // midsommar och lantbruk
     const c = { c: 0xf6f0de }; void c; for (const [x, z, r] of [[-174.4, -106.4, 0.2], [-157.6, -102.4, H + 0.1], [-164.6, -95.4, 0.05]] as const) put('longtable', x, z, r, { w: 5 }); for (const [x, z, r, w] of [[-166.4, -109.6, 0.05, 11], [-172.8, -100.4, 1.2, 9]] as const) glow(put('bunting', x, z, r, { w, h: 3.3 }), 0xffc27a, 0.6, 9, 2.8);

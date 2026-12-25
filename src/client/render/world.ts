@@ -15,7 +15,7 @@ import { terrainMeshes, GrassField, GRASS_COL } from './terrain.ts';
 import { skyMesh, waterMesh, rainMesh } from './sky.ts';
 
 /** En ruta av staden i tre detaljnivåer, plus egna skuggkastare. */
-interface Tile { x: number; z: number; r: number; lv: THREE.Mesh[]; sh: THREE.Mesh[]; at: number }
+interface Tile { x: number; z: number; r: number; lv: THREE.Mesh[]; sh: THREE.Mesh[]; at: number; fol?: THREE.Mesh }
 export interface TreeInst { near: THREE.InstancedMesh; far: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }
 const NATURE = new Set(['tree_city', 'bush', 'boulder']);
 
@@ -41,9 +41,9 @@ export class WorldView {
     for (const p of this.m.props) if (!NATURE.has(p.t) && !HERDS.has(p.t)) this.prop(cb, p);
     this.wires(cb);
     this.mat.sig = signMaterial(this.signs.tex);
+    const leaf = leafTexture(); this.mat.fol = foliageMaterial(leaf); this.mat.fdepth = depthMaterial(true); this.mat.fdepth.uniforms.uLeaf!.value = leaf;
     for (const c of cb.chunks.values()) this.addChunk(c);
     progress?.('Planterar skogen');
-    const leaf = leafTexture(); this.mat.fol = foliageMaterial(leaf); this.mat.fdepth = depthMaterial(true); this.mat.fdepth.uniforms.uLeaf!.value = leaf;
     this.nature();
     this.terrain = terrainMeshes(this.m); for (const t of this.terrain) { this.scene.add(t); }
     this.grass = new GrassField(this.m, foliageMaterial(leaf, GRASS_COL), this.scene);
@@ -54,7 +54,7 @@ export class WorldView {
   private prop(cb: CityBuilder, p: Prop): void {
     const f = OUTSIDE[p.t] ?? IN[p.t]; if (!f) { console.warn('prop saknas', p.t); return; }
     const ch = cb.chunk(p.x, p.z), g = ch.geo, n0 = g.n; g.mask = OUTSIDE[p.t] ? 7 : 3; /* inredning syns inte på långt håll */ g.push().t(p.x, p.y, p.z).ry(p.r);
-    f(g, p, { sig: ch.sig, win: ch.win, signs: this.signs, r: new Rng(Math.floor(p.v * 1e6) + p.id) }); g.pop(); g.mask = 7;
+    f(g, p, { sig: ch.sig, win: ch.win, signs: this.signs, r: new Rng(Math.floor(p.v * 1e6) + p.id), fol: ch.fol }); g.pop(); g.mask = 7;
     // Kontaktskugga nederst
     if (p.t !== 'ac' && p.t !== 'graffiti') for (let i = n0; i < g.n; i++) { if (g.nor[i * 4 + 1]! > 90 || g.mat[i * 4 + 1]! > 10) continue; const t = Math.min(1, Math.max(0, (g.pos[i * 3 + 1]! - p.y) / 0.45)); g.col[i * 4 + 3] = Math.round(g.col[i * 4 + 3]! * (1 - 0.42 * (1 - t) * (1 - t))); }
   }
@@ -67,6 +67,7 @@ export class WorldView {
       c.geo.idx = split(c.geo.idx, true); c.geo.mid = split(c.geo.mid, false); c.geo.far = split(c.geo.far, false); const g = c.geo.levels(); g.forEach((q, i) => (this.stats.tri[i]! += q.index!.count / 3));
       const sh = (q: THREE.BufferGeometry, l: number) => { const me = add(q, this.mat.depth); me.layers.mask = l; return me; }; // skuggkastare som bara skuggkamerorna ser
       const b = g[0].boundingBox!; this.tiles.push({ x: c.x, z: c.z, r: Math.max(CHUNK / 2, b.max.x - c.x, c.x - b.min.x, b.max.z - c.z, c.z - b.min.z), lv: g.map((q) => add(q, this.mat.world)), sh: [sh(g[0], CAST[0]), sh(g[1], CAST[1]), sh(g[2], CAST[2] | CAST[3])], at: -1 });
+      if (c.fol.idx.length) { const me = add(c.fol.build(), this.mat.fol); me.userData.depth = this.mat.fdepth; me.userData.reach = 2; this.casters.push(me); this.tiles[this.tiles.length - 1]!.fol = me; }
       if (cs.length) add(reindex(g[0], cs), this.mat.cut);
     }
     if (c.win.pos.length) add(c.win.build(), this.mat.win);
@@ -103,5 +104,5 @@ export class WorldView {
     this.detail(0); this.grass.update(cam.x, cam.z);
   }
   /** Väljer detaljnivå för varje ruta. drop = hur många steg enklare än vanligt (speglingen). */
-  detail(drop: number): void { for (const t of this.tiles) { const k = Math.min(2, t.at + drop); for (let i = 0; i < 3; i++) t.lv[i]!.visible = i === k; t.sh[0]!.visible = t.at === 0; t.sh[1]!.layers.mask = t.at ? CAST[0] | CAST[1] : CAST[1]; } }
+  detail(drop: number): void { for (const t of this.tiles) { const k = Math.min(2, t.at + drop); for (let i = 0; i < 3; i++) t.lv[i]!.visible = i === k; if (t.fol) t.fol.visible = k < 2; t.sh[0]!.visible = t.at === 0; t.sh[1]!.layers.mask = t.at ? CAST[0] | CAST[1] : CAST[1]; } }
 }

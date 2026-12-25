@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../../shared/math.ts';
 import { itemMesh, hasModel } from '../models/items.ts';
-import { lootGeo, scrapGeo, transportGeo } from '../models/loot.ts';
+import { lootGeo, propGeo, scrapGeo, transportGeo, PROP } from '../models/loot.ts';
 import { DROP, PUFF, RING, type FX } from '../render/fx.ts';
 import { Instancer } from '../render/structures.ts';
 import type { DynLight, Gfx } from '../render/gfx.ts';
@@ -12,7 +12,7 @@ import { WATER_Y } from '../../shared/world/map.ts';
 import type { Sync } from './sync.ts';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
-interface Tr { mesh: THREE.Mesh | null; st: 'gone' | 'in' | 'here' | 'out'; t: number; p: TPos; spin: number; wake: number }
+interface Tr { mesh: THREE.Mesh | null; prop?: THREE.Mesh; st: 'gone' | 'in' | 'here' | 'out'; t: number; p: TPos; spin: number; wake: number }
 export class Things {
   inst: Instancer; group = new THREE.Group(); private thrown = new Map<number, { m: THREE.Mesh; x: number; y: number; z: number; tx: number; ty: number; tz: number; seen: number; k: string }>(); private tr: Tr[]; private solid: Transports; private t = 0; private tick = 0; onHorn: (k: string, p: TPos) => void = () => {};
   constructor(private g: Gfx, private s: Sync, private fx: FX) {
@@ -28,12 +28,12 @@ export class Things {
   }
   private transports(dt: number): void {
     const cp = this.g.cam.position; this.tr.forEach((t, i) => {
-      const q = this.s.m.extracts[i]!; if (t.st === 'gone') { if (t.mesh) t.mesh.visible = false; return; } if (!t.mesh) { t.mesh = new THREE.Mesh(transportGeo(q.kind), this.g.world.mat.world); t.mesh.userData.depth = this.g.world.mat.depth; t.mesh.rotation.order = 'YXZ'; this.g.scene.add(t.mesh); } const m = t.mesh, p = t.p; m.visible = true; t.t += dt; const IN = 13, OUT = 13; let x = p.x, y = p.y, z = p.z, yaw = p.yaw, pit = 0, rol = 0, sp = 0; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+      const q = this.s.m.extracts[i]!; if (t.st === 'gone') { if (t.mesh) t.mesh.visible = false; return; } if (!t.mesh) { t.mesh = new THREE.Mesh(transportGeo(q.kind), this.g.world.mat.world); t.mesh.userData.depth = this.g.world.mat.depth; t.mesh.rotation.order = 'YXZ'; if (q.kind === 'plane') { t.prop = new THREE.Mesh(propGeo(), this.g.world.mat.world); t.prop.userData.depth = this.g.world.mat.depth; t.prop.position.set(...PROP); t.mesh.add(t.prop); } this.g.scene.add(t.mesh); } const m = t.mesh, p = t.p; m.visible = true; t.t += dt; const IN = 13, OUT = 13; let x = p.x, y = p.y, z = p.z, yaw = p.yaw, pit = 0, rol = 0, sp = 0; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
       if (t.st === 'out' && t.t > OUT) { t.st = 'gone'; m.visible = false; return; }
       if (q.kind === 'train') { const D = 216; if (t.st === 'in') { const k = clamp(t.t / IN, 0, 1), e = 1 - (1 - k) ** 2; x += fx * (e - 1) * D; z += fz * (e - 1) * D; sp = (1 - k) * 30; } else if (t.st === 'out') { const k = clamp(t.t / OUT, 0, 1); x += fx * k * k * 330; z += fz * k * k * 330; sp = k * 40; } y += sp > 1 ? Math.sin(this.t * 21) * 0.012 : 0; if (Math.abs(x) > 288) m.visible = false; }
       else if (q.kind === 'boat') { const bob = Math.sin(this.t * 1.3) * 0.05, b2 = Math.sin(this.t * 0.9 + 1) * 0.02; y += bob; rol = b2; if (t.st === 'in') { const k = clamp(t.t / IN, 0, 1), e = 1 - (1 - k) ** 2.2; z = p.z + (1 - e) * 135; x = p.x + (1 - e) * 26 + Math.sin(k * 3.14) * 5; const turn = clamp((k - 0.72) / 0.28, 0, 1); yaw = Math.PI * (1 + 0.06 * (1 - k)) + turn * turn * (3 - 2 * turn) * Math.PI; sp = (1 - k) * 17; pit = -0.10 * clamp(sp / 10, 0, 1); rol += Math.sin(turn * 3.14) * 0.16; } else if (t.st === 'out') { const k = clamp(t.t / OUT, 0, 1); z = p.z + k * k * 150; x = p.x + k * k * 20; yaw = 0.1 * k; sp = k * 22; pit = -0.11 * clamp(sp / 9, 0, 1); } if (sp > 1.5) { t.wake -= dt; if (t.wake <= 0) { t.wake = 0.05; const bx = x - Math.sin(yaw) * 4.6, bz = z - Math.cos(yaw) * 4.6; this.fx.p(RING, bx, WATER_Y + 0.05, bz, 0, 0, 0, 2.2, 1.2, 5 + sp * 0.2, [0.85, 0.93, 0.96], 0.25); this.fx.p(PUFF, bx, WATER_Y + 0.3, bz, (Math.random() - 0.5) * 2, 1.6, (Math.random() - 0.5) * 2, 0.7, 0.4, 1.8, [0.9, 0.95, 1], 0.4, { dr: 2, g: 3 }); for (let j = 0; j < 3; j++) this.fx.p(DROP, bx, WATER_Y + 0.2, bz, (Math.random() - 0.5) * 5, 2 + Math.random() * 3, (Math.random() - 0.5) * 5, 0.7, 0.07, 0.04, [0.9, 0.96, 1], 0.8, { g: 10 }); } } }
       else { if (t.st === 'in') { const k = clamp(t.t / IN, 0, 1); const e = 1 - (1 - k) ** 1.7, d = (1 - e) * 330; x -= fx * d; z -= fz * d; const h = Math.max(0, d - 32); y += h * 0.17; pit = h > 0 ? 0.05 : -0.0; rol = h > 6 ? Math.sin(this.t * 0.8) * 0.05 : 0; sp = 40 * (1 - k); } else if (t.st === 'out') { const k = clamp(t.t / OUT, 0, 1), d = k * k * 330; x += fx * d; z += fz * d; const h = Math.max(0, d - 34); y += h * 0.22; pit = -clamp(h * 0.03, 0, 0.22); sp = 45 * k; } if (y < p.y + 0.4 && sp > 4 && Math.random() < 0.5) this.fx.p(PUFF, x - fx * 2, p.y + 0.2, z - fz * 2, (Math.random() - 0.5) * 2, 0.7, (Math.random() - 0.5) * 2, 1.4, 0.5, 2.4, [0.6, 0.54, 0.44], 0.35, { dr: 1.5 }); }
-      m.position.set(x, y, z); m.rotation.set(pit, yaw, rol); void cp; t.spin = sp;
+      m.position.set(x, y, z); m.rotation.set(pit, yaw, rol); void cp; t.spin = sp; if (t.prop) t.prop.rotation.z -= dt * (9 + Math.min(20, sp * 1.4)); /* propellern går på tomgång medan planet väntar */
     });
   }
   /** Var en transport är just nu (för ljud och karta). */
