@@ -83,7 +83,7 @@ window.SCENER = window.SCENER || {};
 
   // ---------- 8. Mining ----------
   S.mining = { inled: 40, start(F) {
-    natt(F, 23, 0.1, 0.2); hus(F); const r = F.roll(1, 'Räven', { ...RAV, jack: 0 }, 182.95, 102.45); r.plats(183.0, 102.4, 0, Y + 0.1); F.kamera((k, t) => { const e = mjuk(t / TAKT); F.rikta(k, P([184.7, Y + 0.75, 105.3], [185.1, Y + 1.45, 104.4], e), P([182.4, Y + 0.7, 104.0], [182.7, Y + 0.95, 102.7], e), 60); });
+    natt(F, 23, 0.1, 0.2); hus(F); for (const d of [...F.w.deps.values()]) if (d.k === 'fan') F.base.removeDep(F.w, d.id, false); const r = F.roll(1, 'Räven', { ...RAV, jack: 0 }, 182.95, 102.45); r.plats(183.0, 102.4, 0, Y + 0.1); F.kamera((k, t) => { const e = mjuk(t / TAKT); F.rikta(k, P([183.5, Y + 0.72, 105.5], [184.75, Y + 1.45, 103.1], e), P([182.3, Y + 0.62, 104.2], [182.75, Y + 1.12, 101.8], e), lerp(58, 54, e)); });
     this.F = F; this.r = r;
   }, varje() { jobbar(this.r, 'pc'); } };
 
@@ -92,8 +92,10 @@ window.SCENER = window.SCENER || {};
     tid(F, 17.3); F.vader(0, 0, 0.35); const c = F.bil('pickup', -146, -117.3, 1.48, 8), r = F.roll(1, 'Räven', RAV, -146, -114), l = F.roll(1, 'Lo', LO, -147, -114); r.bil(c); l.bil(c, 1); c.lights = false; r.ga([[-146, -117.3], [-157, -118.4], [-166, -118.4], [-186, -117.2]]); r.mal = 9; F.kamera((k, t) => { const e = t / TAKT; F.rikta(k, P([-158.8, 10.2, -99.4], [-160.6, 10.0, -100.2], e), [lerp(-163, -168.5, mjuk(e)), 9.6, -112], 58); });
   } };
   S.kopare = { inled: 50, start(F) {
-    tid(F, 17.3); F.vader(0, 0, 0.35); const r = F.roll(1, 'Räven', RAV, -175.2, -128.7); r.plats(-175.2, -128.75, 3.14, 7.95); r.mot(-175.2, -131); vaska(F, r); const l = F.roll(1, 'Lo', LO, -173.9, -127.9); l.plats(-173.8, -128.1, 2.6, 7.95); l.mot(-175.2, -131); this.r = r; this.F = F; F.kamera((k, t) => { const e = mjuk(t / TAKT); F.rikta(k, P([-177.5, 9.62, -131.0], [-177.0, 9.55, -130.9], e), P([-174.7, 9.0, -128.5], [-174.7, 9.02, -128.5], e), 58); });
-  }, varje(n) { if (n >= 2) jobbar(this.r, 'trade'); if (n === 14) { const m = this.r.a.mv; this.F.w.snd('cash', m.x, m.y + 1, m.z, 30); } } };
+    tid(F, 17.3); F.vader(0, 0, 0.35); const r = F.roll(1, 'Räven', RAV, -175.2, -128.7); r.plats(-175.2, -128.7, 0, 7.95); r.mot(-175.2, -131); vaska(F, r); const l = F.roll(1, 'Lo', LO, -176.5, -128.3); l.plats(-176.5, -128.3, 0, 7.95); l.mot(-175.3, -131); this.r = r; this.F = F;
+    const y = F.golv(-175.1, -129.9, 9.4); this.varor = [[-175.3, -129.86, 0.2], [-175.07, -129.9, -0.3], [-174.84, -129.84, 0.1], [-175.2, -129.62, 0.5]].map(([x, z, ry]) => F.vara('pack', x, y, z, ry)); this.sedlar = [[-175.25, -129.8, 0.3], [-175.0, -129.86, -0.2], [-175.1, -129.62, 1.2]].map(([x, z, ry]) => F.vara('dirty', x, y, z, ry)); for (const m of this.sedlar) m.visible = false;
+    F.kamera((k, t) => { const e = mjuk(t / TAKT * 2); F.rikta(k, P([-174.2, 9.62, -127.75], [-174.35, 9.55, -128.0], e), P([-175.35, 9.0, -130.5], [-175.3, 9.02, -130.4], e), 50); });
+  }, varje(n) { if (n >= 2) jobbar(this.r, 'trade'); if (n === 16) { const m = this.r.a.mv; this.F.w.snd('cash', m.x, m.y + 1, m.z, 30); for (const q of this.varor) q.visible = false; for (const q of this.sedlar) q.visible = true; } } };
 
   // ---------- 10. Banken ----------
   S.bank = { inled: 30, start(F) {
@@ -101,9 +103,13 @@ window.SCENER = window.SCENER || {};
     F.kamera((k, t) => { const e = t / TAKT, h = F.hand(t, 0.01); if (t < TAKT / 2 - 1e-6) F.rikta(k, plus(P([33.3, 0.85, 90.0], [33.1, 1.0, 90.5], e * 2), h), plus([31.0, 1.35, 95.2], h), 62); else F.rikta(k, plus(P([27.35, 1.72, 87.55], [27.2, 1.68, 87.75], e * 2 - 1), h), plus([27.6, 1.5, 92.2], h), 47); });
   }, varje(n) { if (n === -12) { this.a.ga([[31.4, 95.2], [28.4, 92.3]], 1.2); this.b.ga([[32.7, 95.6], [30.3, 92.9]], 1.2); } if (n === 22) { this.a.se(26.5, 1.45, 88.9); this.a.knapp(8); } if (n === 26) { this.b.se(36.8, 1.45, 88.9); this.b.knapp(8); } } };
   S.valv = { inled: 40, start(F) {
-    natt(F, 21.9, 0.8, 0.3); F.w.setDoor(15, true); F.w.doors[15].t = 1e9; F.w.doors[15].lock = false; const a = F.roll(1, 'Räven', RAV, 25.2, 83.9), b = F.roll(1, 'Lo', LO, 24.0, 85.4); for (const r of [a, b]) { mask(F, r); vaska(F, r); } a.plats(25.5, 83.6, 0, 0.2); a.mot(25.6, 82.3); b.plats(23.7, 84.3, 1.571, 0.2); b.mot(22.4, 84.2); this.a = a; this.b = b; this.F = F;
-    F.kamera((k, t) => { const e = mjuk(t / TAKT), h = F.hand(t, 0.008); F.rikta(k, plus(P([27.25, 1.5, 82.3], [26.9, 1.46, 82.45], e), h), plus(P([24.7, 1.12, 84.7], [24.6, 1.2, 84.6], e), h), 62); });
-  }, varje(n) { jobbar(this.a, 'hgrab', 9); jobbar(this.b, 'hgrab', 8); if (n === 14) this.F.econ.startAlarm(this.F.w, this.F.w.m.heists[7].shell, this.a.a, 'rån'); if (n % 24 === 10) this.F.w.snd('cash', 25, 1, 84, 30, 0.6); } };
+    natt(F, 21.9, 0.8, 0.3); F.w.setDoor(15, true); F.w.doors[15].t = 1e9; F.w.doors[15].lock = false; const a = F.roll(1, 'Räven', RAV, 29.3, 88.4), b = F.roll(1, 'Lo', LO, 30.6, 88.6); for (const r of [a, b]) { mask(F, r); vaska(F, r); r.yaw = 1.57; } this.a = a; this.b = b; this.F = F;
+    /* först rusar de in genom valvdörren, sedan töms guldhyllan */
+    F.kamera((k, t) => { const e = t / TAKT * 2, h = F.hand(t, 0.008); if (e < 1 - 1e-6) F.rikta(k, plus(P([29.3, 0.95, 82.8], [28.8, 1.05, 83.2], e), h), plus([26.0, 1.25, 86.9], h), 62); else F.rikta(k, plus(P([24.18, 1.74, 82.5], [24.36, 1.68, 82.56], e - 1), h), plus([25.75, 1.24, 82.98], h), 60); });
+  }, varje(n) {
+    const F = this.F, H = TAKT / 2 * 30; if (n === -9) { this.a.ga([[26.9, 87.9], [26.5, 86.6], [26.9, 85.0], [26.7, 83.9]], 1.2); this.b.ga([[27.1, 88.0], [26.1, 86.8], [24.6, 86.2], [23.2, 85.0]], 1.2); } if (n === 6) F.econ.startAlarm(F.w, F.w.m.heists[7].shell, this.a.a, 'rån');
+    if (n === Math.ceil(H)) { this.a.vag = []; this.b.vag = []; this.a.plats(25.75, 83.2, 0, 0.2); this.a.mot(25.65, 82.2); this.b.plats(22.75, 84.2, 1.571, 0.2); this.b.mot(21.6, 84.2); } if (n >= Math.ceil(H)) { jobbar(this.a, 'hgrab', 9); jobbar(this.b, 'hgrab', 8); const e = (n - H) / H; F.g.byten.set(9, 0, e); F.g.byten.set(8, 0, e * 1.2); if ((n - Math.ceil(H)) % 12 === 4) F.w.snd('cash', 25, 1, 84, 30, 0.6); }
+  } };
 
   // ---------- 11. Skottlossning på torget ----------
   const torg = (F) => {
@@ -119,7 +125,7 @@ window.SCENER = window.SCENER || {};
     F.fore((t) => { if (t < TAKT / 2 - 1e-6) { lyft(F, [26.9, 2.6, 101.4], 5.5, [0.75, 1.05, 1.7]); lyft(F, [23.6, 1.5, 97.6], 3.2, [1.5, 0.5, 0.9]); } else { lyft(F, [37.3, 2.6, 101.2], 5.5, [0.75, 1.05, 1.7]); lyft(F, [40.8, 1.5, 97.6], 3.2, [1.5, 0.5, 0.9]); } });
   }, varje(n) { const F = this.F; eld(F, this.a, n, 2, 9, 9); eld(F, this.b, n, 3, 8, 10); eld(F, this.n, n, 12, 7, 12); eld(F, this.e, n, 5, 6, 13); for (const r of [this.a, this.b, this.n, this.e]) r.a.hp = 100; } };
   S.skott2 = { inled: 40, start(F) {
-    this.F = F; Object.assign(this, torg(F)); F.kamera((k, t) => { const e = t / TAKT, h = F.hand(t * 1.6, 0.02); F.rikta(k, plus(P([29.2, 1.75, 124.6], [28.7, 1.66, 123.9], e), h), plus([30.2, 1.35, 104], h), 56); });
+    this.F = F; Object.assign(this, torg(F)); F.kamera((k, t) => { const e = t / TAKT, h = F.hand(t * 1.6, 0.02); F.rikta(k, plus(P([29.75, 1.72, 123.75], [29.35, 1.64, 123.3], e), h), plus([21.5, 1.5, 104], h), 56); });
   }, varje(n) { const F = this.F; eld(F, this.n, n, 1, 8, 10); eld(F, this.e, n, 8, 6, 12); eld(F, this.a, n, 11, 8, 11); eld(F, this.b, n, 4, 6, 14); for (const r of [this.a, this.b, this.n, this.e]) r.a.hp = 100; } };
 
   // ---------- 12. Biljakten ----------

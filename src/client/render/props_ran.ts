@@ -32,8 +32,8 @@ export const RAN: Record<string, PropFn> = {
   goldrack(g, p) {
     const q = kvar(p); metal(g, 0x353f46, 0.45); post(g, 1.62, 0.62, 1.22, 0.065); for (const y of [0.1, 0.72]) { metal(g, 0x4b575f, 0.42); g.box(1.52, 0.05, 0.56, 0.01, { y }); metal(g, 0x2c353b, 0.45); for (const z of [-0.29, 0.29]) g.box(1.5, 0.085, 0.03, 0.008, { y, z }); soft(g, 0x27323a); g.box(1.48, 0.008, 0.52, 0, { y: y + 0.05, skip: 'b' }); } metal(g, 0x2c353b); g.box(1.5, 0.05, 0.04, 0.008, { y: 1.14, z: -0.28 });
     nara(g, () => { brass(g); for (const x of [-0.78, 0.78]) for (const y of [0.14, 0.76]) g.cyl(0.013, 0.011, 0.012, 8, { x, y, z: 0.31, rx: HP }); });
-    const hylla = (y: number) => { for (let i = 0; i < 5; i++) for (const z of [-0.13, 0.13]) tacka(g, -0.56 + i * 0.28, y, z + (i % 2) * 0.006); for (let i = 0; i < 4; i++) for (const z of [-0.12, 0.12]) tacka(g, -0.42 + i * 0.28, y + 0.072, z); for (let i = 0; i < 3; i++) tacka(g, -0.28 + i * 0.28, y + 0.144, 0.01, i === 1 ? 0.06 : 0); };
-    if (q > 0.01) hylla(0.158); if (q > 0.6) hylla(0.778); else if (q > 0.01) tacka(g, 0.36, 0.778, 0.1, 0.5);
+    /* 21 tackor per hylla, staplade i tre lager. De översta tas först, och en ligger kvar slängd på övre hyllan. */
+    const n = Math.round(42 * q); for (let i = 0; i < n; i++) { const k = i % 21, y = i < 21 ? 0.158 : 0.778; if (k < 10) { const c = k >> 1; tacka(g, -0.56 + c * 0.28, y, (k & 1 ? 0.13 : -0.13) + (c % 2) * 0.006); } else if (k < 18) tacka(g, -0.42 + ((k - 10) >> 1) * 0.28, y + 0.072, k & 1 ? 0.12 : -0.12); else tacka(g, -0.28 + (k - 18) * 0.28, y + 0.144, 0.01, k === 19 ? 0.06 : 0); } if (n > 0 && n <= 21) tacka(g, 0.36, 0.778, 0.1, 0.5);
   },
   cashtrolley(g, p) {
     const q = kvar(p); chrome(g, 0x9ba6ad, 0.34); post(g, 1.1, 0.66, 0.98, 0.035); for (const y of [0.3, 0.72]) { chrome(g, 0xa9b4ba, 0.3); g.box(1.08, 0.025, 0.63, 0.006, { y }); for (const z of [-0.315, 0.315]) g.box(1.04, 0.05, 0.015, 0, { y: y + 0.02, z }); } g.tube([[0.54, 0.9, -0.3], [0.68, 0.97, -0.3], [0.68, 0.97, 0.3], [0.54, 0.9, 0.3]], 0.018, 8);

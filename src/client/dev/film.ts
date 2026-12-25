@@ -15,6 +15,7 @@ import { command, startUse } from '../../shared/sim/uses.ts';
 import type { World } from '../../shared/sim/world.ts';
 import { getMap, groundHeight, WATER_Y } from '../../shared/world/map.ts';
 import { BAR, BEAT, STEMS, TAIL, type Stem } from '../audio/music.ts';
+import { itemMesh } from '../models/items.ts';
 import { Character } from '../char/character.ts';
 import { loadFonts } from '../fonts.ts';
 import { Game } from '../game/game.ts';
@@ -99,6 +100,7 @@ async function main(): Promise<void> {
   let fro = 12345; const slump = () => { fro = (fro * 1664525 + 1013904223) | 0; return (fro >>> 0) / 4294967296; };
   const F = {
     THREE, w, game, g, me: link.me, room: link.room, cv, t: 0, ui, base: BASE, econ: ECON, command, Character, mk, sfx, look: randomLook, lookAv: (l: Partial<Look>) => sanitizeLook({ ...DEFAULT_LOOK, ...l }), startUse, WATER_Y, CRIME, COP, S_BAG, S_MASK, S_VEST, B: { AIM: B_AIM, CROUCH: B_CROUCH, FIRE: B_FIRE, JUMP: B_JUMP, SPRINT: B_SPRINT }, clamp, damp, smooth, wrapAngle, yawTo, fwdX, fwdZ, bana, mark: (x: number, z: number) => groundHeight(w.m, x, z), golv: (x: number, z: number, y = 50) => w.col.ground(x, z, 0.3, y).y,
+    /** en lös sak i bild: påsar på en disk, sedelbuntar */ vara: (k: string, x: number, y: number, z: number, ry = 0) => { const m = new THREE.Mesh(itemMesh(k), g.world.mat.world); m.userData.depth = g.world.mat.depth; m.position.set(x, y, z); m.rotation.y = ry; g.scene.add(m); return m; },
     /** Ny figur i manuset. */
     roll(team: Team, namn: string, look: Partial<Look> | number, x: number, z: number, y0?: number): Roll { const L = typeof look === 'number' ? randomLook(look) : sanitizeLook({ ...DEFAULT_LOOK, ...look }); const a = w.addPlayer(team, namn, L, false); a.key = 'film' + a.id; a.inv.fill(null); a.sel = -1; const r = new Roll(w, a); r.plats(x, z, y0); roller.push(r); return r; },
     bil(k: string, x: number, z: number, vrid: number, farg = 0): Car { const c = w.addCar(k, x, z, vrid, farg); return c; },
