@@ -578,7 +578,7 @@ export class MapBuilder {
       const put = (x: number, z: number, yaw: number, n: number) => { for (let i = 0; i < n; i++) this.prop('container', x + (i ? r.range(-0.12, 0.12) : 0), z, yaw + (i ? r.range(-0.03, 0.03) : 0), { y: CURB + i * 2.6, c: r.pick(cols) }); };
       for (const [x, z, n] of [[74, 146, 3], [74, 149, 2], [80.6, 146, 2], [74, 158, 1], [80.6, 158, 3], [80.6, 161, 2], [74, 170, 2], [74, 173, 3], [82, 172, 1], [90.6, 146, 3], [97.2, 146, 2], [97.2, 149, 1], [92, 158, 2], [98.6, 158, 3], [98.6, 161, 1], [92, 171, 3], [92, 174, 2], [107, 146, 2], [113.6, 146, 3], [113.6, 158, 2], [107, 170, 3], [113.6, 173, 2]] as const) put(x, z, 0, n);
       put(105.6, 160, HP, 2); put(86.4, 166, HP, 1); put(108, 153, HP, 1); put(103, 179.6, 0.15, 1);
-      this.prop('gantrycrane', 93.5, 194, 0); this.light(93.5, 13, 194, 0xffe2b0, 1.8, 24, 'street'); this.light(85, 9, 153, 0xffb870, 1.3, 18, 'street'); this.light(103, 9, 166, 0xffb870, 1.3, 18, 'street'); this.prop('mast', 86.4, 153.4, 0); this.prop('mast', 103, 166.6, 0);
+      this.prop('gantrycrane', 75.5, 194, 0); this.light(75.5, 13, 194, 0xffe2b0, 1.8, 24, 'street'); this.light(75.5, 13.6, 202, 0xffe2b0, 1.3, 17, 'street'); this.m.loot.push({ x: 84.1, y: 7.4, z: 190.2, r: -HP, k: 'tech' }); this.light(85, 9, 153, 0xffb870, 1.3, 18, 'street'); this.light(103, 9, 166, 0xffb870, 1.3, 18, 'street'); this.prop('mast', 86.4, 153.4, 0); this.prop('mast', 103, 166.6, 0);
       this.bld(114, 182, 6.4, 5, 2, 'ind', { gh: 3.3, fh: 2.8, tint: 0xd8d4c8, roof: 'flat', y0: CURB, name: 'Hamnkontor' }); this.sign(114, 3.02, 184.64, 0, 4.4, 0.72, 'HAMNKONTOR', 'plate', 0x222a30, 0xe9e4d6);
       for (const [x, z] of [[84, 153], [100, 154], [110, 164], [88, 178]] as const) this.prop('barrel', x, z);
       this.m.loot.push({ x: 89.4, y: CURB, z: 150.6, r: 0, k: 'crate' }, { x: 78, y: CURB, z: 164.6, r: 0.4, k: 'weapon' }, { x: 111, y: CURB, z: 177, r: 0, k: 'tech' }, { x: 104, y: CURB, z: 174.6, r: 1, k: 'crate' });
@@ -589,8 +589,8 @@ export class MapBuilder {
     this.prop('pier', -93.7, 222, 0, { w: 5, d: 40, y: 0 }); this.prop('pier', 93.7, 226, 0, { w: 6, d: 48, y: 0 }); this.prop('pier', -100, 238, HP, { w: 4, d: 14, y: 0 });
     for (const z of [212, 230]) { this.prop('lamp_park', -91.6, z, 0, { y: 0.1 }); this.light(-91.6, 3.2, z, 0xffc27a, 0.8, 9); } for (const z of [214, 236]) { this.prop('lamp_park', 96.3, z, 0, { y: 0.1 }); this.light(96.3, 3.2, z, 0xffc27a, 0.8, 9); }
     this.prop('fishboat', -99.5, 215, 0, { y: WATER_Y, c: 0x3a6f9c }); this.prop('fishboat', -88.5, 226, Math.PI, { y: WATER_Y, c: 0xb8432f }); this.prop('rowboat', -88.3, 209, 0.1, { y: WATER_Y }); this.prop('ferry', 20, 205.9, HP, { y: WATER_Y });
-    this.prop('freighter', 62, 207.15, HP, { y: WATER_Y }); this.m.loot.push({ x: 72.5, y: WATER_Y + 2.15, z: 209.8, r: 0, k: 'weapon' });
-    this.light(11, 2.4, 205.9, 0xffe0b0, 1.2, 9, 'street'); this.light(24, 2.4, 202.8, 0xffe0b0, 0.9, 9, 'street'); this.light(31, 5.6, 205.9, 0xfff0d0, 1, 12, 'street'); this.light(13, 5, 205.9, 0xffe0b0, 0.8, 9, 'street');
+    this.prop('freighter', 62, 207.3, HP, { y: WATER_Y }); this.m.loot.push({ x: 72.5, y: WATER_Y + 2.15, z: 209.8, r: 0, k: 'weapon' });
+    this.light(11, 2.4, 205.9, 0xffdca8, 0.62, 9, 'street'); this.light(24, 2.4, 202.8, 0xffdca8, 0.55, 9, 'street'); this.light(31, 5.6, 205.9, 0xffe6bc, 0.6, 12, 'street'); this.light(13, 5, 205.9, 0xffdca8, 0.45, 9, 'street');
     this.m.loot.push({ x: 13, y: WATER_Y + 1.62, z: 208, r: -HP, k: 'crate' }, { x: 18.5, y: WATER_Y + 4.25, z: 205.9, r: 0, k: 'tool' });
     this.m.cars.push({ x: 50, z: 190.6, yaw: HP, k: 'sedan' }, { x: -52, z: 190.6, yaw: HP, k: 'wagon' });
   }

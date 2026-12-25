@@ -41,7 +41,7 @@ export class SignAtlas {
   }
 
   get(s: SignReq): AtlasRect {
-    const ppm = Math.min(96, 900 / Math.max(s.w, s.h)) * (s.w * s.h > 14 ? 0.8 : 1), W = Math.round(s.w * ppm), H = Math.round(s.h * ppm);
+    const k = Math.max(s.w, s.h), ppm = Math.min(900 / k, 240, Math.max(96, 300 / k)) * (s.w * s.h > 14 ? 0.8 : 1), W = Math.round(s.w * ppm), H = Math.round(s.h * ppm);
     return this.draw(`${s.txt}|${s.st}|${W}|${H}|${s.c}|${s.c2}`, W, H, (c, w, h) => {
       const vertical = h > w * 1.6; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       const fit = (font: string, txt: string, mw: number, mh: number) => { let px = mh; c.font = font.replace('$', String(px)); const m = c.measureText(txt).width; if (m > mw) px *= mw / m; c.font = font.replace('$', px.toFixed(1)); return px; };
@@ -49,6 +49,7 @@ export class SignAtlas {
         const px = fit(font, txt, mw, mh); c.lineWidth = Math.max(2, px * 0.055);
         c.shadowColor = css(col, 1); c.shadowBlur = px * 0.35; c.strokeStyle = css(col, 0.55); c.strokeText(txt, x, y); c.shadowBlur = px * 0.14; c.fillStyle = css(light(col, 0.35)); c.fillText(txt, x, y); c.shadowBlur = 0; c.fillStyle = css(light(col, 0.82)); c.lineWidth = Math.max(1, px * 0.02); c.globalAlpha = 0.85; c.fillText(txt, x, y); c.globalAlpha = 1;
       };
+      if (s.st === 'graverad') { fit('600 $px Georgia, "Times New Roman", serif', s.txt, w * 0.96, h * 0.86); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(s.txt, w / 2 - h * 0.02, h * 0.5); c.fillStyle = css(s.c); c.fillText(s.txt, w / 2, h * 0.53); return; }
       if (s.st === 'neon') neonText('700 $px "Barlow Condensed"', s.txt, w / 2, h * 0.54, w * 0.93, h * 0.86, s.c);
       else if (s.st === 'script') neonText('$px Yellowtail', s.txt, w / 2, h * 0.52, w * 0.9, h * 0.9, s.c);
       else if (s.st === 'mono') neonText('$px Monoton', s.txt, w / 2, h * 0.55, w * 0.94, h * 0.72, s.c);
@@ -61,7 +62,7 @@ export class SignAtlas {
       } else { // plate / flat
         if (s.st === 'plate' && s.c === 0xffd23a) { c.fillStyle = '#ffd23a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#111'; c.lineWidth = h * 0.08; c.strokeRect(h * 0.05, h * 0.05, w - h * 0.1, h - h * 0.1); fit('$px Bungee', s.txt, w * 0.8, h * 0.6); c.fillStyle = '#111'; c.fillText(s.txt, w / 2, h * 0.56); return; }
         const px = fit(s.st === 'flat' ? '$px Bungee' : '700 $px "Barlow Condensed"', s.txt, w * 0.92, h * 0.82); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillText(s.txt, w / 2 + px * 0.04, h * 0.55 + px * 0.05); c.fillStyle = css(s.c); c.fillText(s.txt, w / 2, h * 0.55);
-        if (s.st === 'flat') { c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.5})`; const q = Math.random() * h * 0.08; c.fillRect(Math.random() * w, Math.random() * h, q * 2, q); } c.globalCompositeOperation = 'source-over'; }
+        if (s.st === 'flat') { c.globalCompositeOperation = 'destination-out'; /* slitage: små flagor och lodräta repor */ for (let i = 0, n = Math.min(260, Math.round((w / h) * 42)); i < n; i++) { const q = h * (0.008 + Math.random() ** 3 * 0.05); c.fillStyle = `rgba(0,0,0,${0.15 + Math.random() * 0.5})`; c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, q, q * (0.4 + Math.random() * 1.8), Math.random() * 3, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; }
       }
     });
   }
