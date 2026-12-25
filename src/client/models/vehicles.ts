@@ -15,19 +15,19 @@ import { atl, Decals, PLATES, plateRect, type P3 } from './plat.ts';
 
 const cache = new Map<string, Built>(), wheels = new Map<string, { g: Geo; lv: [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry] }>(), plates = new Map<string, THREE.BufferGeometry>();
 /** Hjulens plats: [x, z]. */
-function axles(k: string): [number, number][] { const D = CARS[k]!, z = k === 'moped' ? 0.70 : (specOf(k)?.wb ?? D.wb) / 2, x = k === 'moped' ? 0 : D.hw * 0.955 - 0.10; return D.two ? [[0, -z], [0, z * 0.86]] : [[-x, -z], [x, -z], [-x, z], [x, z]]; }
+export function axles(k: string): [number, number][] { const D = CARS[k]!, z = k === 'moped' ? 0.70 : (specOf(k)?.wb ?? D.wb) / 2, x = k === 'moped' ? 0 : D.hw * 0.955 - 0.10; return D.two ? [[0, -z], [0, z * 0.86]] : [[-x, -z], [x, -z], [-x, z], [x, z]]; }
 export function carGeo(k: string): Built {
   let b = cache.get(k); if (b) return b; b = k === 'moped' ? buildMoped() : buildCar(k); cache.set(k, b); if (b.styr) { const n = b.styr.build(); b.slv = [n, reindex(n, b.styr.mid)]; } const w = wheelGeo(k).g, M = new THREE.Matrix4(), near = b.body.build(), mid = reindex(near, b.body.mid); b.body.mask = 4; for (const [x, z] of axles(k)) b.body.add(w, M.makeRotationY(x < 0 ? Math.PI : 0).setPosition(x, CARS[k]!.wr, z)); b.lv = [near, mid, b.body.pick(b.body.far)]; return b;
 }
 /** Kopierar in en riktig bil i g med fast lack: vrak, projektbilar och annat som aldrig körs. rust 0–1, wheels = vilka hjul som sitter kvar. */
-export function carInto(g: Geo, k: string, paint: number, o: { rust?: number; wheels?: number[]; glass?: boolean; seed?: number; fine?: boolean } = {}): void {
+export function carInto(g: Geo, k: string, paint: number, o: { rust?: number; wheels?: number[]; glass?: boolean; seed?: number; fine?: boolean; /** egen lack per punkt: [färg, råhet 0–255] */ lack?: (x: number, y: number, z: number) => [number, number] } = {}): void {
   const b = carGeo(k), B0 = b.body, R = new Rng(o.seed ?? 1), rust = o.rust ?? 0, ph = [R.range(0, 9), R.range(0, 9), R.range(0, 9)], P = [(paint >> 16) & 255, (paint >> 8) & 255, paint & 255], keep = g.rt, was = g.mask;
   const put = (src: Geo, ix: number[], M: THREE.Matrix4 | null) => {
     const T = M ? g.M.clone().multiply(M) : g.M, N = new THREE.Matrix3().getNormalMatrix(T), v = new THREE.Vector3(), n = new THREE.Vector3(), at = new Map<number, number>();
     const V = (i: number): number => {
       let q = at.get(i); if (q !== undefined) return q; const x = src.pos[i * 3]!, y = src.pos[i * 3 + 1]!, z = src.pos[i * 3 + 2]!; v.set(x, y, z).applyMatrix4(T); n.set(src.nor[i * 4]!, src.nor[i * 4 + 1]!, src.nor[i * 4 + 2]!).applyMatrix3(N).normalize(); q = g.vert(0, 0, 0, 0, 1, 0, src.uv[i * 2]!, src.uv[i * 2 + 1]!); at.set(i, q);
       g.pos[q * 3] = v.x; g.pos[q * 3 + 1] = v.y; g.pos[q * 3 + 2] = v.z; for (let j = 0; j < 3; j++) g.nor[q * 4 + j] = Math.round(n.getComponent(j) * 127); for (let j = 0; j < 4; j++) { g.col[q * 4 + j] = src.col[i * 4 + j]!; g.mat[q * 4 + j] = src.mat[i * 4 + j]!; }
-      const f = src.mat[i * 4 + 3]!; if (f & 128) { g.mat[q * 4 + 1] = 0; g.mat[q * 4 + 2] = 64; } else if (f & FL_PAINT) { for (let j = 0; j < 3; j++) g.col[q * 4 + j] = Math.round((src.col[i * 4 + j]! * P[j]!) / 255); }
+      const f = src.mat[i * 4 + 3]!; if (f & 128) { g.mat[q * 4 + 1] = 0; g.mat[q * 4 + 2] = 64; } else if (f & FL_PAINT) { const L = o.lack?.(x, y, z); for (let j = 0; j < 3; j++) g.col[q * 4 + j] = Math.round((src.col[i * 4 + j]! * (L ? (L[0] >> (16 - j * 8)) & 255 : P[j]!)) / 255); if (L) g.mat[q * 4 + 2] = L[1]; }
       if (rust > 0 && !(f & 128)) { const w = Math.sin(x * 3.1 + ph[0]! + Math.sin(z * 2.3 + ph[1]!) * 1.4) + Math.sin(z * 2.7 + y * 3.9 + ph[2]!) + (0.75 - y) * 0.9, t = clamp((w - 1.5 + rust * 2.4) * 0.8, 0, 1) * 0.9; for (const [j, c] of [[0, 112], [1, 62], [2, 38]] as const) g.col[q * 4 + j] = Math.round(g.col[q * 4 + j]! * (1 - t) + c * t); g.mat[q * 4 + 2] = Math.round(g.mat[q * 4 + 2]! * (1 - t) + 235 * t); }
       g.mat[q * 4 + 3] = f & ~(FL_PAINT | 128); return q;
     };

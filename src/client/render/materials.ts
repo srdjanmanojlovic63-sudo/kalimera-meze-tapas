@@ -103,6 +103,7 @@ void main(){
   rr=mix(rr,mix(.42,.30,up),wet*.75); rr=mix(rr,.05,pud);
   float ao=vC.a*mix(1.,tn.a,.55);
   Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=lay==39?.45:0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
+  if(lay==${L.fabric}&&(fl&4)!=0){ gTyg=1.; s.sss=.2; if(dot(Ng,uSunDir)<0.){ s.ng=-Ng; s.n=-N; s.a*=.55+.3*s.a; } } // lakan och flaggor: solen lyser igenom från baksidan
   float g=(fl&1)!=0?uNight:1.; if((fl&2)!=0){ float k=floor(uTime*9.+vP.x*3.1+vP.z*1.7); g*=.72+.28*step(.22,hash12(vec2(k,3.)))*(.9+.1*sin(uTime*60.)); }
   s.e=(mdl?a*1.6:toLin(vC.rgb))*em*g;
   if(em>.05&&!water){ s.a*=.35; if((fl&1)!=0&&ro<.12) s.a=mix(vec3(.012,.02,.027),s.a,uNight); } // glasrutor: mörka på dagen, tända på natten

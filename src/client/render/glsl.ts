@@ -90,6 +90,7 @@ struct Surf { vec3 a; vec3 n; vec3 ng; float r; float m; float ao; vec3 e; float
 
 /* Hud (1) och hår (.6): skuggan tas en bit närmare solen och suddas mer, så att ansiktet inte skuggar sig självt i klumpar. Sätts av figurernas material. */
 float gSk=0.;
+float gTyg=0.; // 1 = tunt tyg som vajar: skuggas inte av sina egna veck
 /* Hur mycket av platsens bakade lampor som når ytan (1 = allt). Menyns figur får mindre av skyltens sken, så att strålkastarna får forma ansiktet. */
 float gLk=1.;
 float shadowAt(vec3 P, vec3 N){
@@ -105,7 +106,7 @@ float shadowAt(vec3 P, vec3 N){
   if(vz>uShS.w) return 1.;
   float tx = i==0?uShT.x:i==1?uShT.y:i==2?uShT.z:uShT.w;
   float sl = 1.-sat(dot(N,uSunDir));
-  vec4 q = uShM[i]*vec4(P+N*tx*(1.1+2.2*sl)+uSunDir*(tx*.6+gSk*.070),1.);
+  vec4 q = uShM[i]*vec4(P+N*tx*(1.1+2.2*sl)+uSunDir*(tx*.6+gSk*.070+gTyg*.07),1.);
   if(q.x<.003||q.x>.997||q.y<.003||q.y>.997||q.z>1.) return 1.;
   vec2 uv = q.xy*.5+vec2(float(i&1),float(i>>1))*.5;
   float s=0.;
