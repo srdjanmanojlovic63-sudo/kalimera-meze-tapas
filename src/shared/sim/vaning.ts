@@ -7,6 +7,7 @@ import { avkliv, HALL } from './move.ts';
 import { bite, toggleDoor } from './base.ts';
 import { COP, OK, type DepS } from './types.ts';
 import { count } from './inv.ts';
+import { upp } from './botgang.ts';
 import type { Bot, Gen } from './botcore.ts';
 import type { World } from './world.ts';
 
@@ -76,7 +77,7 @@ export function mark(w: World, x: number, z: number): number { const k = w.grid.
 export const hogt = (w: World, x: number, y: number, z: number): boolean => Math.abs(mark(w, x, z) + 1 - y) > 2.05;
 /** Tar sig till en plats där händerna når punkten, på vilken våning den än är. */
 export function* till(b: Bot, x: number, y: number, z: number, r = 1.9, o: Opt = {}): Gen {
-  const { w, a } = b, own = o.own ?? 0; if (a.car) yield* b.alight(); if (b.dist(x, z) > 10 && !uppe(b) && !(yield* b.walk(x, z, 8.5, { breach: o.bryt, stop: o.stop, tick: o.tick })) && b.dist(x, z) > 11.5) return false;
+  const { w, a } = b, own = o.own ?? 0; if (a.car) yield* b.alight(); if (a.mv.tn && !(yield* upp(b, x, z, o))) return false; if (b.dist(x, z) > 10 && !uppe(b) && !(yield* b.walk(x, z, 8.5, { breach: o.bryt, stop: o.stop, tick: o.tick })) && b.dist(x, z) > 11.5) return false;
   const ser = (X: number, Y: number, Z: number) => { if (dist2(X, Z, x, z) > r || Math.abs(Y + 1 - y) > 1.95) return false; const ey = Y + 1.4, l = Math.hypot(x - X, y - ey, z - Z), h = w.col.raycast(X, ey, Z, (x - X) / l, (y - ey) / l, (z - Z) / l, l, F_MOVE, own); return !h || h.t > l - 0.5; };
   for (let q = 0; q < 3; q++) { if (o.stop?.() || a.st !== OK) return false; if (a.mv.gr && ser(a.mv.x, a.mv.y, a.mv.z)) return true; const P = yield* sok(b, ser, { x, y, z }, o); if (!P) return false; if (yield* folj(b, P, o)) return true; if (b.mem.ram === w.t) return false; }
   return ser(a.mv.x, a.mv.y, a.mv.z);

@@ -1,7 +1,9 @@
 /** Effekter: partiklar, spårljus, mynningsflammor, kulhål, splitter, rök, eld, explosioner, hylsor och fallande träd. */
 import * as THREE from 'three';
 import { G, GLSL_COMMON, GLSL_LIGHT, type Uniforms } from './glsl.ts';
-import { Geo } from './geo.ts';
+import { Geo, L } from './geo.ts';
+import { kropp, rund } from './sten.ts';
+import { Rng } from '../../shared/rng.ts';
 import type { DynLight, Gfx } from './gfx.ts';
 import type { CollisionWorld } from '../../shared/world/collide.ts';
 import { F_SHOT } from '../../shared/world/collide.ts';
@@ -59,8 +61,9 @@ interface Lite { x: number; y: number; z: number; r: number; c: C3; t: number; l
 interface Puffer { x: number; y: number; z: number; r: number; t: number; acc: number; k: number; dead: boolean }
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), COL = new THREE.Color();
 
-/** Bitar som kan flyga runt: planka, tegel, betong, plåt, hylsa, sten. */
+/** Bitar som kan flyga runt: planka, tegel, betong, plåt, hylsa, sten, jordkoka. */
 const CHUNKS: Record<string, (g: Geo) => void> = {
+  jord: (g) => { const G = new Geo(); kropp(G, [0, 0, 0], rund(new Rng(41), [1.1, 0.8, 0.95], 9, 0.72, 0.98), 1, 9, 0xffffff, 0.04); g.add(G, new THREE.Matrix4().makeScale(0.07, 0.07, 0.07), 0xffffff); for (let i = 0; i < g.n; i++) { /* lösa bitar får inte ha ett mönster som sitter fast i världen */ g.mat[i * 4] = L.concrete; g.mat[i * 4 + 2] = 235; } },
   wood: (g) => { g.m({ c: 0xb88a58, l: 'planks', r: 0.7 }); g.box(0.09, 0.42, 0.035, 0.004, { y: -0.21 }); }, brick: (g) => { g.m({ c: 0xa9573c, l: 'concrete', r: 0.8 }); g.box(0.2, 0.08, 0.1, 0.008, { y: -0.04 }); }, stone: (g) => { g.m({ c: 0x9da1a2, l: 'concrete', r: 0.85 }); g.box(0.17, 0.13, 0.12, 0.03, { y: -0.065 }); },
   metal: (g) => { g.m({ c: 0x7d868c, l: 'metal', r: 0.4, m: true }); g.box(0.24, 0.02, 0.17, 0.004, { y: -0.01 }); }, shell: (g) => { g.m({ c: 0xe0ad45, l: 'metal', r: 0.25, m: true }); g.cyl(0.0062, 0.0062, 0.026, 7, { y: -0.013 }); }, shot: (g) => { g.m({ c: 0xb02a22, r: 0.45 }); g.cyl(0.0105, 0.0105, 0.045, 8, { y: -0.018 }); g.m({ c: 0xe0ad45, l: 'metal', r: 0.25, m: true }); g.cyl(0.0115, 0.0115, 0.014, 8, { y: -0.026 }); },
 };
@@ -108,10 +111,10 @@ export class FX {
   /** Marken under en punkt. Nere i en tunnel är det tunnelns golv. */
   private mark(x: number, z: number, r: number, yMax: number): { y: number; s: { own: number } | null } { const c = this.col, g = c.gangar.length ? c.gangVid(x, yMax - 0.15, z) : null; return g ? { y: g.golv(g.langs(x, z)), s: null } : c.ground(x, z, r, yMax); }
   /** Ett hugg i jorden: klumpar, smulor och damm. */
-  jord(x: number, y: number, z: number, nx: number, nz: number): void { for (let i = 0; i < 5; i++) this.chunk('stone', x + rnd(-0.12, 0.12), y + rnd(-0.12, 0.12), z + rnd(-0.12, 0.12), nx * rnd(0.6, 2.2) + rnd(-0.8, 0.8), rnd(0.2, 1.8), nz * rnd(0.6, 2.2) + rnd(-0.8, 0.8), rnd(0.35, 0.85), rnd(2.5, 5), Math.random() < 0.75 ? 0x6b4a33 : 0x8d857a); for (let i = 0; i < 12; i++) this.p(SHARD, x, y, z, nx * rnd(0.4, 2.8) + rnd(-1.3, 1.3), rnd(-0.2, 2.2), nz * rnd(0.4, 2.8) + rnd(-1.3, 1.3), rnd(0.5, 1), rnd(0.03, 0.075), 0.03, [0.2, 0.125, 0.075], 1, { g: 12, vr: rnd(-12, 12), bo: 0.15 }); for (let i = 0; i < 4; i++) this.p(PUFF, x + nx * 0.1, y, z + nz * 0.1, nx * rnd(0.3, 1.3) + rnd(-0.3, 0.3), rnd(-0.1, 0.5), nz * rnd(0.3, 1.3) + rnd(-0.3, 0.3), rnd(0.8, 1.7), 0.18, rnd(0.6, 1), [0.3, 0.215, 0.145], 0.42, { dr: 2.6, vr: rnd(-0.6, 0.6) }); }
+  jord(x: number, y: number, z: number, nx: number, nz: number): void { for (let i = 0; i < 5; i++) this.chunk('jord', x + rnd(-0.12, 0.12), y + rnd(-0.12, 0.12), z + rnd(-0.12, 0.12), nx * rnd(0.6, 2.2) + rnd(-0.8, 0.8), rnd(0.2, 1.8), nz * rnd(0.6, 2.2) + rnd(-0.8, 0.8), rnd(0.35, 1), rnd(2.5, 5), Math.random() < 0.7 ? 0x8a6c50 : 0xa39c90); for (let i = 0; i < 12; i++) this.p(SHARD, x, y, z, nx * rnd(0.4, 2.8) + rnd(-1.3, 1.3), rnd(-0.2, 2.2), nz * rnd(0.4, 2.8) + rnd(-1.3, 1.3), rnd(0.5, 1), rnd(0.03, 0.075), 0.03, [0.3, 0.2, 0.125], 1, { g: 12, vr: rnd(-12, 12), bo: 0.15 }); for (let i = 0; i < 4; i++) this.p(PUFF, x + nx * 0.1, y, z + nz * 0.1, nx * rnd(0.3, 1.3) + rnd(-0.3, 0.3), rnd(-0.1, 0.5), nz * rnd(0.3, 1.3) + rnd(-0.3, 0.3), rnd(0.8, 1.7), 0.18, rnd(0.6, 1), [0.3, 0.215, 0.145], 0.42, { dr: 2.6, vr: rnd(-0.6, 0.6) }); }
   /** Lite jord som rasslar ner från taket. */
   smula(x: number, y: number, z: number, n: number): void { for (let i = 0; i < n; i++) this.p(SHARD, x + rnd(-0.18, 0.18), y - rnd(0, 0.1), z + rnd(-0.18, 0.18), rnd(-0.15, 0.15), rnd(-0.8, 0), rnd(-0.15, 0.15), rnd(0.7, 1.3), rnd(0.012, 0.035), 0.012, [0.22, 0.14, 0.085], 1, { g: 9, vr: rnd(-9, 9), bo: 0.12 }); this.p(PUFF, x, y - 0.15, z, 0, -0.35, 0, 1.6, 0.12, 0.45, [0.3, 0.22, 0.15], 0.2, { dr: 1, vr: rnd(-0.3, 0.3) }); }
-  chunk(k: string, x: number, y: number, z: number, vx: number, vy: number, vz: number, s = 1, life = 6, c = 0xffffff): void { const h = this.ch.get(k); if (!h) return; const n = h.mesh.count; const o: Chunk = { t: 0, life, x, y, z, vx, vy, vz, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(6), rnd(6), rnd(6))), ax: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), w: rnd(4, 16), s, rest: false, c, snd: false }; h.l[h.i % n] = o; COL.setHex(c); h.mesh.setColorAt(h.i % n, COL); if (h.mesh.instanceColor) h.mesh.instanceColor.needsUpdate = true; h.i++; h.mesh.visible = true; }
+  chunk(k: string, x: number, y: number, z: number, vx: number, vy: number, vz: number, s = 1, life = 6, c = 0xffffff): void { const h = this.ch.get(k); if (!h) return; const n = h.mesh.count; const o: Chunk = { t: 0, life, x, y, z, vx, vy, vz, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(6), rnd(6), rnd(6))), ax: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), w: rnd(4, 16), s, rest: false, c, snd: false }; h.l[h.i % n] = o; COL.setHex(c, THREE.LinearSRGBColorSpace); /* shadern räknar själv om till linjärt ljus */ h.mesh.setColorAt(h.i % n, COL); if (h.mesh.instanceColor) h.mesh.instanceColor.needsUpdate = true; h.i++; h.mesh.visible = true; }
   decal(k: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, s: number, own = 0, sy = s, rot = rnd(6.28)): void { const i = this.di++ % N_DEC; V1.set(nx, ny, nz); Q.setFromUnitVectors(V2.set(0, 0, 1), V1); const q2 = new THREE.Quaternion().setFromAxisAngle(V2.set(0, 0, 1), rot); M.compose(P.set(x + nx * 0.008, y + ny * 0.008, z + nz * 0.008), Q.multiply(q2), S.set(s, sy, 1)); this.dec.setMatrixAt(i, M); this.dec.instanceMatrix.needsUpdate = true; this.decA.setXY(i, k, 1); this.decA.needsUpdate = true; this.decP[i] = { x, y, z, t: this.t, own, k }; }
   /** Tar bort märken på något som gått sönder. */
   wipe(own: number): void { for (let i = 0; i < N_DEC; i++) if (this.decP[i]?.own === own) this.hideDecal(i); }

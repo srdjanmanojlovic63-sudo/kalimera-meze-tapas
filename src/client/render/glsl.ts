@@ -263,3 +263,19 @@ export function makeNoiseTexture(): THREE.DataTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }
+
+/** Jorden nere i flykttunneln: krummor, småsten och spår efter hackan. Räknas ut punkt för punkt så att den är skarp även på armlängds avstånd. */
+export const JORD_GLSL = /* glsl */ `
+float jh(vec2 q){ return texture(uNoise,q*.83).r*.46+texture(uNoise,q*2.9+.3).b*.32+texture(uNoise,q*8.3+.7).b*.22; }
+void jord(vec3 p, vec3 N, vec3 dx, vec3 dy, out vec3 a, out vec3 Nr, out float h){
+  vec3 w=abs(N); w*=w; w*=w; w=max(w-.03,0.); w/=w.x+w.y+w.z; a=vec3(0.); h=0.; vec3 nw=vec3(0.); float fw=max(length(dx),length(dy)), fin=smoothstep(.012,.003,fw);
+  for(int i=0;i<3;i++){ float k=i==0?w.x:i==1?w.y:w.z; if(k<.01) continue; vec2 q=(i==0?p.zy:i==1?p.xz:p.xy)+float(i)*.37, n; float e=max(.004,fw), h0=jh(q); vec3 c=vec3(1.);
+    n=vec2(h0-jh(q+vec2(e,0.)),h0-jh(q+vec2(0.,e)))/e*.034; float hh=h0;
+    /* spår av hackan: korta fåror åt slumpvis håll, bredast där hacken gick in */
+    if(i!=1) for(int s=0;s<2;s++){ vec2 g=(s==0?q:mat2(.8,.6,-.6,.8)*q+.53)/.52, id=floor(g)+float(s)*31.; float r=hash12(id+2.7); if(r<.24) continue; vec2 f=(g-floor(g)-.5-(vec2(hash12(id+5.1),hash12(id+8.9))-.5)*.24)*.52; float an=(s==0?1.15:.5)+(hash12(id+1.3)-.5)*1.5, L=.10+.09*r; vec2 u=vec2(cos(an),sin(an)), v=vec2(-u.y,u.x); float x=dot(f,u)/L, y=dot(f,v); if(abs(x)>1.) continue;
+      float W=(.013+.025*smoothstep(-1.,.8,x))*(1.-smoothstep(.72,1.,x)); y+=(h0-.5)*.02; float d=clamp(1.-abs(y)/max(W,.001),0.,1.), dj=smoothstep(0.,.7,d)*smoothstep(1.,.6,abs(x)); vec2 sn=v*sign(y)*step(.03,d)*smoothstep(0.,.3,dj)*.62; if(s==1) sn=sn*mat2(.8,.6,-.6,.8); n-=sn; hh-=.3*dj; c*=1.-.20*dj; c*=1.+.20*smoothstep(1.9,1.1,abs(y)/max(W,.001))*(1.-dj)*step(.001,W)*smoothstep(1.,.8,abs(x)); }
+    /* krummor och småsten som sitter fast i jorden */
+    for(int s=0;s<2;s++){ float sc=s==0?19.:47.; if(s==1&&fin<.05) break; vec2 g=q*sc+float(s)*3.7, g0=floor(g); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 id=g0+vec2(x,y); float r=hash12(id+float(s)*17.); if(r<(s==0?.83:.66)) continue; vec2 o=vec2(hash12(id+3.3),hash12(id+7.1)), d=g-id-.18-.64*o; float R=(s==0?.17+.26*fract(r*37.):.18+.22*fract(r*37.)); d.x*=.75+.5*fract(r*91.); float l=length(d)/R+(h0-.5)*.9; if(l>1.25) continue; l=max(l,0.);
+        float t=fract(r*53.), m=smoothstep(1.02,.86,l)*(s==0?1.:fin); vec3 st=t<.34?vec3(1.42,1.36,1.26):t<.6?vec3(.92,.98,1.05)*1.12:t<.8?vec3(1.18,.98,.82):vec3(.66,.62,.6); c=mix(c*(1.-.26*smoothstep(1.25,.98,l)*(s==0?1.:fin)),st*(.86+.2*h0),m*(s==0?.74:.42)); n=mix(n,d/R*(s==0?.72:.6)*smoothstep(.12,1.,l)+n*.25,m); hh=mix(hh,.62+.3*(1.-l*l),m); } }
+    a+=c*(.52+.92*h0)*(1.+.16*(texture(uNoise,q*31.).a-.5)*fin)*k; h+=hh*k; nw+=(i==0?vec3(0.,n.y,n.x):i==1?vec3(n.x,0.,n.y):vec3(n.x,n.y,0.))*k; }
+  Nr=normalize(N+nw); }`;

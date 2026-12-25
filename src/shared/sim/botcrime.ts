@@ -15,8 +15,10 @@ import { kladNej, OSEDD, type KladPlats } from './klad.ts';
 import { findDepSpot, pieceShapes } from './building.ts';
 import { buildCtx } from './base.ts';
 import { EXPORT, heistUse, unitPrice } from './econ.ts';
-import { depSpot, findSite, nextSteps, pickSite, pieceAt, stepCost, stepDone, toWorld, type Step } from './blueprint.ts';
-import { inCity, type Bot, type Gen, type Site, type Want } from './botcore.ts';
+import { flyktvag, genom, grava, ofardig, undan } from './botgang.ts';
+import { gangAv } from './tunnel.ts';
+import { depAt, DEPS, depSpot, findSite, nextSteps, pickSite, pieceAt, stepCost, stepDone, toWorld, type BpDep, type Step } from './blueprint.ts';
+import { inCity, onRoad, type Bot, type Gen, type Site, type Want } from './botcore.ts';
 import type { World } from './world.ts';
 
 const own = (w: World, k: string): DepS[] => [...w.deps.values()].filter((d) => d.team === CRIME && d.k === k);
@@ -89,7 +91,7 @@ function* near(b: Bot, x: number, z: number, r: number): Gen { if (b.dist(x, z) 
 function* ready(b: Bot, k: string, x: number, y: number, z: number): Gen { const e = b.w.t + 2; while (b.w.t < e) { b.lookAt(x, y, z, 7); if (b.hold(k) && b.off(x, z) < 0.3) return true; yield; } return false; }
 /** Ställer ut en sak ur fickan. Letar upp en plats att stå på där sikten är fri. */
 export function* putDown(b: Bot, k: string, q: { x: number; y: number; z: number; yaw: number }): Gen {
-  const { w, a } = b, G = w.grid, f = DEPLOY[k]!, ty = f.at === 'door' || f.at === 'garage' ? q.y + 1.1 : f.at === 'win' ? q.y + 0.55 : q.y; const c = buildCtx(w); const fits = (x: number, z: number, y: number) => { const ey = y + 1.62, l = Math.hypot(q.x - x, ty - ey, q.z - z); if (l > 5.6 || l < 0.9 || (f.solid && dist2(x, z, q.x, q.z) < Math.max(f.w, f.dp) * 0.5 + 0.42)) return false; const s = findDepSpot(k, { ...c, pieces: w.pieces.values(), deps: w.deps.values() }, x, ey, z, (q.x - x) / l, (ty - ey) / l, (q.z - z) / l, 0, 6.6, q.yaw); return !!s && s.ok && Math.hypot(s.x - q.x, s.z - q.z) < 0.45 && Math.abs(s.y - q.y) < 0.6; };
+  const { w, a } = b, G = w.grid, f = DEPLOY[k]!, ty = f.at === 'door' || f.at === 'garage' ? q.y + 1.1 : f.at === 'win' ? q.y + 0.55 : q.y; const c = buildCtx(w); const fits = (x: number, z: number, y: number) => { const ey = y + 1.62, l = Math.hypot(q.x - x, ty - ey, q.z - z); if (l > 5.6 || l < 0.9 || (f.solid && dist2(x, z, q.x, q.z) < Math.max(f.w, f.dp) * 0.5 + 0.42)) return false; const s = findDepSpot(k, c, x, ey, z, (q.x - x) / l, (ty - ey) / l, (q.z - z) / l, 0, 6.6, q.yaw); return !!s && s.ok && Math.hypot(s.x - q.x, s.z - q.z) < 0.45 && Math.abs(s.y - q.y) < 0.6; };
   const l: [number, number, number][] = []; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const x = Math.floor(q.x) + i + 0.5, z = Math.floor(q.z) + j + 0.5, n = G.idx(x, z); if (n < 0 || G.cell(n) !== 1) continue; l.push([x, z, b.dist(x, z) + Math.abs(dist2(x, z, q.x, q.z) - 2) * 0.6]); } l.sort((p, r) => p[2] - r[2]); let tries = 0;
   if (!fits(a.mv.x, a.mv.z, a.mv.y)) { let ok = false; for (const [x, z] of l) { if (!fits(x, z, G.h[G.idx(x, z)]!)) continue; if (yield* b.walk(x, z, 0.35)) { ok = true; break; } if (++tries > 2) break; } if (!ok) return false; }
   if (!(yield* ready(b, k, q.x, ty, q.z))) return false; yield* b.wait(0.25, () => b.lookAt(q.x, ty, q.z)); const had = b.n(k); const i = a.inv.findIndex((s) => s?.k === k); command(w, a, 'dep', [i, q.x, q.y, q.z, q.yaw]); yield; return b.n(k) < had;
@@ -102,6 +104,25 @@ export function* construct(b: Bot): Gen {
     if (b.dist(S.x, S.z) > 60) { if (!(yield* b.travel(S.x + 1.5, S.z + 7, 6))) return false; } if (!stepDone(w, S, t)) { b.claim('s' + t.id, 45); const ok = yield* buildStep(b, S, t); b.drop('s' + t.id); if (!ok) { b.trace('misslyckades: ' + t.id); b.shun('s' + t.id, 50); } } yield;
   }
   return true;
+}
+// ---------- Flykttunneln ----------
+/** Luckan inne i huset ligger på den fria ytan innanför dörren. */
+const LUCKA: BpDep = { k: 'tunnel', x: 0.1, y: 0, z: -0.9, r: 0 };
+const luckor = (b: Bot, S: Site): DepS[] => [...b.w.deps.values()].filter((d) => d.k === 'tunnel' && d.team === CRIME && dist2(d.x, d.z, S.x, S.z) < 60);
+/** Utgången: en bit in i skogen, långt från vägen och helst bland träden. */
+function utplats(b: Bot, i: DepS): { x: number; y: number; z: number; yaw: number } | null {
+  const { w } = b, c = buildCtx(w); let o: { x: number; y: number; z: number; yaw: number } | null = null, bs = -1e9; for (let n = 0; n < 40; n++) { const v = b.rnd(0, 6.28), r = b.rnd(15, 27), x = i.x + Math.cos(v) * r, z = i.z + Math.sin(v) * r, k = w.grid.idx(x, z); if (k < 0 || w.grid.cell(k) !== 1) continue; const q = findDepSpot('tunnel', c, x, w.col.height(x, z) + 1.5, z, 0, -1, 0, v, 4); if (!q?.ok) continue; let t = 0; for (const e of w.m.trees) if (dist2(e.x, e.z, x, z) < 6) t++; const s = Math.min(30, onRoad(w.m, x, z).d) + Math.min(4, t) * 4 - r * 0.5; if (s > bs) { bs = s; o = { x: q.x, y: q.y, z: q.z, yaw: q.yaw }; } } return o;
+}
+/** Vad som fattas till en färdig tunnel, eller null om det redan finns en (eller inte är dags). */
+function tunnelbehov(b: Bot, S: Site): Record<string, number> | null {
+  const { w } = b; if (b.skill < 1 || w.t < 300 || b.shunned('tunnla') || taken(b, 'tunnel') || !depAt(w, S, DEPS.cup)) return null; const l = luckor(b, S); if (l.some((d) => gangAv(w, d)?.klar)) return null; const n = Math.max(0, 2 - l.length - b.n('tunnel')), C = DEPLOY.tunnel!.cost, P = b.n('pick') ? {} : RECIPES[recipeFor('pick')]!.in as Record<string, number>, o: Record<string, number> = {}; for (const k of ['wood', 'metal']) o[k] = Math.max(0, (C[k] ?? 0) * n + (P[k] ?? 0) - b.n(k)); return o;
+}
+/** Sätter ut luckorna och gräver från huset ut i skogen. */
+function* tunnla(b: Bot, S: Site): Gen {
+  const { w } = b; b.claim('tunnel', 260); try {
+    if (!b.n('pick')) yield* craft(b, 'pick'); for (let n = 0; n < 2; n++) { const l = luckor(b, S); if (l.length >= 2) break; if (!b.n('tunnel') && !(yield* craft(b, 'tunnel'))) break; const q = l.length ? utplats(b, l[0]!) : depSpot(w, S, LUCKA); if (!q) break; if (l.length && b.dist(q.x, q.z) > 9) yield* b.walk(q.x, q.z, 4, { run: false }); if (!(yield* putDown(b, 'tunnel', q))) break; }
+    const g = ofardig(b, 90); if (!g) { b.shun('tunnla', 150); return false; } b.say('Jag gräver en flykttunnel från huset ut i skogen.', 200, 'crime'); if (yield* grava(b, g)) return true; b.shun('tunnla', 60); return false;
+  } finally { b.drop('tunnel'); }
 }
 const taken = (b: Bot, k: string) => { const c = b.mind.claims.get(k); return !!c && c.by !== b.a.id && c.t > b.w.t && b.w.actors.has(c.by); };
 /** Vad som fattas till de närmaste stegen. */
@@ -191,7 +212,7 @@ function away(b: Bot): [number, number] {
 }
 export function* flee(b: Bot): Gen {
   const { w, a } = b, t0 = w.t; b.say(`Polisen jagar mig vid ${w.place(a.mv.x, a.mv.z)}!`, 45, 'bad');
-  while (w.t - t0 < 100) { yield* b.beat();
+  while (w.t - t0 < 100) { yield* b.beat(); if (a.mv.tn) { yield* undan(b); continue; } const T = flyktvag(b); if (T) { b.say('Jag tar tunneln!', 40, 'bad'); if (yield* genom(b, T)) continue; }
     if (w.t - b.seen > 9 && a.hurtT > 6) break; if (a.car && a.seat === 0) { const c = b.car()!; let g = w.m.nav[0]!, bs = -1e9; for (let i = 0; i < 26; i++) { const n = w.rng.pick(w.m.nav), d = dist2(n.x, n.z, c.x, c.z); if (d < 90 || d > 320) continue; const s = dist2(n.x, n.z, b.fx, b.fz) - d * 0.25 + (inCity(n.x, n.z) ? 0 : 50); if (s > bs) { bs = s; g = n; } } const ok = yield* b.drive(g.x, g.z, 14, { fast: true, t: 45, stop: () => w.t - b.seen > 16 }); if (!ok && a.car) yield* b.alight(); continue; }
     if (w.t > (b.mem.noCar ?? 0)) { const c = b.findCar(20); if (c && dist2(c.x, c.z, b.fx, b.fz) > b.dist(c.x, c.z) + 5) { if (yield* b.board(c)) continue; } b.mem.noCar = w.t + 12; } const p = away(b), e = w.t + 7; yield* b.walk(p[0], p[1], 1.6, { run: true, t: 8, stop: () => w.t > e });
   } if (a.hp < 70) yield* b.heal(85); return true;
@@ -214,7 +235,7 @@ export function crimeScan(b: Bot): void {
 }
 const brave = (b: Bot) => { const { w, a } = b; if (!b.gun(15) || a.hp < 36 + (b.skill < 1 ? 25 : 0)) return false; const mates = w.players(CRIME).filter((q) => q !== a && q.st === OK && b.dist(q.mv.x, q.mv.z) < 40).length; return b.foes <= 1 + mates || b.dist(b.fx, b.fz) < 9; };
 /** Tar värdesakerna och lämnar huset innan razzian. */
-function* evacuate(b: Bot, x: number, z: number): Gen { const { w, a } = b; b.say('Razzia på väg! Jag räddar det viktigaste.', 60, 'bad'); for (const d of boxes(w)) if (worth(d.s!) > 800 && dist2(d.x, d.z, x, z) < 20 && b.dist(d.x, d.z) < 70) { if (yield* b.open(d)) { yield* b.wait(0.4); for (const k of ['dirty', 'gold', 'jewel', 'stolen', 'pack', 'moon', 'gpu']) b.grab(k); command(w, a, 'close', []); } } for (const d of own(w, 'packer')) if (count(d.s!, 'pack') > 5 && b.dist(d.x, d.z) < 30) yield* empty(b, d, ['pack']); b.fx = x; b.fz = z; b.fy = a.mv.y; for (let i = 0; i < 3 && b.dist(x, z) < 60; i++) { const p = away(b); yield* b.walk(p[0], p[1], 2, { run: true, t: 12 }); } b.mem.evac = w.t + 60; return true; }
+function* evacuate(b: Bot, x: number, z: number): Gen { const { w, a } = b; b.say('Razzia på väg! Jag räddar det viktigaste.', 60, 'bad'); for (const d of boxes(w)) if (worth(d.s!) > 800 && dist2(d.x, d.z, x, z) < 20 && b.dist(d.x, d.z) < 70) { if (yield* b.open(d)) { yield* b.wait(0.4); for (const k of ['dirty', 'gold', 'jewel', 'stolen', 'pack', 'moon', 'gpu']) b.grab(k); command(w, a, 'close', []); } } for (const d of own(w, 'packer')) if (count(d.s!, 'pack') > 5 && b.dist(d.x, d.z) < 30) yield* empty(b, d, ['pack']); const T = b.dist(x, z) < 16 ? flyktvag(b, 30) : null; if (T) { b.say('Jag tar tunneln ut!', 40, 'bad'); yield* genom(b, T); } b.fx = x; b.fz = z; b.fy = a.mv.y; for (let i = 0; i < 3 && b.dist(x, z) < 60; i++) { const p = away(b); yield* b.walk(p[0], p[1], 2, { run: true, t: 12 }); } b.mem.evac = w.t + 60; return true; }
 /** Närmaste lediga bänk, helst med folk omkring. */
 function bank(b: Bot): number { const { w, a } = b, S = sitsar(w.m); let o = -1, bs = 42; S.forEach((s, i) => { const d = b.dist(s.x, s.z); if (d > 42 || Math.abs(s.y - a.mv.y) > 1.2 || b.shunned('bank' + i) || w.sitsTagen(s.x, s.z, s.y)) return; let folk = 0; for (const q of w.actors.values()) if (q.kind === 'ped' && !q.gone && dist2(q.mv.x, q.mv.z, s.x, s.z) < 9) folk++; const v = d - Math.min(4, folk) * 5; if (v < bs) { bs = v; o = i; } }); return o; }
 /** Närmaste ställe att byta om på: garderoben i gömstället, en egen, eller klädbutiken om det finns pengar. */
@@ -257,7 +278,7 @@ export function crimePlan(b: Bot, min: number): Want | null {
   if (!hot && !b.gun(12) && t > [340, 280, 150][b.skill]! && t > (b.mem.arm ?? 0)) { b.mem.arm = t + 90; const g = arm(b); if (g) return mk('skaffar vapen', 49, g, 63); }
   const seedless = own(w, 'planter').some((d) => d.pl!.some((p) => !p)) && !b.n('seed'); const S = hb || (hum && t < 260 && !M.site) ? null : site(b); const fuel = fuelLow(b); const cash = b.n('dirty');
   if (!hot && fuel && cash + stashCash(b) > 330 && !taken(b, 'skrothandel')) return mk('köper bensin', 48, function* () { b.claim('skrothandel', 90); if (b.n('dirty') < 660) yield* fetchCash(b, 1400); return yield* shopRun(b, 'skrot', skrotList(b, S && cash > 1400 ? lack(b, 8) : {})); }, 63); if (seedless && cash > 500 && t > (b.mem.seed ?? 0) && !taken(b, 'frön')) { b.mem.seed = t + 60; return mk('köper frön', 47, function* () { b.claim('frön', 150); return yield* shopRun(b, nearVillage(b, ['bjorkby', 'tallmo', 'strandnas']), [['seed', 3]]); }, 63); }
-  if (S && !siege(w, S.x, S.z)) { const l = nextSteps(w, S, 9, (q) => b.shunned('s' + q.id) || taken(b, 's' + q.id)); if (l.length) { if (b.name !== 'samlar' && l.some((q) => can(b, q))) return mk('bygger', 44, () => construct(b), 52); const need = lack(b, w.t < 90 ? 7 : 11); if (Object.keys(need).length) return mk('samlar', 40, () => procure(b, need), 48); } }
+  if (S && !siege(w, S.x, S.z)) { const l = nextSteps(w, S, 9, (q) => b.shunned('s' + q.id) || taken(b, 's' + q.id)), T = !hot && left0 > 420 ? tunnelbehov(b, S) : null; if (T && !T.wood && !T.metal && min < 45) return mk('gräver tunnel', 45, () => tunnla(b, S), 52); if (T && !l.length && min < 40) return mk('samlar', 40, () => procure(b, T), 48); if (l.length) { if (b.name !== 'samlar' && l.some((q) => can(b, q))) return mk('bygger', 44, () => construct(b), 52); const need = lack(b, w.t < 90 ? 7 : 11); if (T) for (const k of ['wood', 'metal']) if (T[k]) need[k] = Math.max(need[k] ?? 0, T[k]!); if (Object.keys(need).length) return mk('samlar', 40, () => procure(b, need), 48); } }
   if (hum && t > (b.mem.help ?? 0)) { b.mem.help = t + 30; const n = b.n('wood') < 800 ? 'wood' : b.n('stone') < 700 ? 'stone' : b.n('metal') < 500 ? 'metal' : ''; const box = [...w.deps.values()].find((d) => d.team === CRIME && (d.k === 'cupboard' || d.k === 'box2' || d.k === 'box1') && nItems(d.s!) < d.s!.length - 1); if (box && b.n('wood') + b.n('stone') + b.n('metal') > 900) return mk('lämnar material', 43, function* () { if (b.dist(box.x, box.z) > 60) yield* b.travel(box.x, box.z, 5); if (!(yield* b.open(box))) return false; yield* b.wait(0.4); for (const k of ['wood', 'stone', 'metal', 'tech']) b.put(k, Math.max(0, b.n(k) - (k === 'wood' ? 120 : 60))); command(w, a, 'close', []); b.say('Jag la material i lådan', 60, 'good'); return true; }); if (n) return mk('samlar', 39, () => harvest(b, n as Res, b.n(n) + 520)); }
   if (min < 20) return mk('letar', 20, () => scavenge(b)); return null;
 }

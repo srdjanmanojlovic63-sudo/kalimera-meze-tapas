@@ -46,7 +46,7 @@ export function gaNer(w: World, a: Actor, d: DepS): boolean {
 function sedd(w: World, a: Actor, d: DepS): void { if (d.hitt || a.team === COP) return; for (const c of w.players(COP)) if (c.st === OK && dist2(c.mv.x, c.mv.z, d.x, d.z) < 40 && w.facing(c, d.x, d.z, 0.1) && w.col.los(c.mv.x, w.eye(c).y, c.mv.z, d.x, d.y + 0.9, d.z)) { hitta(w, d, c); return; } }
 /** Luckan är upptäckt: hela polisen ser den, och den är ett bevis mot huset den hör till. */
 export function hitta(w: World, d: DepS, by: Actor): void {
-  if (d.hitt) return; d.hitt = true; if (d.v === 1) d.v = 2; w.mark('D', d.id); w.toast(by, 'Du hittade en tunnellucka!', 'good'); const at = w.place(d.x, d.z); w.team(COP, `Tunnel hittad vid ${at}`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: d.x, y: d.y, z: d.z, k: 'tip', r: 0 }); w.team(CRIME, `Polisen har hittat er tunnellucka vid ${at}`, 'bad'); w.snd('leaves', d.x, d.y, d.z, 14);
+  if (d.hitt) return; d.hitt = true; if (d.v === 1) d.v = 2; w.mark('D', d.id); w.toast(by, 'Du hittade en tunnellucka!', 'good'); const at = w.place(d.x, d.z); w.team(COP, `Tunnel hittad vid ${at}`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: d.x, y: d.y, z: d.z, k: 'tip', r: 0 }); w.team(CRIME, `Polisen har hittat er tunnellucka vid ${at}`, 'bad'); w.snd('harvest', d.x, d.y, d.z, 14); if (d.v) w.fx('leaves', d.x, d.y + 0.1, d.z, 30);
   const o = d.lk ? w.deps.get(d.lk) : undefined; for (const b of w.bases) if ([d, o].some((q) => q && dist2(b.x, b.z, q.x, q.z) < b.r + 4)) { addEv(w, b, 20, 'syn'); break; }
 }
 /** Får den här personen inte ta sig upp genom någon av luckorna? 1 = första luckan, 2 = den andra. Polisen kommer inte in i ett hus den vägen utan beslut. */

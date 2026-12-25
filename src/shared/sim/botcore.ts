@@ -15,6 +15,7 @@ import { toggleDoor } from './base.ts';
 import { BUILT, FREE, nearestNode, roadPath } from './nav.ts';
 import { driveTo } from './botdrive.ts';
 import { hogt, ner, till, uppe } from './vaning.ts';
+import { tillI, upp } from './botgang.ts';
 import { carSpeed } from './drive.ts';
 import type { World } from './world.ts';
 
@@ -132,7 +133,7 @@ export class Bot {
   *walk(x: number, z: number, r = 0.7, o: WalkOpt = {}): Gen {
     const { w, a } = this, m = this.m; const end = w.t + (o.t ?? 14 + this.dist(x, z) * 0.5); let fails = 0, stuck = 0, ck = w.t + 0.8, cx = m.x, cz = m.z, side = 0, sideT = 0; this.path = null;
     while (w.t < end && a.st === OK) {
-      if (a.car) { yield* this.alight(); continue; } const d = dist2(a.mv.x, a.mv.z, x, z); if (d <= r && (o.y === undefined || Math.abs(a.mv.y - o.y) < 1.7)) return true; if (o.stop?.()) return false;
+      if (a.car) { yield* this.alight(); continue; } if (a.mv.tn) { if (!(yield* upp(this, x, z, { stop: o.stop, tick: o.tick, run: o.run }))) return false; this.path = null; continue; } const d = dist2(a.mv.x, a.mv.z, x, z); if (d <= r && (o.y === undefined || Math.abs(a.mv.y - o.y) < 1.7)) return true; if (o.stop?.()) return false;
       if (!this.path) {
         if (uppe(this)) { if (!(yield* ner(this, { stop: o.stop, tick: o.tick, bryt: o.breach }))) { if (++fails > 2) return false; yield; } continue; }
         if (!this.mayPath()) { o.tick?.(); yield; continue; } const far = d > 75, [tx, tz] = far ? this.leg(x, z) : [x, z]; const p = w.grid.path(a.mv.x, a.mv.z, tx, tz, far ? 6000 : 9000, 2, a.team === COP, !!o.breach);
@@ -161,7 +162,7 @@ export class Bot {
   }
   /** Går fram, vänder sig mot saken och gör handgreppet klart. */
   *use(k: string, id: number, x: number, y: number, z: number, r = 1.9, o: { own?: number; fx?: number; fz?: number; tick?: () => void; t?: number; breach?: boolean } = {}): Gen {
-    const { w, a } = this; const e0 = w.eye(a); const near = Math.hypot(e0.x - x, e0.z - z) < r && !a.car && Math.abs(y - a.mv.y - 1) < 2.05; let free = near; if (near) { const l = Math.hypot(x - e0.x, y - e0.y, z - e0.z), h = w.col.raycast(e0.x, e0.y, e0.z, (x - e0.x) / l, (y - e0.y) / l, (z - e0.z) / l, l, F_MOVE, o.own ?? 0); free = !h || h.t > l - 0.8; }
+    const { w, a } = this; const G = w.col.gangar.length ? w.col.gangVid(x, y, z) : null; if (G) { if (!(yield* tillI(this, G, x, z, r * 0.8, { tick: o.tick }))) return false; } else if (a.mv.tn && !(yield* upp(this, x, z, { tick: o.tick }))) return false; const e0 = w.eye(a); const near = Math.hypot(e0.x - x, e0.z - z) < r && !a.car && Math.abs(y - a.mv.y - 1) < 2.05; let free = near; if (near) { const l = Math.hypot(x - e0.x, y - e0.y, z - e0.z), h = w.col.raycast(e0.x, e0.y, e0.z, (x - e0.x) / l, (y - e0.y) / l, (z - e0.z) / l, l, F_MOVE, o.own ?? 0); free = !h || h.t > l - 0.8; }
     if (!free && (uppe(this) || hogt(w, x, y, z))) { if (!(yield* till(this, x, y, z, r, { own: o.own, bryt: o.breach, tick: o.tick }))) return false; } else if (!free) { const s = this.stand(x, y, z, r, o.own ?? 0, o.fx ?? 0, o.fz ?? 0); if (!(yield* this.walk(s?.[0] ?? x, s?.[1] ?? z, s ? 0.45 : r * 0.8, { tick: o.tick, t: o.t, breach: o.breach }))) return false; }
     const t = w.t + 1.5; while (w.t < t) { this.lookAt(x, y, z, 8); if (this.off(x, z) < 0.25) break; yield; } return yield* this.act(k, id, () => this.lookAt(x, y, z));
   }

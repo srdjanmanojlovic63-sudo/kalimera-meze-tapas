@@ -1,6 +1,6 @@
 /** Alla spelets material. Världsmaterialet täcker nästan allt; glas, fönster, skyltar och löv har egna. */
 import * as THREE from 'three';
-import { BERG_GLSL, G, GLSL_COMMON, GLSL_LIGHT, GLSL_VERT_PARS, type Uniforms } from './glsl.ts';
+import { BERG_GLSL, JORD_GLSL, G, GLSL_COMMON, GLSL_LIGHT, GLSL_VERT_PARS, type Uniforms } from './glsl.ts';
 import { L } from './geo.ts';
 import { MARK_GLSL } from './mark.ts';
 
@@ -40,6 +40,7 @@ uniform sampler2D uRefl; uniform mat4 uReflM;
 uniform vec4 uTint, uPol[2]; uniform float uGhost, uHit, uEj; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
 ${BERG_GLSL}
+${JORD_GLSL}
 ${MARK_GLSL}
 void main(){
   if(vP.y<uClipY||(uEj<.5&&ihal(vP))) discard;
@@ -87,7 +88,7 @@ void main(){
     else { float k=texture(uNoise,vec2(vUv.x*1.3+floor(vP.x*3.)*.13+floor(vP.z*3.)*.29,vUv.y*.42-t*.85)).r; if(k<.44) discard; foam=smoothstep(.5,.72,k); } } // stråle: bryts upp och rinner
   vec3 a=toLin(vC.rgb*uTint.rgb*(paint?uPaint:vec3(1.)))*ta.rgb*1.25; if(water) a=mix(a,vec3(.62,.84,.88),foam*.7); if(uCarB.z>0.){ float sn=texture(uNoise,vP.xz*.9+vP.y*.7).r; float bk=sat(uCarB.z*1.6-.5+sn*.5); a=mix(a,vec3(.018,.016,.015),bk); if(paint&&bk>.5) ro=.9; }
   float mv=texture(uNoise,vP.xz*.017+vP.y*vec2(.021,.013)).r, mv2=texture(uNoise,vP.xz*.0047+.21).g;
-  if(lay==40){ /* sten: samma berg som i marken. Råhetskanalen är mängden mossa */ float bh; vec3 bn,ba; berg(vP,Ng,dP1,dP2,ro-.5,ba,bn,bh); a=toLin(vC.rgb)*ba*1.25; N=normalize(mix(Ng,bn,ndet)); tn=vec4(.5,.5,.8,clamp(.45+.7*bh,0.,1.)); ro=1.; }
+  if(lay==40){ /* sten: samma berg som i marken. Råhetskanalen är mängden mossa */ float bh; vec3 bn,ba; if(ro>.99) jord(vP,Ng,dP1,dP2,ba,bn,bh); /* packad jord */ else berg(vP,Ng,dP1,dP2,ro-.5,ba,bn,bh); a=toLin(vC.rgb)*ba*1.25; N=normalize(mix(Ng,bn,ndet)); tn=vec4(.5,.5,.8,clamp(.45+.7*bh,0.,1.)); ro=1.; }
   else a*=.80+.28*mv+.14*mv2;
   float rr=clamp(ro*tn.b*1.25,.04,1.);
   a*=mix(1.,.52,wet*smoothstep(.35,.85,ro)*(1.-metal));
