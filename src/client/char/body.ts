@@ -7,10 +7,10 @@ import type { Look } from '../../shared/data/look.ts';
 import { type V3, type Wt } from './cg.ts';
 
 // ---------- Ben ----------
-export const B = { root: 0, spine: 1, chest: 2, neck: 3, head: 4, jaw: 5, brow: 6, lidL: 7, lidR: 8, eyeL: 9, eyeR: 10, clavL: 11, armL: 12, foreL: 13, twL: 14, handL: 15, clavR: 16, armR: 17, foreR: 18, twR: 19, handR: 20, thighL: 21, shinL: 22, footL: 23, toeL: 24, thighR: 25, shinR: 26, footR: 27, toeR: 28, f0L: 29, f0R: 39, /** fållen på långa plagg, fram och bak: skjuts utåt av låret men behåller sin höjd */ hemL: 49, hemLb: 50, hemR: 51, hemRb: 52 } as const;
+export const B = { root: 0, spine: 1, chest: 2, neck: 3, head: 4, jaw: 5, brow: 6, lidL: 7, lidR: 8, eyeL: 9, eyeR: 10, clavL: 11, armL: 12, foreL: 13, twL: 14, handL: 15, clavR: 16, armR: 17, foreR: 18, twR: 19, handR: 20, thighL: 21, shinL: 22, footL: 23, toeL: 24, thighR: 25, shinR: 26, footR: 27, toeR: 28, f0L: 29, f0R: 39, /** fållen på långa plagg, fram och bak: skjuts utåt av låret men behåller sin höjd */ hemL: 49, hemLb: 50, hemR: 51, hemRb: 52, /** yttersta fingerleden på pekfinger till lillfinger */ f3L: 53, f3R: 57 } as const;
 /** Fingrar: f0 + finger*2 + led (0 tumme, 1 pek, 2 lång, 3 ring, 4 lill). */
-export const NB = 53;
-export const PARENT = [-1, 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 2, 11, 12, 13, 14, 2, 16, 17, 18, 19, 0, 21, 22, 23, 0, 25, 26, 27, 15, 29, 15, 31, 15, 33, 15, 35, 15, 37, 20, 39, 20, 41, 20, 43, 20, 45, 20, 47, 0, 0, 0, 0];
+export const NB = 61;
+export const PARENT = [-1, 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 2, 11, 12, 13, 14, 2, 16, 17, 18, 19, 0, 21, 22, 23, 0, 25, 26, 27, 15, 29, 15, 31, 15, 33, 15, 35, 15, 37, 20, 39, 20, 41, 20, 43, 20, 45, 20, 47, 0, 0, 0, 0, 32, 34, 36, 38, 42, 44, 46, 48];
 
 export const smin = (a: number, b: number, k: number): number => { const e = a - b; if (e >= k) return b; if (e <= -k) return a; const h = k - (e < 0 ? -e : e); return (e < 0 ? a : b) - (h * h * 0.25) / k; };
 export const smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
@@ -59,14 +59,14 @@ export class Body {
     const er = v(0.0188, 0.0196) * (1 + 0.09 * (L.face[6] ?? 0)); this.eye = { x: v(0.0330, 0.0326) * (1 + 0.09 * (L.face[8] ?? 0)), y: 0, z: v(0.0806, 0.0802) - er, r: er };
     for (const [i, sg] of [[B.eyeL, 1], [B.eyeR, -1], [B.lidL, 1], [B.lidR, -1]] as const) set(i, [this.eye.x * sg, hc[1], hc[2] + this.eye.z]);
     for (const sg of [1, -1]) { const o = sg > 0 ? 0 : 5, l = sg > 0 ? 0 : 4; const mx = (p: V3): V3 => [p[0] * sg, p[1], p[2]]; set(B.clavL + o, [0.028 * sg, sy + 0.012, -0.006]); set(B.armL + o, mx(this.S)); set(B.foreL + o, mx(this.E)); const mid: V3 = [lerp(this.E[0], this.W[0], 0.5), lerp(this.E[1], this.W[1], 0.5), -0.018]; set(B.twL + o, mx(mid)); set(B.handL + o, mx(this.W)); set(B.thighL + l, mx(this.H)); set(sg > 0 ? B.hemL : B.hemR, mx(this.H)); set(sg > 0 ? B.hemLb : B.hemRb, mx(this.H)); set(B.shinL + l, mx(this.K)); set(B.footL + l, mx(this.A)); set(B.toeL + l, [this.A[0] * sg + 0.006 * sg, 0.026, this.A[2] + v(0.135, 0.120)]); }
-    this.J = J; this.hand = v(1.0, 0.89) * (1 + 0.03 * m); for (const sg of [1, -1]) for (let f = 0; f < 5; f++) for (let q = 0; q < 2; q++) J[(sg > 0 ? B.f0L : B.f0R) + f * 2 + q] = this.fromHand(sg, ...this.fingerJoint(f, q));
+    this.J = J; this.hand = v(1.0, 0.89) * (1 + 0.03 * m); for (const sg of [1, -1]) for (let f = 0; f < 5; f++) for (let q = 0; q < 2; q++) J[(sg > 0 ? B.f0L : B.f0R) + f * 2 + q] = this.fromHand(sg, ...this.fingerJoint(f, q)); for (const sg of [1, -1]) for (let f = 1; f < 5; f++) J[(sg > 0 ? B.f3L : B.f3R) + f - 1] = this.fromHand(sg, ...this.fingerJoint(f, 2));
   }
   eye: { x: number; y: number; z: number; r: number }; hand: number;
 
   // ---------- Handens lokala rymd: a längs handen, b mot tummen (fram), c mot handryggen (ut) ----------
   fromHand(sg: number, a: number, b: number, c: number): V3 { const k = this.hand, d = this.dir, o = this.out, W = this.W; return [(W[0] + (d[0] * a + o[0] * c) * k) * sg, W[1] + (d[1] * a + o[1] * c) * k, W[2] + b * k]; }
   /** Fingrarnas knogar (q=0) och mellanleder (q=1) i handens rymd. */
-  fingerJoint(f: number, q: number): V3 { if (f === 0) return q ? [0.060, 0.058, -0.010] : [0.026, 0.034, -0.008]; const b = [0, 0.031, 0.0105, -0.0105, -0.030][f]!, a = [0, 0.092, 0.096, 0.092, 0.083][f]!, l = [0, 0.036, 0.040, 0.037, 0.029][f]!; const sp = [0, 0.05, 0.01, -0.03, -0.075][f]!; return q ? [a + l, b + l * sp * 1.5, 0.001] : [a, b, 0.002]; }
+  fingerJoint(f: number, q: number): V3 { if (q === 2) { const a = this.fingerJoint(f, 1), t = this.fingerTip(f); return [lerp(a[0], t[0], 0.53), lerp(a[1], t[1], 0.53), lerp(a[2], t[2], 0.53)]; } if (f === 0) return q ? [0.060, 0.058, -0.010] : [0.026, 0.034, -0.008]; const b = [0, 0.031, 0.0105, -0.0105, -0.030][f]!, a = [0, 0.092, 0.096, 0.092, 0.083][f]!, l = [0, 0.036, 0.040, 0.037, 0.029][f]!; const sp = [0, 0.05, 0.01, -0.03, -0.075][f]!; return q ? [a + l, b + l * sp * 1.5, 0.001] : [a, b, 0.002]; }
   fingerTip(f: number): V3 { if (f === 0) return [0.092, 0.072, -0.011]; const j = this.fingerJoint(f, 1), l = [0, 0.040, 0.044, 0.041, 0.034][f]!; const sp = [0, 0.05, 0.01, -0.03, -0.075][f]!; return [j[0] + l, j[1] + l * sp * 1.5, -0.002]; }
 
   // ---------- Implicit yta ----------

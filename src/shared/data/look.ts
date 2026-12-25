@@ -14,7 +14,7 @@ export interface Look {
 export const FACE_KEYS = ['Käkbredd', 'Haka', 'Kindben', 'Näslängd', 'Näsbredd', 'Läppar', 'Ögonstorlek', 'Ögonlutning', 'Ögonavstånd', 'Panna', 'Öron', 'Kinder'] as const;
 
 export const SKIN = [0xfddccf, 0xf6cbb9, 0xeebaa3, 0xe2aa8c, 0xd29c7a, 0xbf8a66, 0xa87653, 0x906245, 0x785039, 0x63412f, 0x503427, 0x3f2a20];
-export const EYES: [string, number][] = [['Isblå', 0x8fc4e0], ['Blå', 0x4a84b8], ['Grå', 0x8a969c], ['Grön', 0x6a9a5a], ['Hassel', 0x9a7a40], ['Brun', 0x6a4426], ['Mörkbrun', 0x3a2418], ['Bärnsten', 0xc48a2a], ['Violett', 0x8a6ac0], ['Röd', 0xb02a2a]];
+export const EYES: [string, number][] = [['Isblå', 0x8fc4e0], ['Blå', 0x4a84b8], ['Grå', 0x8a969c], ['Grön', 0x6a9a5a], ['Hassel', 0x7c6238], ['Brun', 0x6a4426], ['Mörkbrun', 0x3a2418], ['Bärnsten', 0xa0682a], ['Violett', 0x8a6ac0], ['Röd', 0xb02a2a]];
 export const HAIR_COL: [string, number][] = [['Svart', 0x1c1a1e], ['Mörkbrun', 0x3a2820], ['Brun', 0x5c3d2a], ['Kastanj', 0x7a4228], ['Rödlätt', 0xb5562a], ['Mörkblond', 0x9a7a50], ['Blond', 0xd8b474], ['Platina', 0xf0e4c8], ['Grå', 0x9a9a9c], ['Vit', 0xe8e8ec], ['Rosa', 0xf06aa8], ['Lila', 0x8a4ac8], ['Blå', 0x3a6ae0], ['Turkos', 0x2ab8b0], ['Grön', 0x4aa84a], ['Röd', 0xd02a34]];
 export const HAIR = ['Rakat', 'Snagg', 'Kort', 'Sidbena', 'Bakåtslick', 'Fade med toppar', 'Hockeyfrilla', 'Lugg', 'Page', 'Långt', 'Hästsvans', 'Knut', 'Undercut', 'Mohikan', 'Afro', 'Flätor', 'Lockigt', 'Två knutar'];
 export const BROWS = ['Naturliga', 'Tunna', 'Buskiga', 'Raka', 'Slits', 'Inga'];

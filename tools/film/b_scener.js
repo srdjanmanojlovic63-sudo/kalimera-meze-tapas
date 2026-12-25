@@ -38,13 +38,13 @@ window.SCENER = window.SCENER || {};
 
   // ---------- 4. Din figur: ett nytt utseende på varje slag ----------
   const UTS = [
-    { L: { sex: 0, w: 0.35, m: 0.6, sho: 0.5, skin: 2, hair: 0, hc: 4, beard: 5, brow: 2, top: 2, topC: 1, jack: 0, leg: 8, legC: 19, shoe: 2, shoeC: 0, neck: 2, wrist: 5, ring: 1, tat: [{ z: 8, d: 1, c: 0 }, { z: 10, d: 11, c: 0 }, { z: 9, d: 2, c: 0 }, { z: 11, d: 18, c: 0 }, { z: 0, d: 5, c: 1 }, { z: 1, d: 3, c: 0 }] }, e: 'cross' },
-    { L: { sex: 1, skin: 1, hair: 8, hc: 10, lid: 1, lip: 1, top: 1, topC: 0, topP: 8, jack: 2, jackC: 0, leg: 6, legC: 0, shoe: 7, shoeC: 0, neck: 8, ear: 6, ring: 1, pierce: 2, jm: 1, tat: [{ z: 13, d: 5, c: 1 }, { z: 14, d: 8, c: 0 }, { z: 0, d: 4, c: 0 }] }, e: 'cool' },
-    { L: { sex: 0, w: -0.2, skin: 9, hair: 5, hc: 0, hc2: 7, beard: 0, top: 3, topC: 1, jack: 3, jackC: 17, leg: 5, legC: 0, shoe: 1, shoeC: 1, glass: 5, neck: 3, ear: 1, wrist: 2 }, e: 'cool' },
-    { L: { sex: 1, skin: 8, hair: 15, hc: 0, hc2: 13, lid: 5, lip: 2, top: 4, topC: 13, topP: 3, jack: 0, leg: 2, legC: 15, shoe: 0, shoeC: 1, hat: 3, hatC: 0, ear: 3, neck: 9, ring: 3, wrist: 3 }, e: 'point' },
-    { L: { sex: 0, w: 0.2, skin: 3, age: 0.8, hair: 4, hc: 8, beard: 2, top: 5, topC: 1, jack: 8, jackC: 3, leg: 3, legC: 3, shoe: 4, shoeC: 0, glass: 2, wrist: 2, ring: 2, neck: 1 }, e: 'cool' },
-    { L: { sex: 1, skin: 10, hair: 14, hc: 0, lid: 5, lip: 1, top: 6, topC: 9, jack: 5, jackC: 19, leg: 0, legC: 0, shoe: 2, shoeC: 16, glass: 3, ear: 3, neck: 6, wrist: 4, ring: 1 }, e: 'laugh' },
-    { L: { sex: 0, w: -0.3, skin: 1, hair: 13, hc: 14, beard: 1, scar: 1, pierce: 5, lid: 2, jm: 1, top: 1, topC: 0, topP: 3, jack: 2, jackC: 0, leg: 8, legC: 0, shoe: 2, shoeC: 7, neck: 7, ear: 5, ring: 3, tat: [{ z: 0, d: 14, c: 0 }, { z: 3, d: 12, c: 0 }, { z: 1, d: 6, c: 0 }] }, e: 'flex' },
+    { L: { sex: 0, w: 0.35, m: 0.6, sho: 0.5, skin: 2, eye: 2, hair: 0, hc: 4, beard: 5, brow: 2, top: 2, topC: 1, jack: 0, leg: 8, legC: 19, shoe: 2, shoeC: 0, neck: 2, wrist: 5, ring: 1, tat: [{ z: 8, d: 1, c: 0 }, { z: 10, d: 11, c: 0 }, { z: 9, d: 2, c: 0 }, { z: 11, d: 18, c: 0 }, { z: 0, d: 5, c: 1 }, { z: 1, d: 3, c: 0 }] }, e: 'cross' },
+    { L: { sex: 1, skin: 1, eye: 3, hair: 8, hc: 10, lid: 1, lip: 1, top: 1, topC: 0, topP: 8, jack: 2, jackC: 0, leg: 6, legC: 0, shoe: 7, shoeC: 0, neck: 8, ear: 6, ring: 1, pierce: 2, jm: 1, tat: [{ z: 13, d: 5, c: 1 }, { z: 14, d: 8, c: 0 }, { z: 0, d: 4, c: 0 }] }, e: 'cool' },
+    { L: { sex: 0, w: -0.2, skin: 9, eye: 6, hair: 5, hc: 0, hc2: 7, beard: 0, top: 3, topC: 1, jack: 3, jackC: 17, leg: 5, legC: 0, shoe: 1, shoeC: 1, glass: 5, neck: 3, ear: 1, wrist: 2 }, e: 'cool' },
+    { L: { sex: 1, skin: 8, eye: 5, hair: 15, hc: 0, hc2: 13, lid: 5, lip: 2, top: 4, topC: 13, topP: 3, jack: 0, leg: 2, legC: 15, shoe: 0, shoeC: 1, hat: 3, hatC: 0, ear: 3, neck: 9, ring: 3, wrist: 3 }, e: 'point' },
+    { L: { sex: 0, w: 0.2, skin: 3, eye: 0, age: 0.8, hair: 4, hc: 8, beard: 2, top: 5, topC: 1, jack: 8, jackC: 3, leg: 3, legC: 3, shoe: 4, shoeC: 0, glass: 2, wrist: 2, ring: 2, neck: 1 }, e: 'cool' },
+    { L: { sex: 1, skin: 10, eye: 5, hair: 14, hc: 0, lid: 5, lip: 1, top: 6, topC: 9, jack: 5, jackC: 19, leg: 0, legC: 0, shoe: 2, shoeC: 16, glass: 3, ear: 3, neck: 6, wrist: 4, ring: 1 }, e: 'laugh' },
+    { L: { sex: 0, w: -0.3, skin: 1, eye: 3, hair: 13, hc: 14, beard: 1, scar: 1, pierce: 5, lid: 2, jm: 1, top: 1, topC: 0, topP: 3, jack: 2, jackC: 0, leg: 8, legC: 0, shoe: 2, shoeC: 7, neck: 7, ear: 5, ring: 3, tat: [{ z: 0, d: 14, c: 0 }, { z: 3, d: 12, c: 0 }, { z: 1, d: 6, c: 0 }] }, e: 'flex' },
     { L: { sex: 0, m: 0.3, skin: 3, hair: 2, top: 4, topC: 0, jack: 6, jackC: 15, leg: 0, legC: 0, shoe: 2, shoeC: 0, glove: 1, mask: 3 }, g: { mask: true }, e: 'cross' },
   ];
   S.figur = { inled: 24, start(F) {
