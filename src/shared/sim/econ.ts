@@ -34,7 +34,7 @@ export function heistUse(w: World, a: Actor, i: number): HU | null {
     case 'safe': return count(a.inv, 'drill') ? { k: 'hdrill', label: 'Borra kassaskåpet', dur: 7, bad: true } : count(a.inv, 'pickset') ? { k: 'hpick', label: 'Dyrka kassaskåpet', dur: 13, bad: true } : { k: 'info', label: 'Kassaskåp: kräver dyrkset eller borr', dur: 0, bad: true };
     case 'vault': { const d = w.m.doors.findIndex((q) => q.shell === h.shell && q.lock === 'vault'); if (d >= 0 && !w.doors[d]!.open) return null; return { k: 'hgrab', label: 'Fyll väskan', dur: 3.6, bad: true, sub }; }
     case 'goldrack': { const d = w.m.doors.findIndex((q) => q.shell === h.shell && q.lock === 'vault'); if (d >= 0 && !w.doors[d]!.open) return null; return { k: 'hgrab', label: 'Ta guldtackor', dur: 3, bad: true, sub }; }
-    case 'crates': return { k: 'hgrab', label: 'Bryt upp lådan', dur: 4, bad: true, sub }; case 'evidence': return w.evStock > 0 ? { k: 'hgrab', label: 'Stjäl beslag', dur: 4, bad: true, sub: `${w.evStock} p i hyllorna` } : { k: 'info', label: 'Tomma hyllor', dur: 0 };
+    case 'crates': return { k: 'hgrab', label: 'Bryt upp lådan', dur: 4, bad: true, sub }; case 'evidence': return w.evStock > 0 ? { k: 'hgrab', label: 'Stjäl beslag', dur: 4, bad: true, sub: `${w.evStock} p i hyllorna` } : { k: 'info', label: 'Inget beslag här än', dur: 0 };
   } void sh; return null;
 }
 /** Poäng för ett rån. Ju svårare ställe, desto mer. Högst en gång var femte minut per ställe. */

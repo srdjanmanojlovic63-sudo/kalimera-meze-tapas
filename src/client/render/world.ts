@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { MapData, Prop } from '../../shared/world/types.ts';
 import { CHUNK, CityBuilder, type Chunk } from './city.ts';
 import { SignAtlas } from './signs.ts';
+import { egna } from './byten.ts';
 import { Critters, HERDS } from './critters.ts';
 import { OUTSIDE } from './props_all.ts';
 import { IN } from './props_in.ts';
@@ -42,7 +43,7 @@ export class WorldView {
   build(progress?: (t: string) => void): void {
     progress?.('Bygger staden');
     const cb = new CityBuilder(this.m, this.signs); cb.build(); this.chimneys = cb.chimneys; this.brunnar = cb.brunnar;
-    for (const p of this.m.props) if (!NATURE.has(p.t) && !HERDS.has(p.t)) this.prop(cb, p);
+    const byten = egna(this.m); for (const p of this.m.props) if (!NATURE.has(p.t) && !HERDS.has(p.t) && !byten.has(p.id)) this.prop(cb, p);
     this.wires(cb);
     this.mat.sig = signMaterial(this.signs.tex);
     const leaf = leafTexture(); this.mat.fol = foliageMaterial(leaf); this.mat.fdepth = depthMaterial(true); this.mat.fdepth.uniforms.uLeaf!.value = leaf;

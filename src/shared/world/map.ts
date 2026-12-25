@@ -312,7 +312,7 @@ export class MapBuilder {
         style: 'modern', tint: 0xe8e4da, trim: 0xd8432f, inTint: 0xe6e2d6, floor: 'checker', roofed: true,
         lights: [[-3, 1.5, 0xfff0d8, 0.8], [3.5, 1.5, 0xfff0d8, 0.8], [0, -3.2, 0xffd9a0, 0.5]],
       });
-      sh.P('counter', -4.6, 1.4, HP, { w: 3.4 }); sh.P('cashreg', -4.4, 1.1, HP, { y: 1.02 });
+      sh.P('counter', -4.6, 1.4, HP, { w: 3.4 }); sh.P('cashreg', -4.5, 1.1, -HP, { y: 1.02 });
       sh.P('shelf', 1.6, 1.4, 0, { w: 3 }); sh.P('shelf', 1.6, -0.2, 0, { w: 3 }); sh.P('fridge', 6.4, 1.6, -HP, { w: 3 }); sh.P('coffee', -6.5, 3.6, HP);
       sh.P('safe', -5.8, -3.6, 0); sh.P('crate', 1.5, -3.6, 0.2); sh.P('crate', 2.6, -3.7, -0.1); sh.P('box', 6, -2.6, 0.3);
       this.npc(sh, 'clerk', -5.7, 1.4, -HP); this.heist(sh, 'register', -4.5, 1.2); this.heist(sh, 'safe', -5.6, -2.8);
@@ -387,7 +387,7 @@ export class MapBuilder {
         doors: [[0, 6, 0, 1.7, 2.5, 'glass', 'none'], [3.4, -6, 0, 1.2, 2.3, 'steel', 'locked'], [3.3, -2.3, 0, 1.2, 2.3, 'wood', 'staff']],
         tint: 0xe0c08a, inTint: 0xe9e4d4, floor: 'checker', lights: [[-2.5, 2, 0xf4fbff, 0.82], [2.8, 2, 0xf4fbff, 0.82], [0, -4.2, 0xffd9a0, 0.5]],
       });
-      live.P('counter', -4.1, 2.6, HP, { w: 3.6 }); live.P('cashreg', -3.9, 2.2, HP, { y: 1.02 });
+      live.P('counter', -4.1, 2.6, HP, { w: 3.6 }); live.P('cashreg', -4, 2.2, -HP, { y: 1.02 });
       live.P('shelf', 1.4, 3.4, 0, { w: 4 }); live.P('shelf', 1.4, 0.9, 0, { w: 4 }); live.P('fridge', 5.5, 1.6, -HP, { w: 5 }); live.P('candy', -4.4, -1.1, 0.2);
       live.P('safe', -5, -5.2, 0); live.P('crate', -1.5, -5, 0); live.P('box', -0.2, -5.1, 0.3); live.P('box', -0.1, -5, 0.1, { y: 0.55 }); live.P('crate', 5, -4.6, 0.1);
       this.npc(live, 'clerk', -5.2, 2.6, -HP); this.heist(live, 'register', -4, 2.3); this.heist(live, 'safe', -4.8, -4.4);
@@ -420,7 +420,7 @@ export class MapBuilder {
       });
       b.P('teller', -4.5, 1.2, 0, { w: 9 }); b.P('teller', 5.4, 1.2, 0, { w: 6 }); for (const x of [-8, -3.4, 3.4, 8]) b.P('column', x, 4.3, 0, { h: 5.2 });
       b.P('desk', 1.2, -4.8, 0); b.P('desk', 7.6, -5, 0); b.P('plant', -10.2, 6, 0); b.P('plant', 10.2, 6, 0); b.P('ropes', -2, 3.6, 0); b.P('atm', 9.9, 1.4, -HP); b.P('atm', 9.9, 2.8, -HP); b.P('safe', 10, -6.2, 0);
-      b.P('goldrack', -9.6, -4.4, HP); b.P('goldrack', -6.4, -6.3, 0); b.P('goldrack', -3, -4.4, -HP); b.P('cashtrolley', -6.4, -3.4, 0.3); b.P('lockers', -9.9, -6.2, HP, { w: 1.2 });
+      b.P('goldrack', -10.36, -4.4, HP); b.P('goldrack', -6.4, -6.36, 0); b.P('deposit', -2.18, -4.1, -HP, { w: 3.6, h: 2.6 }); b.P('cashtrolley', -6.4, -3.4, 0.3); b.P('valvhylla', -10.42, -5.98, HP, { w: 1.2 });
       this.npc(b, 'clerk', -5.5, 0.3, 0); this.npc(b, 'clerk', 4.8, 0.3, 0); this.npc(b, 'guard', 9.4, 4.8, HP * 0.7);
       this.heist(b, 'register', -5.5, 1.3); this.heist(b, 'register', 4.8, 1.3); this.heist(b, 'vault', -6.4, -4.2, 2.4); this.heist(b, 'goldrack', -9, -4.4); this.heist(b, 'goldrack', -6.4, -5.6); this.heist(b, 'safe', 9.6, -5.3);
       this.bld(32, 88.6, 22, 14, 2, 'plaster', { lift: 5.2, tint: 0xc9b48e, roof: 'hip', roofTint: 0x5f8f7f, seed: 77 });

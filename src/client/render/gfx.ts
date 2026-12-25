@@ -11,6 +11,7 @@ import { ShadowPass } from './shadow.ts';
 import { PostFX } from './post.ts';
 import { setEnvironment } from './env.ts';
 import { Fixtures } from './fixtures.ts';
+import { Byten } from './byten.ts';
 import { glassMaterial } from './materials.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -27,7 +28,7 @@ export const QUALITY: Record<Quality, QSet> = {
 const sewK = (tex: number) => (tex >= 1024 ? 1 : tex >= 512 ? 0.75 : 0.5);
 
 export class Gfx {
-  r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 1100); scene: THREE.Scene; world: WorldView; vol: LightVolume; shadow: ShadowPass; post: PostFX; fix!: Fixtures; glass = glassMaterial();
+  r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 1100); scene: THREE.Scene; world: WorldView; vol: LightVolume; shadow: ShadowPass; post: PostFX; fix!: Fixtures; byten!: Byten; glass = glassMaterial();
   lights: DynLight[] = []; q: QSet = QUALITY.high; quality: Quality = 'high'; hour = 12; rain = 0; wet = 0; cloud = 0.3; time = 0;
   scale = 1; dynamic = true; private ft = 16; private rRT: THREE.WebGLRenderTarget | null = null; private rCam = new THREE.PerspectiveCamera(); private cssW = 1; private cssH = 1; private tq = 0;
   /** Objekt som döljs i speglingen (t.ex. HUD-hjälpare). */
@@ -43,7 +44,7 @@ export class Gfx {
     const tick = () => new Promise<void>((r) => setTimeout(r, 0));
     const ark = buildSew(sewK(this.q.tex)); /* sys i bakgrunden medan staden byggs */ G.uNoise.value = makeNoiseTexture(); progress('Målar texturer', 0.1); await tick(); this.tq = this.q.tex; buildTextures(this.r, this.q.tex); progress('Hämtar modeller', 0.18); await buildModelTextures(this.r, this.q.tex >= 512 ? 1024 : 512);
     progress('Bygger Norrhamn', 0.22); await tick(); this.world.build(); progress('Hänger dörrar', 0.55); await tick();
-    this.fix = new Fixtures(this.m, { world: this.world.mat.world, glass: this.glass, depth: this.world.mat.depth }); this.scene.add(this.fix.group);
+    this.fix = new Fixtures(this.m, { world: this.world.mat.world, glass: this.glass, depth: this.world.mat.depth }); this.scene.add(this.fix.group); const w = this.world.mat; this.byten = new Byten(this.m, { world: w.world, glass: this.glass, depth: w.depth, sig: w.sig }, this.world.signs); this.scene.add(this.byten.group);
     progress('Tänder gatlyktorna', 0.6); await tick(); this.vol.bake(); this.apply(this.quality); progress('Syr kläder', 0.95); await ark; progress('Klart', 1);
   }
   apply(q: Quality): void {
@@ -90,7 +91,7 @@ export class Gfx {
   }
   render(dt: number): void {
     this.time += dt; G.uTime.value = this.time; setEnvironment(this.hour, this.rain, this.wet, this.cloud); this.cam.updateMatrixWorld(true); G.uCamP.value.copy(this.cam.position); this.cam.getWorldDirection(G.uCamF.value); this.pickLights(); this.world.rain.visible = this.rain > 0.02;
-    this.r.info.reset(); this.world.update(this.cam.position); this.world.critters.update(dt, this.cam.position, this.hour); this.scene.updateMatrixWorld(); this.shadow.render(this.scene, this.cam); this.reflect();
+    this.r.info.reset(); this.world.update(this.cam.position); this.byten.update(dt, this.cam.position, this.world.lodDist); this.world.critters.update(dt, this.cam.position, this.hour); this.scene.updateMatrixWorld(); this.shadow.render(this.scene, this.cam); this.reflect();
     this.r.setRenderTarget(this.post.hdr); this.r.clear(true, true, false); G.uMs.value = this.post.opt.msaa > 0 ? 1 : 0; this.r.render(this.scene, this.cam); G.uMs.value = 0; this.post.render(this.cam);
     if (this.dynamic && dt > 0) { this.ft += (Math.min(dt, 0.1) * 1000 - this.ft) * 0.04; if (this.ft > 22 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.06); this.ft = 17; this.fit(); } else if (this.ft < 12.5 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.04); this.ft = 15; this.fit(); } }
   }

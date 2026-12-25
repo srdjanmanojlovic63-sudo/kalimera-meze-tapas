@@ -91,7 +91,7 @@ export class Room {
   private misc(k: string, id: number): unknown {
     const w = this.w; switch (k) {
       case 'd': { const d = w.doors[id]; return d ? [d.open ? 1 : 0, d.lock ? 1 : 0] : null; } case 'g': return w.panes[id] ? 1 : 0; case 't': return (w.trees.get(id)?.left ?? 1) <= 0 ? 1 : 0; case 'r': return (w.rocks.get(id)?.left ?? 1) <= 0 ? 1 : 0; case 'k': return (w.scraps.get(id)?.left ?? 1) <= 0 ? 1 : 0;
-      case 'h': { const h = w.heists[id]; return h ? { st: h.st, amt: h.amt } : null; } default: return undefined;
+      case 'h': { const h = w.heists[id]; return h ? { st: h.st, amt: h.amt, ...(w.m.heists[id]!.k === 'evidence' ? { n: w.evStock } : {}) } : null; } default: return undefined;
     }
   }
   private near(c: Cl, x: number, z: number): number { return dist2(c.a.mv.x, c.a.mv.z, x, z); }

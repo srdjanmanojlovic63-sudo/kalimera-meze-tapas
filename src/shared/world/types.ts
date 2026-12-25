@@ -12,6 +12,7 @@ export interface Prop {
   w?: number; h?: number; d?: number; // valfria mått för parametriska props
   c?: number;          // färg
   txt?: string;
+  kvar?: number;       // hur mycket av bytet som är kvar, 0–1 (bara bilden)
 }
 
 export type BuildingStyle = 'plaster' | 'brick' | 'modern' | 'funkis' | 'falu' | 'villa' | 'boat' | 'ind' | 'church' | 'barn';

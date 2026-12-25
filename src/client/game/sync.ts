@@ -19,7 +19,7 @@ export class RCar {
   s: Sam<CarRow>[] = []; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; roll = 0; vx = 0; vz = 0; steer = 0; fl = 0; hp = 100; on = false; yr = 0; shape: Shape | null = null; info: CarInfo | null = null;
   constructor(public id: number) {}
 }
-export type Heist = { st: number; amt: number };
+export type Heist = { st: number; amt: number; n?: number };
 
 export class Sync {
   m: MapData; sol: Solid; col: CollisionWorld; me: MeRow | null = null; id = 0; team = 0; T = 0; prevT = 0; paused = false; ready = false; private off = 0; private first = true; delay = 0.06; private step = 1 / 30;
@@ -27,7 +27,7 @@ export class Sync {
   doors: { open: boolean; lock: boolean }[]; panes: boolean[]; nodes = new Set<number>(); scraps = new Set<number>(); heists: (Heist | null)[] = []; thrown: [number, string, number, number, number][] = []; fires: [number, number, number, number, number, number][] = [];
   W: WorldRow = { t: 0, day: 1, hour: 12, rain: 0, wet: 0, cloud: 0.3, pts: [0, 0], over: 0, days: 3, target: 150, mode: 'match', left: 0 }; inv: SlotRow[] = []; craft: { q: [number, number, number][]; wb: number } = { q: [], wb: 0 }; cont: Snap['cont'] = 0; hint: Hint | 0 = 0; mates: TeamRow[] = []; eco: EcoInfo | null = null; score: ScoreRow[] = [];
   /** Anropas när något i världen byts ut. */
-  onPiece: (p: PieceInfo | null, id: number, old?: PieceInfo) => void = () => {}; onDep: (d: DepInfo | null, id: number, old?: DepInfo) => void = () => {}; onCont: (c: ContInfo | null, id: number) => void = () => {}; onDoor: (i: number, open: boolean, first: boolean) => void = () => {}; onPane: (i: number, broken: boolean) => void = () => {}; onNode: (kind: 't' | 'r' | 'k', id: number, gone: boolean) => void = () => {}; onHeist: (i: number, h: Heist | null) => void = () => {}; onEv: (e: Record<string, unknown>) => void = () => {}; onSnap: (o: Snap) => void = () => {}; onActor: (a: RActor, gone: boolean) => void = () => {}; onCar: (c: RCar, gone: boolean) => void = () => {};
+  onPiece: (p: PieceInfo | null, id: number, old?: PieceInfo) => void = () => {}; onDep: (d: DepInfo | null, id: number, old?: DepInfo) => void = () => {}; onCont: (c: ContInfo | null, id: number) => void = () => {}; onDoor: (i: number, open: boolean, first: boolean) => void = () => {}; onPane: (i: number, broken: boolean) => void = () => {}; onNode: (kind: 't' | 'r' | 'k', id: number, gone: boolean) => void = () => {}; onHeist: (id: number, h: Heist | null, first: boolean) => void = () => {}; onEv: (e: Record<string, unknown>) => void = () => {}; onSnap: (o: Snap) => void = () => {}; onActor: (a: RActor, gone: boolean) => void = () => {}; onCar: (c: RCar, gone: boolean) => void = () => {};
 
   constructor() { this.m = getMap(); this.sol = buildSolid(this.m); this.col = this.sol.col; this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' })); this.panes = this.m.panes.map(() => false); }
 
@@ -59,7 +59,7 @@ export class Sync {
       case 'g': if (this.panes[id] !== !!v) { this.panes[id] = !!v; const s = this.sol.panes[id]!; if (v) C.remove(s); else C.add(s); this.onPane(id, !!v); } break;
       case 't': case 'r': { const gone = !!v; if (this.nodes.has(id) !== gone) { const s = (k === 't' ? this.sol.trees : this.sol.rocks).get(id); if (s) { if (gone) C.remove(s); else C.add(s); } if (gone) this.nodes.add(id); else this.nodes.delete(id); this.onNode(k, id, gone); } break; }
       case 'k': if (v) this.scraps.add(id); else this.scraps.delete(id); this.onNode('k', id, !!v); break;
-      case 'h': this.heists[id] = v as Heist | null; this.onHeist(id, v as Heist | null); break;
+      case 'h': this.heists[id] = v as Heist | null; this.onHeist(id, v as Heist | null, first); break;
     }
   }
 
