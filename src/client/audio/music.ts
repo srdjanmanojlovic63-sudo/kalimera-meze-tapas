@@ -12,11 +12,11 @@ function snare(c: C, out: AudioNode, t: number, g = 1): void { hit(c, out, t, 0.
 /** Eko i takt, som en egen buss. */
 function echo(c: C, out: AudioNode, t: number, fb: number, g: number): GainNode { const inn = c.createGain(), a = c.createDelay(2), f = c.createBiquadFilter(), k = c.createGain(), w = c.createGain(); a.delayTime.value = t; f.type = 'lowpass'; f.frequency.value = 2600; k.gain.value = fb; w.gain.value = g; inn.connect(out); inn.connect(a); a.connect(f); f.connect(k); k.connect(a); const l = pan(c, w, -0.5), b = c.createDelay(2); b.delayTime.value = t / 2; f.connect(l); f.connect(b); b.connect(pan(c, w, 0.5)); w.connect(out); return inn; }
 
-const BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4, LEN = BAR * 8;
+const BPM = 96, LEN = (60 / BPM) * 32; export const BEAT = 60 / BPM, BAR = BEAT * 4;
 /** Dm, Bb, Gm, A – två takter var. */
 const CH = [[38, [50, 57, 62, 65, 69]], [34, [46, 58, 62, 65, 70]], [31, [43, 55, 62, 65, 70]], [33, [45, 57, 61, 64, 71]]] as [number, number[]][];
-type Stem = (c: C, o: AudioNode) => void; const TAIL = 3;
-const STEMS: Record<string, Stem> = {
+export type Stem = (c: C, o: AudioNode) => void; export const TAIL = 3;
+export const STEMS: Record<string, Stem> = {
   pad: (c, o) => { const f = filt(c, o, 'lowpass', 700, 0.7); for (let i = 0; i < 9; i++) { f.frequency.linearRampToValueAtTime(i % 2 ? 1500 : 520, i * BAR * 1.0 + 0.01); } CH.forEach(([b, n], i) => { const t = i * BAR * 2; for (const [j, m] of n.entries()) { const p = pan(c, f, (j / 4 - 0.5) * 1.3); for (const d of [-8, 7]) osc(c, p, 'sawtooth', mid(m), t, BAR * 2 + 0.9, 0.045, d, 0.9, 1.0); } osc(c, f, 'sine', mid(b), t, BAR * 2 + 0.4, 0.16, 0, 0.5, 0.5); }); },
   bass: (c, o) => { CH.forEach(([b], i) => { for (let k = 0; k < 32; k++) { if (k % 8 === 7 && i < 3) continue; const t = i * BAR * 2 + k * BEAT / 4 * 1; if (t >= (i + 1) * BAR * 2) break; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 6; f.frequency.setValueAtTime(k % 4 === 0 ? 900 : 480, t); f.frequency.exponentialRampToValueAtTime(130, t + 0.14); f.connect(o); const m = b + (k % 16 === 14 ? 12 : k % 8 === 6 ? 7 : 0); osc(c, f, 'sawtooth', mid(m), t, 0.15, 0.30, 0, 0.003, 0.03); osc(c, f, 'square', mid(m - 12), t, 0.15, 0.16, 0, 0.003, 0.03); } }); },
   drums: (c, o) => { for (let b = 0; b < 8; b++) { const t = b * BAR; kick(c, o, t, 0.9); kick(c, o, t + BEAT * 2, 0.9); kick(c, o, t + BEAT * (b % 2 ? 3.5 : 2.75), 0.6); snare(c, o, t + BEAT, 0.42); snare(c, o, t + BEAT * 3, 0.42); if (b === 7) for (let k = 0; k < 4; k++) snare(c, o, t + BEAT * (3 + k / 4), 0.2 + k * 0.06); } },
