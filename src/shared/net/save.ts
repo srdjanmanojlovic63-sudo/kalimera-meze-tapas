@@ -20,5 +20,5 @@ export function loadWorld(w: World, d: unknown): boolean {
   for (const c of s.conts) { c.s = slots(c.s, c.s.length); c.t = c.k === 'bag' ? w.t + 200 : 0; w.conts.set(c.id, c); }
   s.vil.forEach((v, i) => { if (w.villages[i]) Object.assign(w.villages[i]!, v, { order: null }); }); w.bases = s.bases.map((b) => ({ ...b, state: b.state === 'raid' || b.state === 'wait' ? 'ready' : b.state, scan: -99, imm: 0, born: -999 }));
   for (const p of s.pl) { const a = w.addPlayer(p.team as 1 | 2, p.name, sanitizeLook(p.look), true); a.key = p.key; a.slot = p.slot; a.inv = slots(p.inv, INV); a.mv.x = p.x; a.mv.y = p.y + 0.02; a.mv.z = p.z; a.yaw = p.yaw; a.hp = Math.max(30, p.hp); a.bed = p.bed; Object.assign(a.stats, p.stats); }
-  w.baseDirty = w.stabDirty = true; return true;
+  w.gomLosa(); w.baseDirty = w.stabDirty = true; return true;
 }

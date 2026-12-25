@@ -1,8 +1,10 @@
 /** Bilfysik (arkad med vikt). Samma kod på servern och i förarens prediktion. */
 import { clamp, damp, fwdX, fwdZ } from '../math.ts';
 import { CARS } from '../data/cars.ts';
-import { boxShape, F_MOVE, F_SHOT, type CollisionWorld, type Shape } from '../world/collide.ts';
+import { losBroms } from '../data/losa.ts';
+import { boxShape, F_LOS, F_MOVE, F_SHOT, SK_CYL, satOverlap, type CollisionWorld, type Shape } from '../world/collide.ts';
 import { WATER_Y } from '../world/map.ts';
+import { OWN_LOS } from '../world/solid.ts';
 import { B_JUMP } from './move.ts';
 
 export interface CarBody { id: number; k: string; x: number; y: number; z: number; yaw: number; pitch: number; roll: number; vx: number; vy: number; vz: number; yr: number; steer: number; gr: boolean; flat: boolean; hp: number; thr: number }
@@ -13,6 +15,15 @@ const n = { x: 0, z: 0 }, pt = { x: 0, z: 0 };
 export function carCircles(k: string): number[] { const c = CARS[k]!; const r = c.hw, L = c.hl - r; return c.two ? [-L * 0.8, L * 0.8] : L > r * 1.7 ? [-L, 0, L] : [-L, 0, L]; }
 export function carShape(c: CarBody): Shape { const d = CARS[c.k]!; return boxShape(c.x, c.z, c.y + 0.18, c.y + d.h, d.hw, d.hl, c.yaw, F_MOVE | F_SHOT, 'metal', c.id); }
 export const carSpeed = (c: CarBody) => c.vx * fwdX(c.yaw) + c.vz * fwdZ(c.yaw);
+
+const nara: Shape[] = [], losa: Shape[] = [];
+/** Lösa saker som bilen kan nå under steget. */
+function losaNara(col: CollisionWorld, c: CarBody, r: number): Shape[] { losa.length = 0; if (!col.losa.size) return losa; for (const s of col.query(c.x - r, c.z - r, c.x + r, c.z + r, nara)) if (s.f & F_LOS) losa.push(s); return losa; }
+/** Nuddar bilens kaross formen? Hela lådan räknas, även hörnen som cirklarna mot väggar lämnar utanför. */
+function nuddar(c: CarBody, s: Shape, hw: number, hl: number): boolean {
+  const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); if (s.k !== SK_CYL) return satOverlap(c.x, c.z, hw, hl, cs, sn, s);
+  const dx = s.x - c.x, dz = s.z - c.z, qx = Math.max(Math.abs(dx * cs - dz * sn) - hw, 0), qz = Math.max(Math.abs(dx * sn + dz * cs) - hl, 0); return qx * qx + qz * qz < s.hx * s.hx;
+}
 
 /** mx = styrning höger, mz = gas. grip = underlagets fäste. */
 export function stepCar(c: CarBody, mx: number, mz: number, b: number, col: CollisionWorld, dt: number, grip = 1): CarImpact | null {
@@ -28,8 +39,13 @@ export function stepCar(c: CarBody, mx: number, mz: number, b: number, col: Coll
   c.yaw += c.yr * dt; c.vx = fx * vf + rx * vs; c.vz = fz * vf + rz * vs;
   if (c.gr) { const q = c.yr * dt * (hand ? 0.3 : 0.93), cq = Math.cos(q), sq = Math.sin(q), x = c.vx; c.vx = x * cq + c.vz * sq; c.vz = -x * sq + c.vz * cq; } // hastigheten följer med i svängen
   let hit: CarImpact | null = null; const v = Math.hypot(c.vx, c.vz), steps = Math.max(1, Math.ceil((v * dt) / 0.35)), sd = dt / steps; const cs = carCircles(c.k);
+  const los = v > 0.03 ? losaNara(col, c, d.hl + 0.8 + v * dt) : null;
   for (let k = 0; k < steps; k++) {
     c.x += c.vx * sd; c.z += c.vz * sd; const ax = fwdX(c.yaw), az = fwdZ(c.yaw);
+    if (los?.length) for (const s of los) { // sådant som ger vika flyger iväg innan det hinner bli en vägg
+      if (!col.shapes.has(s.id) || s.y1 < c.y + 0.06 || s.y0 > c.y + d.h * 0.85) continue; const i = s.own - OWN_LOS, q = col.losa.get(i)!; if (c.vx * c.vx + c.vz * c.vz < q.v * q.v || !nuddar(c, s, d.hw * 0.98, d.hl * 0.99)) continue;
+      const f = losBroms(q.m, d.two); for (const e of q.s) col.remove(e); col.onLos?.(i, c, f); c.vx *= f; c.vz *= f;
+    }
     for (const o of cs) {
       pt.x = c.x + ax * o; pt.z = c.z + az * o; const px = pt.x, pz = pt.z; if (!col.pushOut(pt, d.hw * 0.96, c.y + 0.42, c.y + d.h * 0.85, n, c.id)) continue;
       const ddx = pt.x - px, ddz = pt.z - pz; c.x += ddx; c.z += ddz; const nl = Math.hypot(ddx, ddz); if (nl < 1e-5) continue; const nx = ddx / nl, nz = ddz / nl; const vn = c.vx * nx + c.vz * nz; if (vn < 0) { if (!hit || -vn > hit.v) hit = { v: -vn, x: pt.x - nx * d.hw, z: pt.z - nz * d.hw }; c.vx -= nx * vn * 1.18; c.vz -= nz * vn * 1.18; const fr = 0.985; c.vx *= fr; c.vz *= fr; const arm = o * (ax * nz - az * nx); c.yr += clamp(-arm * -vn * 0.05, -1.6, 1.6); }

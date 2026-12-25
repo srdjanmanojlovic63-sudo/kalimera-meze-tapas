@@ -1,7 +1,7 @@
 /** Vägfinning: vägnätet för långa sträckor och ett rutnät på en meter för resten. */
 import { dist2, fwdX, fwdZ, segDist, wrapAngle, yawTo } from '../math.ts';
 import { F_MOVE, type Shape } from '../world/collide.ts';
-import { OWN_DOOR, OWN_PANE } from '../world/solid.ts';
+import { OWN_DOOR, OWN_LOS, OWN_PANE } from '../world/solid.ts';
 import { WATER_Y } from '../world/map.ts';
 import type { MapData } from '../world/types.ts';
 import { DEPLOY } from '../data/build.ts';
@@ -37,7 +37,7 @@ export class WalkGrid {
   private near(x: number, z: number): Shape[] { const col = this.w.col; return col.query(x - 0.5, z - 0.5, x + 0.5, z + 0.5, this.tmp).filter((q) => q.f & F_MOVE && !col.dynamic.includes(q)); }
   cell(k: number): number {
     const s = this.c[k]!; if (s) return s; const x = (k % G) - O + 0.5, z = Math.floor(k / G) - O + 0.5, col = this.w.col; const t = col.height(x, z), sea = t < WATER_Y; let y = t; const l = this.near(x, z), /* bryggor ligger högt över botten */ hi = sea ? WATER_Y + 2.6 : t + 2.4, lo = sea ? WATER_Y + 2.2 : t + 1.0;
-    for (const q of l) { const top = col.topAt(q, x, z); if (top > y && top < hi && col.overlapXZ(q, x, z, 0.08) && q.own < 1e6) { if (top <= lo || q.own > 0) y = Math.max(y, top); } }
+    for (const q of l) { const top = col.topAt(q, x, z); if (top > y && top < hi && col.overlapXZ(q, x, z, 0.08) && (q.own < 1e6 || q.own >= OWN_LOS)) { if (top <= lo || (q.own > 0 && q.own < 1e6)) y = Math.max(y, top); } }
     this.h[k] = y; return (this.c[k] = y < WATER_Y + 0.5 ? WALL : this.test(l, x, z, y));
   }
   /** Kanten mellan rutan och nästa åt +x eller +z. Tunna väggar kan ligga precis mellan två fria rutor. */

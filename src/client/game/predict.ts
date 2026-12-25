@@ -14,18 +14,22 @@ export class Predict {
   /** Vapnets tillstånd, räknat lokalt */
   cool = 0; rel = 0; relD = 1; private relSeq = 0; spread = 0; draw = 0; ads = 0; swing = -1; swingD = 1; swingK = ''; shots: number[] = []; sel = 0; private selSeq = -1; k = ''; private pb = 0; land = 0; jumped = false;
   onShot: (s: Shot) => void = () => {}; onDry: () => void = () => {}; onReload: (k: string, d: number) => void = () => {}; onSwing: (k: string) => void = () => {}; onThrow: (k: string) => void = () => {}; onCrash: (h: CarImpact) => void = () => {}; onLand: (v: number) => void = () => {};
+  /** Fart som gått åt till det vi kört omkull, per steg: omspelningen måste räkna likadant fast saken redan är borta. */ private bet: { s: number; f: number }[] = []; private nu = 0;
   constructor(private s: Sync) {}
 
   private mod(): MoveMod { const m = this.s.me!.mod; return { speed: m[0], down: !!m[1], frozen: !!m[2], noSprint: !!m[3] || this.rel > 0, own: 0, sit: !!m[4] }; }
   private grip(c: CarBody): number { const k = groundKindAt(this.s.m, c.x, c.z); const g = k === 'asphalt' || k === 'walk' || k === 'concrete' ? 1 : k === 'cobble' ? 0.93 : k === 'dirt' || k === 'gravel' ? 0.82 : 0.68; return g * (1 - this.s.W.wet * 0.16); }
+  /** Något löst flög iväg i steget som räknas just nu. */
+  tapp(f: number): void { this.bet.push({ s: this.nu, f }); }
+  private kor(c: CarBody, i: Input, om: boolean): CarImpact | null { let f = 1; if (om) for (const b of this.bet) if (b.s === i.s) f *= b.f; this.nu = i.s; const h = stepCar(c, i.mx, i.mz, i.b, this.s.col, TICK, this.grip(c)); c.vx *= f; c.vz *= f; return h; }
   /** Svar från servern: ta serverns läge och spela om allt den inte hunnit se. */
   ack(me: MeRow): void {
-    this.pend = this.pend.filter((i) => i.s > me.s); this.shots = this.shots.filter((q) => q > me.s); const m = me.m, v = this.mv, ox = v.x, oy = v.y, oz = v.z; const was = this.alive; this.alive = true;
+    this.pend = this.pend.filter((i) => i.s > me.s); this.shots = this.shots.filter((q) => q > me.s); if (this.bet.length) this.bet = this.bet.filter((b) => b.s > me.s); const m = me.m, v = this.mv, ox = v.x, oy = v.y, oz = v.z; const was = this.alive; this.alive = true;
     v.x = m[0]!; v.y = m[1]!; v.z = m[2]!; v.vx = m[3]!; v.vy = m[4]!; v.vz = m[5]!; v.gr = !!m[6]; v.cr = m[7]!; v.st = m[8]!; v.sw = !!m[9]; v.sp = !!m[10]; v.mt = m[11]!; v.tx = m[12]!; v.ty = m[13]!; v.tz = m[14]!; v.jl = !!m[15];
     if (me.s >= this.relSeq) this.rel = me.rel > 0.02 ? me.rel : this.rel > 0.12 ? 0 : this.rel; if (me.s >= this.selSeq) this.sel = me.sel;
     if (me.car && me.seat === 0 && me.c) {
       const info = this.s.cinfo.get(me.car), r = this.s.cars.get(me.car); if (info && r) { const c = me.c, o = this.car, fresh = !o || o.id !== me.car; const b: CarBody = o && !fresh ? o : { id: me.car, k: info.k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, yr: 0, steer: 0, gr: true, flat: false, hp: 1, thr: 0 }; const bx = b.x, by = b.y, bz = b.z, bw = b.yaw; b.x = c[0]!; b.y = c[1]!; b.z = c[2]!; b.yaw = c[3]!; b.vx = c[4]!; b.vy = c[5]!; b.vz = c[6]!; b.yr = c[7]!; b.steer = c[8]!; b.gr = !!c[9]; b.pitch = c[10]!; b.roll = c[11]!; b.hp = r.hp > 0 ? 100 : 0; b.flat = (r.fl & 16) !== 0;
-        for (const i of this.pend) stepCar(b, i.mx, i.mz, i.b, this.s.col, TICK, this.grip(b)); if (fresh) { this.car = b; Object.assign(this.pc, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: b.pitch, roll: b.roll }); this.ex = this.ey = this.ez = this.eyaw = 0; } else this.fix(bx - b.x, by - b.y, bz - b.z, Math.atan2(Math.sin(bw - b.yaw), Math.cos(bw - b.yaw))); v.x = b.x; v.y = b.y; v.z = b.z; }
+        for (const i of this.pend) this.kor(b, i, true); if (fresh) { this.car = b; Object.assign(this.pc, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: b.pitch, roll: b.roll }); this.ex = this.ey = this.ez = this.eyaw = 0; } else this.fix(bx - b.x, by - b.y, bz - b.z, Math.atan2(Math.sin(bw - b.yaw), Math.cos(bw - b.yaw))); v.x = b.x; v.y = b.y; v.z = b.z; }
       return;
     }
     if (this.car) { this.car = null; this.px = v.x; this.py = v.y; this.pz = v.z; this.ex = this.ey = this.ez = 0; } if (me.car) { this.px = v.x; this.py = v.y; this.pz = v.z; return; }
@@ -42,7 +46,7 @@ export class Predict {
 
   /** Kör fram simuleringen. make() anropas en gång per steg och ger knapparna. */
   update(dt: number, make: () => Input, send: (i: Input) => void): void {
-    this.setHeld(); this.acc += dt; let n = 0; while (this.acc >= TICK && n++ < 6) { this.acc -= TICK; const i = make(); i.s = ++this.seq; this.px = this.mv.x; this.py = this.mv.y; this.pz = this.mv.z; this.pcr = this.mv.cr; this.pend.push(i); if (this.pend.length > 60) this.pend.shift(); const me = this.s.me!; if (this.car) { const c = this.car; Object.assign(this.pc, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, roll: c.roll }); const h = stepCar(c, i.mx, i.mz, i.b, this.s.col, TICK, this.grip(c)); if (h && h.v > 3.5) this.onCrash(h); this.mv.x = c.x; this.mv.y = c.y; this.mv.z = c.z; this.mv.vx = c.vx; this.mv.vz = c.vz; } else if (!me.car) { const g = this.mv.gr, vy = this.mv.vy; this.jumped = false; stepMove(this.mv, i, this.s.col, this.mod()); if (g && !this.mv.gr && this.mv.vy > 3) this.jumped = true; if (!g && this.mv.gr && vy < -2.5) this.onLand(-vy); this.mv.land = 0; } this.weapon(i); this.pb = i.b; this.last = i; send(i); }
+    this.setHeld(); this.acc += dt; let n = 0; while (this.acc >= TICK && n++ < 6) { this.acc -= TICK; const i = make(); i.s = ++this.seq; this.px = this.mv.x; this.py = this.mv.y; this.pz = this.mv.z; this.pcr = this.mv.cr; this.pend.push(i); if (this.pend.length > 60) this.pend.shift(); const me = this.s.me!; if (this.car) { const c = this.car; Object.assign(this.pc, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, roll: c.roll }); const h = this.kor(c, i, false); if (h && h.v > 3.5) this.onCrash(h); this.mv.x = c.x; this.mv.y = c.y; this.mv.z = c.z; this.mv.vx = c.vx; this.mv.vz = c.vz; } else if (!me.car) { const g = this.mv.gr, vy = this.mv.vy; this.jumped = false; stepMove(this.mv, i, this.s.col, this.mod()); if (g && !this.mv.gr && this.mv.vy > 3) this.jumped = true; if (!g && this.mv.gr && vy < -2.5) this.onLand(-vy); this.mv.land = 0; } this.weapon(i); this.pb = i.b; this.last = i; send(i); }
     if (this.acc > 0.2) this.acc = 0; const e = Math.exp(-dt * 11); this.ex *= e; this.ey *= e; this.ez *= e; this.eyaw *= e;
   }
   /** Var ska kroppen ritas? */

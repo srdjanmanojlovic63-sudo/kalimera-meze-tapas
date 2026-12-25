@@ -9,9 +9,14 @@ import { COP, CRIME, DOWN, JAIL, OK, S_MASK, type Actor, type DepS } from '../sr
 import { yawTo } from '../src/shared/math.ts';
 import { addEv, requestWarrant } from '../src/shared/sim/police.ts';
 import { panic } from '../src/shared/sim/npc.ts';
+import { explode } from '../src/shared/sim/combat.ts';
 import { beskriv, kladsel, PLAGG, randomLook, STILAR, UNIFORM, UNIFORMER, type Look } from '../src/shared/data/look.ts';
 import { KLADPRIS } from '../src/shared/data/items.ts';
 import { sitsar } from '../src/shared/world/sitsar.ts';
+import { F_MOVE } from '../src/shared/world/collide.ts';
+import { OWN_LOS } from '../src/shared/world/solid.ts';
+import { LOSA } from '../src/shared/data/losa.ts';
+import { CARS } from '../src/shared/data/cars.ts';
 
 const run = (w: World, s: number, f?: (t: number) => void) => { for (let i = 0; i < s * 30; i++) { f?.(i); w.step(); } };
 const input = (a: Actor, o: Partial<Input>): Input => ({ ...noInput(), s: a.seq + 1, yaw: a.yaw, pitch: a.pitch, ay: a.ay, ap: a.ap, ...o });
@@ -168,3 +173,38 @@ describe('torget', () => {
 });
 describe('kartan', () => { it('har inga fordon inne i husen', () => { const { w } = mkWorld(); const inne = (x: number, z: number) => [...w.m.shells, ...w.m.buildings].some((s) => { const c = Math.cos(s.yaw ?? 0), n = Math.sin(s.yaw ?? 0), dx = x - s.x, dz = z - s.z; return Math.abs(dx * c - dz * n) < s.w / 2 && Math.abs(dx * n + dz * c) < s.d / 2; }); expect([...w.cars.values()].filter((c) => inne(c.x, c.z)).map((c) => `${c.k} ${c.x} ${c.z}`)).toEqual([]); }); });
 describe('bilar', () => { it('går att köra och kliva ur', () => { const { w, p } = mkWorld(); const c = [...w.cars.values()].find((q) => q.k === 'police')!; put(p, c.x, c.y, c.z + 1.5); w.enterCar(p, c, 0); const x = c.x, z = c.z; run(w, 3, () => p.q.push(input(p, { mz: 1, b: B_SPRINT }))); expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThan(8); command(w, p, 'exit', []); expect(p.car).toBe(0); }); });
+describe('lösa saker på gatan', () => {
+  /** En sak av den sorten med fri, plan väg fram till den: nummer och riktningen dit. */
+  const hitta = (w: World, t: string): { i: number; yaw: number } => {
+    for (const [i, p] of w.m.props.entries()) if (p.t === t && w.col.losa.has(i)) for (let k = 0; k < 16; k++) {
+      const yaw = (k / 16) * Math.PI * 2, fx = -Math.sin(yaw), fz = -Math.cos(yaw); if (![-8, -6, -4, -2.4].every((d) => Math.abs(w.col.ground(p.x + fx * d, p.z + fz * d, 0.3, p.y + 1).y - p.y) < 0.35)) continue;
+      if (!w.col.overlapBox(p.x - fx * 2.3, p.z - fz * 2.3, p.y + 0.25, p.y + 1.6, 1.15, 6.6, yaw, F_MOVE, (s) => s.own !== OWN_LOS + i)) return { i, yaw };
+    }
+    throw new Error('ingen fri ' + t);
+  };
+  /** Kör rakt på saken i en viss fart. Säger hur stor del av farten som var kvar efter smällen och hur långt bilen kom förbi. */
+  const kor = (w: World, a: Actor, kind: string, t: string, fart: number, q = hitta(w, t)) => {
+    const p = w.m.props[q.i]!, fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), D = CARS[kind]!, st = D.hl + 1.2 + fart * 0.1, c = w.addCar(kind, p.x - fx * st, p.z - fz * st, q.yaw, 1, false, p.y + 0.05); w.step(); a.hp = 100; a.stun = 0; put(a, c.x + 2, c.y, c.z); w.enterCar(a, c, 0); c.vx = fx * fart; c.vz = fz * fart; w.ev.length = 0; let ev: Record<string, unknown> | undefined, kvar = 1;
+    for (let i = 0; i < 45; i++) { const v = c.vx * fx + c.vz * fz, stod = !w.valt.has(q.i); a.q.push(input(a, {})); w.step(); if (stod && w.valt.has(q.i)) kvar = (c.vx * fx + c.vz * fz) / v; ev ??= w.ev.find((e) => e.e === 'valt' && e.i === q.i) as never; if ((c.x - p.x) * fx + (c.z - p.z) * fz > 1) break; } return { i: q.i, c, ev, kvar, forbi: (c.x - p.x) * fx + (c.z - p.z) * fz };
+  };
+  it('en soptunna flyger iväg utan att bilen stannar, och alla får veta det', () => {
+    const { w, p } = mkWorld(); const r = kor(w, p, 'police', 'trashcan', 14); expect(w.valt.has(r.i)).toBe(true); expect(r.kvar).toBeGreaterThan(0.95); expect(r.ev).toBeTruthy(); expect(Math.hypot(Number(r.ev!.vx), Number(r.ev!.vz))).toBeGreaterThan(12); expect(w.dirty.has('l' + r.i)).toBe(true); expect(r.c.hp).toBeGreaterThan(CARS.police!.hp - 12);
+  });
+  it('allt som ger vika går att köra igenom i hög fart, och lätta saker även från stillastående', () => {
+    const { w, p } = mkWorld(); const tappat: string[] = [], fast: string[] = []; for (const t of Object.keys(LOSA)) { let q; try { q = hitta(w, t); } catch { continue; } const r = kor(w, p, 'police', t, 15, q); if (!w.valt.has(r.i) || r.forbi < 0.5 || Math.abs(r.kvar - (1 - LOSA[t]!.m)) > 0.02) tappat.push(`${t} ${r.kvar.toFixed(2)} ${r.forbi.toFixed(1)}`); w.leaveCar(p); w.removeCar(r.c); }
+    expect(tappat).toEqual([]); for (const t of ['trashcan', 'newsbox', 'cone', 'pallet']) { const { i, yaw } = hitta(w, t), q = w.m.props[i]!, fx = -Math.sin(yaw), fz = -Math.cos(yaw), c = w.addCar('armored', q.x - fx * 3.45, q.z - fz * 3.45, yaw, 1, false, q.y + 0.05); put(p, c.x + 2.4, c.y, c.z); w.enterCar(p, c, 0); for (let k = 0; k < 75; k++) { p.q.push(input(p, { mz: 1 })); w.step(); } if (!w.valt.has(i) || (c.x - q.x) * fx + (c.z - q.z) * fz < 0) fast.push(t); w.leaveCar(p); w.removeCar(c); } expect(fast).toEqual([]);
+  });
+  it('en brandpost stoppar den som kryper men inte den som gasar', () => {
+    const { w, p } = mkWorld(); const sakta = kor(w, p, 'hatch', 'hydrant', 3); expect(w.valt.has(sakta.i)).toBe(false); expect(sakta.forbi).toBeLessThan(0); w.leaveCar(p); w.removeCar(sakta.c); const fort = kor(w, p, 'hatch', 'hydrant', 13); expect(w.valt.has(fort.i)).toBe(true); expect(fort.kvar).toBeCloseTo(0.89, 1);
+  });
+  it('saken reser sig igen när ingen ser på och platsen är fri', () => {
+    const { w, c, p } = mkWorld(); const r = kor(w, p, 'police', 'trashcan', 14), q = w.m.props[r.i]!; w.leaveCar(p); r.c.x = q.x; r.c.z = q.z; r.c.vx = r.c.vz = 0; put(p, q.x + 90, 1, q.z); put(c, q.x - 90, 1, q.z); w.valt.set(r.i, w.t); run(w, 3); expect(w.valt.has(r.i)).toBe(true); /* bilen står i vägen */ w.removeCar(r.c); w.valt.set(r.i, w.t); w.dirty.clear(); run(w, 3); expect(w.valt.has(r.i)).toBe(false); expect(w.dirty.has('l' + r.i)).toBe(true); expect(w.col.losa.get(r.i)!.s.every((s) => w.col.shapes.has(s.id))).toBe(true);
+  });
+  it('en hacka ger ingen sten av en brandpost, och en sprängning kastar iväg den', () => {
+    const { w, c } = mkWorld(); const i = w.m.props.findIndex((q, j) => q.t === 'hydrant' && w.col.losa.has(j) && !w.col.pushOut({ x: q.x + 1, z: q.z }, 0.34, q.y + 0.5, q.y + 1.8, { x: 0, z: 0 })), q = w.m.props[i]!; put(c, q.x + 1, q.y + 0.05, q.z); c.inv[2] = mk('pick', 1); command(w, c, 'sel', [2]); run(w, 0.6); const sten = count(c.inv, 'stone') + count(c.inv, 'metal'); for (let k = 0; k < 60; k++) { const v = aim(w, c, q.x, q.y + 0.6, q.z); c.q.push(input(c, { ...v, b: B_FIRE })); w.step(); } expect(count(c.inv, 'stone') + count(c.inv, 'metal')).toBe(sten);
+    put(c, q.x + 40, 1, q.z); explode(w, q.x + 0.9, q.y + 0.3, q.z, null, 1); expect(w.valt.has(i)).toBe(true); const e = w.ev.find((o) => o.e === 'valt' && o.i === i)!; expect(Number(e.vx)).toBeLessThan(-2); expect(Number(e.vy)).toBeGreaterThan(1);
+  });
+  it('den som plöjer genom gatan blir efterlyst om någon ser det', () => {
+    const { w, c, p } = mkWorld(); const { yaw } = hitta(w, 'trashcan'); void yaw; const l = [...w.col.losa.keys()].filter((i) => w.m.props[i]!.t === 'trashcan').slice(0, 3); const v = [...w.cars.values()].find((o) => o.k === 'hatch')!; put(c, v.x + 1.6, v.y, v.z); v.lock = false; w.enterCar(c, v, 0); put(p, v.x + 6, v.y, v.z); aim(w, p, v.x, v.y + 1, v.z); c.wanted = 0; w.falla(l[0]!, 9, 0, 0, v); w.falla(l[1]!, 9, 0, 0, v); expect(c.wanted).toBe(0); w.falla(l[2]!, 9, 0, 0, v); expect(c.wanted).toBe(1);
+  });
+});

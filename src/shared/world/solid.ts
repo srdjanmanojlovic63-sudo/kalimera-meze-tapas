@@ -1,11 +1,12 @@
 /** Bygger hela den fasta kollisionsvärlden ur kartan: hus, väggar med öppningar, rekvisita, träd, dörrar och glas. */
-import { boxShape, CollisionWorld, cylShape, rampShape, F_GLASS, F_MOVE, F_SHOT, F_SOLID, type Shape } from './collide.ts';
+import { boxShape, CollisionWorld, cylShape, rampShape, F_GLASS, F_LOS, F_MOVE, F_SHOT, F_SOLID, type Shape } from './collide.ts';
 import { groundHeight } from './map.ts';
 import type { MapData, Shell } from './types.ts';
+import { LOSA } from '../data/losa.ts';
 import { PROP_COL } from '../data/props.ts';
 
 /** Ägar-id för statiska saker som kan ändra läge. */
-export const OWN_DOOR = 1_000_000, OWN_PANE = 1_100_000, OWN_TREE = 1_200_000, OWN_ROCK = 1_300_000;
+export const OWN_DOOR = 1_000_000, OWN_PANE = 1_100_000, OWN_TREE = 1_200_000, OWN_ROCK = 1_300_000, OWN_LOS = 1_400_000;
 
 export interface Solid { col: CollisionWorld; doors: Shape[]; panes: Shape[]; trees: Map<number, Shape>; rocks: Map<number, Shape> }
 
@@ -30,8 +31,12 @@ export function buildSolid(m: MapData): Solid {
       if (p < L - 0.01) part(p, L, 0, w.h);
     }
   }
-  for (const p of m.props) {
-    const q = PROP_COL[p.t]; if (!q) continue; const list = typeof q === 'function' ? q(p) : q; const c = Math.cos(p.r), n = Math.sin(p.r);
+  for (const [i, p] of m.props.entries()) {
+    const q = PROP_COL[p.t]; if (!q) continue; const list = typeof q === 'function' ? q(p) : q; const c = Math.cos(p.r), n = Math.sin(p.r); const L = LOSA[p.t];
+    if (L) { // går att köra omkull: samma krock som förut för den som går, men bilar flyttar på den
+      const own = OWN_LOS + i, s: Shape[] = []; for (const k of list) { const wx = p.x + k[1] * c + k[2] * n, wz = p.z - k[1] * n + k[2] * c; if (k[0] === 'b') s.push(boxShape(wx, wz, p.y + k[3], p.y + k[4], k[5], k[6], p.r, (k[8] ?? F_SOLID) | F_LOS, k[7], own)); else if (k[0] === 'c') s.push(cylShape(wx, wz, p.y + k[3], p.y + k[4], k[5], (k[7] ?? F_SOLID) | F_LOS, k[6], own)); }
+      if (!s.length && L.t) s.push(boxShape(p.x, p.z, p.y, p.y + L.t[2], L.t[0], L.t[1], p.r, F_LOS, 'metal', own)); for (const f of s) col.add(f); if (s.length) col.losa.set(i, { m: L.m, v: L.v, s }); continue;
+    }
     for (const k of list) {
       const wx = p.x + k[1] * c + k[2] * n, wz = p.z - k[1] * n + k[2] * c;
       if (k[0] === 'b') { const f = k[8] ?? F_SOLID; if (f) col.add(boxShape(wx, wz, p.y + k[3], p.y + k[4], k[5], k[6], p.r, f, k[7])); }

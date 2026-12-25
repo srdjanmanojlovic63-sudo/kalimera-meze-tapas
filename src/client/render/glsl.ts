@@ -10,6 +10,8 @@ export const G = {
   uTime: u(0),
   uNight: u(0),          // 0 dag → 1 gatubelysning tänd
   uWet: u(0),
+  /** Blöta fläckar där något läcker: mitten (x, z), radie och hur blött (0–1). */
+  uPol: u([new THREE.Vector4(), new THREE.Vector4()]),
   uRain: u(0),
   uPass: u(0),           // 0 huvudbild, 1 spegling
   uClipY: u(-9999),

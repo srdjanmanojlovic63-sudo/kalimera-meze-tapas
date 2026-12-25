@@ -4,7 +4,7 @@ import { clamp, damp, dist2, fwdX, fwdZ, kr, wrapAngle } from '../math.ts';
 import { Rng } from '../rng.ts';
 import { getMap, groundHeight, groundKindAt, WATER_Y } from '../world/map.ts';
 import { buildSolid, OWN_DOOR, type Solid } from '../world/solid.ts';
-import { F_MOVE, F_SIGHT, type CollisionWorld, type Shape } from '../world/collide.ts';
+import { F_MOVE, F_SIGHT, type CollisionWorld, type LosForm, type Shape } from '../world/collide.ts';
 import type { MapData } from '../world/types.ts';
 import { beskriv, DEFAULT_LOOK, randomLook, type Look } from '../data/look.ts';
 import { DEMAND, GUNS, ITEMS, RECIPES, COP_CRAFT } from '../data/items.ts';
@@ -29,6 +29,8 @@ import { signals } from './signals.ts';
 
 export const DAY_LEN = 720;
 export const JAIL_T = 45, DOWN_T = 30, RESPAWN_T = 10;
+/** Så länge ligger en påkörd soptunna kvar innan den reser sig igen (när ingen ser på). */
+const LIGGER = 150;
 export interface NodeS { left: number; t: number }
 /** Knapparna som får en sittande att resa sig. */
 const UPP = B_JUMP | B_AIM | B_FIRE | B_RELOAD, NN = { x: 0, z: 0 };
@@ -50,6 +52,7 @@ export class World {
   tipT = 0; baseDirty = false; stabDirty = false;
   match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; sellRest = 0; robbed = new Map<number, number>(); private told = new Map<string, number>(); later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
   onCmd: ((a: Actor, c: string, v: unknown[]) => void) | null = null;
+  /** Lösa saker som ligger omkull: nummer i kartans rekvisita → när de får resas igen. */ valt = new Map<number, number>();
   /** Elnäten som finns just nu */ nets = new Map<number, Net>();
   /** Senaste markeringarna på kartan, så att även bottar kan höra dem. */ pings: { tm: number; k: string; x: number; y: number; z: number; r: number; t: number; a: number }[] = [];
   /** Bottarnas skicklighet: 0 lugn, 1 normal, 2 tuff. */ skill = 1; onChat: ((a: Actor, txt: string) => void) | null = null; /** felsökning av bottar */ botLog: ((a: Actor, s: string) => void) | null = null; actorIn: ((a: Actor) => void) | null = null;
@@ -59,6 +62,7 @@ export class World {
     this.match = { mode: o.mode ?? 'match', days: o.days ?? 3, target: o.target ?? 150, pts: [0, 0, 0], over: 0, overT: 0, washed: 0, seized: 0, arrests: 0, started: 0 };
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' && d.lock !== 'staff', hp: d.look === 'vault' ? 2000 : d.look === 'steel' || d.look === 'bars' ? 500 : 160, t: 0, amt: 0 })); this.panes = new Float64Array(this.m.panes.length);
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
+    this.col.onLos = (i, c) => this.falla(i, c.vx, 0, c.vz, this.cars.get(c.id) ?? null);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
     for (const c of this.m.cars) { const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw); this.addCar(c.k, x, z, c.yaw, c.c ?? carCol(c.k, this.rng), !!c.lock); }
     for (const l of this.m.loot) { const c = this.addCont('loot', l.x, l.y, l.z, l.r, 10, CIV); c.lk = l.k; c.t = 0; if (l.nb) c.nb = true; this.fillLoot(c); }
@@ -77,7 +81,7 @@ export class World {
 
   // ---------- Aktörer ----------
   addActor(kind: ActorKind, team: Team, name: string, look: Look, x: number, y: number, z: number, yaw: number): Actor {
-    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, nyk: null, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, nyk: null, vard: [], lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a); this.mark('A', a.id); return a;
   }
   addPlayer(team: Team, name: string, look: Look | null, bot: boolean): Actor {
@@ -212,6 +216,23 @@ export class World {
   }
   gripAt(x: number, z: number): number { const k = groundKindAt(this.m, x, z); const g = k === 'asphalt' || k === 'walk' || k === 'concrete' ? 1 : k === 'cobble' ? 0.93 : k === 'dirt' || k === 'gravel' ? 0.82 : 0.68; return g * (1 - this.wet * 0.16); }
   crash(c: Car, v: number, x: number, z: number, by: Actor | null): void { if (v < 3.5) return; if (this.t - c.hit < 0.25 && v < 8) return; c.hit = this.t; this.snd('crash', x, c.y + 0.6, z, 80, clamp(v / 18, 0.3, 1)); this.fx('sparks', x, c.y + 0.6, z, 60); this.hurtCar(c, v * v * 0.55, by); if (v > 11) for (const s of c.seats) { const a = this.actors.get(s); if (a) this.hurt(a, (v - 11) * 3.2, null, 'crash'); } }
+  /** Något löst har blivit påkört eller bortsprängt: hindret är borta och alla i närheten får se det flyga. */
+  falla(i: number, vx: number, vy: number, vz: number, c: Car | null): void {
+    const q = this.col.losa.get(i); if (!q || this.valt.has(i)) return; const p = this.m.props[i]!, r = (n: number) => Math.round(n * 100) / 100; for (const s of q.s) this.col.remove(s); this.valt.set(i, this.t + LIGGER); this.grid.dirty(p.x, p.z, Math.max(2, (p.w ?? 1) / 2 + 1)); this.mark('l', i);
+    this.emit({ e: 'valt', i, x: p.x, y: p.y, z: p.z, vx: r(vx), vy: r(vy), vz: r(vz), c: c?.id ?? 0, r: 140 }); if (!c) return; const v2 = vx * vx + vz * vz; c.t = this.t; if (v2 > 16) this.hurtCar(c, v2 * q.m * (CARS[c.k]!.two ? 1.6 : 0.8), null);
+    const a = this.actors.get(c.seats[0]!); if (!a || a.team !== CRIME || v2 < 25) return; a.vard = a.vard.filter((t) => this.t - t < 12); a.vard.push(this.t); if (a.vard.length >= 3 && a.wanted < 1) { a.vard = []; this.crime(a, 1, 'vårdslös körning'); }
+  }
+  /** Reser det som ligger omkull, när ingen är i närheten och ser det. */
+  private resLosa(): void {
+    for (const [i, t] of this.valt) {
+      if (this.t < t) continue; const p = this.m.props[i]!, q = this.col.losa.get(i)!; if (this.actorNear(p.x, p.z, 48) || this.upptaget(q)) { this.valt.set(i, this.t + 10); continue; }
+      this.valt.delete(i); for (const s of q.s) this.col.add(s); this.grid.dirty(p.x, p.z, Math.max(2, (p.w ?? 1) / 2 + 1)); this.mark('l', i);
+    }
+  }
+  /** Står det en bil, en byggdel eller en möbel där saken hör hemma? */
+  private upptaget(q: LosForm): boolean { return q.s.some((s) => !!this.col.overlapBox(s.x, s.z, s.y0 + 0.05, s.y1, s.hx + 0.12, s.hz + 0.12, Math.atan2(s.s, s.c), F_MOVE, (o) => o.own > 0 && o.own < 1e6)); }
+  /** Efter inläsning: det som spelaren har byggt över ska inte stå kvar inne i huset. */
+  gomLosa(): void { if (!this.pieces.size && !this.deps.size) return; for (const [i, q] of this.col.losa) if (!this.valt.has(i) && this.upptaget(q)) { for (const s of q.s) this.col.remove(s); this.valt.set(i, this.t + LIGGER); } }
   /** Påkörda gående, dörrar och andra bilar. */
   carHits(c: Car, by: Actor): void {
     const v = Math.hypot(c.vx, c.vz); const d = CARS[c.k]!; const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
@@ -277,7 +298,7 @@ export class World {
     this.doors.forEach((d, i) => { if (d.open && this.t > d.t) { const q = this.m.doors[i]!; if (q.look === 'vault') return; for (const a of this.actors.values()) if (!a.gone && dist2(a.mv.x, a.mv.z, q.x, q.z) < 2.6) return; for (const c of this.cars.values()) if (dist2(c.x, c.z, q.x, q.z) < 6) return; this.setDoor(i, false); } });
     this.panes.forEach((p, i) => { if (p && this.t > p) { const q = this.m.panes[i]!; if (this.players().some((a) => dist2(a.mv.x, a.mv.z, q.x, q.z) < 18)) { this.panes[i] = this.t + 20; return; } this.panes[i] = 0; this.col.add(this.sol.panes[i]!); this.mark('g', i); } });
     const back = (m: Map<number, NodeS>, k: string, shapes: Map<number, Shape> | null) => { for (const [id, n] of m) if (n.left <= 0 && this.t > n.t) { const s = shapes?.get(id); if (s) { if (this.actorNear(s.x, s.z, 6)) { n.t = this.t + 10; continue; } let blocked = false; for (const p of this.pieces.values()) if (dist2(p.x, p.z, s.x, s.z) < 4.5) { blocked = true; break; } if (blocked) { n.t = this.t + 60; continue; } this.col.add(s); this.grid.dirty(s.x, s.z, 2); } m.delete(id); this.mark(k, id); } };
-    back(this.trees, 't', this.sol.trees); back(this.rocks, 'r', this.sol.rocks); back(this.scraps, 'k', null);
+    if (this.valt.size) this.resLosa(); back(this.trees, 't', this.sol.trees); back(this.rocks, 'r', this.sol.rocks); back(this.scraps, 'k', null);
     for (const c of this.conts.values()) { if (c.k === 'loot' && c.t && this.t > c.t && !this.actorNear(c.x, c.z, 14)) { c.t = 0; this.fillLoot(c); this.mark('C', c.id); } if (c.k === 'loot' && !c.t && nItems(c.s) === 0) { c.t = this.t + 240 + this.rng.next() * 80; this.mark('C', c.id); } if (c.k === 'bag' && (nItems(c.s) === 0 || (this.t > c.t && !c.ev))) this.dropCont(c.id); }
     this.jam = this.jam.filter((j) => j.t > this.t); if (this.tick % 300 < 30) this.stepRate();
   }

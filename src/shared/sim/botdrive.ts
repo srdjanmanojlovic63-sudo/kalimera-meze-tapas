@@ -1,8 +1,9 @@
 /** Bottarnas körning: ut från parkeringen, höger fil på gatorna och en provkörning av flera linjer för att runda hinder. */
 import { clamp, damp, dist2, fwdX, fwdZ, wrapAngle, yawTo } from '../math.ts';
 import { CARS } from '../data/cars.ts';
-import { F_MOVE, type Shape } from '../world/collide.ts';
+import { F_LOS, F_MOVE, type Shape } from '../world/collide.ts';
 import { WATER_Y } from '../world/map.ts';
+import { OWN_LOS } from '../world/solid.ts';
 import { B_HORN, B_JUMP, TICK } from './move.ts';
 import { CRIME, DEAD, OK, type Actor, type Car } from './types.ts';
 import { gate } from './base.ts';
@@ -51,8 +52,8 @@ class Pilot {
   F!: Field; cs: number[]; D; n = 0;
   constructor(private w: World, private c: Car, private a: Actor) { this.D = CARS[c.k]!; this.cs = carCircles(c.k); }
   /** Samlar allt som bilen kan krocka med i närheten. */
-  sense(R: number, skip = 0): void {
-    const { w, c, D, cs } = this, col = w.col; const deck = c.y - col.height(c.x, c.z) > 0.6; const S: Shape[] = [], tight = new Set<Shape>(); for (const s of col.query(c.x - R, c.z - R, c.x + R, c.z + R, tmp)) { if (!(s.f & F_MOVE) || s.own === c.id || w.cars.has(s.own)) continue; const nx = clamp(s.x, c.x - R, c.x + R), nz = clamp(s.z, c.z - R, c.z + R), y = deck ? c.y : col.height(nx, nz); if (s.y1 + Math.abs(s.slope) < Math.min(y, c.y) + 0.3) continue; S.push(s); } this.F = { S, tight, C: [], M: [], deck };
+  sense(R: number, skip = 0, /** farten när man har bråttom: då räknas inte sådant som ger vika */ genom = 0): void {
+    const { w, c, D, cs } = this, col = w.col; const deck = c.y - col.height(c.x, c.z) > 0.6; const S: Shape[] = [], tight = new Set<Shape>(); for (const s of col.query(c.x - R, c.z - R, c.x + R, c.z + R, tmp)) { if (!(s.f & F_MOVE) || s.own === c.id || w.cars.has(s.own)) continue; if (genom && s.f & F_LOS) { const q = col.losa.get(s.own - OWN_LOS)!; if (q.m <= 0.06 && genom > q.v + 1.5) continue; } const nx = clamp(s.x, c.x - R, c.x + R), nz = clamp(s.z, c.z - R, c.z + R), y = deck ? c.y : col.height(nx, nz); if (s.y1 + Math.abs(s.slope) < Math.min(y, c.y) + 0.3) continue; S.push(s); } this.F = { S, tight, C: [], M: [], deck };
     const fx = fwdX(c.yaw), fz = fwdZ(c.yaw); for (const s of S) for (const o of cs) if (col.overlapXZ(s, c.x + fx * o, c.z + fz * o, D.hw + 0.26)) { tight.add(s); break; }
     for (const q of w.cars.values()) { if (q === c || q.id === skip || dist2(q.x, q.z, c.x, c.z) > R + 12 || Math.abs(q.y - c.y) > 3) continue; const d = CARS[q.k]!, qx = fwdX(q.yaw), qz = fwdZ(q.yaw), L = d.hl - d.hw; let near = false; for (const o of cs) for (const e of [-L, 0, L]) if (Math.hypot(c.x + fx * o - q.x - qx * e, c.z + fz * o - q.z - qz * e) < D.hw + d.hw + 0.32) near = true; this.F.C.push({ x: q.x, z: q.z, vx: q.vx, vz: q.vz, fx: qx, fz: qz, L, r: d.hw, tight: near }); }
     for (const q of w.actors.values()) if (!q.gone && !q.car && q !== this.a && q.st !== DEAD && q.id !== skip && dist2(q.mv.x, q.mv.z, c.x, c.z) < R) this.F.M.push({ x: q.mv.x, z: q.mv.z, vx: q.mv.vx, vz: q.mv.vz });
@@ -99,7 +100,7 @@ export function* driveTo(b: Bot, x: number, z: number, r: number, o: DriveOpt): 
       const sight = ch && cd < 75 && w.col.los(c.x, c.y + 0.9, c.z, ch.mv.x, ch.mv.y + 0.9, ch.mv.z, F_MOVE, ch.car || c.id); if (ch) { if (sight) { T = new Track([[c.x, c.z], [ch.mv.x + ch.mv.vx * 0.55, ch.mv.z + ch.mv.vz * 0.55]]); s = 0; lost = false; end = w.t + 25; } else if (!lost || (w.t > re && dist2(ch.mv.x, ch.mv.z, x, z) > 14)) { const q = g ?? [ch.mv.x, ch.mv.z]; x = q[0]; z = q[1]; T = route(w, c, x, z); s = 0; lost = true; re = w.t + 1.5; end = Math.max(end, w.t + 20); } }
       let pj = T.proj(c.x, c.z, s, s < T.slow ? 7 : 24); if (!sight && pj.lat > 5.5 && w.t > re) { T = route(w, c, x, z); re = w.t + 2; pj = T.proj(c.x, c.z, 0, 7); } s = pj.s; const left = T.len - s; if (!sight && (dist2(c.x, c.z, x, z) < r || left < 2.5)) { if (sp < 1.4) return true; b.i.mz = v > 0 ? -1 : 0.7; mx = 0; want = 0; yield; continue; }
       const out = !inCity(c.x, c.z); let top = Math.min(D.top * 0.94, o.fast ? (out ? 25 : 18.5) : out ? 17 : 12.5); if (sight) top = ch!.car ? Math.min(D.top, Math.hypot(ch!.mv.vx, ch!.mv.vz) + 3 + cd * 0.35) : Math.min(20, cd * 0.9); else top = T.limit(s, top);
-      pl.sense(9 + Math.min(26, sp * 1.5), sight ? ch!.car || ch!.id : 0); const f = { x: c.x, z: c.z, yaw: c.yaw, v, st: c.steer, s }, n = 12; const back = wrapAngle(yawTo(c.x, c.z, ...aimAt(T, s + 4)) - c.yaw); man = false;
+      pl.sense(9 + Math.min(26, sp * 1.5), sight ? ch!.car || ch!.id : 0, (o.fast || ch) && !D.two ? sp : 0); const f = { x: c.x, z: c.z, yaw: c.yaw, v, st: c.steer, s }, n = 12; const back = wrapAngle(yawTo(c.x, c.z, ...aimAt(T, s + 4)) - c.yaw); man = false;
       if (w.t >= hold) {
         // Framåt längs banan, med så litet sidosteg som möjligt
         let bc = 1e9, bo = 0, bh = 0, bd = 99; for (const q of OFFS) { const e = pl.roll(T, f, Math.max(3, top), q, null, n, O1); const cost = Math.abs(q) * 0.5 + Math.abs(q - off) * 0.25 - (e.s - s) * 0.5 + e.err * 1.2 + (e.hit ? 9 + (1 - e.t / (n * 0.12)) * 16 + (e.hit === 3 ? 3 : 0) : 0); if (cost < bc) { bc = cost; bo = q; bh = e.hit; bd = e.d; } if (!e.hit && q === 0 && e.err < 0.9) break; }

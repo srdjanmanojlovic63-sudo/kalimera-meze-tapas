@@ -13,6 +13,7 @@ export const F_SIGHT = 4;  // stoppar sikt
 export const F_GLASS = 8;  // glas – kan krossas
 export const F_WATERY = 16;
 export const F_NOBUILD = 32;
+export const F_LOS = 64;   // lös sak som en bil kör omkull (se data/losa.ts)
 export const F_SOLID = F_MOVE | F_SHOT | F_SIGHT;
 
 export type SurfaceMat = 'stone' | 'wood' | 'metal' | 'glass' | 'dirt' | 'grass' | 'flesh' | 'cloth' | 'water' | 'sand';
@@ -39,6 +40,11 @@ export interface Shape {
   r: number;
   q: number;
 }
+
+/** En lös sak: hur mycket den bromsar, vilken fart som krävs och dess former. */
+export interface LosForm { m: number; v: number; s: Shape[] }
+/** Bilen som körde på den. */
+export interface LosBil { id: number; k: string; x: number; y: number; z: number; yaw: number; vx: number; vz: number }
 
 export interface RayHit {
   t: number;
@@ -85,6 +91,10 @@ export class CollisionWorld {
   shapes = new Map<number, Shape>();
   /** Rörliga hinder (fordon). Testas linjärt. */
   dynamic: Shape[] = [];
+  /** Lösa saker, efter nummer i kartans lista över rekvisita. */
+  losa = new Map<number, LosForm>();
+  /** Anropas när en bil kör omkull något löst. broms = så stor del av farten som är kvar efteråt. */
+  onLos: ((i: number, c: LosBil, broms: number) => void) | null = null;
   constructor(public height: (x: number, z: number) => number) {}
 
   private ci(v: number): number { return clamp(Math.floor((v + HALF) / CELL), 0, GRID - 1); }

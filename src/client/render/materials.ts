@@ -37,7 +37,7 @@ ${GLSL_COMMON}
 ${GLSL_LIGHT}
 uniform sampler2DArray uAlb, uNrm, uMdl, uMdn; uniform float uTile[44];
 uniform sampler2D uRefl; uniform mat4 uReflM;
-uniform vec4 uTint; uniform float uGhost, uHit; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
+uniform vec4 uTint, uPol[2]; uniform float uGhost, uHit; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
 ${BERG_GLSL}
 ${MARK_GLSL}
@@ -68,8 +68,9 @@ void main(){
   vec3 vpp=(vP+Ng*.85-uVolMin)*uVolInv;
   float exposed=smoothstep(.25,.6,texture(uVolN,vpp).a);
   float wet=((fl&32)!=0||em>.05)?0.:uWet*exposed*mix(.55,1.,up);
-  float pud=0.;
-  if(ground&&up>.5){ float pn=texture(uNoise,vP.xz*.031).r*.7+texture(uNoise,vP.xz*.009+.4).g*.5; pud=smoothstep(.66-.16*uWet,.78-.12*uWet,pn+(.5-ta.a)*(lay==${L.mark}?.42:.22))*wet; }
+  float pud=0., pol=0.;
+  if(uPol[0].w+uPol[1].w>0.&&(fl&32)==0&&em<.05){ float q=texture(uNoise,vP.xz*.11).r*.6-.3; for(int i=0;i<2;i++) if(uPol[i].w>0.) pol=max(pol,uPol[i].w*smoothstep(1.,.7,distance(vP.xz,uPol[i].xy)/uPol[i].z+q)); pol*=exposed; wet=max(wet,pol*mix(.5,1.,up)); }
+  if(ground&&up>.5){ float pw=max(uWet,pol), pn=texture(uNoise,vP.xz*.031).r*.7+texture(uNoise,vP.xz*.009+.4).g*.5+pol*.12; pud=smoothstep(.66-.16*pw,.78-.12*pw,pn+(.5-ta.a)*(lay==${L.mark}?.42:.22))*wet; }
   float ndet=mix(1.,.35,pud)*(1.-smoothstep(45.,140.,dist)*.8); vec3 dP1=dFdx(vP), dP2=dFdy(vP);
   {
     vec2 d1=dFdx(uv), d2=dFdy(uv);
@@ -77,8 +78,8 @@ void main(){
     N=normalize(T*im*nt.x*ndet+B*im*nt.y*ndet+Ng*max(.35,sqrt(max(1.-dot(nt,nt),0.))));
   }
   if(pud>.01){ float t=uTime*1.; vec2 rp=vec2(0.);
-    if(uRain>.05&&dist<38.){ for(int i=0;i<2;i++){ vec2 c=vP.xz*(1.6+float(i)*.9)+float(i)*3.7; vec2 id=floor(c); float h=hash12(id); float tt=fract(t*1.1+h); vec2 q=fract(c)-.5-(vec2(hash12(id+3.),hash12(id+7.))-.5)*.5; float r=length(q); float wv=sin((r-tt*.5)*46.)*smoothstep(.09,.0,abs(r-tt*.5))*(1.-tt); rp+=q/max(r,.01)*wv; } }
-    N=normalize(mix(N,vec3(rp.x*.18*uRain,1.,rp.y*.18*uRain),pud*.9)); }
+    float rg=max(uRain,pol*pol); if(rg>.05&&dist<38.){ for(int i=0;i<2;i++){ vec2 c=vP.xz*(1.6+float(i)*.9)+float(i)*3.7; vec2 id=floor(c); float h=hash12(id); float tt=fract(t*1.1+h); vec2 q=fract(c)-.5-(vec2(hash12(id+3.),hash12(id+7.))-.5)*.5; float r=length(q); float wv=sin((r-tt*.5)*46.)*smoothstep(.09,.0,abs(r-tt*.5))*(1.-tt); rp+=q/max(r,.01)*wv; } }
+    N=normalize(mix(N,vec3(rp.x*.18*rg,1.,rp.y*.18*rg),pud*.9)); }
   bool water=(fl&40)==40; float foam=0.;
   if(water){ float t=uTime;
     if(Ng.y>.6){ vec2 q=vP.xz, w=(texture(uNoise,q*.31+vec2(t*.031,-t*.022)).rg-.5)+(texture(uNoise,q*.83+vec2(-t*.07,t*.055)).gb-.5)*.6; N=normalize(vec3(w.x*.34,1.,w.y*.34)); // yta: krusningar och ljusnät

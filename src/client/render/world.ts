@@ -8,6 +8,8 @@ import { Critters, HERDS } from './critters.ts';
 import { OUTSIDE } from './props_all.ts';
 import { IN } from './props_in.ts';
 import { reindex } from './geo.ts';
+import { LosGeo } from './losgeo.ts';
+import { LOSA } from '../../shared/data/losa.ts';
 import { CAST } from './shadow.ts';
 import { Rng, hash2 } from '../../shared/rng.ts';
 import { groundHeight } from '../../shared/world/map.ts';
@@ -35,6 +37,7 @@ export class WorldView {
   trees = new Map<number, TreeInst>(); private stenar!: Stenar;
   private cells: { x: number; z: number; near: THREE.InstancedMesh[]; far: THREE.InstancedMesh[] }[] = [];
   private tiles: Tile[] = [];
+  /** Det som går att köra omkull. */ los = new LosGeo();
   critters!: Critters; chimneys: CityBuilder['chimneys'] = []; brunnar: CityBuilder['brunnar'] = [];
   stats = { verts: 0, chunks: 0, tri: [0, 0, 0] };
 
@@ -43,7 +46,7 @@ export class WorldView {
   build(progress?: (t: string) => void): void {
     progress?.('Bygger staden');
     const cb = new CityBuilder(this.m, this.signs); cb.build(); this.chimneys = cb.chimneys; this.brunnar = cb.brunnar;
-    const byten = egna(this.m); for (const p of this.m.props) if (!NATURE.has(p.t) && !HERDS.has(p.t) && !byten.has(p.id)) this.prop(cb, p);
+    const byten = egna(this.m); for (const [i, p] of this.m.props.entries()) if (!NATURE.has(p.t) && !HERDS.has(p.t) && !byten.has(p.id)) this.prop(cb, p, i);
     this.wires(cb);
     this.mat.sig = signMaterial(this.signs.tex);
     const leaf = leafTexture(); this.mat.fol = foliageMaterial(leaf); this.mat.fdepth = depthMaterial(true); this.mat.fdepth.uniforms.uLeaf!.value = leaf;
@@ -56,27 +59,28 @@ export class WorldView {
     this.scene.add(this.sky, cloudMesh(), this.water, this.rain, butterflyMesh(this.m)); const fyr = this.m.props.find((p) => p.t === 'lighthouse'); if (fyr) this.scene.add(beamMesh(fyr.x, fyr.y + 18.05, fyr.z));
   }
 
-  private prop(cb: CityBuilder, p: Prop): void {
+  private prop(cb: CityBuilder, p: Prop, i: number): void {
     const f = OUTSIDE[p.t] ?? IN[p.t]; if (!f) { console.warn('prop saknas', p.t); return; }
-    const ch = cb.chunk(p.x, p.z), g = ch.geo, n0 = g.n; g.mask = OUTSIDE[p.t] ? 7 : 3; /* inredning syns inte på långt håll */ g.push().t(p.x, p.y, p.z).ry(p.r);
-    f(g, p, { sig: ch.sig, win: ch.win, signs: this.signs, r: new Rng(Math.floor(p.v * 1e6) + p.id), fol: ch.fol }); g.pop(); g.mask = 7;
+    const ch = cb.chunk(p.x, p.z), g = ch.geo, n0 = g.n, los = p.t in LOSA; if (los) this.los.borja(ch, p); g.mask = OUTSIDE[p.t] ? 7 : 3; /* inredning syns inte på långt håll */ g.push().t(p.x, p.y, p.z).ry(p.r);
+    f(g, p, { sig: ch.sig, win: ch.win, signs: this.signs, r: new Rng(Math.floor(p.v * 1e6) + p.id), fol: ch.fol, del: los ? this.los.del : undefined }); g.pop(); g.mask = 7; if (los) this.los.klar(i);
     // Kontaktskugga nederst
     if (p.t !== 'ac' && p.t !== 'graffiti') for (let i = n0; i < g.n; i++) { if (g.nor[i * 4 + 1]! > 90 || g.mat[i * 4 + 1]! > 10) continue; const t = Math.min(1, Math.max(0, (g.pos[i * 3 + 1]! - p.y) / 0.45)); g.col[i * 4 + 3] = Math.round(g.col[i * 4 + 3]! * (1 - 0.42 * (1 - t) * (1 - t))); }
   }
   private wires(cb: CityBuilder): void { for (const w of this.m.wires) { const g = cb.chunk((w.ax + w.bx) / 2, (w.az + w.bz) / 2).geo; g.m({ c: 0x15181a, l: 'rubber', f: 32 }); const P: number[][] = []; const L = Math.hypot(w.bx - w.ax, w.bz - w.az); for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([w.ax + (w.bx - w.ax) * t, w.ay + (w.by - w.ay) * t - Math.sin(t * Math.PI) * L * 0.028, w.az + (w.bz - w.az) * t]); } g.tube(P, 0.018, 3); } }
 
   private addChunk(c: Chunk): void {
-    const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const me = new THREE.Mesh(g, m); me.matrixAutoUpdate = false; me.updateMatrixWorld(true); this.scene.add(me); this.stats.verts += g.getAttribute('position').count; this.stats.chunks++; return me; };
+    const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const me = new THREE.Mesh(g, m); me.matrixAutoUpdate = false; me.updateMatrixWorld(true); this.scene.add(me); this.stats.verts += g.getAttribute('position').count; this.stats.chunks++; return me; }, G: (THREE.BufferGeometry | null)[] = [null, null, null, null];
     if (c.geo.n) { // dela på maskat (nät/galler) och solitt så att det solida kan ritas snabbt
       const mat = c.geo.mat, cs: number[] = [], split = (ix: number[], keep: boolean) => { const o: number[] = []; for (let i = 0; i < ix.length; i += 3) { if (mat[ix[i]! * 4]! === 29) { if (keep) cs.push(ix[i]!, ix[i + 1]!, ix[i + 2]!); } else o.push(ix[i]!, ix[i + 1]!, ix[i + 2]!); } return o; };
-      c.geo.idx = split(c.geo.idx, true); c.geo.mid = split(c.geo.mid, false); c.geo.far = split(c.geo.far, false); const g = c.geo.levels(); g.forEach((q, i) => (this.stats.tri[i]! += q.index!.count / 3));
+      c.geo.idx = split(c.geo.idx, true); c.geo.mid = split(c.geo.mid, false); c.geo.far = split(c.geo.far, false); const g = c.geo.levels(); G[0] = g[0]; g.forEach((q, i) => (this.stats.tri[i]! += q.index!.count / 3));
       const sh = (q: THREE.BufferGeometry, l: number) => { const me = add(q, this.mat.depth); me.layers.mask = l; return me; }; // skuggkastare som bara skuggkamerorna ser
       const b = g[0].boundingBox!; this.tiles.push({ x: c.x, z: c.z, r: Math.max(CHUNK / 2, b.max.x - c.x, c.x - b.min.x, b.max.z - c.z, c.z - b.min.z), lv: g.map((q) => add(q, this.mat.world)), sh: [sh(g[0], CAST[0]), sh(g[1], CAST[1]), sh(g[2], CAST[2] | CAST[3])], at: -1 });
-      if (c.fol.idx.length) { const me = add(c.fol.build(), this.mat.fol); me.userData.depth = this.mat.fdepth; me.userData.reach = 2; this.tiles[this.tiles.length - 1]!.fol = me; }
+      if (c.fol.idx.length) { const me = add((G[2] = c.fol.build()), this.mat.fol); me.userData.depth = this.mat.fdepth; me.userData.reach = 2; this.tiles[this.tiles.length - 1]!.fol = me; }
       if (cs.length) add(reindex(g[0], cs), this.mat.cut);
     }
-    if (c.win.pos.length) add(c.win.build(), this.mat.win);
-    if (c.sig.pos.length) { const me = add(c.sig.build(), this.mat.sig); me.renderOrder = 20; }
+    if (c.win.pos.length) add((G[3] = c.win.build()), this.mat.win);
+    if (c.sig.pos.length) { const me = add((G[1] = c.sig.build()), this.mat.sig); me.renderOrder = 20; }
+    this.los.byggt(c, G);
   }
 
   private nature(): void {

@@ -41,7 +41,7 @@ export class SignAtlas {
   }
 
   get(s: SignReq): AtlasRect {
-    const k = Math.max(s.w, s.h), ppm = Math.min(900 / k, 240, Math.max(96, 300 / k)) * (s.w * s.h > 14 ? 0.8 : 1), W = Math.round(s.w * ppm), H = Math.round(s.h * ppm);
+    const k = Math.max(s.w, s.h), ppm = Math.min(900 / k, Math.max(240, Math.min(640, 130 / k)) /* små skyltar ses på nära håll */, Math.max(96, 300 / k)) * (s.w * s.h > 14 ? 0.8 : 1), W = Math.round(s.w * ppm), H = Math.round(s.h * ppm);
     return this.draw(`${s.txt}|${s.st}|${W}|${H}|${s.c}|${s.c2}`, W, H, (c, w, h) => {
       const vertical = h > w * 1.6; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       const fit = (font: string, txt: string, mw: number, mh: number) => { let px = mh; c.font = font.replace('$', String(px)); const m = c.measureText(txt).width; if (m > mw) px *= mw / m; c.font = font.replace('$', px.toFixed(1)); return px; };
