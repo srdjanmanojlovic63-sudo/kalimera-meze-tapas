@@ -4029,6 +4029,7 @@ var UNI = ["Uniforms\xADskjorta", "Taktisk tr\xF6ja", "Uniforms\xADjacka", "Regn
 var UHAT = ["Ingen", "B\xE5tm\xF6ssa", "Sk\xE4rmm\xF6ssa", "Keps POLIS", "Taktisk hj\xE4lm", "M\xF6ssa"];
 var COL = [["Svart", 2303275], ["Vit", 15921128], ["Gr\xE5", 9212054], ["Marin", 2570586], ["Bl\xE5", 3828928], ["Ljusbl\xE5", 9091296], ["R\xF6d", 13120058], ["Vinr\xF6d", 8004662], ["Orange", 15234604], ["Gul", 15778364], ["Gr\xF6n", 4164180], ["Oliv", 6975556], ["Turkos", 3123368], ["Lila", 8014520], ["Rosa", 15764148], ["Beige", 13810324], ["Brun", 7227954], ["Neongr\xF6n", 11071548], ["Neonrosa", 16727972], ["Denim", 4876432]];
 var DEFAULT_LOOK = { sex: 0, h: 0, w: 0, m: 0, hip: 0, sho: 0, skin: 2, face: FACE_KEYS.map(() => 0), eye: 1, hair: 5, hc: 2, hc2: -1, brow: 0, beard: 1, freck: 0, age: 0, scar: 0, lid: 0, lip: 0, blush: 0, tat: [], neck: 1, ear: 0, ring: 0, wrist: 1, grill: 0, pierce: 0, jm: 0, top: 4, topC: 0, topP: 0, jack: 1, jackC: 11, leg: 0, legC: 19, shoe: 0, shoeC: 1, hat: 0, hatC: 0, glass: 0, glove: 0, mask: 0, uni: 1, uhat: 3, ublue: 0 };
+var START_LOOK = { ...DEFAULT_LOOK, m: 0.3, sho: 0.25, skin: 3, face: [0.25, 0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, -0.3], hair: 3, hc: 1, beard: 4, scar: 1, tat: [{ z: 0, d: 5, c: 0 }, { z: 1, d: 9, c: 0 }], neck: 2, ear: 1, wrist: 2, leg: 8, legC: 0, shoe: 1 };
 var LIM = [["skin", SKIN.length], ["eye", EYES.length], ["hair", HAIR.length], ["hc", HAIR_COL.length], ["brow", BROWS.length], ["beard", BEARD.length], ["scar", SCAR.length], ["lid", LID.length], ["lip", LIPS.length], ["neck", NECK.length], ["ear", EAR.length], ["ring", RING.length], ["wrist", WRIST.length], ["grill", GRILL.length], ["pierce", PIERCE.length], ["jm", METAL.length], ["top", TOP.length], ["topC", COL.length], ["topP", TOP_P.length], ["jack", JACK.length], ["jackC", COL.length], ["leg", LEG.length], ["legC", COL.length], ["shoe", SHOE.length], ["shoeC", COL.length], ["hat", HAT.length], ["hatC", COL.length], ["glass", GLASS.length], ["glove", GLOVE.length], ["mask", MASK.length], ["uni", UNI.length], ["uhat", UHAT.length], ["ublue", 3]];
 var SL = ["h", "w", "m", "hip", "sho"];
 var U = ["freck", "age", "blush"];
@@ -4099,7 +4100,7 @@ function randomLook(seed, plain = false) {
 }
 
 // src/shared/net/proto.ts
-var PROTO = 3;
+var PROTO = 4;
 var AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072 };
 var CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
 
@@ -4299,7 +4300,14 @@ var defs = [
   D("barricade", "Barrikad", 2, 1.2, 0.5, 200, "any", "bygg", 0, { wood: 100 }, "Snabbt skydd. G\xE5r att st\xE4lla var som helst.", { cop: true }),
   D("sandbag", "Sands\xE4ckar", 1.8, 0.9, 0.6, 500, "any", "bygg", 1, { cloth: 40, stone: 60 }, "T\xE5l mycket kulor.", { mat: "cloth", cop: true }),
   D("spikes", "Spikmatta", 3.4, 0.08, 0.5, 150, "any", "bygg", 1, { metal: 90 }, "Punkterar alla bilar som k\xF6r \xF6ver.", { solid: false, mat: "metal", cop: true, stack: 3 }),
+  D("plank", "H\xF6gt plank", 4, 3, 0.22, 420, "ground", "bygg", 0, { wood: 200 }, "Tre meter h\xF6gt. Hakar i n\xE4sta del, s\xE5 ni f\xE5r en hel inh\xE4gnad.", { link: true, stack: 10 }),
+  D("mur", "Betongmur", 4, 3, 0.3, 1300, "ground", "bygg", 2, { stone: 240, metal: 50 }, "Betong med taggtr\xE5d p\xE5 toppen. Stoppar kulor, bilar och blickar.", { link: true, mat: "stone", stack: 10 }),
+  D("grind1", "Plankgrind", 4, 3, 0.22, 380, "ground", "bygg", 0, { wood: 260, metal: 40 }, "Bred nog f\xF6r bilen. Tuta s\xE5 \xF6ppnas den.", { link: true, use: "door", stack: 3 }),
+  D("grind2", "St\xE5lgrind", 4, 3, 0.26, 1200, "ground", "bygg", 2, { metal: 340, tech: 4 }, "Tung och seg att bryta upp. Tuta s\xE5 \xF6ppnas den.", { link: true, use: "door", mat: "metal", stack: 3 }),
+  D("lonn", "L\xF6nnd\xF6rr", 1.1, 2.2, 0.32, 520, "door", "bygg", 1, { wood: 240, metal: 40, cloth: 20 }, "Ser ut som en bokhylla. G\xF6m odlingen bakom den.", { use: "door" }),
+  D("flood", "Str\xE5lkastare", 0.7, 2.7, 0.7, 140, "any", "teknik", 1, { metal: 90, tech: 5 }, "Lyser upp g\xE5rden. T\xE4nds av sig sj\xE4lv n\xE4r det blir m\xF6rkt.", { pw: -3, light: { c: 16773330, i: 2.6, r: 19, y: 2.5 }, mat: "metal", el: true }),
   // Lager
+  D("shelf", "Bokhylla", 1.1, 2.1, 0.34, 160, "floor", "inredning", 0, { wood: 140, cloth: 10 }, "Tolv platser bakom b\xF6ckerna.", { store: 12, use: "store" }),
   D("box1", "Tr\xE4l\xE5da", 0.9, 0.6, 0.55, 150, "floor", "bygg", 0, { wood: 100 }, "18 platser.", { store: 18, use: "store" }),
   D("box2", "Stor l\xE5da", 1.7, 0.9, 0.8, 320, "floor", "bygg", 1, { wood: 260, metal: 40 }, "36 platser.", { store: 36, use: "store" }),
   D("safebox", "Eget kassask\xE5p", 0.75, 0.95, 0.65, 2200, "floor", "bygg", 2, { metal: 380, tech: 8 }, "Tolv platser bakom fem centimeter st\xE5l.", { store: 12, use: "store", mat: "metal" }),
@@ -7903,13 +7911,27 @@ function roofMask(p, all) {
   }
   return m;
 }
-function depShape(d, def = DEPLOY[d.k]) {
-  if (!def.solid && def.at !== "door") return null;
-  if (def.use === "door" && d.on) return null;
+function depShapes(d, def = DEPLOY[d.k]) {
+  if (!def.solid && def.at !== "door") return [];
+  if (def.link) return linkShapes(d, def);
+  if (def.use === "door" && d.on) return [];
   const f = def.at === "win" ? F_MOVE | (d.k === "shut" ? F_SHOT | 4 : d.k === "pane" ? F_SHOT | F_GLASS : 0) : F_SOLID;
   const y0 = def.at === "ceil" ? d.y - def.h : def.at === "wall" ? d.y - def.h / 2 : d.y;
-  return boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === "glass" ? "glass" : def.mat) ?? "wood", d.id);
+  return [boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === "glass" ? "glass" : def.mat) ?? "wood", d.id)];
 }
+var DIG = 2.2;
+var POST = 0.24;
+function linkShapes(d, def) {
+  const c = Math.cos(d.yaw), n3 = Math.sin(d.yaw), box = (lx, hw, y0) => boxShape(d.x + lx * c, d.z - lx * n3, d.y + y0, d.y + def.h, hw, def.dp / 2, d.yaw, F_SOLID, def.mat ?? "wood", d.id);
+  if (!def.use) return [box(0, def.w / 2, -DIG)];
+  const o2 = [box(-(def.w - POST) / 2, POST / 2, -DIG), box((def.w - POST) / 2, POST / 2, -DIG)];
+  if (!d.on) o2.push(box(0, def.w / 2 - POST, -0.4));
+  return o2;
+}
+var linkEnds = (d) => {
+  const w2 = DEPLOY[d.k].w / 2, c = Math.cos(d.yaw) * w2, n3 = Math.sin(d.yaw) * w2;
+  return [[d.x + c, d.z - n3], [d.x - c, d.z + n3]];
+};
 function zoneOk(m, x, z) {
   if (x > CITY.x0 - 10 && x < CITY.x1 + 10 && z > CITY.z0 - 8) return "Inte inne i stan";
   if (Math.abs(x) > 280 || z < -250 || z > 195) return "F\xF6r n\xE4ra kartans kant";
@@ -8101,9 +8123,73 @@ function stability(ps2) {
   }
   return ps2.filter((p) => p.st < 0.12);
 }
+var YARD = 24;
+function checkLink(k, c, x, z, yaw) {
+  const def = DEPLOY[k], gate2 = !!def.use, hw = def.w / 2, cs = Math.cos(yaw), sn = Math.sin(yaw), l = [-1, -0.5, 0, 0.5, 1].map((t) => c.col.height(x + cs * hw * t, z - sn * hw * t)), lo = Math.min(...l), y = Math.max(...l) - 0.03, s = { x, y, z, yaw, ok: true };
+  const bad = (w2) => {
+    s.ok = false;
+    s.why ??= w2;
+  };
+  const ds2 = [...c.deps];
+  if (!ds2.some((d) => d.k === "cupboard" && Math.hypot(d.x - x, d.z - z) < YARD)) bad(ds2.some((d) => d.k === "cupboard") ? "F\xF6r l\xE5ngt fr\xE5n byggsk\xE5pet" : "St\xE4ll ut ett byggsk\xE5p f\xF6rst");
+  if (lo < 0.05) bad("F\xF6r n\xE4ra vattnet");
+  if (y - lo > (gate2 ? 0.5 : 1.9)) bad(gate2 ? "En grind beh\xF6ver plan mark" : "F\xF6r brant mark");
+  const zo = zoneOk(c.m, x, z);
+  if (zo) bad(zo);
+  const walls = /* @__PURE__ */ new Set(), me = linkEnds({ k, x, z, yaw });
+  for (const d of ds2) {
+    const e = DEPLOY[d.k];
+    if (!e?.link) continue;
+    walls.add(d.id);
+    const r = Math.hypot(d.x - x, d.z - z);
+    if (r > (def.w + e.w) / 2 + 0.2) continue;
+    if (r < 1.3 && Math.abs(Math.sin(d.yaw - yaw)) < 0.5) bad("D\xE4r st\xE5r redan en mur");
+    if ((gate2 || e.use) && crossing(me, linkEnds(d), gate2, !!e.use)) bad("Muren hamnar i grindens \xF6ppning");
+  }
+  if (c.col.overlapBox(x, z, y + 0.35, y + def.h - 0.3, hw - 0.1, def.dp / 2, yaw, F_MOVE, (q) => !walls.has(q.own))) bad("N\xE5got \xE4r i v\xE4gen");
+  return s;
+}
+function crossing(a, b, ga, gb) {
+  const [[ax, az], [bx, bz]] = a, [[cx, cz], [dx, dz]] = b;
+  const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, D6 = rx * sz - rz * sx;
+  if (Math.abs(D6) < 1e-3) return false;
+  const t = ((cx - ax) * sz - (cz - az) * sx) / D6, u = ((cx - ax) * rz - (cz - az) * rx) / D6;
+  const inn = (q, m) => q > m && q < 1 - m;
+  return inn(t, ga ? 0.07 : -0.01) && inn(u, gb ? 0.07 : -0.01);
+}
+var odd = (rot) => Math.round(rot / (Math.PI / 12)) % 2 !== 0;
+function linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach) {
+  const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE);
+  if (!hit) return null;
+  const hw = DEPLOY[k].w / 2, ds2 = [];
+  for (const d of c.deps) if (DEPLOY[d.k]?.link && Math.hypot(d.x - hit.x, d.z - hit.z) < 9) ds2.push(d);
+  let bd = 2.7, best = null;
+  for (const d of ds2) linkEnds(d).forEach((e, i) => {
+    const l = Math.hypot(hit.x - e[0], hit.z - e[1]);
+    if (l < bd && !ds2.some((q) => q !== d && linkEnds(q).some((p) => Math.hypot(p[0] - e[0], p[1] - e[1]) < 0.35))) {
+      bd = l;
+      best = { e, s: i ? -1 : 1, d };
+    }
+  });
+  const B2 = best;
+  if (!B2) return hit.shape && hit.shape.own > 0 && ds2.some((d) => d.id === hit.shape.own) ? null : checkLink(
+    k,
+    c,
+    hit.x,
+    hit.z,
+    /* framsidan utåt, bort från den som bygger */
+    snapYaw(Math.atan2(dx, dz) + rot, null)
+  );
+  const ux = (hit.x - B2.e[0]) * B2.s, uz = (hit.z - B2.e[1]) * B2.s, st2 = Math.PI / 12;
+  let t = Math.round(wrapAngle(Math.atan2(-uz, ux) - B2.d.yaw) / st2) * st2;
+  if (Math.hypot(ux, uz) < 0.25 || Math.abs(t) > 2.2) t = 0;
+  const yaw = B2.d.yaw + t;
+  return checkLink(k, c, B2.e[0] + Math.cos(yaw) * hw * B2.s, B2.e[1] - Math.sin(yaw) * hw * B2.s, yaw + (odd(rot) ? Math.PI : 0));
+}
 function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
   const def = DEPLOY[k];
   if (!def) return null;
+  if (def.link) return linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach);
   const face = Math.atan2(-dx, -dz);
   if (def.at === "door" || def.at === "garage" || def.at === "win") {
     const pk = def.at;
@@ -8119,7 +8205,7 @@ function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
         taken3 = true;
         break;
       }
-      const flip = Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 ? Math.PI : 0;
+      const flip = (want !== void 0 ? Math.cos(want - p.yaw) < 0 : Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 !== odd(rot)) ? Math.PI : 0;
       bs = q;
       best = { x: p.x, y: p.y + (pk === "win" ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken3, why: taken3 ? "\xD6ppningen \xE4r redan fylld" : void 0, pid: p.id };
     }
@@ -8180,13 +8266,14 @@ function snapYaw(y, s) {
 }
 
 // src/shared/sim/base.ts
-var buildCtx = (w2) => ({ m: w2.m, col: w2.col, pieces: w2.pieces.values(), deps: w2.deps.values() });
-var ctx = (w2) => ({ m: w2.m, col: w2.col, get pieces() {
+var buildCtx = (w2) => ({ m: w2.m, col: w2.col, get pieces() {
   return w2.pieces.values();
 }, get deps() {
   return w2.deps.values();
 } });
-var raiding = (w2, x, z) => w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, x, z) < b.r + 14);
+var ctx = buildCtx;
+var raiding = (w2, x, z, m = 14) => w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, x, z) < b.r + m);
+var raidOn = (w2, d) => DEPLOY[d.k].link ? raiding(w2, d.x, d.z, 28) || !w2.bases.some((b) => dist2(b.x, b.z, d.x, d.z) < b.r + 28) : raiding(w2, d.x, d.z);
 var dRef = (d) => ({ x: d.x, y: d.y, z: d.z });
 function addPiece(w2, team, k, x, y, z, yaw, g, h) {
   const p = { id: w2.id(), k, x, y, z, yaw, g, hp: pieceHp(k, g), st: 1, b: 0, h, team, hurt: -99 };
@@ -8337,6 +8424,15 @@ var near2 = (w2, a, x, y, z, r) => {
   const e = w2.eye(a);
   return Math.hypot(e.x - x, e.y - y, e.z - z) < r;
 };
+var PM = [2, 1, 0.12, 0.04, 0.01];
+var stiff = (k) => {
+  const f = DEPLOY[k];
+  return f.use === "door" || k === "safebox" || f.mat === "metal" || f.mat === "stone";
+};
+var bite = (w2, id) => {
+  const p = w2.pieces.get(id), k = w2.deps.get(id)?.k;
+  return p ? PM[p.g] : !k ? 1 : k === "door1" || k === "grind1" ? 1.6 : stiff(k) ? 0.12 : 1.5;
+};
 function hurtPiece(w2, id, dmg, how, by, tool2 = "") {
   const p = w2.pieces.get(id);
   if (!p) return;
@@ -8348,7 +8444,7 @@ function hurtPiece(w2, id, dmg, how, by, tool2 = "") {
     return;
   }
   if (how === "bullet") dmg *= [1, 0.7, 0.25, 0.12, 0.05][p.g];
-  else if (how === "melee") dmg *= [2, 1, 0.12, 0.04, 0.01][p.g] * (tool2 === "axe" && p.g < 2 ? 2.2 : tool2 === "pick" && p.g >= 2 ? 3 : 1);
+  else if (how === "melee") dmg *= bite(w2, id) * (tool2 === "axe" && p.g < 2 ? 2.2 : tool2 === "pick" && p.g >= 2 ? 3 : 1);
   else if (how === "ram") dmg *= [3, 1.6, 0.8, 0.5, 0.3][p.g];
   else if (how === "fire") dmg *= [3, 1, 0, 0, 0][p.g];
   if (dmg <= 0) return;
@@ -8371,25 +8467,53 @@ function addDep(w2, team, k, x, y, z, yaw, own3, pid) {
 function syncShape(w2, d) {
   for (const s2 of w2.shp.get(d.id) ?? []) w2.col.remove(s2);
   w2.shp.delete(d.id);
-  const s = depShape(d);
-  if (s) w2.shp.set(d.id, [w2.col.add(s)]);
-  w2.grid.dirty(d.x, d.z, 2.5);
+  const s = depShapes(d);
+  if (s.length) w2.shp.set(d.id, s.map((q) => w2.col.add(q)));
+  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
 }
 function toggleDoor(w2, d, open) {
   if (d.on === open) return;
+  const wide = DEPLOY[d.k].w > 2;
+  if (!open && wide && inWay(w2, d)) {
+    d.t = w2.t + 1.5;
+    return;
+  }
   d.on = open;
   syncShape(w2, d);
-  d.t = w2.t + 6;
+  d.t = w2.t + (wide ? 8 : 6);
   w2.mark("D", d.id);
-  w2.snd(d.k === "gdoor" ? "garage" : d.k === "door1" ? "doorwood" : "doorsteel", d.x, d.y + 1, d.z, 24);
+  w2.snd(SOUND[d.k] ?? "doorsteel", d.x, d.y + 1, d.z, wide ? 38 : 24);
 }
+var SOUND = { gdoor: "garage", door1: "doorwood", grind1: "grindtra", grind2: "grindstal", lonn: "lonndorr" };
+var inWay = (w2, d) => {
+  const q = depShapes({ ...d, on: false }).at(-1);
+  return !!q && [...w2.cars.values()].some((c) => {
+    const D6 = CARS[c.k];
+    if (dist2(c.x, c.z, d.x, d.z) > 6 || Math.abs(c.y - d.y) > 2) return false;
+    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
+    return [-1, -0.5, 0, 0.5, 1].some((t) => w2.col.overlapXZ(q, c.x + fx * D6.hl * t, c.z + fz * D6.hl * t, D6.hw * 0.8));
+  });
+};
+function honk(w2, a, x, z) {
+  let b = null, bd = 15;
+  for (const d of w2.deps.values()) {
+    if (d.team !== a.team || d.on || !gate(d)) continue;
+    const l = dist2(d.x, d.z, x, z);
+    if (l < bd) {
+      bd = l;
+      b = d;
+    }
+  }
+  if (b) toggleDoor(w2, b, true);
+}
+var gate = (d) => DEPLOY[d.k].use === "door" && DEPLOY[d.k].w > 2;
 function removeDep(w2, id, drop) {
   const d = w2.deps.get(id);
   if (!d) return;
   w2.deps.delete(id);
   for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
   w2.shp.delete(id);
-  w2.grid.dirty(d.x, d.z, 2.5);
+  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
   for (const c of d.cn) {
     const o2 = w2.deps.get(c);
     if (o2) {
@@ -8399,8 +8523,9 @@ function removeDep(w2, id, drop) {
   }
   if (drop && d.s) w2.dropBag(d.s, d.x, d.y + 0.3, d.z, d.team);
   if (drop) {
-    w2.fx("break", d.x, d.y + 0.4, d.z, 70, { m: DEPLOY[d.k].mat ?? "wood", pk: "dep" });
-    w2.snd("break_" + (DEPLOY[d.k].mat === "metal" ? "metal" : "wood"), d.x, d.y, d.z, 50);
+    const f = DEPLOY[d.k];
+    w2.fx("break", d.x, d.y + (f.link ? 0 : 0.4), d.z, f.link ? 100 : 70, { m: f.mat ?? "wood", pk: f.link ? "mur" : "dep", yaw: d.yaw });
+    w2.snd("break_" + (f.mat === "metal" || f.mat === "stone" ? f.mat : "wood"), d.x, d.y, d.z, f.link ? 90 : 50);
   }
   for (const a of w2.actors.values()) {
     if (a.open === id) a.open = 0;
@@ -8416,7 +8541,7 @@ function hurtDep(w2, id, dmg, how, by) {
   const d = w2.deps.get(id);
   if (!d) return;
   const def = DEPLOY[d.k];
-  if (by && by.team === COP && d.team === CRIME && !raiding(w2, d.x, d.z)) {
+  if (by && by.team === COP && d.team === CRIME && !raidOn(w2, d)) {
     if (w2.t - by.fx > 4) {
       by.fx = w2.t;
       w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6rst", "cop");
@@ -8424,9 +8549,8 @@ function hurtDep(w2, id, dmg, how, by) {
     return;
   }
   if (by && by.team === d.team && how === "bullet" && d.k !== "pane") return;
-  const hard2 = def.use === "door" || d.k === "safebox" || def.mat === "metal" || def.mat === "stone";
-  if (how === "bullet") dmg *= hard2 ? 0.3 : 0.8;
-  else if (how === "melee") dmg *= d.k === "door1" ? 1.6 : hard2 ? 0.12 : 1.5;
+  if (how === "bullet") dmg *= stiff(d.k) ? 0.3 : 0.8;
+  else if (how === "melee") dmg *= bite(w2, id);
   else if (how === "ram") dmg *= def.use === "door" ? 1.15 : 1;
   else if (how === "fire") dmg *= def.mat === "wood" || def.mat === "cloth" ? 1 : 0.1;
   d.hp -= dmg;
@@ -8453,6 +8577,7 @@ function placeDep(w2, a, slot, x, y, z, yaw) {
     return false;
   }
   const e = w2.eye(a);
+  if (def.link) return placeLink(w2, a, slot, x, z, yaw);
   const ty = def.at === "door" || def.at === "garage" ? y + 1.1 : def.at === "win" ? y + 0.55 : y;
   const l = Math.hypot(x - e.x, ty - e.y, z - e.z);
   if (l > 6.5) return false;
@@ -8491,6 +8616,31 @@ function placeDep(w2, a, slot, x, y, z, yaw) {
     w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
   }
   if (d.k === "poster" || d.k === "rug") d.v = w2.rng.int(0, 7);
+  return true;
+}
+function placeLink(w2, a, slot, x, z, yaw) {
+  const it = a.inv[slot], def = DEPLOY[it.k];
+  if (dist2(a.mv.x, a.mv.z, x, z) > 8.5) return false;
+  const s = checkLink(it.k, ctx(w2), x, z, yaw);
+  const t = depShapes({ id: 0, k: it.k, x, y: s.y, z, yaw, hp: 1, team: a.team, own: 0, on: false });
+  if (s.ok) {
+    for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && Math.abs(b.mv.y - s.y) < 2.4 && t.some((q) => w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
+      s.ok = false;
+      s.why = "N\xE5gon st\xE5r i v\xE4gen";
+      break;
+    }
+  }
+  if (!s.ok) {
+    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
+    return false;
+  }
+  addDep(w2, a.team, it.k, x, s.y, z, yaw, a.id);
+  it.n--;
+  if (it.n <= 0) a.inv[slot] = null;
+  a.stats.built++;
+  const m = def.mat === "metal" || def.mat === "stone" ? def.mat : "wood";
+  w2.snd("place_" + m, x, s.y + 1, z, 40);
+  w2.fx("dust", x, s.y + 0.2, z, 40);
   return true;
 }
 var WIRE_MAX = 14;
@@ -8559,7 +8709,7 @@ var draw = (d) => {
 function power(w2) {
   let id = 0;
   const seen = /* @__PURE__ */ new Set();
-  const sun = w2.sun();
+  const sun = w2.sun(), sleep = (d) => d.k === "flood" && sun > 0.35;
   w2.nets.clear();
   for (const s of w2.deps.values()) {
     if (seen.has(s.id) || !DEPLOY[s.k].el) continue;
@@ -8582,7 +8732,7 @@ function power(w2) {
     const gens = [], bats = [];
     for (const d of g) {
       d.net = id;
-      dem += draw(d);
+      if (!sleep(d)) dem += draw(d);
       if (d.k === "solar") {
         d.p = clamp(sun * 1.05, 0, 1);
         sup += 6 * d.p;
@@ -8627,7 +8777,7 @@ function power(w2) {
     for (const d of g) {
       const def = DEPLOY[d.k];
       if ((def.pw ?? 0) >= 0 && d.k !== "switch") continue;
-      const n3 = d.on ? p : 0;
+      const n3 = d.on && !sleep(d) ? p : 0;
       if (Math.abs(n3 - d.p) > 0.04 || n3 === 0 !== (d.p === 0) || n3 === 1 !== (d.p === 1)) {
         d.p = n3;
         w2.mark("D", d.id);
@@ -8847,15 +8997,17 @@ function machines(w2, dt) {
       }
     } else if (DEPLOY[d.k].use === "door" && d.on && w2.t > d.t) {
       let any = false;
-      for (const a of w2.actors.values()) if (!a.gone && Math.hypot(a.mv.x - d.x, a.mv.z - d.z) < (d.k === "gdoor" ? 3 : 1.6)) {
+      for (const a of w2.actors.values()) if (!a.gone && Math.hypot(a.mv.x - d.x, a.mv.z - d.z) < (DEPLOY[d.k].w > 2 ? 3 : 1.6)) {
         any = true;
         break;
       }
-      if (!any && d.k === "gdoor") {
-        for (const c of w2.cars.values()) if (dist2(c.x, c.z, d.x, d.z) < 4.5) any = true;
+      if (!any && DEPLOY[d.k].w > 2) {
+        for (const c of w2.cars.values()) if (dist2(c.x, c.z, d.x, d.z) < 5.5) any = true;
       }
       if (any) d.t = w2.t + 1.5;
       else toggleDoor(w2, d, false);
+    } else if (d.k === "mur") {
+      for (const a of w2.actors.values()) if (a.kind === "pl" && a.st === OK && !a.car && Math.abs(a.mv.y - d.y - 3) < 0.6 && dist2(a.mv.x, a.mv.z, d.x, d.z) < 2.2) w2.hurt(a, 14, null, "taggtr\xE5d", { raw: true });
     } else if (d.k === "cam" && d.p > 0.5) sentry(w2, d, 20, 0.45, rout.some((r) => Math.hypot(r.x - d.x, r.z - d.z) < 30));
     else if (d.k === "alarm" && d.p > 0.5) {
       for (const a of w2.actors.values()) if (a.kind === "pl" && a.team !== d.team && a.st === OK && Math.hypot(a.mv.x - d.x, a.mv.y + 1 - d.y, a.mv.z - d.z) < 7 && w2.t > d.t) {
@@ -8873,6 +9025,20 @@ function machines(w2, dt) {
           pay(d.s, c);
           b.hp = Math.min(pieceHp(b.k, b.g), b.hp + pieceHp(b.k, b.g) * 0.25);
           w2.mark("P", b.id);
+        }
+      } else {
+        let e = null;
+        for (const p of w2.deps.values()) {
+          const f = DEPLOY[p.k];
+          if (p.team === d.team && (f.link || f.use === "door") && p.hp < f.hp - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < YARD + 2 && (!e || p.hp / f.hp < e.hp / DEPLOY[e.k].hp)) e = p;
+        }
+        if (e) {
+          const f = DEPLOY[e.k], c = Object.fromEntries(Object.entries(f.cost).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
+          if (canPay(d.s, c)) {
+            pay(d.s, c);
+            e.hp = Math.min(f.hp, e.hp + f.hp * 0.25);
+            w2.mark("D", e.id);
+          }
         }
       }
     } else if (d.k === "spikes") for (const c of w2.cars.values()) {
@@ -8938,6 +9104,7 @@ function collapse(w2) {
   }
   for (const d of [...w2.deps.values()]) {
     const def = DEPLOY[d.k];
+    if (def.link) continue;
     if (d.pid) {
       if (!w2.pieces.has(d.pid)) removeDep(w2, d.id, true);
       continue;
@@ -8959,7 +9126,7 @@ function cluster(w2) {
   w2.baseDirty = false;
   const pts = [];
   for (const p of w2.pieces.values()) if (p.team === CRIME) pts.push({ x: p.x, y: p.y, z: p.z, h: 0 });
-  for (const d of w2.deps.values()) if (d.team === CRIME && d.k !== "stash") pts.push({ x: d.x, y: d.y, z: d.z, h: DEPLOY[d.k].hot ?? 0, d });
+  for (const d of w2.deps.values()) if (d.team === CRIME && d.k !== "stash" && !DEPLOY[d.k].link) pts.push({ x: d.x, y: d.y, z: d.z, h: DEPLOY[d.k].hot ?? 0, d });
   const used = new Array(pts.length).fill(false);
   const old = w2.bases;
   const out = [];
@@ -9072,6 +9239,8 @@ var WALL = 2;
 var DOOR = 3;
 var POL = 4;
 var BUILT = 5;
+var LAS = 6;
+var GOMD = 7;
 var hard = (c) => c === WALL || c === BUILT;
 var WalkGrid = class {
   constructor(w2) {
@@ -9122,8 +9291,9 @@ var WalkGrid = class {
       }
       if (q.own > 0 && q.own < 1e6) {
         const d = this.w.deps.get(q.own);
-        if (d && DEPLOY[d.k].use === "door") {
-          door ||= DOOR;
+        if (d && DEPLOY[d.k].use === "door" && !(DEPLOY[d.k].link && q.hx < 0.2)) {
+          if (d.k === "lonn") door = GOMD;
+          else door ||= LAS;
           continue;
         }
         built = true;
@@ -9232,6 +9402,7 @@ var WalkGrid = class {
   full = false;
   /** A* med girig heuristik. cop = får gå genom polisens dörrar. breach = räkna med att slå sig igenom spelarbyggen. */
   path(ax, az, bx, bz, max = 16e3, doorCost = 2, cop = false, breach2 = false) {
+    const no = (c) => c === WALL || (cop ? !breach2 && c >= BUILT : c === POL || c === BUILT && !breach2), cost = (c) => c < DOOR ? 0 : cop && c === LAS ? 14 : c === BUILT || cop && c === GOMD ? 26 : doorCost;
     this.full = false;
     const a = this.snap(ax, az), b = this.snap(bx, bz);
     if (a < 0 || b < 0) return null;
@@ -9275,12 +9446,12 @@ var WalkGrid = class {
         const q = Z * G + X;
         if (cl[q] === st2) continue;
         const s = this.cell(q);
-        if (s === WALL || s === POL && !cop || s === BUILT && !breach2) continue;
+        if (no(s)) continue;
         const dh = this.h[q] - hy;
         if (dh > 0.62 || dh < -2.2) continue;
         const e = this.pass(k, dx, dz);
-        if (e === WALL || e === POL && !cop || e === BUILT && !breach2) continue;
-        const c = gk + (dx && dz ? 1.414 : 1) + Math.abs(dh) * 1.5 + (s === BUILT || e === BUILT ? 26 : s >= DOOR || e >= DOOR ? doorCost : 0);
+        if (no(e)) continue;
+        const c = gk + (dx && dz ? 1.414 : 1) + Math.abs(dh) * 1.5 + Math.max(cost(s), cost(e));
         if (this.st[q] !== st2 || c < this.g[q]) {
           this.st[q] = st2;
           this.g[q] = c;
@@ -9308,8 +9479,8 @@ var WalkGrid = class {
     }
     return true;
   }
-  /** Bilbar väg från en parkering ut till närmaste gata. busy = rutor där andra bilar står. */
-  exit(x, z, busy, road, max = 5e3) {
+  /** Bilbar väg från en parkering ut till närmaste gata. busy = rutor där andra bilar står, gates = egna grindar som öppnas på vägen. */
+  exit(x, z, busy, road, gates = [], max = 5e3) {
     const a = this.idx(x, z);
     if (a < 0) return null;
     const st2 = ++this.stamp;
@@ -9345,9 +9516,11 @@ var WalkGrid = class {
         if (X < 2 || Z < 2 || X >= G - 2 || Z >= G - 2) continue;
         const q = Z * G + X;
         if (this.cl[q] === st2) continue;
-        const far = Math.abs(X - a % G) + Math.abs(Z - Math.floor(a / G)) > 3;
-        if (this.cell(q) === WALL || far && !this.wide(q)) continue;
-        const c = this.g[k] + (DX[d] && DZ[d] ? 1.414 : 1) * (busy.has(q) ? 9 : this.wide(q) ? 1 : 3);
+        const far = Math.abs(X - a % G) + Math.abs(Z - Math.floor(a / G)) > 3, s = this.cell(q);
+        let gd = 9;
+        for (const e of gates) gd = Math.min(gd, Math.hypot(X - O + 0.5 - e.x, Z - O + 0.5 - e.z));
+        if (s === WALL || (gd < 3 ? s === BUILT : far && !this.wide(q))) continue;
+        const c = this.g[k] + (DX[d] && DZ[d] ? 1.414 : 1) * (busy.has(q) ? 9 : gd < 3 ? 1 + gd * 1.5 : this.wide(q) ? 1 : 3);
         if (this.st[q] !== st2 || c < this.g[q]) {
           this.st[q] = st2;
           this.g[q] = c;
@@ -9661,7 +9834,7 @@ function endRaid(w2, b, why) {
   b.ev = 0;
   b.src = {};
   const p = b.seized;
-  if (p >= 5) w2.score(COP, 10, "Lyckad razzia");
+  if (p >= 5) w2.score(COP, 8, "Lyckad razzia");
   w2.team(COP, `Razzian \xE4r \xF6ver. ${why} ${p} po\xE4ng i beslag.`, "cop", "Insatsledaren");
   w2.team(CRIME, `Razzian \xE4r \xF6ver. Ni \xE4r skyddade i sex minuter.`, "good", "Kontakten");
   w2.emit({ e: "raidend", p });
@@ -10402,6 +10575,7 @@ function stepEcon(w2, dt) {
 // src/shared/sim/uses.ts
 var D3 = { x: 0, y: 0, z: 0 };
 var tool = (a, k) => count(a.inv, k) > 0;
+var LETA = "Leta igenom bokhyllan";
 function findUse(w2, a, want) {
   if (a.st !== OK || a.stun > 0 || a.hands) return null;
   const me = a.mv;
@@ -10475,7 +10649,10 @@ function findUse(w2, a, want) {
     const y = f.at === "ceil" ? d.y - f.h / 2 : f.at === "wall" ? d.y : d.y + Math.min(1.1, f.h * 0.6);
     if (f.use === "door") {
       if (own3) add("dep", d.id, d.on ? "St\xE4ng" : "\xD6ppna", 0, d.x, d.y + 1.1, d.z, 2.9, f.w * 0.55 + 0.3);
-      else if (cop && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) add("info", d.id, "Sl\xE5 in d\xF6rren med murbr\xE4cka, skott eller spr\xE4ngdeg", 0, d.x, d.y + 1.1, d.z, 2.6, 0.9, { bad: true });
+      else if (cop && !d.on && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + (f.link ? 28 : 14))) {
+        if (d.k === "lonn") add("leta", d.id, LETA, 3, d.x, d.y + 1.1, d.z, 2.7, 0.8);
+        else add("info", d.id, `Sl\xE5 in ${f.link ? "grinden" : "d\xF6rren"} med murbr\xE4cka, skott eller spr\xE4ngdeg`, 0, d.x, d.y + 1.1, d.z, 2.6, f.link ? 2 : 0.9, { bad: true });
+      }
       continue;
     }
     if (own3) {
@@ -10491,7 +10668,7 @@ function findUse(w2, a, want) {
       else if (f.el && d.k !== "cam") add("toggle", d.id, d.on ? "Sl\xE5 av" : "Sl\xE5 p\xE5", 0, d.x, y, d.z, 2.4, 0.45);
     } else if (cop && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) {
       const h = (d.pl ? d.pl.some((p) => p) : false) || d.s && nItems(d.s) > 0 || f.hot && d.k !== "planter";
-      if (h) add("seize", d.id, d.pl ? "Beslagta odlingen" : `Genoms\xF6k ${f.n.toLowerCase()}`, d.k === "safebox" ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5));
+      if (h || d.k === "shelf") add(h ? "seize" : "leta", d.id, d.pl ? "Beslagta odlingen" : d.k === "shelf" ? LETA : `Genoms\xF6k ${f.n.toLowerCase()}`, d.k === "safebox" ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5));
     } else if (crime && f.cop && !own3) add("info", d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
   }
   for (const c of w2.conts.values()) {
@@ -10895,6 +11072,18 @@ function finish(w2, a, k, id, arg2) {
     case "seize": {
       const d = w2.deps.get(id);
       if (d) seize(w2, a, d);
+      break;
+    }
+    case "leta": {
+      const d = w2.deps.get(id);
+      if (!d) break;
+      if (d.k !== "lonn") {
+        w2.toast(a, "Bara b\xF6cker", "info");
+        break;
+      }
+      toggleDoor(w2, d, true);
+      d.t = w2.t + 90;
+      w2.toast(a, "En l\xF6nnd\xF6rr!", "good");
       break;
     }
     case "hgrab":
@@ -11561,7 +11750,7 @@ function meleeHit(w2, a, i) {
   const h = w2.col.raycast(e.x, e.y, e.z, D4.x, D4.y, D4.z, m.reach + 0.35, F_SHOT);
   let tw = h ? h.t : m.reach + 0.35, best = null, bh = false;
   for (const b of w2.actors.values()) {
-    if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL) continue;
+    if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL || a.team !== CIV && b.team === a.team) continue;
     const dx = b.mv.x - a.mv.x, dz = b.mv.z - a.mv.z, d = Math.hypot(dx, dz);
     if (d > m.reach + 0.25 || Math.abs(b.mv.y - a.mv.y) > 1.4) continue;
     const an = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - i.ay));
@@ -12319,6 +12508,7 @@ var Track = class {
   }
 };
 function route(w2, c, x, z) {
+  const team = w2.actors.get(c.seats[0])?.team ?? 0;
   const M = w2.m, N = M.nav;
   const pre = [[c.x, c.z]];
   let sx = c.x, sz = c.z, S3 = onRoad(M, sx, sz), slow = 0;
@@ -12332,7 +12522,7 @@ function route(w2, c, x, z) {
     const p = w2.grid.exit(c.x, c.z, busy, (X, Z) => {
       const o3 = onRoad(M, X, Z);
       return o3.d < o3.e.w * 0.5 - 1;
-    });
+    }, team ? [...w2.deps.values()].filter((d) => d.team === team && gate(d) && dist2(d.x, d.z, c.x, c.z) < 40) : []);
     if (p) {
       for (const q of p) pre.push(q);
       [sx, sz] = p[p.length - 1];
@@ -12551,6 +12741,12 @@ function* driveTo(b, x, z, r, o2) {
     if (w2.t > end || tries > 6 || c.y < WATER_Y + 0.25) return yield* quit();
     if (o2.stop?.()) return true;
     if (w2.night && !c.lights && !D6.two) command(w2, a, "lights", []);
+    if (a.team === CRIME && w2.tick % 20 === 0) {
+      for (const d of w2.deps.values()) if (d.team === CRIME && !d.on && gate(d) && dist2(d.x, d.z, c.x, c.z) < 12) {
+        b.i.b |= B_HORN;
+        break;
+      }
+    }
     const v = carSpeed(c), sp = Math.abs(v), ch = o2.chase?.() ?? null, cd = ch ? dist2(ch.mv.x, ch.mv.z, c.x, c.z) : 0;
     const g = o2.goal?.();
     if (g && !ch && w2.t > re && dist2(g[0], g[1], x, z) > 9) {
@@ -12826,6 +13022,8 @@ var Bot = class {
   pi = 0;
   /** Fast nivå för tester, annars −1. */
   lv = -1;
+  /** Vilar fram till den här tiden. */
+  rest = 0;
   /** Svårighetsgraden gäller motståndarna. Den som spelar ihop med en människa är alltid normalbra. */
   get skill() {
     if (this.lv >= 0) return this.lv;
@@ -13218,7 +13416,10 @@ var Bot = class {
       if (d.open || q.lock === "cell" || q.lock === "vault" || d.lock && a.team !== COP || !toward(q.x, q.z)) return;
       w2.setDoor(i, true);
     });
-    for (const d of w2.deps.values()) if (d.team === a.team && !d.on && DEPLOY[d.k].use === "door" && Math.abs(d.x - X) < 1.9 && Math.abs(d.z - Z) < 1.9 && toward(d.x, d.z)) toggleDoor(w2, d, true);
+    for (const d of w2.deps.values()) if (d.team === a.team && !d.on && DEPLOY[d.k].use === "door") {
+      const r = Math.max(1.9, DEPLOY[d.k].w * 0.5 + 0.7);
+      if (Math.abs(d.x - X) < r && Math.abs(d.z - Z) < r && toward(d.x, d.z)) toggleDoor(w2, d, true);
+    }
   }
   /** Fri ruta nära något, med fri väg mellan händerna och målet. */
   stand(x, y, z, r = 1.9, own3 = 0, fx = 0, fz = 0) {
@@ -15028,9 +15229,22 @@ function* breach(b, x, z, r, stop) {
         break;
       }
     }
+    if (own3 && !b.n("ram") && !(b.n("pump") && b.n("a12")) && bite(w2, own3) < 0.5) {
+      if (w2.players(COP).some((q2) => q2 !== a && q2.st === OK && count(q2.inv, "ram") > 0 && b.dist(q2.mv.x, q2.mv.z) < 40)) {
+        yield* b.wait(1.2, () => b.lookAt(hx, hy, hz));
+        p = null;
+        continue;
+      }
+      b.mem.ram = w2.t;
+      b.say("Det h\xE4r \xE4r f\xF6r h\xE5rt f\xF6r batongen. Vi beh\xF6ver murbr\xE4ckan!", 60, "cop");
+      return false;
+    }
     if (own3) {
-      b.say("Sl\xE5r in d\xF6rren!", 40, "cop");
-      if (!(yield* b.smash(hx, hy, hz, () => !w2.pieces.has(own3) && !w2.deps.has(own3) || !!w2.deps.get(own3)?.on, 50, stop))) {
+      b.say(DEPLOY[w2.deps.get(own3)?.k ?? ""]?.link ? "Vi bryter oss igenom muren!" : "Sl\xE5r in d\xF6rren!", 40, "cop");
+      if (!(yield* b.smash(hx, hy, hz, () => {
+        const o2 = w2.deps.get(own3);
+        return o2 ? DEPLOY[o2.k].use === "door" && !!o2.on : !w2.pieces.has(own3);
+      }, 50, stop))) {
         if (stop()) return false;
         stuck += 2;
       }
@@ -15085,9 +15299,9 @@ function* raid(b, id) {
     b.claim("z" + o2.id, 40);
     const f = DEPLOY[o2.k], y = f.at === "ceil" ? o2.y - 0.1 : o2.y + Math.min(1.1, f.h * 0.6);
     if (!(yield* breach(b, o2.x, o2.z, 2.2, off))) {
-      if (off()) return true;
-      no.add(o2.id);
       b.drop("z" + o2.id);
+      if (off() || b.mem.ram === w2.t) return true;
+      no.add(o2.id);
       continue;
     }
     if (!w2.deps.has(o2.id)) continue;
@@ -15112,14 +15326,14 @@ function* investigate(b, q) {
   b.say(`Spanar mot ett hus i ${w2.place(q.x, q.z)}`, 90, "cop");
   if (!(yield* b.travel(x + 8, z + 8, 9))) return false;
   const e = w2.t + 42;
-  let an = Math.atan2(a.mv.x - q.x, a.mv.z - q.z);
+  let an = Math.atan2(a.mv.x - q.x, a.mv.z - q.z), far = 0;
   while (w2.t < e && w2.bases.includes(q) && q.state === "none" && q.imm < w2.t) {
     an += 0.75;
-    const r = q.r + 7 + Math.sin(an * 2) * 3;
+    const r = q.r + 7 + far + Math.sin(an * 2) * 3;
     const p = w2.grid.spot(q.x + Math.sin(an) * r, q.z + Math.cos(an) * r, 3);
-    if (p) yield* b.walk(p[0], p[1], 1.5, { run: false, t: 9, tick: () => {
+    if (p && !(yield* b.walk(p[0], p[1], 1.5, { run: false, t: 9, tick: () => {
       if (w2.tick % 60 < 24) b.lookAt(q.x, q.y + 1.5, q.z, 5);
-    } });
+    } }))) far = Math.min(16, far + 4);
     yield* b.wait(1.4, () => b.lookAt(q.x, q.y + 1.3, q.z));
     if (q.hot <= 0 && w2.t > e - 45) {
       b.shun("i" + q.id, 300);
@@ -15243,6 +15457,14 @@ function copPlan(b, min) {
       return mk4("tar beslaget", 77, () => rummage(b, bag));
     }
   }
+  if (min < 75 && R2 && R2.t > 110 && t - (b.mem.ram ?? -99) < 40 && !taken2(b, "murbr\xE4cka") && wish(b).includes("ram")) return mk4("h\xE4mtar murbr\xE4ckan", 75, function* () {
+    b.claim("murbr\xE4cka", 90);
+    const ok = yield* equip(b);
+    b.drop("murbr\xE4cka");
+    b.mem.ram = -99;
+    if (ok) b.bad.delete("raid" + R2.id);
+    return ok;
+  });
   if (min < 76 && evid > 0 && (!R2 || evid >= seizeCap(R2) * 0.6 || R2.t < 30)) return mk4("l\xE4mnar beslag", 76, () => deliver(b));
   if (min < 75 && R2 && !b.shunned("raid" + R2.id)) return mk4("razzia", 75, function* () {
     const ok = yield* raid(b, R2.id);
@@ -15320,6 +15542,7 @@ function copPlan(b, min) {
 }
 
 // src/shared/sim/bot.ts
+var LUGN = [8, 20];
 function brain(w2, a) {
   let b = a.ai;
   if (!(b instanceof Bot) || b.w !== w2 || b.a !== a) {
@@ -15347,13 +15570,14 @@ function stepBot(w2, a, dt) {
     if (crime && a.mask && b.name !== "r\xE5nar" && !b.vis && w2.t - (b.mem.masked ?? -99) > 6) b.mask(false);
   }
   if (!b.task || (w2.tick + a.id) % 9 === 0) {
-    const min = b.task ? b.pr + 1 : 0;
+    const lugn = w2.t < b.rest ? 64 : 0, min = Math.max(lugn, b.task ? b.pr + 1 : 0);
     let n3 = null;
     if (b.order && min < 81) n3 = follow2(b);
     n3 ??= (crime ? crimePlan : copPlan)(b, min);
     if (n3 && n3.pr >= min && (!b.task || n3.n !== b.name)) {
       if (n3.pr <= 88 || n3.n !== b.name) b.start(n3.n, n3.pr, n3.g(), Math.max(n3.pr, n3.hold ?? 0));
     }
+    if (!b.task && lugn) b.start("tar en paus", 1, b.idle(b.rest - w2.t));
   }
   if (b.task) {
     try {
@@ -15361,6 +15585,7 @@ function stepBot(w2, a, dt) {
       if (r.done) {
         b.trace(`${r.value ? "\u2713" : "\u2717"} ${b.name} (${(w2.t - b.since).toFixed(0)} s)`);
         const f = r.value ? 0 : 1;
+        if (b.skill < 1 && b.pr > 1 && b.pr < 64 && w2.t - b.since > 6) b.rest = w2.t + b.rnd(LUGN[0], LUGN[1]);
         b.task = null;
         b.pr = 0;
         if (f && w2.t - b.since < 0.5) b.start("v\xE4ntar", 1, b.idle(0.8));
@@ -16305,7 +16530,9 @@ var World = class {
         const h = stepCar(c, a.stun > 0 ? 0 : i.mx, a.stun > 0 ? 0 : i.mz, i.b, this.col, TICK, gr);
         c.seq = i.s;
         c.idle = 0;
-        c.horn = (i.b & 1024) !== 0;
+        const hn = (i.b & 1024) !== 0;
+        if (hn && !c.horn) honk(this, a, c.x, c.z);
+        c.horn = hn;
         if (h) this.crash(c, h.v, h.x, h.z, a);
         this.carHits(c, a);
       }
@@ -16593,7 +16820,7 @@ var World = class {
     this.mark("A", a.id);
     by.stats.arr++;
     this.match.arrests++;
-    this.score(COP, 6, "Gripande");
+    this.score(COP, 5, "Gripande");
     this.budget += 400;
     this.emit({ e: "feed", a: by.name, at: COP, b: a.name, bt: a.team, how: "cuffs", k: "arrest" });
     this.emit({ e: "spawn", to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI });
@@ -16854,8 +17081,8 @@ function loadWorld(w2, d) {
     q.hurt = -99;
     if (q.s) q.s = slots(q.s, f.store ?? q.s.length);
     w2.deps.set(q.id, q);
-    const sh = depShape(q);
-    if (sh) w2.shp.set(q.id, [w2.col.add(sh)]);
+    const sh = depShapes(q);
+    if (sh.length) w2.shp.set(q.id, sh.map((s2) => w2.col.add(s2)));
   }
   for (const c of s.conts) {
     c.s = slots(c.s, c.s.length);
