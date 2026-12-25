@@ -21,6 +21,7 @@ window.SCENER = window.SCENER || {};
   const hus = (F, q = {}) => { const { w, base } = F, ut = { P: [], D: [] }; if (q.delar !== 0) for (const [k, x, y, z, yaw, g, h] of HUS.delar) ut.P.push(base.addPiece(w, 1, k, x, y, z, yaw, g, h)); if (q.saker !== 0) HUS.saker.forEach((s, i) => { ut.D[i] = sak(F, i); }); for (const p of w.pieces.values()) { p.hurt = -999; } return ut; };
   const sak = (F, i) => { const [k, x, y, z, yaw, e = {}] = HUS.saker[i], d = F.base.addDep(F.w, 1, k, x, y, z, yaw, 0); if (e.s && d.s) e.s.forEach((o, j) => { if (o && j < d.s.length) d.s[j] = F.mk(o[0], o[1]); }); if (e.pl) d.pl = e.pl.map((o) => (o ? { g: o[0], gr: o[1], w: 0.9, hp: 1, h: 1, x: true, f: 0 } : null)); if (e.txt) d.txt = e.txt; if (e.v !== undefined) d.v = e.v; if (e.wtr) d.wtr = e.wtr; if (e.on === 0) d.on = false; F.w.mark('D', d.id); return d; };
   /** Tar bort folk som annars kan springa in i kameran. */
+  /* ger torgets strosare bestämda vägar, så att ingen går rakt in i kameran */ const strosa = (F, L) => { const R = [...F.w.actors.values()].filter((a) => a.key === 'runt' && Math.hypot(a.mv.x - 32, a.mv.z - 107) < 25); L.forEach(([x0, z0, x1, z1], i) => { const a = R[i]; if (!a) return; a.mv.x = x0; a.mv.z = z0; a.npc.t = 0; a.ai = { p: F.w.grid.path(x0, z0, x1, z1, 2000, 40) || [], i: 0, t: 60 }; }); };
   const glesa = (F, x, z, r) => { for (const a of [...F.w.actors.values()]) if (['sitt', 'prat', 'runt'].includes(a.key) && Math.hypot(a.mv.x - x, a.mv.z - z) < r) F.w.removeActor(a); };
   /** Fäller ett träd utan att visa det. */
   const bort = (F, x, z) => { const t = F.w.m.trees.find((q) => Math.hypot(q.x - x, q.z - z) < 0.6); if (!t) return; F.w.trees.set(t.id, { left: 0, t: 1e9 }); const s = F.w.sol.trees.get(t.id); if (s) F.w.col.remove(s); F.w.mark('t', t.id); };
@@ -28,7 +29,7 @@ window.SCENER = window.SCENER || {};
   // ---------- 1. Hamnen i skymningen ----------
   S.hamn = { inled: 40, start(F) { natt(F, 20.7, 0.5, 0.5); F.kamera((k, t) => { const e = t / 5; F.rikta(k, F.bana([[14, 9, 187], [26, 6.4, 189], [40, 4.2, 191]], e), P([64, 11, 205], [74, 9.4, 204], e), 54); }); const c = F.bil('van', 96, 194, 1.571, 4), r = F.roll(1, 'Bud', 5, 96, 190); r.bil(c); c.lights = true; r.ga([[96, 192.5], [20, 192.5]]); r.mal = 11; } };
   // ---------- 2. Torget ----------
-  S.torget = { inled: 70, start(F) { tid(F, 13.4); F.vader(0, 0, 0.32); F.kamera((k, t) => { const e = t / TAKT; F.rikta(k, P([21.6, 2.4, 99.2], [25.4, 3.1, 97.6], e), P([34, 1.5, 116], [35.5, 1.7, 118], e), 56); }); } };
+  S.torget = { inled: 70, start(F) { tid(F, 13.4); F.vader(0, 0, 0.32); strosa(F, [[41, 102.6, 25.6, 109.6], [27.4, 103.4, 43, 100.8], [36.6, 118.6, 22, 114.6], [22.4, 106.2, 30.4, 119.4]]); F.kamera((k, t) => { const e = t / TAKT; F.rikta(k, P([21.6, 2.4, 99.2], [25.4, 3.1, 97.6], e), P([34, 1.5, 116], [35.5, 1.7, 118], e), 56); }); } };
   // ---------- 3. Landet ----------
   S.landet = { inled: 40, start(F) {
     tid(F, 18.7); F.vader(0, 0, 0.35); const a = F.w.addActor('elk', 0, 'Älg', F.look(3), -129.4, F.mark(-129.4, -151), -151, 0); a.npc = null; this.a = a; this.F = F;

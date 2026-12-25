@@ -1,6 +1,6 @@
 /** Träd, buskar, sten, gräs. Lövverk byggs av kort med mjuka normaler så att kronorna ljussätts som fluffiga volymer. */
 import * as THREE from 'three';
-import { Geo } from './geo.ts';
+import { Geo, shade } from './geo.ts';
 import { Rng } from '../../shared/rng.ts';
 import { lerp } from '../../shared/math.ts';
 
@@ -103,8 +103,9 @@ export function blob(L: Leaf, r: Rng, cx: number, cy: number, cz: number, R: num
 
 export function bushGeometry(v: number): THREE.BufferGeometry {
   const r = new Rng(900 + v), L = new Leaf(), c = new THREE.Vector3(0, 0.3, 0), cols = v ? [0x55803f, 0x4a733a, 0x659048] : [0x5d8342, 0x50763c, 0x6d924b], n0 = L.pos.length / 3;
-  L.ror([[0, 0.02, 0, 0.36], [0.03, 0.36, 0, 0.44], [0, 0.66, 0.02, 0.24], [0, 0.76, 0, 0.04]], 7, () => 0x26402b, 77); for (let i = n0; i < L.pos.length / 3; i++) { L.uv[i * 2] = SOLID[0]; L.uv[i * 2 + 1] = SOLID[1]; }
-  for (let i = 0; i < 5; i++) { const a = i * 1.45 + v, q = i ? 0.42 : 0; blob(L, r, Math.sin(a) * q, i ? 0.34 + r.range(-0.06, 0.12) : 0.58, Math.cos(a) * q, i ? 0.40 : 0.44, 9, 0.27, cols, c, v ? 0 : 6, true, 77); }
+  L.ror([[0, 0.02, 0, 0.26], [0.02, 0.3, 0, 0.32], [0, 0.54, 0.01, 0.2], [0, 0.64, 0, 0.03]], 7, () => 0x2f4d30, 77); for (let i = n0; i < L.pos.length / 3; i++) { L.uv[i * 2] = SOLID[0]; L.uv[i * 2 + 1] = SOLID[1]; }
+  for (let i = 0; i < 6; i++) { const a = i * (Math.PI * 0.4) + v, q = i ? 0.38 : 0; blob(L, r, Math.sin(a) * q, i ? 0.34 + r.range(-0.06, 0.12) : 0.58, Math.cos(a) * q, i ? 0.38 : 0.42, 8, 0.26, cols, c, v ? 0 : 6, true, 77); }
+  /* ett jämnt skal innanför, så att kärnan aldrig syns från någon sida */ for (let i = 0; i < 22; i++) { const h = -0.25 + 1.2 * ((i + 0.5) / 22), a = i * 2.39996 + v, w = Math.sqrt(Math.max(0, 1 - h * h)); blob(L, r, Math.sin(a) * w * 0.4, 0.32 + h * 0.34, Math.cos(a) * w * 0.4, 0.04, 1, 0.25, cols.map((q) => shade(q, 0.86)), c, v ? 0 : 6, true, 77); }
   return L.build();
 }
 

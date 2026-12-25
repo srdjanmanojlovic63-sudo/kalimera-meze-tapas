@@ -23,10 +23,10 @@ export function tuft(g: Geo, F: Leaf | undefined, r: Rng, o: Tuft): void {
   const x = o.x ?? 0, y = o.y ?? 0, z = o.z ?? 0, rx = o.rx, ry = o.ry, rz = o.rz ?? rx, cols = o.c ?? LOV, lo = o.lo ?? -0.35, R = Math.min(rx, ry, rz), s0 = o.s ?? Math.min(0.24, Math.max(0.07, R * 0.6));
   if (o.far !== false) { g.m({ c: shade(cols[0]!, 0.95), l: 'forest', r: 1 }); g.only(F ? 4 : 7, () => { g.sphere(1, 6, { x, y, z, sx: rx, sy: ry, sz: rz }); }); }
   if (!F || !(g.rt & g.mask & 3)) return;
-  if (o.core !== false) { g.m({ c: shade(cols[0]!, 0.58), l: 'forest', r: 1 }); g.only(3, () => { g.sphere(1, 7, { x, y, z, sx: rx * 0.7, sy: ry * 0.7, sz: rz * 0.7 }); }); }
+  if (o.core !== false) { g.m({ c: shade(cols[0]!, 0.58), l: 'forest', r: 1 }); g.only(3, () => { g.sphere(1, 7, { x, y, z, sx: rx * 0.62, sy: ry * 0.62, sz: rz * 0.62 }); }); }
   const area = 4 * Math.PI * ((((rx * ry) ** 1.6 + (rx * rz) ** 1.6 + (ry * rz) ** 1.6) / 3) ** 0.625), n = o.n ?? Math.round((area / (s0 * s0)) * 0.42);
   for (let i = 0; i < n; i++) {
-    let a = 0, b = 0, c = 0; for (let k = 0; k < 9; k++) { a = r.gauss(); b = r.gauss(); c = r.gauss(); const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l; if (b >= lo) break; }
+    /* jämnt utspridda längs en spiral, annars blir det hål där den mörka kärnan syns */ const h = lo + (1 - lo) * ((i + 0.5) / n), v = i * 2.39996 + r.gauss() * 0.22, w = Math.sqrt(Math.max(0, 1 - h * h)); let a = Math.sin(v) * w, b = h + r.gauss() * 0.07, c = Math.cos(v) * w; const l = Math.sqrt(a * a + b * b + c * c) || 1; a /= l; b /= l; c /= l;
     const q = 0.74 + 0.3 * r.next(); card(g, F, r, x + a * rx * q, y + b * ry * q, z + c * rz * q, a / rx * R, b / ry * R, c / rz * R, x, y, z, R, s0 * r.range(0.8, 1.2), r.pick(cols), 0.68 + 0.38 * Math.min(1, Math.max(0, (b + 0.5) / 1.4)));
   }
 }
