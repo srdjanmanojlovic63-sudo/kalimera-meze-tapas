@@ -3,15 +3,8 @@ import * as THREE from 'three';
 import { Geo, mixc, shade } from '../render/geo.ts';
 import { TAU, yta } from '../render/form.ts';
 import { clamp } from '../../shared/math.ts';
+import { type Snitt, form } from './djur.ts';
 
-/** Ett tvärsnitt: mitten [y, z], lutning (radianer, 0 = lodrätt snitt), halva bredden, mått uppåt och nedåt. */
-type Snitt = [y: number, z: number, t: number, rx: number, up: number, ned: number];
-/** Mjuk kurva genom raderna. t = 0..1. */
-function mellan<T extends readonly number[]>(S: readonly T[], t: number): number[] { const n = S.length - 1, f = clamp(t, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, a = S[Math.max(0, i - 1)]!, b = S[i]!, c = S[i + 1]!, d = S[Math.min(n, i + 2)]!, k2 = k * k, k3 = k2 * k; return b.map((_, e) => 0.5 * (2 * b[e]! + (c[e]! - a[e]!) * k + (2 * a[e]! - 5 * b[e]! + 4 * c[e]! - d[e]!) * k2 + (3 * b[e]! - a[e]! - 3 * c[e]! + d[e]!) * k3)); }
-/** Rundad form genom snitten, framifrån och bakåt. u = 0 är ovansidan. platt > 1 ger rakare sidor. */
-function form(g: Geo, S: readonly Snitt[], nu: number, nv: number, o: { col?: (u: number, v: number) => number; ao?: (u: number, v: number) => number; platt?: number; x?: number } = {}): void {
-  const p = 1 / (o.platt ?? 1); yta(g, nu, nv, (u, v) => { const [y, z, t, rx, up, ned] = mellan(S, v) as Snitt, a = u * TAU, s = Math.sin(a), c = Math.cos(a), x = Math.sign(s) * Math.abs(s) ** p * Math.max(0, rx), q = Math.sign(c) * Math.abs(c) ** p * Math.max(0, c > 0 ? up : ned); return [(o.x ?? 0) + x, y + q * Math.cos(t), z + q * Math.sin(t)]; }, { wrap: true, col: o.col, ao: o.ao });
-}
 const PALS = 0x574436, MORK = 0x2e2621, LJUS = 0xa99a88, HORN = 0x9d8463;
 
 export function algGeo(del: 'body' | 'head' | 'legF' | 'shinF' | 'legB' | 'shinB'): THREE.BufferGeometry {
