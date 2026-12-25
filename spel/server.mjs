@@ -13768,7 +13768,7 @@ var DEPS = {
   sh2: D5("bars", 3, 3, 0, 0.9),
   neon: D5("neon", 0, 3.1, 0, 2.62),
   fan: D5("fan", 2.75, 0.95, 1),
-  poster: D5("poster", 0.2, -2.9, 0, 2.25),
+  poster: D5("poster", 0.2, -2.9, 0, 2.12),
   bar0: D5("barricade", -2.6, 6.2),
   bar1: D5("barricade", 2.6, 6.2),
   wb: D5("wb1", 5.3, -1.4, 1),

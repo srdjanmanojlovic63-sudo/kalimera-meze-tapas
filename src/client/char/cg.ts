@@ -1,6 +1,6 @@
 /** Byggare för skinnade figurer. Samma materialspråk som Geo, plus benvikter och en personlig textur (tatueringar, tryck, smink). */
 import * as THREE from 'three';
-import { Geo, L, reindex, type Layer } from '../render/geo.ts';
+import { Geo, L, type Layer } from '../render/geo.ts';
 
 /** Flaggor i aMat.w */
 export const C_SKIN = 1, C_HAIR = 2, C_EYE = 4, C_CLOTH = 8, C_METAL = 16, C_GLOSS = 32, C_LASH = 64;
@@ -52,9 +52,16 @@ export class CG {
     for (let i = 0; i < g.n; i++) { this.lay = g.mat[i * 4]!; this.em = g.mat[i * 4 + 1]!; this.ro = g.mat[i * 4 + 2]!; this.fl = fl ?? ((g.mat[i * 4 + 3]! & 16) | C_CLOTH); A.c = (g.col[i * 4]! << 16) | (g.col[i * 4 + 1]! << 8) | g.col[i * 4 + 2]!; A.ao = g.col[i * 4 + 3]! / 255; A.u = g.uv[i * 2]!; A.v = g.uv[i * 2 + 1]!; this.vert(g.pos[i * 3]!, g.pos[i * 3 + 1]!, g.pos[i * 3 + 2]!, g.nor[i * 4]!, g.nor[i * 4 + 1]!, g.nor[i * 4 + 2]!, A); }
     for (const i of g.idx) this.idx.push(b + i); for (const i of g.far) this.far.push(b + i); this.lay = ol; this.em = oe; this.ro = or; this.fl = of;
   }
-  build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry(), n = this.n; g.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3)); const nb = new THREE.BufferAttribute(this.nor.slice(0, n * 4), 4, true); g.setAttribute('normal', nb); g.setAttribute('aNor', nb); g.setAttribute('aUv', new THREE.BufferAttribute(this.uv.slice(0, n * 4), 4)); g.setAttribute('aCol', new THREE.BufferAttribute(this.col.slice(0, n * 4), 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(this.mat.slice(0, n * 4), 4)); g.setAttribute('aSew', new THREE.BufferAttribute(this.se.slice(0, n * 4), 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(this.si.slice(0, n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(this.sw.slice(0, n * 4), 4, true)); g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6); g.userData.far = reindex(g, this.far); return g;
-  }
+  /** Det färdiga resultatet som rena talfält. */
+  falt(): Falt { const n = this.n, ix = (a: number[]) => (n > 65535 ? new Uint32Array(a) : new Uint16Array(a)); return { n, pos: this.pos.slice(0, n * 3), nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 4), col: this.col.slice(0, n * 4), mat: this.mat.slice(0, n * 4), se: this.se.slice(0, n * 4), si: this.si.slice(0, n * 4), sw: this.sw.slice(0, n * 4), idx: ix(this.idx), far: ix(this.far) }; }
+  build(): THREE.BufferGeometry { return geoAv(this.falt()); }
+}
+/** En figurdel som rena talfält, så att den kan lämnas över mellan trådar utan att kopieras. */
+export interface Falt { n: number; pos: Float32Array<ArrayBuffer>; nor: Int16Array<ArrayBuffer>; uv: Float32Array<ArrayBuffer>; col: Uint8Array<ArrayBuffer>; mat: Uint8Array<ArrayBuffer>; se: Uint16Array<ArrayBuffer>; si: Uint8Array<ArrayBuffer>; sw: Uint8Array<ArrayBuffer>; idx: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>; far: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer> }
+export const buffertar = (f: Falt): ArrayBuffer[] => [f.pos, f.nor, f.uv, f.col, f.mat, f.se, f.si, f.sw, f.idx, f.far].map((a) => a.buffer);
+export function geoAv(f: Falt): THREE.BufferGeometry {
+  const A = (a: THREE.TypedArray, k: number, norm = false) => new THREE.BufferAttribute(a, k, norm), nb = A(f.nor, 4, true), T: Record<string, THREE.BufferAttribute> = { position: A(f.pos, 3), normal: nb, aNor: nb, aUv: A(f.uv, 4), aCol: A(f.col, 4, true), aMat: A(f.mat, 4), aSew: A(f.se, 4), skinIndex: A(f.si, 4), skinWeight: A(f.sw, 4, true) }, B = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.6);
+  const [g, q] = [f.idx, f.far].map((ix) => { const h = new THREE.BufferGeometry(); for (const k in T) h.setAttribute(k, T[k]!); h.setIndex(A(ix, 1)); h.boundingSphere = B; return h; }) as [THREE.BufferGeometry, THREE.BufferGeometry]; g.userData.far = q; return g;
 }
 /** Matris som ställer lokal +z längs n, lokal +y så nära up som möjligt, i punkten p. */
 export function orient(p: ArrayLike<number>, n: ArrayLike<number>, up: V3 = [0, 1, 0]): THREE.Matrix4 { const z = new THREE.Vector3(n[0], n[1], n[2]).normalize(), u = new THREE.Vector3(...up); if (Math.abs(z.dot(u)) > 0.98) u.set(0, 0, 1); const x = u.clone().cross(z).normalize(), y = z.clone().cross(x); return new THREE.Matrix4().makeBasis(x, y, z).setPosition(p[0]!, p[1]!, p[2]!); }

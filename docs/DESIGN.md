@@ -110,4 +110,6 @@ de 5 minuter på sig. Det finns ett tak för hur mycket som får beslagtas, och 
   Kompisarna kopplar upp sig direkt med WebRTC. Handskakningen packas till en kod på ungefär 120–200 tecken
   (`src/client/game/p2p.ts`), så ingen mellanhand behövs. Två publika STUN-tjänster används bara för att ta reda på den egna adressen.
 * `src/client` – Three.js/WebGL2 med egen stylized ljusmodell.
+* Ateljén: figurer, klädernas sömmar och alla ljud görs i egna arbetstrådar (`src/client/char/atelje.ts`), så att bilden aldrig
+  stannar när folk dyker upp eller när man drar i ett reglage. Går det inte att starta trådar görs samma sak på sidan.
 * Allt material (hus, figurer, vapen, texturer, ljud, musik) skapas av kod. Inga inköpta tillgångar.

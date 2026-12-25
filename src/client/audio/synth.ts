@@ -80,3 +80,7 @@ export const LOOPS: Record<string, Rec> = {
 };
 /** Fågelläten och måsar som slumpas in i landskapet. */
 export const BIRDS: Rec[] = [S(0.9, (s) => { for (let i = 0; i < 4; i++) s.o(i * 0.19, 0.1, 0.5, 0.008, 0.05, 3400 - i * 130, 4300 - i * 160, 0, 0.03, 9); }, 0.35), S(0.8, (s) => { for (let i = 0; i < 9; i++) s.o(i * 0.075, 0.05, 0.4, 0.005, 0.02, 5200, 4600); }, 0.25), S(1.0, (s) => { s.o(0, 0.3, 0.5, 0.02, 0.2, 2450, 2380); s.o(0.42, 0.42, 0.5, 0.02, 0.3, 1960, 1900); }, 0.3), S(1.3, (s) => { for (let i = 0; i < 4; i++) s.o(i * 0.29, 0.24, 0.6, 0.02, 0.12, 1450 - i * 40, 950, 1, 0.08, 2.03); s.lp(3600); }, 0.35), S(1.0, (s) => { for (const t of [0, 0.42]) s.o(t, 0.32, 0.6, 0.03, 0.16, 380, 330, 0, 0.01, 6); }, 0.3)];
+/** Receptet för ett ljud, en slinga eller en fågel (bird0, bird1 …). */
+export const recept = (k: string): Rec | undefined => (k.startsWith('bird') ? BIRDS[+k.slice(4)] : LOOPS[k] ?? RECIPES_SND[k]);
+/** Alla ljud i spelet. */
+export const ALLA_LJUD = (): string[] => [...Object.keys(RECIPES_SND), ...Object.keys(LOOPS), ...BIRDS.map((_, i) => 'bird' + i)];

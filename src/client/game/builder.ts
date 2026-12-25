@@ -19,6 +19,7 @@ export class Builder {
   constructor(private g: Gfx, private s: Sync, private cmd: (c: string, ...a: unknown[]) => void) {
     this.mat = ghostMaterial(); this.hmat = ghostMaterial(); this.ghost = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.hi = new THREE.Mesh(this.ghost.geometry, this.hmat); for (const m of [this.ghost, this.hi]) { m.visible = false; m.frustumCulled = false; m.renderOrder = 30; m.rotation.order = 'YXZ'; g.scene.add(m); g.noReflect.push(m); }
   }
+  get material(): THREE.Material { return this.mat; }
   private ctx(): BuildCtx { return { m: this.s.m, col: this.s.col, pieces: this.s.pieces.values() as unknown as Iterable<Piece>, deps: this.s.deps.values() as unknown as Iterable<Dep> }; }
   private ctxL(): BuildCtx { const s = this.s; return { m: s.m, col: s.col, get pieces() { return s.pieces.values() as unknown as Iterable<Piece>; }, get deps() { return s.deps.values() as unknown as Iterable<Dep>; } }; }
   count(k: string): number { let n = 0; for (const q of this.s.inv) if (q && q[0] === k) n += q[1]; return n; }

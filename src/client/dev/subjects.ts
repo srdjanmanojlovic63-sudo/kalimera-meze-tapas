@@ -7,7 +7,7 @@ import { CG, C_SKIN } from '../char/cg.ts';
 import { Atlas, paintHead } from '../char/ink.ts';
 import { charMaterial } from '../char/charmat.ts';
 import { makeSkeleton } from '../char/skeleton.ts';
-import type { Part } from '../char/figure.ts';
+import { bildtextur, type Part } from '../char/figure.ts';
 import { Character } from '../char/character.ts';
 import { CarMesh } from '../models/vehicles.ts';
 import { PROP, propGeo, transportGeo } from '../models/loot.ts';
@@ -65,6 +65,6 @@ export const KINDS: Record<string, Kind> = {
     // Kropp i hudton
     const P: [number, number, number] = [0, 0, 0]; g.m('flat', 0.55, C_SKIN); const col = (A: { c: number }) => { A.c = H.skin; };
     if (o.body !== false) { const nu = 48, nv = 40; g.grid(nu, nv, true, (i, j, q) => { b.torsoPt((j / (nv - 1)) * 2, (i / nu) * Math.PI * 2, 0, q); }, (_i, _j, p, _n, A) => { col(A); b.wTorso(p, A.w); }, { nrm: (p, n) => { b.grad(p, n); } }); for (const s of [1, -1]) { g.grid(24, 40, true, (i, j, q) => { b.armPt(-0.12 + 1.12 * (j / 39), (i / 24) * Math.PI * 2, 0, q); q[0] *= s; }, (_i, j, p, _n, A) => { col(A); b.wArm(s, -0.12 + 1.12 * (j / 39), p, A.w); }, { flip: s < 0, nrm: (p, n) => { b.grad(p, n); } }); g.grid(28, 44, true, (i, j, q) => { b.legPt(b.H[1] + 0.02 - (b.H[1] + 0.02 - 0.09) * (j / 43), (i / 28) * Math.PI * 2, 0, q); q[0] *= s; }, (_i, _j, p, _n, A) => { col(A); b.wLeg(s, p[1], p, A.w); }, { flip: s > 0, nrm: (p, n) => { b.grad(p, n); } }); } }
-    console.log('figur', g.n, 'hörn', g.idx.length / 3, 'trianglar', Math.round(performance.now() - t0), 'ms'); const { root, bones, skel } = makeSkeleton(b); const me = new THREE.SkinnedMesh(g.build(), charMaterial(at.tex)); me.add(root); me.bind(skel, new THREE.Matrix4()); me.frustumCulled = false; me.userData.depth = c.dm; if (o.jaw) { bones[B.jaw]!.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), o.jaw); bones[B.jaw]!.updateMatrix(); } if (o.lid) for (const k of [B.lidL, B.lidR]) { bones[k]!.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), o.lid); bones[k]!.updateMatrix(); } me.rotation.y = o.ry ?? 0; c.holder.add(me);
+    console.log('figur', g.n, 'hörn', g.idx.length / 3, 'trianglar', Math.round(performance.now() - t0), 'ms'); const { root, bones, skel } = makeSkeleton(b); const me = new THREE.SkinnedMesh(g.build(), charMaterial(bildtextur(at.cv))); me.add(root); me.bind(skel, new THREE.Matrix4()); me.frustumCulled = false; me.userData.depth = c.dm; if (o.jaw) { bones[B.jaw]!.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), o.jaw); bones[B.jaw]!.updateMatrix(); } if (o.lid) for (const k of [B.lidL, B.lidR]) { bones[k]!.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), o.lid); bones[k]!.updateMatrix(); } me.rotation.y = o.ry ?? 0; c.holder.add(me);
   },
 };

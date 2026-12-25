@@ -11,6 +11,8 @@ import { seatPos, type CarBody } from '../../shared/sim/drive.ts';
 import { B_AIM, B_CROUCH, B_FIRE, B_HORN, B_JUMP, B_RELOAD, B_SPRINT, B_WALK, eyeH, type Input } from '../../shared/sim/move.ts';
 import type { MeRow, Snap, ToClient, WorldRow } from '../../shared/net/proto.ts';
 import { AF } from '../../shared/net/proto.ts';
+import { transportGeo } from '../models/loot.ts';
+import { carGeo } from '../models/vehicles.ts';
 import { FX } from '../render/fx.ts';
 import { Ambient } from '../render/ambient.ts';
 import type { DynLight, Gfx } from '../render/gfx.ts';
@@ -59,7 +61,9 @@ export class Game {
     const me = o.me; this.p.ack(me); if (o.eco) this.things.eco(o.eco); if (o.F) this.fx.sync(o.F); if (me.hp < this.lastHp - 0.5 && me.st < 2) { this.hurtV = Math.min(1, this.hurtV + (this.lastHp - me.hp) / 45); } this.lastHp = me.hp; if (!this.ready && this.s.ready) { this.cam.yaw = this.s.actors.get(this.s.id)?.yaw ?? 0; }
   }
   /** Väntar in första bilden av världen och bygger figurerna runt spelaren. */
-  async begin(tick: (n: number, of: number) => void): Promise<void> { while (!this.s.ready && !this.over) await new Promise((r) => setTimeout(r, 15)); if (this.over) return; const m = this.p.mv; let last = performance.now(); await this.actors.warm(V.set(m.x, m.y, m.z).clone(), 70, async (n, of) => { tick(n, of); if (performance.now() - last > 40) { await new Promise((r) => setTimeout(r, 0)); last = performance.now(); } }); this.st.update(1); this.ready = true; this.fade = 1; }
+  async begin(tick: (n: number, of: number) => void): Promise<void> { while (!this.s.ready && !this.over) await new Promise((r) => setTimeout(r, 15)); if (this.over) return; const m = this.p.mv; let last = performance.now(); this.g.varma([...this.st.forbered(), [this.build.material, false]]); const fordon = this.fordon(); /* sidan har ledigt medan ateljén syr */ await this.actors.warm(V.set(m.x, m.y, m.z).clone(), 70, async (n, of) => { tick(n, of); if (performance.now() - last > 40) { await new Promise((r) => setTimeout(r, 0)); last = performance.now(); } }); await fordon; this.st.update(1); this.ready = true; this.fade = 1; }
+  /** Bygger alla sorters fordon i förväg, så att det inte hackar första gången de kommer körande. */
+  private async fordon(): Promise<void> { for (const f of [...Object.keys(CARS).map((k) => () => carGeo(k)), ...(['boat', 'train', 'plane'] as const).map((k) => () => transportGeo(k))]) { f(); await new Promise((r) => setTimeout(r, 0)); } }
 
   // ---------- Händelser från servern ----------
   private ev(e: Ev): void {

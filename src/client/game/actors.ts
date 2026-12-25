@@ -5,7 +5,9 @@ import { CARS } from '../../shared/data/cars.ts';
 import { GUNS, MELEE } from '../../shared/data/items.ts';
 import { EMOTES } from '../../shared/data/emotes.ts';
 import { AF } from '../../shared/net/proto.ts';
-import { Character } from '../char/character.ts';
+import { atelje } from '../char/atelje.ts';
+import { Character, type Bar } from '../char/character.ts';
+import type { FigOpt } from '../char/bygg.ts';
 import { ElkMesh } from '../models/loot.ts';
 import type { DynLight, Gfx } from '../render/gfx.ts';
 import type { Cars } from './cars.ts';
@@ -14,10 +16,12 @@ import type { RActor, Sync } from './sync.ts';
 /** Det vi själva vet om vår egen figur innan servern hunnit svara. */
 export interface OwnState { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; pitch: number; ay: number; ap: number; cr: number; gr: boolean; sprint: boolean; swim: boolean; climb: boolean; k: string; ads: number; swing: number; swingK: string; reload: number; hide: boolean; fire: boolean }
 export class ActorView {
-  c: Character | null = null; elk: ElkMesh | null = null; acc = 0; ready = 0; ads = 0; climb = 0; draw = 0; thrT = -1; k = ''; fl = -1; seat = -1; vis = false; d = 0; n = 0; steer = 0; fade = 0; lastY = 0; vy = 0; foot = 0; look = 0; gone = false;
+  c: Character | null = null; elk: ElkMesh | null = null; acc = 0; ready = 0; ads = 0; climb = 0; draw = 0; thrT = -1; k = ''; fl = -1; seat = -1; vis = false; d = 0; n = 0; steer = 0; fade = 0; lastY = 0; vy = 0; foot = 0; look = 0; /** beställd hos ateljén */ vantar = false;
   constructor(public a: RActor) {}
 }
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), SC = new THREE.Vector3(), SPH = new THREE.Sphere(new THREE.Vector3(), 1.7), FR = new THREE.Frustum(); const FLIP = new THREE.Matrix4().makeRotationY(Math.PI);
+/** Vad flaggorna säger att figuren har på sig utanpå kläderna. */
+const bar = (fl: number): Bar => ({ mask: !!(fl & AF.mask), vest: fl & AF.vest2 ? 2 : fl & AF.vest ? 1 : 0, bag: !!(fl & AF.bag) });
 const WORK = new Set(['open', 'pick', 'drill', 'pc', 'hgrab', 'hpick', 'hdrill', 'van', 'call', 'load', 'armory', 'harvest', 'feed', 'clone', 'seize', 'leta', 'sow', 'fuel', 'soda', 'desk', 'job', 'cut', 'carpick', 'shop', 'trade']); const KNEEL = new Set(['revive', 'cuff', 'strip']);
 
 export class Actors {
@@ -26,12 +30,16 @@ export class Actors {
   add(a: RActor): void { this.list.set(a.id, new ActorView(a)); }
   remove(id: number): void { const v = this.list.get(id); if (!v) return; this.list.delete(id); this.drop(v); }
   private drop(v: ActorView): void { if (v.c) { v.c.group.removeFromParent(); v.c.dispose(); v.c = null; } if (v.elk) { v.elk.group.removeFromParent(); v.elk = null; } }
-  private build(v: ActorView): void {
-    const a = v.a, w = this.g.world.mat; if (a.info.kind === 'elk') { v.elk = new ElkMesh(w.world, w.depth); this.g.scene.add(v.elk.group); return; }
-    const pl = a.info.kind === 'pl', own = a.id === this.s.id; v.c = new Character(a.info.look, { world: w.world, depth: w.depth }, { cop: pl && a.info.team === 2 || a.info.kind === 'desk', q: own ? 1 : pl ? 0.8 : 0.42, atlas: pl ? 1024 : 512 }); v.fl = -1; v.k = '\u0000'; v.c.pose.yaw = a.yaw; this.g.scene.add(v.c.group);
-  }
+  /** Ställer ut en älg direkt, eller ger måtten på figuren som ska sys. */
+  private opt(v: ActorView): FigOpt | null { const a = v.a, w = this.g.world.mat, i = a.info; if (i.kind === 'elk') { v.elk = new ElkMesh(w.world, w.depth); this.g.scene.add(v.elk.group); return null; } const pl = i.kind === 'pl'; return { cop: pl && i.team === 2 || i.kind === 'desk', q: a.id === this.s.id ? 1 : pl ? 0.8 : 0.42, atlas: pl ? 1024 : 512 }; }
+  private ut(v: ActorView, c: Character): void { v.c = c; v.fl = -1; v.k = '\u0000'; c.pose.yaw = v.a.yaw; this.g.scene.add(c.group); }
+  private build(v: ActorView): void { const o = this.opt(v), w = this.g.world.mat; if (o) this.ut(v, new Character(v.a.info.look, { world: w.world, depth: w.depth }, o, bar(v.a.fl))); }
+  /** Beställer figuren hos ateljén. Den ställs ut när den är klar, om någon fortfarande står där. */
+  private async be(v: ActorView): Promise<void> { const o = this.opt(v), w = this.g.world.mat; if (!o) return; v.vantar = true; const c = await Character.skapa(v.a.info.look, { world: w.world, depth: w.depth }, o, bar(v.a.fl), v.a.info.kind === 'pl'); v.vantar = false; if (this.list.get(v.a.id) === v && !v.c) this.ut(v, c); else c.dispose(); }
   /** Bygger allt i närheten på en gång (under laddskärmen). */
-  async warm(cam: THREE.Vector3, r: number, tick: (n: number, of: number) => Promise<void>): Promise<void> { const l = [...this.list.values()].filter((v) => !v.c && !v.elk && Math.hypot(v.a.x - cam.x, v.a.z - cam.z) < r).sort((p, q) => +(q.a.id === this.s.id) - +(p.a.id === this.s.id)); let i = 0; for (const v of l) { this.build(v); await tick(++i, l.length); } }
+  async warm(cam: THREE.Vector3, r: number, tick: (n: number, of: number) => Promise<void>): Promise<void> { const l = [...this.list.values()].filter((v) => !v.c && !v.elk && Math.hypot(v.a.x - cam.x, v.a.z - cam.z) < r).sort((p, q) => +(q.a.id === this.s.id) - +(p.a.id === this.s.id)); let i = 0; if (this.tradar) await Promise.all(l.map((v) => this.be(v).then(() => tick(++i, l.length)))); else for (const v of l) { this.build(v); await tick(++i, l.length); } }
+  /** Syr ateljén? Testskript som kör bild för bild syr på plats i stället, så att ingen saknas på bilden. */
+  private get tradar(): boolean { return atelje.pa && !this.direkt; } direkt = false;
   get(id: number): ActorView | undefined { return this.list.get(id); }
   shoot(id: number, gun: string): void { const v = this.list.get(id); if (!v) return; v.ready = 2.6; const g = GUNS[gun]; v.c?.rig.shoot(g ? clamp(g.kick * 22, 0.5, 1.9) : 1); }
 
@@ -39,17 +47,17 @@ export class Actors {
     this.t += dt; const cam = this.g.cam, cp = cam.position; FR.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, M2.copy(cam.matrixWorld).invert())); this.queue.length = 0; const me = this.s.actors.get(this.s.id);
     for (const v of this.list.values()) {
       const a = v.a, o = own && a.id === this.s.id ? own : null; const x = o ? o.x : a.x, y = o ? o.y : a.y, z = o ? o.z : a.z; v.d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); const pl = a.info.kind === 'pl';
-      if (!v.c && !v.elk) { if (v.d < (pl ? 190 : 115)) this.queue.push(v); continue; } if (!pl && v.d > 210) { this.drop(v); continue; } v.acc += dt; v.n++;
+      if (!v.c && !v.elk) { if (!v.vantar && v.d < (pl ? 190 : 115)) this.queue.push(v); continue; } if (!pl && v.d > 210) { this.drop(v); continue; } v.acc += dt; v.n++;
       const dy = y - v.lastY; v.vy = damp(v.vy, dt > 0 ? clamp(dy / dt, -30, 30) : 0, 20, dt); v.lastY = y; SPH.center.set(x, y + 1, z); v.vis = v.d < 190 && (v.d < 4 || FR.intersectsSphere(SPH));
       if (v.elk) { const g = v.elk.group; g.visible = v.vis; g.position.set(x, y, z); g.rotation.y = a.yaw + Math.PI; if (v.vis) v.elk.update(v.acc, Math.hypot(a.vx, a.vz), a.st === 2); v.acc = 0; continue; }
       this.one(v, dt, o, x, y, z, me);
     }
-    if (this.queue.length) { this.queue.sort((p, q) => p.d - q.d); for (let i = 0; i < this.budget && i < this.queue.length; i++) this.build(this.queue[i]!); }
+    if (this.queue.length) { this.queue.sort((p, q) => p.d - q.d); const bg = this.tradar; for (const v of this.queue.slice(0, bg ? Math.max(0, atelje.plats - atelje.ute) : this.budget)) if (bg) void this.be(v); else this.build(v); }
   }
 
   private one(v: ActorView, dt: number, o: OwnState | null, x: number, y: number, z: number, me: RActor | undefined): void {
     const a = v.a, c = v.c!, P = c.pose, fl = a.fl, k = o ? o.k : a.k; const pl = a.info.kind === 'pl';
-    if (fl !== v.fl) { v.fl = fl; c.gear({ mask: !!(fl & AF.mask), vest: fl & AF.vest2 ? 2 : fl & AF.vest ? 1 : 0, bag: !!(fl & AF.bag) }); }
+    if (fl !== v.fl) { v.fl = fl; c.gear(bar(fl)); }
     const kk = a.st ? '' : k; if (kk !== v.k) { v.k = kk; v.draw = GUNS[kk] ? 1 : 0.6; c.hold(kk); } v.draw = Math.max(0, v.draw - dt * (GUNS[kk] ? 1 / Math.max(0.2, GUNS[kk]!.draw) : 4)); v.ready = Math.max(0, v.ready - dt); const aim = o ? o.ads > 0.05 : !!(fl & AF.aim); if (aim || (o ? o.fire : !!(fl & AF.fire))) v.ready = 1.6; v.ads = o ? o.ads : damp(v.ads, aim && !!GUNS[kk] ? 1 : 0, 12, dt); const cl = o ? o.climb : !!(fl & AF.climb); v.climb = cl ? Math.min(1, v.climb + dt * 2.6) : 0; if (a.thr >= 0) { a.thr += dt / 0.8; if (a.thr >= 1) a.thr = -1; } if (a.swing >= 0) { a.swing += dt / ((MELEE[a.swingK] ?? MELEE['']!).rate * 0.95); if (a.swing >= 1) a.swing = -1; } if (a.reload >= 0) { a.reload += dt / a.relD; if (a.reload >= 1 || (!o && a.reload > 0.3 && !(fl & AF.rel))) a.reload = -1; }
     const car = a.car ? this.cars.get(a.car) : undefined; c.group.visible = v.vis && !(o && o.hide); if (!v.vis && v.d > 8) { c.group.position.set(x, y, z); if (v.acc > 0.5) v.acc = 0.5; return; } const every = o || v.d < 26 ? 1 : v.d < 55 ? 2 : v.d < 95 ? 4 : 7; const go = (v.n + a.id) % every === 0; c.level(!o && v.d > this.g.world.lodDist * 0.26 ? 1 : 0);
     if (car && car.m) { // sitter i bil

@@ -41,13 +41,13 @@ export class Gfx {
   }
   async build(progress: (t: string, p: number) => void): Promise<void> {
     const tick = () => new Promise<void>((r) => setTimeout(r, 0));
-    G.uNoise.value = makeNoiseTexture(); progress('Målar texturer', 0.1); await tick(); this.tq = this.q.tex; buildTextures(this.r, this.q.tex); progress('Hämtar modeller', 0.18); await buildModelTextures(this.r, this.q.tex >= 512 ? 1024 : 512);
-    progress('Syr kläder', 0.22); await tick(); buildSew(sewK(this.q.tex)); progress('Bygger Norrhamn', 0.25); await tick(); this.world.build(); progress('Hänger dörrar', 0.55); await tick();
+    const ark = buildSew(sewK(this.q.tex)); /* sys i bakgrunden medan staden byggs */ G.uNoise.value = makeNoiseTexture(); progress('Målar texturer', 0.1); await tick(); this.tq = this.q.tex; buildTextures(this.r, this.q.tex); progress('Hämtar modeller', 0.18); await buildModelTextures(this.r, this.q.tex >= 512 ? 1024 : 512);
+    progress('Bygger Norrhamn', 0.22); await tick(); this.world.build(); progress('Hänger dörrar', 0.55); await tick();
     this.fix = new Fixtures(this.m, { world: this.world.mat.world, glass: this.glass, depth: this.world.mat.depth }); this.scene.add(this.fix.group);
-    progress('Tänder gatlyktorna', 0.6); await tick(); this.vol.bake(); this.apply(this.quality); progress('Klart', 1);
+    progress('Tänder gatlyktorna', 0.6); await tick(); this.vol.bake(); this.apply(this.quality); progress('Syr kläder', 0.95); await ark; progress('Klart', 1);
   }
   apply(q: Quality): void {
-    this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); buildSew(sewK(s.tex)); void buildModelTextures(this.r, s.tex >= 512 ? 1024 : 512); }
+    this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); void buildSew(sewK(s.tex)); void buildModelTextures(this.r, s.tex >= 512 ? 1024 : 512); }
     this.shadow.setDistance(s.dist); this.shadow.setSize(s.shadow); this.post.opt = { ao: s.ao, vol: s.vol, bloom: true, msaa: s.msaa, sharpen: true }; this.world.grass.setRadius(s.grass); this.world.lodDist = s.lod; G.uLow.value = s.low; this.scale = Math.min(this.scale, 1); this.resize(this.cssW, this.cssH);
   }
   resize(w: number, h: number, dpr = Math.min(window.devicePixelRatio || 1, 2)): void {
@@ -57,6 +57,23 @@ export class Gfx {
     const k = this.scale * this.q.scale, w = Math.round(this.canvas.width * k), h = Math.round(this.canvas.height * k); this.post.setSize(w, h);
     if (this.q.refl) { const rw = Math.round(w * this.q.refl), rh = Math.round(h * this.q.refl); if (!this.rRT || this.rRT.width !== rw || this.rRT.height !== rh) { this.rRT?.dispose(); this.rRT = new THREE.WebGLRenderTarget(rw, rh, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true }); G.uRefl.value = this.rRT.texture; } }
     else { this.rRT?.dispose(); this.rRT = null; }
+  }
+  /** Bygger grafikprogrammen för material som inte har synts än, så att bilden inte stannar första gången. true = ritas i många exemplar. */
+  varma(l: [THREE.Material, boolean][]): void {
+    const s = new THREE.Scene(), g = new THREE.BoxGeometry(), vit = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3); for (const [m, inst] of l) { for (const u of Object.values((m as THREE.ShaderMaterial).uniforms ?? {})) if ((u.value as THREE.CanvasTexture | null)?.isCanvasTexture) this.r.initTexture(u.value as THREE.Texture); if (!inst) s.add(new THREE.Mesh(g, m)); else for (const c of [vit, null]) { const o = new THREE.InstancedMesh(g, m, 1); o.instanceColor = c; s.add(o); } }
+    const old = this.r.getRenderTarget(); this.r.setRenderTarget(this.post.hdr); this.r.compile(s, this.cam); this.r.setRenderTarget(old);
+  }
+  /** Startar bygget av alla grafikprogram på en gång, så att drivrutinen kan göra dem samtidigt i stället för ett i taget. */
+  async kompilera(): Promise<void> {
+    if (!this.r.extensions.has('KHR_parallel_shader_compile')) return; /* då finns inget att vinna */
+    const sk = new Map<string, [THREE.Material, boolean]>(); this.scene.traverse((o) => { const d = o.userData.depth as THREE.Material | undefined, i = !!(o as THREE.InstancedMesh).isInstancedMesh; if (d && !(o as THREE.SkinnedMesh).isSkinnedMesh) sk.set(d.uuid + i, [d, i]); }); this.varma([...sk.values()]);
+    const old = this.r.getRenderTarget(); this.r.setRenderTarget(this.post.hdr); const k = this.r.compileAsync(this.scene, this.cam); this.r.setRenderTarget(old); await k;
+  }
+  /** Skickar stadens alla modeller till grafikkortet under laddningen, så att det inte hackar när man vänder sig om. Bara en triangel av varje ritas. */
+  skicka(): void {
+    const s = new THREE.Scene(), m = new THREE.ShaderMaterial({ vertexShader: 'void main(){ gl_Position=vec4(position*1e-6-vec3(2.,2.,0.),1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }', depthTest: false, depthWrite: false }), G2 = new Set<THREE.BufferGeometry>(), rt = new THREE.WebGLRenderTarget(4, 4);
+    this.scene.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && !(q as THREE.SkinnedMesh).isSkinnedMesh && !(q.geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry && q.geometry.getAttribute('position') && q.geometry.drawRange.count === Infinity) G2.add(q.geometry); });
+    for (const g of G2) { g.setDrawRange(0, 3); const o = new THREE.Mesh(g, m); o.frustumCulled = false; s.add(o); } const old = this.r.getRenderTarget(); this.r.setRenderTarget(rt); this.r.render(s, this.cam); this.r.setRenderTarget(old); for (const g of G2) g.setDrawRange(0, Infinity); rt.dispose(); m.dispose();
   }
   private pickLights(): void {
     const p = this.cam.position; const l = this.lights.map((x) => ({ x, k: (x.pri ?? 0) * 100 + (x.c[0] + x.c[1] + x.c[2]) * x.r / (1 + Math.max(0, Math.hypot(x.x - p.x, x.y - p.y, x.z - p.z) - x.r * 0.5) ** 1.5) })).sort((a, b) => b.k - a.k).slice(0, MAX_DL);

@@ -17,8 +17,8 @@ export function arg(x: number, y: number, z: number, ny: number, ao: number, bla
 }
 /** Ställer figuren i g och ger tillbaka benens matriser så att saker kan fästas i händerna. */
 export function gjut(g: Geo, look: Partial<Look>, pose: Partial<Pose>, o: { sek?: number; q?: number; mossa?: number; blank?: (x: number, y: number, z: number) => number } = {}): THREE.Matrix4[] {
-  const L = { ...DEFAULT_LOOK, neck: 0, wrist: 0, tat: [], ...look }, q = o.q ?? 0.55, F = new Figure(L, { q }), R = new Rig(F.b), P = { ...pose0(), dt: 1 / 60, ...pose }; for (let i = 0; i < (o.sek ?? 1.2) * 60; i++) R.update(P); R.write(F.bones);
-  const h = new CG(), T = new Tailor(h, F.b, q), W = new Gear(h, F.b, F.H, F.at, q, T), H = new Hair(h, F.H, q, o.mossa ? 1 : 0, hatRim(o.mossa ?? 0, true)); H.build(); H.beard(); if (o.mossa) W.policeHat(o.mossa);
+  const L = { ...DEFAULT_LOOK, neck: 0, wrist: 0, tat: [], ...look }, q = o.q ?? 0.55, F = new Figure(L, { q }), K = F.bygge!, R = new Rig(F.b), P = { ...pose0(), dt: 1 / 60, ...pose }; for (let i = 0; i < (o.sek ?? 1.2) * 60; i++) R.update(P); R.write(F.bones);
+  const h = new CG(), T = new Tailor(h, F.b, q), W = new Gear(h, F.b, K.H, K.at, q, T), H = new Hair(h, K.H, q, o.mossa ? 1 : 0, hatRim(o.mossa ?? 0, true)); H.build(); H.beard(); if (o.mossa) W.policeHat(o.mossa);
   const S = F.bones.map((b, i) => b.matrixWorld.clone().multiply(F.skel.boneInverses[i]!).elements), bones = F.bones.map((b) => b.matrixWorld.clone());
   for (const a of [F.main, h.build()]) {
     const A = (k: string) => a.getAttribute(k).array, p = A('position'), nr = A('normal'), si = A('skinIndex'), sw = A('skinWeight'), uv = A('aUv'), col = A('aCol'), mt = A('aMat'), N = p.length / 3, id = new Int32Array(N).fill(-1), bak = new Int32Array(N).fill(-1), Y = new Float32Array(N);

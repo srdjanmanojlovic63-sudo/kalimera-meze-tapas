@@ -5,7 +5,7 @@ import { noise3 } from '../../shared/rng.ts';
 import { COL, type Look } from '../../shared/data/look.ts';
 import { mixc, shade, type Geo, type Layer } from '../render/geo.ts';
 import { B, cone, ell, smax, smin, type Body } from './body.ts';
-import { C_CLOTH, C_GLOSS, C_METAL, orient, wt, type CG, type V3, type Wt } from './cg.ts';
+import { C_CLOTH, C_GLOSS, C_METAL, orient, wt, type CG, type Falt, type V3, type Wt } from './cg.ts';
 import { type Skal, type Tailor, on, type Surf } from './cloth.ts';
 import { D, Hair } from './hair.ts';
 import { torus, type Head, type Region } from './head.ts';
@@ -115,13 +115,15 @@ export class Gear {
 }
 
 // ====================================================================== väst, väska och bälte
+/** Punkterna och trianglarna i figurens kropp med kläder. */
+export type Kropp = Pick<Falt, 'pos' | 'idx'>;
 /** Klädernas profil i planen x = ±xs: största avståndet från (y0, z0) i riktningen f (0 = framåt, π/2 = rakt upp, π = bakåt). */
-function profil(G: THREE.BufferGeometry, xs: number[], y0: number, z0: number, yMax: number): (f: number) => number {
-  const P = G.getAttribute('position').array, I = G.getIndex()!.array, n = 90, R = new Float32Array(n + 1), e: number[] = [0, 0, 0, 0];
+function profil(G: Kropp, xs: number[], y0: number, z0: number, yMax: number): (f: number) => number {
+  const P = G.pos, I = G.idx, n = 90, R = new Float32Array(n + 1), e: number[] = [0, 0, 0, 0];
   for (let t = 0; t < I.length; t += 3) { const a = I[t]! * 3, b = I[t + 1]! * 3, c = I[t + 2]! * 3; for (const x of xs) for (const X of [x, -x]) { const d = [P[a]! - X, P[b]! - X, P[c]! - X]; if ((d[0]! > 0) === (d[1]! > 0) && (d[1]! > 0) === (d[2]! > 0)) continue; let m = 0; for (const [i, j, p, q] of [[0, 1, a, b], [1, 2, b, c], [2, 0, c, a]] as const) if ((d[i]! > 0) !== (d[j]! > 0) && m < 4) { const k = d[i]! / (d[i]! - d[j]!); e[m++] = lerp(P[p + 1]!, P[q + 1]!, k); e[m++] = lerp(P[p + 2]!, P[q + 2]!, k); } if (m < 4) continue; for (let k = 0; k <= 4; k++) { const y = lerp(e[0]!, e[2]!, k / 4), dy = y - y0, dz = lerp(e[1]!, e[3]!, k / 4) - z0; if (y > yMax || dy < 0) continue; const h = Math.round((Math.atan2(dy, dz) / PI) * n), r = Math.hypot(dy, dz); if (r > R[h]!) R[h] = r; } } }
   return (f) => { const h = clamp(Math.round((f / PI) * n), 2, n - 2); let m = 0; for (let k = -2; k <= 2; k++) m = Math.max(m, R[h + k]!); return m; };
 }
-export function buildVest(g: CG, T: Tailor, b: Body, at: Atlas, kind: 1 | 2, cop: boolean, skal: Skal, kropp: THREE.BufferGeometry): void {
+export function buildVest(g: CG, T: Tailor, b: Body, at: Atlas, kind: 1 | 2, cop: boolean, skal: Skal, kropp: Kropp): void {
   const c = cop ? (kind === 1 ? 0x16203c : 0x1c2436) : kind === 1 ? 0x5a4632 : 0x3a3e34, q = Math.max(0.6, T.q); const y0 = b.waist + (kind === 1 ? 0.02 : 0.055), e0 = 0.014; const wT = T.wT; const front = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
   /** Fram- och bakplatta plus kardborreband i sidorna */
   const R = at.alloc(256, 160); at.draw(R, (x, w, h) => { x.textAlign = 'center'; x.textBaseline = 'middle'; if (cop) { x.fillStyle = css(POLIS_Y); x.font = `800 ${h * 0.34}px "Barlow Condensed"`; x.fillText('POLIS', w * 0.25, h * 0.45, w * 0.235); x.font = `800 ${h * 0.21}px "Barlow Condensed"`; x.fillText('POLIS', w * 0.75, h * 0.25, w * 0.125); } else if (kind === 1) { x.fillStyle = '#c8c8c4'; for (const u of [0.25, 0.75]) { x.save(); x.translate(w * u, h * 0.45); x.rotate(0.06); x.fillRect(-w * 0.14, -h * 0.03, w * 0.28, h * 0.055); x.rotate(-0.12); x.fillRect(-w * 0.13, h * 0.14, w * 0.26, h * 0.05); x.restore(); } } });

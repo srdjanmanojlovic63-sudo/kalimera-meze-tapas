@@ -51,6 +51,8 @@ export class Structures {
   inst: Instancer; group = new THREE.Group(); private mov = new Map<number, Mover>(); private deps = new Map<number, DepInfo>(); private pieces = new Map<number, PieceInfo>(); private wires: THREE.Mesh | null = null; private wireT = -1; private volT = -1; private time = 0; private lodT = 0; private dbl: THREE.ShaderMaterial; private post = new THREE.Group(); private pmat: THREE.ShaderMaterial | null = null; private region: { x0: number; z0: number; x1: number; z1: number } | null = null;
   constructor(private g: Gfx, private wm: THREE.Material, private dm: THREE.Material, private col: CollisionWorld) { this.inst = new Instancer(dm); this.dbl = worldMaterial({ double: true }); this.group.add(this.inst.group, this.post); g.scene.add(this.group); }
 
+  /** Material och bilder som annars hade gjorts först när någon bygger något. */
+  forbered(): [THREE.Material, boolean][] { this.pmat ??= signMaterial(posterAtlas()); return [[this.wm, true], [this.dbl, true], [this.dbl, false], [this.dm, true], [this.g.glass, true], [this.pmat, false]]; }
   piece(p: PieceInfo | null, id: number): void {
     const o = this.pieces.get(id); if (!o !== !p && this.deps.size) this.wireT = 0.15; this.touch((p ?? o)?.x, (p ?? o)?.z); if (!p) { this.pieces.delete(id); this.inst.del('P' + id); return; } this.pieces.set(id, p);
     const h = p.hp / 100, v = 0.94 + 0.1 * hash2(p.id, 3); COL.setRGB(v * (0.5 + 0.5 * h), v * (0.42 + 0.58 * h), v * (0.4 + 0.6 * h)); const rm = p.k === 'roof' ? p.h ?? 0 : 0; this.inst.set('P' + id, `${p.k}${p.g}.${rm}`, () => pieceGeo(p.k as PieceKind, p.g, rm), this.wm, mat(p.x, p.y, p.z, p.yaw, 1, p.k === 'ramp' ? p.h ?? 1 : 1, 1), COL);

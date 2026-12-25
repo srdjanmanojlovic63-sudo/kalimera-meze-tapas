@@ -4,7 +4,8 @@ import { CARS } from '../../shared/data/cars.ts';
 import { CF } from '../../shared/net/proto.ts';
 import { CITY, WATER_Y } from '../../shared/world/map.ts';
 import { F_SIGHT } from '../../shared/world/collide.ts';
-import { BIRDS, LOOPS, RECIPES_SND } from '../audio/synth.ts';
+import { ALLA_LJUD, recept } from '../audio/synth.ts';
+import { atelje } from '../char/atelje.ts';
 import { Music } from '../audio/music.ts';
 import type { Settings } from './settings.ts';
 import type { Game } from './game.ts';
@@ -23,9 +24,12 @@ export class Sfx {
   private impulse(sec: number, k: number): AudioBuffer { const c = this.ctx!, n = Math.floor(sec * c.sampleRate), b = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let y = 0; for (let i = 0; i < n; i++) { const t = i / n; const cf = 0.55 * (1 - t) + 0.05; y += ((Math.random() * 2 - 1) - y) * cf; d[i] = y * Math.pow(1 - t, k) * (i < 400 ? i / 400 : 1); } for (const [t, g] of [[0.031, 0.7], [0.067, 0.5], [0.11, 0.35]] as const) { const i = Math.floor((t + ch * 0.004) * c.sampleRate); d[i] = (d[i] ?? 0) + g; } } return b; }
   volumes(): void { if (!this.ctx) return; const s = this.set, t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.muted ? 0 : s.master, t, 0.03); this.fx.gain.setTargetAtTime(s.sfx, t, 0.03); this.amb.gain.setTargetAtTime(s.amb, t, 0.03); this.mus.gain.setTargetAtTime(s.music * 1.6, t, 0.03); }
   mute(m: boolean): void { this.muted = m; this.volumes(); }
-  private get(k: string): AudioBuffer | null { let b = this.buf.get(k); if (b) return b; const r = k.startsWith('bird') ? BIRDS[+k.slice(4)] : LOOPS[k] ?? RECIPES_SND[k]; if (!r || !this.ctx) return null; const s = r(this.ctx.sampleRate); b = this.ctx.createBuffer(1, s.d.length, this.ctx.sampleRate); b.copyToChannel(s.d as Float32Array<ArrayBuffer>, 0); this.buf.set(k, b); return b; }
+  private get(k: string): AudioBuffer | null { const b = this.buf.get(k); if (b) return b; const r = recept(k); return r && this.ctx ? this.lagg(k, r(this.ctx.sampleRate).d as Float32Array<ArrayBuffer>) : null; }
+  private lagg(k: string, d: Float32Array<ArrayBuffer>): AudioBuffer { const c = this.ctx!, b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); this.buf.set(k, b); return b; }
   /** Räknar fram vanliga ljud i förväg så att det inte hackar mitt i spelet. */
-  async warm(): Promise<void> { if (!this.ctx) return; let t = performance.now(); for (const k of [...Object.keys(RECIPES_SND), ...Object.keys(LOOPS)]) { this.get(k); if (performance.now() - t > 14) { await new Promise((r) => setTimeout(r, 4)); t = performance.now(); } } }
+  async warm(): Promise<void> {
+    if (!this.ctx) return; const alla = ALLA_LJUD(), sr = this.ctx.sampleRate; while (atelje.pa && alla.length) { const nu = alla.splice(0, 5).filter((k) => !this.buf.has(k)), l = nu.length ? await atelje.ljud(sr, nu) : []; if (!l) break; for (const [k, d] of l) if (!this.buf.has(k)) this.lagg(k, d); }
+    let t = performance.now(); for (const k of alla) { this.get(k); if (performance.now() - t > 14) { await new Promise((r) => setTimeout(r, 4)); t = performance.now(); } } }
 
   private out(k: string, pos: P3 | undefined, vol: number, rate: number, far: number, bright = 1, send = 0.35, delay = 0): void {
     const c = this.ctx; if (!c || c.state !== 'running' || this.voices > 44) return; let g = vol, cut = 20000 * bright, d = 0; if (pos) { d = Math.hypot(pos.x - this.L.x, pos.y - this.L.y, pos.z - this.L.z); if (d > far) return; g *= Math.pow(1 - d / far, 1.5) / (1 + d * 0.035); cut = Math.max(500, cut * Math.exp(-d / 85)); if (d > 1.5 && this.game && this.blocked(pos)) { cut = Math.min(cut, 1500); g *= 0.62; } } if (g < 0.004) return; const b = this.get(k); if (!b) return;

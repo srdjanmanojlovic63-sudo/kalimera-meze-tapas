@@ -13,9 +13,12 @@ if (args.has('--if-missing')) { // bygg bara om något saknas eller har ändrats
 }
 if (!dev) rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 const common = { bundle: true, logLevel: 'info', target: 'es2022', loader: { '.woff2': 'binary', '.css': 'text' }, sourcemap: dev ? 'inline' : false, minify: !dev, legalComments: dev ? 'none' : 'eof' };
-// Simuleringen bäddas in som text så att den kan starta i en arbetstråd utan egen fil
-const sim = existsSync(join(root, 'src/client/worker.ts')) ? (await esbuild.build({ ...common, sourcemap: false, entryPoints: [join(root, 'src/client/worker.ts')], write: false, platform: 'browser', format: 'iife', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning' })).outputFiles[0].text : '';
-const worker = { name: 'worker', setup(b) { b.onResolve({ filter: /^worker:sim$/ }, () => ({ path: 'sim', namespace: 'worker' })); b.onLoad({ filter: /.*/, namespace: 'worker' }, () => ({ contents: 'export default ' + JSON.stringify(sim), loader: 'js' })); } };
+// Arbetstrådarna bäddas in som text så att de kan starta utan egna filer: simuleringen (sim) och den som syr figurer (atelje).
+// Ateljén behöver bara three:s matematik och geometri, inte renderaren, och inga färdiga modeller
+const slim = { name: 'slim', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: join(root, 'node_modules/three/src/Three.Core.js') })); b.onResolve({ filter: /^models:pack$/ }, () => ({ path: 'tom', namespace: 'slim' })); b.onLoad({ filter: /.*/, namespace: 'slim' }, () => ({ contents: 'export default new Uint8Array(0)', loader: 'js' })); } };
+const trad = async (entry, plugins = []) => (await esbuild.build({ ...common, sourcemap: false, entryPoints: [join(root, entry)], write: false, platform: 'browser', format: 'iife', plugins, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning' })).outputFiles[0].text;
+const TRADAR = { sim: await trad('src/client/worker.ts'), atelje: await trad('src/client/char/atelje_trad.ts', [slim]) }; if (args.has('--storlek')) for (const k in TRADAR) console.log(k, TRADAR[k].length);
+const worker = { name: 'worker', setup(b) { b.onResolve({ filter: /^worker:/ }, (a) => ({ path: a.path.slice(7), namespace: 'worker' })); b.onLoad({ filter: /.*/, namespace: 'worker' }, (a) => ({ contents: 'export default ' + JSON.stringify(TRADAR[a.path]), loader: 'js' })); } };
 // Färdiga 3D-modeller packas ihop till en enda bit data
 const packDir = join(root, 'src/client/models/pack');
 const models = { name: 'models', setup(b) { b.onResolve({ filter: /^models:pack$/ }, () => ({ path: 'pack', namespace: 'models' })); b.onLoad({ filter: /.*/, namespace: 'models' }, () => { const files = existsSync(packDir) ? readdirSync(packDir).filter((f) => f.endsWith('.mdl')).sort() : []; return { contents: Buffer.concat(files.flatMap((f) => { const d = readFileSync(join(packDir, f)), n = Buffer.alloc(4); n.writeUInt32LE(d.length); return [n, d]; })), loader: 'binary' }; }); } };

@@ -1,5 +1,4 @@
 /** Figurens egen textur: tatueringar, smink, skägg, fräknar, ärr och klädtryck – allt ritat med vektorgrafik. */
-import * as THREE from 'three';
 import { Rng } from '../../shared/rng.ts';
 import { COL, HAIR_COL, LID, TAT_COL, type Look } from '../../shared/data/look.ts';
 import { clamp, lerp, smooth } from '../../shared/math.ts';
@@ -9,12 +8,14 @@ import { hairline } from './hair.ts';
 import type { Head, Region } from './head.ts';
 
 type C2 = CanvasRenderingContext2D;
+/** En rityta. I arbetstråden finns ingen sida att skapa den på, men ytan fungerar likadant. */
+export function yta2(w: number, h: number): [HTMLCanvasElement, C2] { const c = typeof document === 'undefined' ? (new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement) : document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; }
 const RAD = Math.PI / 180;
 export const css = (c: number, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
 export class Atlas {
-  cv: HTMLCanvasElement; x: C2; tex: THREE.CanvasTexture; private free: number[][];
-  constructor(public S = 1024) { this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = S; this.x = this.cv.getContext('2d')!; this.tex = new THREE.CanvasTexture(this.cv); this.tex.flipY = false; this.tex.premultiplyAlpha = true; this.tex.colorSpace = THREE.NoColorSpace; this.tex.generateMipmaps = true; this.tex.minFilter = THREE.LinearMipmapLinearFilter; this.tex.anisotropy = 4; this.free = [[2, 2, S - 4, S - 4]]; }
+  cv: HTMLCanvasElement; x: C2; private free: number[][];
+  constructor(public S = 1024) { [this.cv, this.x] = yta2(S, S); this.free = [[2, 2, S - 4, S - 4]]; }
   /** Packar en ruta där den passar bäst. Måtten anges för en 1024-atlas och skalas; blir det fullt krymper rutan. */
   alloc(w0: number, h0: number): Region { const k = this.S / 1024; for (let t = 1; ; t *= 0.8) { const w = Math.max(8, Math.floor(w0 * k * t)), h = Math.max(8, Math.floor(h0 * k * t)); let bi = -1, bs = 1e9; this.free.forEach((f, i) => { const a = f[2]! - w - 4, b = f[3]! - h - 4; if (a >= 0 && b >= 0 && Math.min(a, b) < bs) { bs = Math.min(a, b); bi = i; } }); if (bi < 0) { if (w <= 8) return { px: 0, py: 0, pw: 1, ph: 1, x: 0, y: 0, w: 0, h: 0 }; continue; } const [x, y, fw, fh] = this.free.splice(bi, 1)[0] as [number, number, number, number]; const rw = fw - w - 4, rh = fh - h - 4; if (rw > rh) { this.free.push([x + w + 4, y, rw, fh]); if (rh > 8) this.free.push([x, y + h + 4, w + 4, rh]); } else { this.free.push([x, y + h + 4, fw, rh]); if (rw > 8) this.free.push([x + w + 4, y, rw, h + 4]); } return { px: x, py: y, pw: w, ph: h, x: x / this.S, y: y / this.S, w: w / this.S, h: h / this.S }; } }
   /** Ritar i en region med origo i dess hörn och klippning. */
@@ -55,7 +56,7 @@ export function drawTat(x: C2, d: number, col: string, text = '', seed = 1): voi
   x.restore();
 }
 /** Tatuering placerad i en region. cx,cy,size i pixlar. Läggs som eget lager så att hålen i motivet stannar i motivet. */
-export function tat(x: C2, d: number, c: number, cx: number, cy: number, sx: number, sy: number, rot = 0, text = '', alpha = 0.86): void { const S = Math.ceil(Math.max(sx, sy) * 2.3) + 4; const cv = document.createElement('canvas'); cv.width = cv.height = S; const q = cv.getContext('2d')!; q.translate(S / 2, S / 2); q.rotate(rot); q.scale(sx, sy); drawTat(q, d, css(TAT_COL[c]![1]), text); x.save(); x.globalAlpha = alpha; x.drawImage(cv, cx - S / 2, cy - S / 2); x.restore(); }
+export function tat(x: C2, d: number, c: number, cx: number, cy: number, sx: number, sy: number, rot = 0, text = '', alpha = 0.86): void { const S = Math.ceil(Math.max(sx, sy) * 2.3) + 4; const [cv, q] = yta2(S, S); q.translate(S / 2, S / 2); q.rotate(rot); q.scale(sx, sy); drawTat(q, d, css(TAT_COL[c]![1]), text); x.save(); x.globalAlpha = alpha; x.drawImage(cv, cx - S / 2, cy - S / 2); x.restore(); }
 
 // ------------------------------------------------------------------ ansikte
 export function paintHead(at: Atlas, R: Region, L: Look, H: Head): void {
@@ -89,7 +90,7 @@ export function paintHead(at: Atlas, R: Region, L: Look, H: Head): void {
 }
 /** Mjuk ton över huvudet: räknas ut glest och skalas upp. alfa får grader runt och höjd i meter. */
 function mjuk(x: C2, R: Region, H: Head, c: number, alfa: (a: number, y: number, u: number, v: number) => number): void {
-  const W = 144, h = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = h; const q = cv.getContext('2d')!, d = q.createImageData(W, h), [, y0] = H.pa(0, 0, R), [, y1] = H.pa(0, 0.1, R);
+  const W = 144, h = 128, [cv, q] = yta2(W, h), d = q.createImageData(W, h), [, y0] = H.pa(0, 0, R), [, y1] = H.pa(0, 0.1, R);
   for (let i = 0; i < W; i++) for (let j = 0; j < h; j++) { const w = clamp((((i + 0.5) / W) * 2 - 1) / 0.976, -1, 1), a = Math.sign(w) * (1 - Math.sqrt(1 - Math.abs(w))) * 180, u = R.px + ((i + 0.5) / W) * R.pw, v = R.py + ((j + 0.5) / h) * R.ph, y = ((v - y0) / (y1 - y0)) * 0.1, k = (j * W + i) * 4; d.data[k] = (c >> 16) & 255; d.data[k + 1] = (c >> 8) & 255; d.data[k + 2] = c & 255; d.data[k + 3] = Math.round(clamp(alfa(a, y, u, v), 0, 1) * 255); }
   q.putImageData(d, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cv, R.px, R.py, R.pw, R.ph);
 }
@@ -146,7 +147,7 @@ let duk: HTMLCanvasElement | null = null;
  * bak = på ryggen, y = höjd för mitten (m), w × h = storlek (m), u(i) = var kolumn i hamnar i rutan (0–1).
  */
 export function stamp(at: Atlas, R: Region, S: Yta, u: (i: number, j: number) => number, v: (i: number, j: number) => number, o: { bak?: boolean; y: number; w: number; h: number; half: number }, f: (x: C2, w: number, h: number) => void): void {
-  if (R.pw < 8) return; const D = Math.min(1600, (R.pw / 0.7) * 1.4), PW = Math.round(o.w * D), PH = Math.round(o.h * D), cv = (duk ??= document.createElement('canvas')); cv.width = PW; cv.height = PH; const c = cv.getContext('2d')!; c.save(); f(c, PW, PH); c.restore(); const x = at.x, sg = o.bak ? -1 : 1, n = S.wrap ? S.nu : S.nu - 1;
+  if (R.pw < 8) return; const D = Math.min(1600, (R.pw / 0.7) * 1.4), PW = Math.round(o.w * D), PH = Math.round(o.h * D), cv = (duk ??= yta2(8, 8)[0]); cv.width = PW; cv.height = PH; const c = cv.getContext('2d')!; c.save(); f(c, PW, PH); c.restore(); const x = at.x, sg = o.bak ? -1 : 1, n = S.wrap ? S.nu : S.nu - 1;
   const U = (i: number, j: number) => { const k = (j * S.nu + (i % S.nu)) * 3, q = Math.max(-0.98, Math.min(0.98, S.p[k]! / o.half)); return ((Math.asin(q) * o.half * sg) / o.w + 0.5) * PW; }, V = (i: number, j: number) => (0.5 - (S.p[(j * S.nu + (i % S.nu)) * 3 + 1]! - o.y) / o.h) * PH, Z = (i: number, j: number) => S.p[(j * S.nu + (i % S.nu)) * 3 + 2]! * sg, m = S.nu > 30 ? 2 : 1;
   for (let j = 0; j < S.nv - 1; j++) for (let i = 0; i < n; i++) { if (Z(i, j) < 0.012 && Z(i + 1, j) < 0.012) continue; const a0 = U(i, j), a1 = U(i + 1, j), a2 = U(i, j + 1), a3 = U(i + 1, j + 1), b0 = V(i, j), b1 = V(i + 1, j), b2 = V(i, j + 1), b3 = V(i + 1, j + 1); if (Math.max(a0, a1, a2, a3) < 0 || Math.min(a0, a1, a2, a3) > PW || Math.max(b0, b1, b2, b3) < 0 || Math.min(b0, b1, b2, b3) > PH) continue;
     const x0 = R.px + ((u(i, j) + u(i, j + 1)) / 2) * R.pw, x1 = R.px + ((u(i + 1, j) + u(i + 1, j + 1)) / 2) * R.pw, y0 = R.py + ((v(i, j) + v(i + 1, j)) / 2) * R.ph, y1 = R.py + ((v(i, j + 1) + v(i + 1, j + 1)) / 2) * R.ph; const bl = (p0: number, p1: number, p2: number, p3: number, s: number, t: number) => (p0 * (1 - s) + p1 * s) * (1 - t) + (p2 * (1 - s) + p3 * s) * t;
