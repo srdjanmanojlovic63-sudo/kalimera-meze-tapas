@@ -9,6 +9,7 @@ import type { SignAtlas } from './signs.ts';
 import { dressRoom, dressWall, lookOf, upper, iValvet, valvkarm } from './rooms.ts';
 import { Leaf } from './nature.ts';
 import { bloom, climb, tuft, LOV, MORKT, type Rect } from './greens.ts';
+import { MARK } from './mark.ts';
 
 export const CHUNK = 60;
 const HP = Math.PI / 2;
@@ -434,8 +435,10 @@ export class CityBuilder {
     const face = (z: number, dir: 1 | -1, col: number, lay: typeof ext, y1: number, f = 0) => {
       g.m({ c: col, l: lay, r: 0.88, f });
       const q = (x0: number, x1: number, y0: number, yy: number) => { if (x1 - x0 < 0.01 || yy - y0 < 0.01) return; const ab = y0 < 0.05 ? 0.7 : 1; if (dir > 0) g.quad([x0, y0, z], [x1, y0, z], [x1, yy, z], [x0, yy, z], x0, y0, x1, yy, ab, 1); else g.quad([x1, y0, z], [x0, y0, z], [x0, yy, z], [x1, yy, z], x1, y0, x0, yy, ab, 1); };
-      let x = 0; for (const o of ops) { q(x, o.a, 0, y1); q(o.a, o.b, 0, o.y0); q(o.a, o.b, o.y1, y1); x = o.b; } q(x, Ln, 0, y1);
+      /* utsidan går hela vägen ut till hörnet, annars syns en springa rakt in i huset när man ser hörnet snett */ const ut = w.ext && dir < 0 ? t : 0; let x = -ut; for (const o of ops) { q(x, o.a, 0, y1); q(o.a, o.b, 0, o.y0); q(o.a, o.b, o.y1, y1); x = o.b; } q(x, Ln + ut, 0, y1);
     };
+    /** List runt huset, utanpå väggen: varje vägg tar hörnet där den börjar och stöter mot nästa där den slutar. */
+    const list = (h: number, d: number, bev: number, y: number, ut: number, skip?: string) => { const a = -t - ut - d / 2, b = Ln + t + ut - d / 2; g.box(b - a, h, d, bev, { x: (a + b) / 2, y, z: -t - ut, skip }); };
     const top = s.roofed || !w.ext ? H : H;
     if (w.ext) { face(-t, -1, s.tint, ext, top); face(t, 1, s.inTint, inn, H, FL_NOWET); /* murkrön: stänger springan under gaveln, annars lyser solen in som ett streck på golvet */ if (s.roofed) { g.m({ c: s.tint, l: ext }); g.quad([-t, H, t], [Ln + t, H, t], [Ln + t, H, -t], [-t, H, -t]); } }
     else { face(-t, -1, w.tint ?? s.inTint, inn, H, FL_NOWET); face(t, 1, w.tint ?? s.inTint, inn, H, FL_NOWET); g.m({ c: shade(s.inTint, 0.8), l: 'plaster' }); g.quad([0, H, t], [Ln, H, t], [Ln, H, -t], [0, H, -t]); g.quad([Ln, 0, t], [Ln, 0, -t], [Ln, H, -t], [Ln, H, t]); g.quad([0, 0, -t], [0, 0, t], [0, H, t], [0, H, -t]); }
@@ -451,11 +454,11 @@ export class CityBuilder {
     }
     if (w.ext) {
       // Sockel utvändigt, golvlist invändigt
-      g.m({ c: shade(s.tint, 0.5), l: 'concrete' }); let px = 0; const cut = ops.filter((o) => o.y0 < 0.4); for (const o of [...cut, { a: Ln, b: Ln }]) { if (o.a - px > 0.06) g.box(o.a - px, 0.45, 0.08, 0.015, { x: (px + o.a) / 2, z: -t - 0.03, skip: 'bs' }); px = o.b; }
-      if (!s.roofed) { g.m({ c: s.trim, l: 'plaster' }); g.box(Ln + 0.12, 0.3, 0.2, 0.03, { x: Ln / 2, y: H - 0.3, z: -t - 0.05, skip: 's' }); g.box(Ln + 0.3, 0.1, 0.34, 0.02, { x: Ln / 2, y: H - 0.03, z: -t - 0.05, skip: 's' }); }
-      if (s.kind === 'polis') { g.m({ c: 0x2456b8, l: 'metal', r: 0.4 }); g.box(Ln + 0.1, 0.4, 0.06, 0.01, { x: Ln / 2, y: 3.35, z: -t - 0.04, skip: 's' }); }
-      if (s.kind === 'falu' as never || s.style === 'falu' || s.style === 'boat' || s.style === 'villa') { g.m({ c: s.trim, l: 'grain' }); for (const x of [0.02, Ln - 0.02]) g.box(0.2, H, 0.06, 0.01, { x, z: -t - 0.03, skip: 'bs' }); }
-      if (s.kind === 'mack') { g.m({ c: 0xd8432f, l: 'metal', r: 0.4 }); g.box(Ln + 0.4, 0.6, 0.35, 0.03, { x: Ln / 2, y: H - 0.35, z: -t - 0.1 }); g.m({ c: 0xffffff, l: 'metal' }); g.box(Ln + 0.42, 0.08, 0.36, 0.01, { x: Ln / 2, y: H - 0.42, z: -t - 0.1 }); }
+      g.m({ c: shade(s.tint, 0.5), l: 'concrete' }); let px = -t - 0.07; const cut = ops.filter((o) => o.y0 < 0.4); for (const o of [...cut, { a: Ln + t - 0.01, b: Ln }]) { if (o.a - px > 0.06) g.box(o.a - px, 0.45, 0.08, 0.015, { x: (px + o.a) / 2, z: -t - 0.03, skip: 'bs' }); px = o.b; }
+      if (!s.roofed) { g.m({ c: s.trim, l: 'plaster' }); list(0.3, 0.2, 0.03, H - 0.3, 0.05); list(0.1, 0.34, 0.02, H - 0.03, 0.05); }
+      if (s.kind === 'polis') { g.m({ c: 0x2456b8, l: 'metal', r: 0.4 }); list(0.4, 0.06, 0.01, 3.35, 0.04, 's'); }
+      if (s.kind === 'falu' as never || s.style === 'falu' || s.style === 'boat' || s.style === 'villa') { g.m({ c: s.trim, l: 'grain' }); for (const x of [0.04 - t, Ln + t - 0.1]) g.box(0.2, H, 0.06, 0.01, { x, z: -t - 0.03, skip: 'bs' }); }
+      if (s.kind === 'mack') { g.m({ c: 0xd8432f, l: 'metal', r: 0.4 }); list(0.6, 0.35, 0.03, H - 0.35, 0.1); g.m({ c: 0xffffff, l: 'metal' }); list(0.08, 0.36, 0.01, H - 0.42, 0.1); }
     }
     dressWall(g, s, Ln, H, t, 1, ops); if (!w.ext) dressWall(g, s, Ln, H, -t, -1, ops);
     g.pop();
@@ -498,7 +501,7 @@ export class CityBuilder {
         const g = this.chunk(X0 + 0.1, Z0 + 0.1).geo; set(g); g.quad([X0, y, Z1], [X1, y, Z1], [X1, y, Z0], [X0, y, Z0], X0, -Z1, X1, -Z0);
       }
     };
-    const asph = (g: Geo) => g.m({ c: 0x6c7076, l: 'asphalt', r: 0.9, f: FL_GROUND });
+    const yta = (r: number) => (g: Geo) => g.m({ c: 0xffffff, l: 'mark', r, f: FL_GROUND }), asph = yta(MARK.gata);
     // Gatornas asfalt: hela rutnätet minus kvarteren
     const xs = STREETS_V.map((s) => [s.x - s.w / 2, s.x + s.w / 2] as const), zs = STREETS_H.map((s) => [s.z - s.w / 2, s.z + s.w / 2] as const);
     for (const [a, b] of xs) put(a, 9, b, QUAY_Z - 0.6, 0, asph);
@@ -506,13 +509,13 @@ export class CityBuilder {
     put(CITY.x0, 9, xs[0]![0], QUAY_Z - 0.6, 0, asph); put(xs[4]![1], 9, CITY.x1, QUAY_Z - 0.6, 0, asph);
     // Kvarter
     this.m.blocks.forEach((b, i) => {
-      const S = SIDEWALK, y = CURB; const walk = (g: Geo) => g.m({ c: 0xa9a59c, l: 'paving', r: 0.85, f: FL_GROUND });
+      const S = SIDEWALK, y = CURB; const walk = yta(MARK.trottoar);
       put(b.x0 + 0.18, b.z0 + 0.18, b.x1 - 0.18, b.z0 + S, y, walk); put(b.x0 + 0.18, b.z1 - S, b.x1 - 0.18, b.z1 - 0.18, y, walk); put(b.x0 + 0.18, b.z0 + S, b.x0 + S, b.z1 - S, y, walk); put(b.x1 - S, b.z0 + S, b.x1 - 0.18, b.z1 - S, y, walk);
-      const inner = (g: Geo) => i === 2 || i === 1 ? g.m({ c: 0x6f9448, l: 'grass', r: 0.95 }) : i === 6 ? g.m({ c: 0xa49a8c, l: 'cobble', r: 0.8, f: FL_GROUND }) : i === 8 || i === 9 || i === 5 ? g.m({ c: 0x8c8880, l: 'cobble', r: 0.85, f: FL_GROUND }) : i === 3 ? g.m({ c: 0x8d7f6c, l: 'dirt', r: 0.95, f: FL_GROUND }) : g.m({ c: 0x87888a, l: 'concrete', r: 0.88, f: FL_GROUND });
+      const inner = (g: Geo) => i === 2 || i === 1 ? g.m({ c: 0x6f9448, l: 'grass', r: 0.95 }) : i === 6 ? yta(MARK.torg)(g) : i === 8 || i === 9 || i === 5 ? yta(MARK.gard)(g) : i === 3 ? g.m({ c: 0x8d7f6c, l: 'dirt', r: 0.95, f: FL_GROUND }) : yta(MARK.plan)(g);
       put(b.x0 + S, b.z0 + S, b.x1 - S, b.z1 - S, y - 0.004, inner);
       // Kantsten med fas
       const E: [number, number, number, number, number][] = [[b.x0, b.z1, 0, b.x1 - b.x0, 0], [b.x1, b.z1, HP, b.z1 - b.z0, 0], [b.x1, b.z0, Math.PI, b.x1 - b.x0, 0], [b.x0, b.z0, -HP, b.z1 - b.z0, 0]];
-      for (const [ox, oz, ry, len] of E) for (let q = 0; q < len; q += 12) { const l1 = Math.min(12, len - q); const c = Math.cos(ry), s = Math.sin(ry), g = this.chunk(ox + (q + 3) * c, oz - (q + 3) * s).geo; g.push().t(ox, 0, oz).ry(ry); g.m({ c: 0xbdb8ae, l: 'concrete', r: 0.8, f: FL_GROUND }); g.quad([q, 0, 0], [q + l1, 0, 0], [q + l1, y - 0.03, 0], [q, y - 0.03, 0], q, 0, q + l1, 0.1, 0.65, 1); g.quad([q, y - 0.03, 0], [q + l1, y - 0.03, 0], [q + l1, y, -0.04], [q, y, -0.04]); g.quad([q, y, -0.04], [q + l1, y, -0.04], [q + l1, y, -0.2], [q, y, -0.2]); g.pop(); }
+      for (const [ox, oz, ry, len] of E) for (let q = 0; q < len; q += 12) { const l1 = Math.min(12, len - q); const c = Math.cos(ry), s = Math.sin(ry), g = this.chunk(ox + (q + 3) * c, oz - (q + 3) * s).geo; g.push().t(ox, 0, oz).ry(ry); yta(MARK.kant)(g); g.quad([q, 0, 0], [q + l1, 0, 0], [q + l1, y - 0.03, 0], [q, y - 0.03, 0], q, 0, q + l1, 0.1, 0.65, 1); g.quad([q, y - 0.03, 0], [q + l1, y - 0.03, 0], [q + l1, y, -0.04], [q, y, -0.04]); g.quad([q, y, -0.04], [q + l1, y, -0.04], [q + l1, y, -0.2], [q, y, -0.2]); g.pop(); }
     });
     this.parkPaths();
     this.markings(xs, zs);

@@ -1,6 +1,8 @@
 /** Alla spelets material. Världsmaterialet täcker nästan allt; glas, fönster, skyltar och löv har egna. */
 import * as THREE from 'three';
 import { BERG_GLSL, G, GLSL_COMMON, GLSL_LIGHT, GLSL_VERT_PARS, type Uniforms } from './glsl.ts';
+import { L } from './geo.ts';
+import { MARK_GLSL } from './mark.ts';
 
 const uni = (extra: Uniforms = {}): Uniforms => ({ ...(G as Uniforms), ...extra });
 
@@ -38,6 +40,7 @@ uniform sampler2D uRefl; uniform mat4 uReflM;
 uniform vec4 uTint; uniform float uGhost, uHit; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
 ${BERG_GLSL}
+${MARK_GLSL}
 void main(){
   if(vP.y<uClipY) discard;
   int lay=int(vM.x+.5), fl=int(vM.w+.5);
@@ -47,7 +50,8 @@ void main(){
   bool mdl=lay>=64; float metal=(fl&16)!=0?1.:0.; vec2 uv=vUv; vec4 ta,tn;
   if(mdl){ // färdig modell: egen bild i stället för världens lager
     vec3 q=vec3(vUv,float(lay-64)); ta=texture(uMdl,q); vec4 mr=texture(uMdn,q); em*=ta.a; ta=vec4(toLin(ta.rgb)*.8,1.); tn=vec4(mr.x,1.-mr.y,mr.z*.8,1.); metal=mr.w;
-  } else { uv*=uTile[lay]; ta=texture(uAlb,vec3(uv,float(lay))); tn=texture(uNrm,vec3(uv,float(lay))); }
+  } else if(lay==${L.mark}){ uv=vP.xz; mark(vP,normalize(vN),int(vM.z/25.5+.5),dFdx(vP),dFdy(vP),ta,tn); ro=1.; } // stadens mark
+  else { uv*=uTile[lay]; ta=texture(uAlb,vec3(uv,float(lay))); tn=texture(uNrm,vec3(uv,float(lay))); }
   if((lay==28||lay==39)&&ta.a<.45) discard;
   #ifdef CUTOUT
     if(lay==29&&ta.a<.4) discard;
@@ -65,7 +69,7 @@ void main(){
   float exposed=smoothstep(.25,.6,texture(uVolN,vpp).a);
   float wet=((fl&32)!=0||em>.05)?0.:uWet*exposed*mix(.55,1.,up);
   float pud=0.;
-  if(ground&&up>.5){ float pn=texture(uNoise,vP.xz*.031).r*.7+texture(uNoise,vP.xz*.009+.4).g*.5; pud=smoothstep(.66-.16*uWet,.78-.12*uWet,pn+(.5-ta.a)*.22)*wet; }
+  if(ground&&up>.5){ float pn=texture(uNoise,vP.xz*.031).r*.7+texture(uNoise,vP.xz*.009+.4).g*.5; pud=smoothstep(.66-.16*uWet,.78-.12*uWet,pn+(.5-ta.a)*(lay==${L.mark}?.42:.22))*wet; }
   float ndet=mix(1.,.35,pud)*(1.-smoothstep(45.,140.,dist)*.8); vec3 dP1=dFdx(vP), dP2=dFdy(vP);
   {
     vec2 d1=dFdx(uv), d2=dFdy(uv);

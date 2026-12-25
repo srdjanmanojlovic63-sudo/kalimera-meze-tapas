@@ -11,8 +11,10 @@ export const LAYERS = [
   'gravel', 'sand', 'rock', 'field', 'fabric', 'ceramic', 'checker', 'marble', 'carpet', 'bark', 'rust', 'parquet', 'paint', 'mesh', 'leather', 'rubber',
   'denim', 'knit', 'rib', 'hair', 'scale', 'hud', 'krull', 'blad', 'berg', 'mossa', 'pals',
 ] as const; // högst 44: uTile i shadrarna
-export type Layer = (typeof LAYERS)[number];
-export const L: Record<Layer, number> = Object.fromEntries(LAYERS.map((n, i) => [n, i])) as Record<Layer, number>;
+/** Lager utan egen bild: shadern sätter ihop dem av de andra (se mark.ts). */
+export const EGNA = ['mark'] as const;
+export type Layer = (typeof LAYERS)[number] | (typeof EGNA)[number];
+export const L: Record<Layer, number> = Object.fromEntries([...LAYERS, ...EGNA].map((n, i) => [n, i])) as Record<Layer, number>;
 
 export const FL_NIGHT = 1;   // glöden följer gatubelysningen
 export const FL_FLICK = 2;   // flimrar

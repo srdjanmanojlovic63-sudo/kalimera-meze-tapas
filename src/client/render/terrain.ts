@@ -9,8 +9,8 @@ import { L } from './geo.ts';
 import { fernGeometry, bladeGeometry, flowerGeometry, grassGeometry, risGeometry } from './nature.ts';
 
 const LOOK: Record<string, [number, number, number]> = { // färg, lager, råhet
-  grass: [0x546d40, L.grass, 1], forest: [0x6c6a46, L.forest, 1], dirt: [0x94775a, L.dirt, 1], gravel: [0xa39a8c, L.gravel, 1], sand: [0xd8c298, L.sand, 1], rock: [0x9f9a92, L.rock, 1],
-  asphalt: [0x6c7076, L.asphalt, 0.9], walk: [0xa9a59c, L.paving, 0.85], cobble: [0xa49a8c, L.cobble, 0.8], field: [0x9c8452, L.field, 1], concrete: [0x87888a, L.concrete, 0.88],
+  grass: [0x546d40, L.grass, 1], forest: [0x6c6a46, L.forest, 1], dirt: [0x94775a, L.dirt, 1], gravel: [0x8e8475, L.gravel, 1], sand: [0xcfb88e, L.sand, 1], rock: [0x9f9a92, L.rock, 1],
+  asphalt: [0x61656a, L.asphalt, 0.9], walk: [0xa9a59c, L.paving, 0.85], cobble: [0xa49a8c, L.cobble, 0.8], field: [0x9c8452, L.field, 1], concrete: [0x87888a, L.concrete, 0.88],
 };
 
 export function terrainMeshes(m: MapData): THREE.Mesh[] {
