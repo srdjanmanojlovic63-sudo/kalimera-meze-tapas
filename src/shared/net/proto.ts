@@ -2,7 +2,7 @@
 import type { Look } from '../data/look.ts';
 import type { ContK, Team } from '../sim/types.ts';
 
-export const PROTO = 4;
+export const PROTO = 5;
 /** Flaggor för en gestalt. */
 export const AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072 };
 export const CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
@@ -26,7 +26,7 @@ export interface DepInfo { id: number; k: string; x: number; y: number; z: numbe
 export interface ContInfo { id: number; k: ContK; x: number; y: number; z: number; yaw: number; lk?: string; full: boolean; ev?: boolean }
 export type SlotRow = 0 | [string, number, (number | null)?, string?];
 export interface Hint { k: string; id: number; label: string; dur: number; x: number; y: number; z: number; bad?: boolean; sub?: string }
-export interface MeRow { s: number; m: number[]; mod: [number, number, number, number]; hp: number; arm: number; st: number; stT: number; stun: number; flash: number; act: [string, string, number, number] | 0; rel: number; w: number; wt: number; car: number; seat: number; sel: number; c?: number[]; food: number; prot: number; bl: number }
+export interface MeRow { s: number; m: number[]; mod: [number, number, number, number, number]; hp: number; arm: number; st: number; stT: number; stun: number; flash: number; act: [string, string, number, number] | 0; rel: number; w: number; wt: number; car: number; seat: number; sel: number; c?: number[]; food: number; prot: number; bl: number }
 export interface TeamRow { id: number; name: string; hp: number; st: number; w: number; x: number; z: number; car: number; bot: boolean }
 export interface VillageInfo { rep: number; dem: Record<string, number>; warn: number; order: { k: string; n: number; bonus: number; t: number } | null; stock?: Record<string, number> }
 export interface BaseInfo { id: number; x: number; z: number; r: number; ev: number; state: string; t: number; src: Record<string, number>; smell?: number; pow?: number; hot?: number }

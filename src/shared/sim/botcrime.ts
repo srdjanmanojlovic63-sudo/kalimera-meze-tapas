@@ -5,6 +5,7 @@ import { DEPLOY } from '../data/build.ts';
 import { F_SIGHT } from '../world/collide.ts';
 import { OWN_ROCK, OWN_TREE } from '../world/solid.ts';
 import type { Shell } from '../world/types.ts';
+import { sitsar } from '../world/sitsar.ts';
 import { B_CROUCH, B_FIRE } from './move.ts';
 import { COP, CRIME, DOWN, OK, type Actor, type Cont, type DepS, type Slot } from './types.ts';
 import { canPay, count, nItems, recipeFor } from './inv.ts';
@@ -206,13 +207,19 @@ const suspicious = (b: Bot) => b.a.wanted >= 1 || (b.a.mask && inCity(b.a.mv.x, 
 /** Vem är farlig just nu? Körs fem gånger i sekunden. */
 export function crimeScan(b: Bot): void {
   const { w, a } = b; let o: Actor | null = null, bs = 1e9; b.foes = 0; const raid = w.bases.some((q) => q.state === 'raid' && b.dist(q.x, q.z) < q.r + 25), hot = suspicious(b) || raid;
-  for (const q of w.actors.values()) { if (q.gone || q.st !== OK || (q.kind !== 'pl' && q.kind !== 'guard') || q.team === CRIME) continue; const d = b.dist(q.mv.x, q.mv.z), hit = a.lastHit === q.id && w.t - a.lastHitT < 5; if (d > 95) continue; const g = q.kind === 'guard'; if (g && q.npc?.tgt !== a.id && !hit) continue; if (!hit && !b.sees(q)) continue; if (!g) { b.mem.cop = w.t; b.say(`Polis vid ${w.place(q.mv.x, q.mv.z)}`, 70, 'bad'); } if (!g && !hot && !hit && !(q.act?.k === 'cuff' && q.act.id === a.id)) continue; b.foes++; const s = d * (hit ? 0.5 : 1); if (s < bs) { bs = s; o = q; } }
+  for (const q of w.actors.values()) { if (q.gone || q.st !== OK || (q.kind !== 'pl' && q.kind !== 'guard') || q.team === CRIME) continue; const d = b.dist(q.mv.x, q.mv.z), hit = a.lastHit === q.id && w.t - a.lastHitT < 5; if (d > 95 || (!hit && w.dold(a, q))) continue; const g = q.kind === 'guard'; if (g && q.npc?.tgt !== a.id && !hit) continue; if (!hit && !b.sees(q)) continue; if (!g) { b.mem.cop = w.t; b.say(`Polis vid ${w.place(q.mv.x, q.mv.z)}`, 70, 'bad'); } if (!g && !hot && !hit && !(q.act?.k === 'cuff' && q.act.id === a.id)) continue; b.foes++; const s = d * (hit ? 0.5 : 1); if (s < bs) { bs = s; o = q; } }
   if (o) b.spot(o); else b.vis = false;
 }
 const brave = (b: Bot) => { const { w, a } = b; if (!b.gun(15) || a.hp < 36 + (b.skill < 1 ? 25 : 0)) return false; const mates = w.players(CRIME).filter((q) => q !== a && q.st === OK && b.dist(q.mv.x, q.mv.z) < 40).length; return b.foes <= 1 + mates || b.dist(b.fx, b.fz) < 9; };
 /** Tar värdesakerna och lämnar huset innan razzian. */
 function* evacuate(b: Bot, x: number, z: number): Gen { const { w, a } = b; b.say('Razzia på väg! Jag räddar det viktigaste.', 60, 'bad'); for (const d of boxes(w)) if (worth(d.s!) > 800 && dist2(d.x, d.z, x, z) < 20 && b.dist(d.x, d.z) < 70) { if (yield* b.open(d)) { yield* b.wait(0.4); for (const k of ['dirty', 'gold', 'jewel', 'stolen', 'pack', 'moon', 'gpu']) b.grab(k); command(w, a, 'close', []); } } for (const d of own(w, 'packer')) if (count(d.s!, 'pack') > 5 && b.dist(d.x, d.z) < 30) yield* empty(b, d, ['pack']); b.fx = x; b.fz = z; b.fy = a.mv.y; for (let i = 0; i < 3 && b.dist(x, z) < 60; i++) { const p = away(b); yield* b.walk(p[0], p[1], 2, { run: true, t: 12 }); } b.mem.evac = w.t + 60; return true; }
-function* lieLow(b: Bot): Gen { const { a } = b; const H = home(b) ?? b.w.m.hideout; b.mask(false); yield* b.travel(H.x, H.z + 7, 6, { fast: true }); if (!inCity(a.mv.x, a.mv.z)) return true; return yield* b.idle(8); }
+/** Närmaste lediga bänk, helst med folk omkring. */
+function bank(b: Bot): number { const { w, a } = b, S = sitsar(w.m); let o = -1, bs = 42; S.forEach((s, i) => { const d = b.dist(s.x, s.z); if (d > 42 || Math.abs(s.y - a.mv.y) > 1.2 || b.shunned('bank' + i) || w.sitsTagen(s.x, s.z, s.y)) return; let folk = 0; for (const q of w.actors.values()) if (q.kind === 'ped' && !q.gone && dist2(q.mv.x, q.mv.z, s.x, s.z) < 9) folk++; const v = d - Math.min(4, folk) * 5; if (v < bs) { bs = v; o = i; } }); return o; }
+/** Håller sig undan: sätter sig bland folket om det finns en bänk nära, annars hem. */
+function* lieLow(b: Bot): Gen {
+  const { w, a } = b, i = !a.car && w.t - b.seen > 4 && !w.players(COP).some((c) => c.st === OK && b.dist(c.mv.x, c.mv.z) < 25) ? bank(b) : -1; b.mask(false);
+  if (i >= 0) { const s = sitsar(w.m)[i]!; b.shun('bank' + i, 60); if ((yield* b.use('sitt', i, s.x, s.y + 0.55, s.z, 1.8, { t: 20 })) && a.sits) { b.say('Jag sitter still en stund. De känner inte igen mig här.', 90, 'crime'); while (a.sits && a.wanted >= 1) yield; w.res(a); return true; } }
+  const H = home(b) ?? b.w.m.hideout; yield* b.travel(H.x, H.z + 7, 6, { fast: true }); if (!inCity(a.mv.x, a.mv.z)) return true; return yield* b.idle(8); }
 
 /** Väljer nästa uppgift. Bara sådant som är viktigare än min räknas. */
 export function crimePlan(b: Bot, min: number): Want | null {

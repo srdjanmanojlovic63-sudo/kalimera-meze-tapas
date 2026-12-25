@@ -31,9 +31,9 @@ const HOW: [string, string, string][] = [
   ['bolt', 'Mining och ström', 'Riggar med grafikkort gräver NORR. De behöver ström, router och kyla. Tjuvkoppling är gratis, men elbolaget ser den.'],
   ['house', 'Byarna', 'Fyra byar köper olika saker till olika pris. Säljer du mycket på en gång sjunker priset. Håll koll på beställningarna.'],
   ['boat', 'Få ut pengarna', 'Svarta pengar är värdelösa i stan. Ring båten, tåget eller flyget, håll ut i 45 sekunder och lasta. Polisen får nys om platsen på vägen.'],
-  ['mask', 'Rån', 'Macken, närlivs, banken, guldsmeden, klubben och hamnlagret. Mask på, dyrka eller borra, och ut innan polisen är där. Med mask blir du bara efterlyst om en polis ser dig.'],
+  ['mask', 'Rån', 'Macken, närlivs, banken, guldsmeden, klubben och hamnlagret. Mask på, dyrka eller borra, och ut innan polisen är där. Med mask blir du bara efterlyst om en polis ser dig. Är du redan efterlyst: ta av masken och sätt dig på en bänk bland folket.'],
   ['badge', 'Polisens spaning', 'Lukt, värme, elstöld och vittnen ger bevis. Vid 60 bevis kan ni begära husrannsakan vid tavlan. Då har ni fem minuter på er inne i huset. Ett nytt hus drar till sig lite uppmärksamhet de första minuterna.'],
-  ['cuffs', 'Gripa och beslagta', 'Skjut ner eller lamslå, sätt på handfängsel och kör in beslagen till stationen. Först i bevisrummet ger de poäng. Griper ni någon oskyldig kostar det fem poäng.'],
+  ['cuffs', 'Gripa och beslagta', 'Skjut ner eller lamslå, sätt på handfängsel och kör in beslagen till stationen. Först i bevisrummet ger de poäng. Griper ni någon oskyldig kostar det fem poäng. En efterlyst kan sitta bland folket, så gå nära och titta.'],
   ['users', 'Med kompisar', 'Värden väljer Online, Skapa rum och Bjud in en kompis. Skicka koden, klistra in svaret du får tillbaka, och ni är igång. Spelet körs på värdens dator.'],
   ['user', 'Laget', 'Tomma platser fylls av bottar som spelar på riktigt. Håll {order} för att ge order: följ mig, samla virke, bygg, råna eller spana. Du kan också skriva i lagchatten.'],
 ];

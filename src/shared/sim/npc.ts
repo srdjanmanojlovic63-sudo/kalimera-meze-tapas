@@ -47,7 +47,7 @@ export function stepNpc(w: World, a: Actor, dt: number): void {
 /** På natten, och i regn för den som sitter ute, går folk hem. Det sker bara när ingen spelare är nära nog att se det. */
 function hemgang(w: World, a: Actor, n: NpcState): void {
   const hem = w.hour > 23.4 || w.hour < 6.6 || (a.key === 'sitt' && w.rain > 0.4); if (hem === a.gone || n.mood) return; for (const p of w.players()) if (!p.bot && dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 120) return;
-  a.gone = hem; if (!hem) { a.mv = newMove(n.home.x, n.home.y, n.home.z); a.yaw = n.home.yaw; } w.mark('A', a.id);
+  if (!hem && w.sitsTagen(n.home.x, n.home.z, n.home.y, a)) return; a.gone = hem; if (!hem) { a.mv = newMove(n.home.x, n.home.y, n.home.z); a.yaw = n.home.yaw; } w.mark('A', a.id);
 }
 /** Sitter, står och pratar eller strosar. Skräms de iväg letar de sig tillbaka när det lugnat sig. */
 function plats(w: World, a: Actor, n: NpcState, dt: number, near: boolean): void {

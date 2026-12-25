@@ -91,6 +91,10 @@ larmet går, valvet ska borras.
 **Misstanke.** Brott räknas bara om någon ser dem. Mask gör att vittnen inte vet vem det var, men väcker
 uppmärksamhet i stan. Efterlysningen klingar av när ingen ser dig.
 
+**Sitta.** Bänkar, kaféstolar, soffor och egna möbler går att sitta på med E. Man läker och får tillbaka orken fortare.
+En efterlyst utan mask som sitter bland folket känns inte igen på mer än nio meter, och efterlysningen klingar av
+nästan dubbelt så fort. Bottarna gör likadant, så som polis lönar det sig att gå nära och titta.
+
 **Gripande.** Elpistol, batong eller vapenhot, sedan handfängsel. Den gripne sitter inne 45 sekunder och mer för
 varje stjärna. Olagliga saker blir bevis, verktyg och material får man behålla.
 

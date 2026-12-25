@@ -16,7 +16,7 @@ export class Predict {
   onShot: (s: Shot) => void = () => {}; onDry: () => void = () => {}; onReload: (k: string, d: number) => void = () => {}; onSwing: (k: string) => void = () => {}; onThrow: (k: string) => void = () => {}; onCrash: (h: CarImpact) => void = () => {}; onLand: (v: number) => void = () => {};
   constructor(private s: Sync) {}
 
-  private mod(): MoveMod { const m = this.s.me!.mod; return { speed: m[0], down: !!m[1], frozen: !!m[2], noSprint: !!m[3] || this.rel > 0, own: 0 }; }
+  private mod(): MoveMod { const m = this.s.me!.mod; return { speed: m[0], down: !!m[1], frozen: !!m[2], noSprint: !!m[3] || this.rel > 0, own: 0, sit: !!m[4] }; }
   private grip(c: CarBody): number { const k = groundKindAt(this.s.m, c.x, c.z); const g = k === 'asphalt' || k === 'walk' || k === 'concrete' ? 1 : k === 'cobble' ? 0.93 : k === 'dirt' || k === 'gravel' ? 0.82 : 0.68; return g * (1 - this.s.W.wet * 0.16); }
   /** Svar från servern: ta serverns läge och spela om allt den inte hunnit se. */
   ack(me: MeRow): void {

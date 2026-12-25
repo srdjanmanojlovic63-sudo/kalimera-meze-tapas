@@ -14,6 +14,7 @@ export const OK = 0, DOWN = 1, DEAD = 2, JAIL = 3;
 export const BELT = 6, MAIN = 30, S_VEST = 30, S_MASK = 31, S_BAG = 32, XTRA = 33, INV = 45;
 
 export interface Act { k: string; id: number; t: number; dur: number; x: number; z: number; label: string; arg?: number }
+export interface Sitter { id: number; x: number; y: number; z: number; yaw: number; bx: number; by: number; bz: number; t: number; /** har stått still sedan man satte sig */ still: boolean }
 export interface CraftJob { r: number; n: number; t: number }
 export interface Stats { down: number; deaths: number; arr: number; earn: number; seized: number; built: number; heist: number }
 
@@ -24,7 +25,7 @@ export interface Actor {
   inv: Slot[]; sel: number; cool: number; rel: number; spread: number; swing: number; swingK: string; draw: number; ads: number;
   q: Input[]; seq: number; idle: number; hist: number[]; act: Act | null; car: number; seat: number;
   wanted: number; wantT: number; seenT: number; /** sekunder som polisen haft ögonen på en under jakten */ hunt: number; mask: boolean; hands: boolean; cuffs: number;
-  craft: CraftJob[]; open: number; bed: number; stats: Stats; emote: number; emT: number; lamp: boolean; lastHit: number; lastHitT: number;
+  craft: CraftJob[]; open: number; bed: number; stats: Stats; emote: number; emT: number; /** sitsen man sitter på, och var man stod innan */ sits: Sitter | null; lamp: boolean; lastHit: number; lastHitT: number;
   noise: number; protect: number; fx: number;
   /** NPC-tillstånd */ npc: NpcState | null; ai: unknown; gone: boolean; speedM: number; food: number;
 }

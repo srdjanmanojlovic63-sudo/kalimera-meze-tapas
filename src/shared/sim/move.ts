@@ -19,7 +19,7 @@ export interface MoveState {
 }
 export const newMove = (x: number, y: number, z: number): MoveState => ({ x, y, z, vx: 0, vy: 0, vz: 0, gr: true, cr: 0, st: 1, sw: false, sp: false, mt: 0, tx: 0, ty: 0, tz: 0, jl: false, land: 0 });
 
-export interface MoveMod { speed: number; down: boolean; frozen: boolean; noSprint: boolean; own: number }
+export interface MoveMod { speed: number; down: boolean; frozen: boolean; noSprint: boolean; own: number; /** sitter: kroppen flyttar sig inte alls */ sit?: boolean }
 export const MOD0: MoveMod = { speed: 1, down: false, frozen: false, noSprint: false, own: 0 };
 
 export const R = 0.32, STEP = 0.5, STAND = 1.8, CROUCH = 1.2, GRAV = 17, JUMP = 5.9;
@@ -28,6 +28,7 @@ export const bodyH = (cr: number, down = false) => (down ? 0.6 : STAND - (STAND 
 const n = { x: 0, z: 0 };
 
 export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveMod = MOD0, dt = TICK): void {
+  if (mod.sit) { m.vx = m.vy = m.vz = 0; m.gr = true; m.sp = false; m.mt = 0; m.jl = (i.b & B_JUMP) !== 0; return; }
   if (m.mt > 0) { // klättrar
     const k = Math.min(1, dt / m.mt); m.mt = Math.max(0, m.mt - dt); const up = m.ty - m.y;
     if (up > 0.04) { m.y += up * Math.min(1, k * 1.9); m.x += (m.tx - m.x) * k * 0.25; m.z += (m.tz - m.z) * k * 0.25; } else { m.x += (m.tx - m.x) * k; m.z += (m.tz - m.z) * k; m.y = m.ty; }

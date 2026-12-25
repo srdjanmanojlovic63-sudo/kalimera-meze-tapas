@@ -9,8 +9,10 @@ import type { MapData } from '../world/types.ts';
 import { DEFAULT_LOOK, randomLook, type Look } from '../data/look.ts';
 import { DEMAND, GUNS, ITEMS, RECIPES, COP_CRAFT } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
+import { SITTER } from '../data/emotes.ts';
+import { egenSits, sitsar, urEgetId } from '../world/sitsar.ts';
 import { CARS, carCol } from '../data/cars.ts';
-import { bodyH, eyeH, MOD0, newMove, stepMove, TICK, B_CROUCH, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
+import { bodyH, eyeH, MOD0, newMove, R, STAND, STEP, stepMove, TICK, B_AIM, B_CROUCH, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
 import { carCircles, carShape, carSpeed, seatPos, stepCar } from './drive.ts';
 import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK, S_VEST, type Actor, type ActorKind, type Alarm, type Base, type Call, type Car, type Cont, type ContK, type DepS, type DoorS, type Ev, type Extract, type Fire, type HeistS, type MatchState, type PieceS, type Slot, type Smoke, type Team, type Thrown, type Tone, type VillageS } from './types.ts';
 import { count, give, hasBag, heavy, heldK, mk, nItems, pay, take } from './inv.ts';
@@ -28,6 +30,8 @@ import { signals } from './signals.ts';
 export const DAY_LEN = 720;
 export const JAIL_T = 45, DOWN_T = 30, RESPAWN_T = 10;
 export interface NodeS { left: number; t: number }
+/** Knapparna som får en sittande att resa sig. */
+const UPP = B_JUMP | B_AIM | B_FIRE | B_RELOAD, NN = { x: 0, z: 0 };
 /** Poäng för att komma undan efter en riktig jakt. */
 const AWAY = 4;
 export interface WorldOpts { seed?: number; mode?: 'match' | 'sandbox'; days?: number; target?: number }
@@ -73,7 +77,7 @@ export class World {
 
   // ---------- Aktörer ----------
   addActor(kind: ActorKind, team: Team, name: string, look: Look, x: number, y: number, z: number, yaw: number): Actor {
-    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a); this.mark('A', a.id); return a;
   }
   addPlayer(team: Team, name: string, look: Look | null, bot: boolean): Actor {
@@ -159,7 +163,7 @@ export class World {
     else if (v.team === CIV && by && by.kind === 'pl') { if (by.team === COP) this.score(COP, -10, 'Civil skadad'); else this.crime(by, 3, 'mord'); this.dropBag([mk('dirty', this.rng.int(60, 400))], p.x, p.y, p.z, CIV); }
     else if (v.team === GUARD && by && by.team === CRIME) { this.crime(by, 2, 'väpnat överfall'); this.dropBag([mk('a9', this.rng.int(8, 20)), this.rng.chance(0.4) ? mk('pistol', 1, 5) : null, this.rng.chance(0.4) ? mk('bandage', 1) : null], p.x, p.y, p.z, CIV); }
   }
-  armed(a: Actor): boolean { const k = heldK(a); return !!GUNS[k] && k !== 'taser'; }
+  armed(a: Actor): boolean { if (a.sits) return false; const k = heldK(a); return !!GUNS[k] && k !== 'taser'; }
   score(t: 1 | 2, n: number, why: string): void { this.match.pts[t] = Math.max(0, this.match.pts[t] + n); if (Math.abs(n) >= 1) this.emit({ e: 'pts', tm: t, n, why }); }
   /** Någon begick ett brott. Blir efterlyst om någon såg det utan mask. */
   /** Sant första gången, sedan tyst i t sekunder. Håller radion läsbar. */
@@ -178,10 +182,28 @@ export class World {
   setDoor(i: number, open: boolean): void { const d = this.doors[i]!; if (d.open === open) return; const s = this.sol.doors[i]!; if (open) this.col.remove(s); else { for (const a of this.actors.values()) if (!a.gone && !a.car && this.col.overlapXZ(s, a.mv.x, a.mv.z, 0.34) && Math.abs(a.mv.y - s.y0) < 2) { d.t = this.t + 1.5; return; } this.col.add(s); } d.open = open; if (LOCKED.has(this.m.doors[i]!.lock)) this.grid.dirty(s.x, s.z, 2); d.t = this.t + (this.m.doors[i]!.look === 'vault' ? 1e9 : this.m.doors[i]!.look === 'garage' ? 14 : 5); const q = this.m.doors[i]!; this.snd(q.look === 'glass' ? 'doorglass' : q.look === 'garage' ? 'garage' : q.look === 'vault' ? 'vault' : q.look === 'wood' ? 'doorwood' : 'doorsteel', q.x, q.y + 1, q.z, 26); this.mark('d', i); }
   breakPane(i: number): void { if (this.panes[i]) return; this.panes[i] = this.t + 240; this.col.remove(this.sol.panes[i]!); const p = this.m.panes[i]!; this.fx('glass', p.x, (p.y0 + p.y1) / 2, p.z, 60, { hw: p.hw, hh: (p.y1 - p.y0) / 2, yaw: p.yaw }); this.snd('glass', p.x, p.y0 + 1, p.z, 60); this.mark('g', i); }
 
+  // ---------- Sitta ----------
+  /** Sätter sig på plats id (se sitsar.ts). Man reser sig genom att gå, hoppa, sikta eller trycka E igen. */
+  sitt(a: Actor, id: number): void {
+    const e = urEgetId(id), d = id < 0 ? this.deps.get(e[0]) : null, s = id >= 0 ? sitsar(this.m)[id] : d ? egenSits(d, e[1]) : null; if (!s || a.car || a.sits || this.sitsTagen(s.x, s.z, s.y, a)) return;
+    const m = a.mv, yaw = s.yaw ?? a.yaw; a.sits = { id, x: s.x, y: s.y, z: s.z, yaw, bx: m.x, by: m.y, bz: m.z, t: this.t, still: false }; a.mv = newMove(s.x, s.y, s.z); a.mv.st = m.st; a.mv.cr = 0.75; a.yaw = yaw; a.emote = SITTER; a.emT = 1e9; a.rel = 0; a.ads = 0; this.snd('cloth', s.x, s.y + 0.5, s.z, 9);
+  }
+  sitsTagen(x: number, z: number, y: number, me: Actor | null = null): boolean { for (const b of this.actors.values()) if (b !== me && !b.gone && Math.abs(b.mv.x - x) < 0.45 && Math.abs(b.mv.z - z) < 0.45 && Math.abs(b.mv.y - y) < 1) return true; return false; }
+  /** Reser sig: till en ledig fläck framför sitsen, annars bredvid, annars dit man stod innan. */
+  res(a: Actor): void {
+    const s = a.sits; if (!s) return; a.sits = null; if (a.emote === SITTER) { a.emote = 0; a.emT = 0; } if (Math.abs(a.mv.x - s.x) > 0.5 || Math.abs(a.mv.z - s.z) > 0.5) return; /* har redan flyttats, till exempel till cellen */
+    const c = Math.cos(s.yaw), n = Math.sin(s.yaw), st = a.mv.st; let to = [s.bx, s.by, s.bz] as [number, number, number];
+    for (const [f, r] of [[0.6, 0], [0.85, 0], [0.5, 0.6], [0.5, -0.6], [0, 0.8], [0, -0.8], [-0.66, 0]] as const) { const p = { x: s.x - n * f + c * r, z: s.z - c * f - n * r }, x = p.x, z = p.z; if (this.col.pushOut(p, R, s.by + STEP, s.by + STAND, NN) || !this.col.los(s.x, s.y + 0.95, s.z, x, s.by + 0.95, z, F_MOVE)) continue; const g = this.col.ground(x, z, R * 0.72, s.by + 0.3).y; if (Math.abs(g - s.by) > 0.35) continue; to = [x, g, z]; break; }
+    a.mv = newMove(...to); a.mv.st = st;
+  }
+  /** Den som sitter bland folket utan mask är svår att känna igen, så länge polisen inte redan hade ögonen på en eller kommer riktigt nära. */
+  smalter(a: Actor): boolean { return !!a.sits && a.sits.id >= 0 && !a.mask && a.st === OK && !a.act; }
+  dold(a: Actor, c: Actor): boolean { return this.smalter(a) && a.seenT > 2 && dist2(a.mv.x, a.mv.z, c.mv.x, c.mv.z) > 9; }
+
   // ---------- Input ----------
-  modOf(a: Actor): MoveMod { const st = a.st !== OK && a.st !== DOWN; return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== 'heal' ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, frozen: st || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, 'gold') > 1, own: 0 }; }
+  modOf(a: Actor): MoveMod { const st = a.st !== OK && a.st !== DOWN; return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== 'heal' ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, 'gold') > 1, own: 0 }; }
   applyInput(a: Actor, i: Input): void {
-    a.seq = i.s; a.pb = a.b; a.b = i.b | 0; a.yaw = wrapAngle(+i.yaw || 0); a.pitch = clamp(+i.pitch || 0, -1.55, 1.55); a.ay = wrapAngle(+i.ay || 0); a.ap = clamp(+i.ap || 0, -1.57, 1.57); if (a.emote && (Math.abs(i.mx) + Math.abs(i.mz) > 0.1 || i.b & ~B_CROUCH)) a.emote = 0;
+    a.seq = i.s; a.pb = a.b; a.b = i.b | 0; a.yaw = wrapAngle(+i.yaw || 0); a.pitch = clamp(+i.pitch || 0, -1.55, 1.55); a.ay = wrapAngle(+i.ay || 0); a.ap = clamp(+i.ap || 0, -1.57, 1.57); const ror = Math.abs(i.mx) + Math.abs(i.mz) > 0.1; if (a.sits) { /* går man fram till bänken med W nere ska man inte studsa upp igen */ if (!ror && !(i.b & UPP)) a.sits.still = true; else if (a.sits.still || this.t - a.sits.t > 0.8) this.res(a); if (a.sits) a.yaw = a.sits.yaw; } else if (a.emote && (ror || i.b & ~B_CROUCH)) a.emote = 0;
     if (a.car) {
       const c = this.cars.get(a.car); if (!c) { a.car = 0; return; } if (a.seat === 0 && a.st === OK) { const gr = this.gripAt(c.x, c.z); const h = stepCar(c, a.stun > 0 ? 0 : i.mx, a.stun > 0 ? 0 : i.mz, i.b, this.col, TICK, gr); c.seq = i.s; c.idle = 0; const hn = (i.b & 1024) !== 0; if (hn && !c.horn) honk(this, a, c.x, c.z); c.horn = hn; if (h) this.crash(c, h.v, h.x, h.z, a); this.carHits(c, a); }
       const p = seatPos(c, a.seat); a.mv.x = p.x; a.mv.y = c.y; a.mv.z = p.z; a.mv.vx = c.vx; a.mv.vz = c.vz; a.mv.vy = 0;
@@ -216,8 +238,8 @@ export class World {
   private weather(dt: number): void { this.rainT -= dt; if (this.rainT <= 0) { if (this.rainW > 0) { this.rainW = 0; this.rainT = 160 + this.rng.next() * 260; } else { this.rainW = this.rng.range(0.35, 1); this.rainT = 70 + this.rng.next() * 110; } } this.rain = damp(this.rain, this.rainW, 0.12, dt); if (this.rain < 0.01) this.rain = 0; this.wet = clamp(this.wet + (this.rain > 0.1 ? this.rain * 0.05 : -0.012) * dt, 0, 1); this.cloud = damp(this.cloud, this.rainW > 0 ? 0.95 : 0.25 + 0.3 * Math.sin(this.t * 0.004), 0.1, dt); }
   private vitals(a: Actor, dt: number): void {
     a.hurtT += dt; a.protect = Math.max(0, a.protect - dt); a.stun = Math.max(0, a.stun - dt); a.flash = Math.max(0, a.flash - dt); a.food = Math.max(0, a.food - dt); a.noise = Math.max(0, a.noise - 60 * dt); a.emT = Math.max(0, a.emT - dt); if (a.emote && a.emT <= 0) a.emote = 0; if (a.kind !== 'pl') return; const mk2 = a.inv[S_MASK]?.k === 'mask' && a.team === CRIME; if (a.mask !== mk2) { a.mask = mk2; this.mark('A', a.id); } const v = a.inv[S_VEST]; a.arm = v ? (v.d ?? (v.k === 'vest2' ? 100 : 50)) : 0;
-    if (a.st === OK && a.hurtT > 9 && a.hp < 60) a.hp = Math.min(60, a.hp + 2.2 * dt); if (a.st === DOWN) { a.stT -= dt; if (a.stT <= 0) this.kill(a, this.actors.get(a.lastHit) ?? null, 'bleed'); } else if (a.st === DEAD) { a.stT -= dt; if (a.stT <= 0 && !this.match.over) this.respawn(a); } else if (a.st === JAIL) { a.stT -= dt; if (a.stT <= 0) this.release(a, false); }
-    if (a.wanted > 0) { a.seenT += dt; if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1); if (a.wantT <= 0) { const got = a.team === CRIME && a.st === OK && a.wanted >= 2 && a.hunt > 3 && this.once('undan' + a.id, 120); a.wanted = 0; a.hunt = 0; if (got) this.score(CRIME, AWAY, 'Skakade av sig polisen'); this.toast(a, got ? `Du skakade av dig polisen. +${AWAY} poäng` : 'Du är inte längre efterlyst', 'good'); } } else a.hunt = 0; if (a.mv.y < -7) { a.mv.y = 2; }
+    if (a.sits && (a.emote !== SITTER || a.st !== OK || a.stun > 0 || a.hands || a.car || (a.sits.id < 0 && !this.deps.has(urEgetId(a.sits.id)[0])))) this.res(a); if (a.st === OK && a.hurtT > 9 && a.hp < 60) a.hp = Math.min(60, a.hp + 2.2 * dt); if (a.sits && a.hurtT > 5) { a.hp = Math.min(100, a.hp + 3 * dt); a.mv.st = Math.min(1, a.mv.st + dt * 0.2); } if (a.st === DOWN) { a.stT -= dt; if (a.stT <= 0) this.kill(a, this.actors.get(a.lastHit) ?? null, 'bleed'); } else if (a.st === DEAD) { a.stT -= dt; if (a.stT <= 0 && !this.match.over) this.respawn(a); } else if (a.st === JAIL) { a.stT -= dt; if (a.stT <= 0) this.release(a, false); }
+    if (a.wanted > 0) { a.seenT += dt; if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1) * (this.smalter(a) ? 1.8 : 1); if (a.wantT <= 0) { const got = a.team === CRIME && a.st === OK && a.wanted >= 2 && a.hunt > 3 && this.once('undan' + a.id, 120); a.wanted = 0; a.hunt = 0; if (got) this.score(CRIME, AWAY, 'Skakade av sig polisen'); this.toast(a, got ? `Du skakade av dig polisen. +${AWAY} poäng` : 'Du är inte längre efterlyst', 'good'); } } else a.hunt = 0; if (a.mv.y < -7) { a.mv.y = 2; }
   }
   respawn(a: Actor): void {
     const base = a.team === COP ? this.m.spawns.police : this.m.spawns.crime; let s = base[a.slot % base.length]!; const bed = a.bed ? this.deps.get(a.bed) : null; if (bed && bed.team === a.team) s = { x: bed.x, y: bed.y + 0.1, z: bed.z, yaw: bed.yaw }; else a.bed = 0;

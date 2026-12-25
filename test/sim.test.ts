@@ -5,11 +5,12 @@ import { command, findUse } from '../src/shared/sim/uses.ts';
 import { addDep, addPiece, buildCtx, cross, hurtDep, link, removePiece } from '../src/shared/sim/base.ts';
 import { findDepSpot, findPieceSpot, linkEnds } from '../src/shared/sim/building.ts';
 import { count, give, mk } from '../src/shared/sim/inv.ts';
-import { COP, CRIME, DOWN, JAIL, OK, type Actor, type DepS } from '../src/shared/sim/types.ts';
+import { COP, CRIME, DOWN, JAIL, OK, S_MASK, type Actor, type DepS } from '../src/shared/sim/types.ts';
 import { yawTo } from '../src/shared/math.ts';
 import { addEv, requestWarrant } from '../src/shared/sim/police.ts';
 import { panic } from '../src/shared/sim/npc.ts';
 import { randomLook } from '../src/shared/data/look.ts';
+import { sitsar } from '../src/shared/world/sitsar.ts';
 
 const run = (w: World, s: number, f?: (t: number) => void) => { for (let i = 0; i < s * 30; i++) { f?.(i); w.step(); } };
 const input = (a: Actor, o: Partial<Input>): Input => ({ ...noInput(), s: a.seq + 1, yaw: a.yaw, pitch: a.pitch, ay: a.ay, ap: a.ap, ...o });
@@ -20,6 +21,21 @@ const put = (a: Actor, x: number, y: number, z: number) => { a.mv.x = x; a.mv.y 
 describe('värld', () => {
   it('går en minut utan fel och snabbt', () => { const { w } = mkWorld(); const t = performance.now(); run(w, 60); const ms = (performance.now() - t) / 1800; console.log('ms per steg', ms.toFixed(2), 'aktörer', w.actors.size, 'bilar', w.cars.size); expect(ms).toBeLessThan(6); });
   it('dygnet går framåt', () => { const { w } = mkWorld(); const h = w.hour; run(w, 30); expect(w.hour).toBeGreaterThan(h); });
+});
+describe('sitta', () => {
+  /** Ställer någon framför en ledig parkbänk på torget och sätter sig med E. */
+  const satt = (w: World, c: Actor) => {
+    const S = sitsar(w.m), i = S.findIndex((s) => Math.hypot(s.x - 32, s.z - 112) < 14 && !w.sitsTagen(s.x, s.z, s.y) && [0.9, 1.4].every((f) => !w.col.pushOut({ x: s.x - Math.sin(s.yaw!) * f, z: s.z - Math.cos(s.yaw!) * f }, 0.32, 0.64, 1.9, { x: 0, z: 0 }))), s = S[i]!;
+    put(c, s.x - Math.sin(s.yaw!) * 1.1, s.y, s.z - Math.cos(s.yaw!) * 1.1); aim(w, c, s.x, s.y + 0.5, s.z); expect(findUse(w, c)?.k).toBe('sitt'); command(w, c, 'use', ['sitt', i]); expect(c.sits).toBeTruthy(); return s;
+  };
+  it('man sätter sig med E, vilar och reser sig när man går', () => {
+    const { w, c } = mkWorld(); const s = satt(w, c); c.hp = 70; c.hurtT = 99; run(w, 4, () => c.q.push(input(c, { yaw: 2, ay: 2 }))); expect(Math.hypot(c.mv.x - s.x, c.mv.z - s.z)).toBeLessThan(0.01); expect(c.yaw).toBeCloseTo(s.yaw!, 2); expect(c.hp).toBeGreaterThan(80);
+    c.q.push(input(c, { mz: 1 })); w.step(); expect(c.sits).toBeNull(); expect(c.emote).toBe(0); expect(w.col.pushOut({ x: c.mv.x, z: c.mv.z }, 0.3, c.mv.y + 0.5, c.mv.y + 1.8, { x: 0, z: 0 })).toBe(false); expect(Math.hypot(c.mv.x - s.x, c.mv.z - s.z)).toBeLessThan(1.3);
+  });
+  it('en efterlyst utan mask smälter in tills polisen kommer nära', () => {
+    const { w, c, p } = mkWorld(); const s = satt(w, c), ställ = (f: number) => { put(p, s.x - Math.sin(s.yaw!) * f, s.y, s.z - Math.cos(s.yaw!) * f); aim(w, p, s.x, s.y + 1, s.z); }; c.wanted = 2; c.wantT = 150; c.seenT = 10; ställ(12); w.step(); expect(w.dold(c, p)).toBe(false); /* masken avslöjar */ c.inv[S_MASK] = null; c.seenT = 10;
+    run(w, 3, () => p.q.push(input(p, {}))); expect(c.seenT).toBeGreaterThan(12); expect(c.wantT).toBeLessThan(146); ställ(5); run(w, 1, () => p.q.push(input(p, {}))); expect(c.seenT).toBeLessThan(1);
+  });
 });
 describe('strid', () => {
   it('skott skadar, fäller och gripande ger poäng', () => {

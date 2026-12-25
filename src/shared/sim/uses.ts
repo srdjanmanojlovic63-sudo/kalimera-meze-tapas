@@ -4,6 +4,7 @@ import { ARMORY, GUNS, itemName, ITEMS, SHOPS, SNACK } from '../data/items.ts';
 import { DEPLOY, type PieceKind } from '../data/build.ts';
 import { CARS } from '../data/cars.ts';
 import { boxShape, F_MOVE } from '../world/collide.ts';
+import { egenSits, egetId, egnaSitsar, sitsar, type Sits } from '../world/sitsar.ts';
 import { carSpeed } from './drive.ts';
 import { BELT, COP, CRIME, DEAD, DOWN, INV, JAIL, OK, S_BAG, XTRA, type Actor, type Car, type Cont, type DepS, type Slot } from './types.ts';
 import { addTo, count, fits, give, hasBag, held, heldK, mk, moveSlot, nItems, quick, take } from './inv.ts';
@@ -20,8 +21,10 @@ const LETA = 'Leta igenom bokhyllan';
 
 /** Letar upp det bästa man kan göra just nu. want = bara den handlingen, och då räcker det att stå nära (bottar siktar inte på pixeln). */
 export function findUse(w: World, a: Actor, want?: { k: string; id: number }): Use | null {
-  if (a.st !== OK || a.stun > 0 || a.hands) return null; const me = a.mv; if (a.car) return null; const e = w.eye(a); dirFrom(a.ay, a.ap, D); let best: Use | null = null; const crime = a.team === CRIME, cop = a.team === COP;
+  if (a.st !== OK || a.stun > 0 || a.hands) return null; const me = a.mv; if (a.car) return null; if (a.sits) return want && want.k !== 'sitt' ? null : { k: 'sitt', id: a.sits.id, label: 'Res dig', dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w, a) }; const e = w.eye(a); dirFrom(a.ay, a.ap, D); let best: Use | null = null; const crime = a.team === CRIME, cop = a.team === COP;
   const add = (k: string, id: number, label: string, dur: number, x: number, y: number, z: number, r = 2.6, wide = 0.75, o: Partial<Use> = {}) => { const px = x - e.x, py = y - e.y, pz = z - e.z, d = Math.hypot(px, pz); if (d > r || Math.abs(y - me.y - 1) > 2.1) return; if (want) { if (k === want.k && (want.id < 0 || id === want.id) && (!best || d < best.q)) best = { k, id, label, dur, q: d, x, y, z, ...o }; return; } const t = Math.max(0, px * D.x + py * D.y + pz * D.z); const miss = Math.hypot(e.x + D.x * t - x, e.y + D.y * t - y, e.z + D.z * t - z); if (miss > wide + (d < 1 ? 0.5 : 0)) return; const q = miss + d * 0.16; if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o }; };
+  /* En sits räcker det att titta åt: siktet får ligga var som helst mellan sitsen och huvudhöjd. */
+  const sits = (id: number, s: Sits): void => { if (Math.abs(s.x - me.x) > 2.3 || Math.abs(s.z - me.z) > 2.3 || Math.abs(s.y - me.y) > 0.9 || w.sitsTagen(s.x, s.z, s.y, a)) return; const fl = Math.hypot(D.x, D.z); add('sitt', id, 'Sätt dig', 0, s.x, clamp(e.y + (fl > 0.05 ? D.y / fl : -9) * Math.hypot(s.x - e.x, s.z - e.z), s.y + 0.35, s.y + 1.15), s.z, 2, 0.42); };
   for (const b of w.actors.values()) {
     if (b === a || b.gone || b.st === JAIL || Math.abs(b.mv.x - me.x) > 4 || Math.abs(b.mv.z - me.z) > 4) continue; const y = b.mv.y + (b.st === DOWN || b.st === DEAD ? 0.35 : 1.2), p = b.mv;
     if (b.kind === 'pl') { if (b.car) continue; if (b.team === a.team && b.st === DOWN) add('revive', b.id, `Hjälp upp ${b.name}`, 4, p.x, y, p.z, 2.4, 1.1); else if (cop && b.team === CRIME && (b.st === DOWN || b.stun > 0 || b.hands)) add('cuff', b.id, `Grip ${b.name}`, b.st === DOWN ? 2 : 1.6, p.x, y, p.z, 2.4, 1.2); else if (crime && b.team === COP && b.st === DOWN) add('strip', b.id, 'Ta polisens utrustning', 3, p.x, y, p.z, 2.3, 1); continue; }
@@ -32,7 +35,7 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
     if (q.lock === 'vault') { if (tool(a, 'drill')) add('drill', i, 'Borra upp valvet', 34, q.x, y, q.z, 3, 1.4, { bad: true, arg: 1 }); else add('info', i, 'Valv: kräver borrmaskin eller sprängdeg', 0, q.x, y, q.z, 3, 1.4, { bad: true }); return; } const j = q.lock === 'cell' && [...w.actors.values()].some((b) => b.st === JAIL && b.team === CRIME && dist2(b.mv.x, b.mv.z, q.x, q.z) < 8);
     if (tool(a, 'pickset')) add('pick', i, j ? 'Bryt ut din kompis' : 'Dyrka upp', q.lock === 'cell' ? 7 : q.lock === 'police' ? 9 : 5, q.x, y, q.z, 2.7, W + 0.2, { bad: true }); else add('info', i, 'Låst. Kräver dyrkset.', 0, q.x, y, q.z, 2.7, W + 0.2, { bad: true }); });
   for (const d of w.deps.values()) {
-    if (Math.abs(d.x - me.x) > 4 || Math.abs(d.z - me.z) > 4) continue; const f = DEPLOY[d.k]!, own = d.team === a.team; const y = f.at === 'ceil' ? d.y - f.h / 2 : f.at === 'wall' ? d.y : d.y + Math.min(1.1, f.h * 0.6);
+    if (Math.abs(d.x - me.x) > 4 || Math.abs(d.z - me.z) > 4) continue; const f = DEPLOY[d.k]!, own = d.team === a.team; const y = f.at === 'ceil' ? d.y - f.h / 2 : f.at === 'wall' ? d.y : d.y + Math.min(1.1, f.h * 0.6); for (let i = egnaSitsar(d.k) - 1; i >= 0; i--) { const s = egenSits(d, i)!; sits(egetId(d.id, i), s); }
     if (f.use === 'door') { if (own) add('dep', d.id, d.on ? 'Stäng' : 'Öppna', 0, d.x, d.y + 1.1, d.z, 2.9, f.w * 0.55 + 0.3); else if (cop && !d.on && w.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, d.x, d.z) < b.r + (f.link ? 28 : 14))) { if (d.k === 'lonn') add('leta', d.id, LETA, 3, d.x, d.y + 1.1, d.z, 2.7, 0.8); else add('info', d.id, `Slå in ${f.link ? 'grinden' : 'dörren'} med murbräcka, skott eller sprängdeg`, 0, d.x, d.y + 1.1, d.z, 2.6, f.link ? 2 : 0.9, { bad: true }); } continue; }
     if (own) { const wd = Math.max(0.5, f.w * 0.45); if (f.use === 'store') add('open', d.id, f.n, 0, d.x, y, d.z, 2.7, wd); else if (f.use === 'plant') plantUse(w, a, d, add); else if (f.use === 'tank') add('info', d.id, `Vatten: ${Math.floor(d.wtr)} liter`, 0, d.x, y, d.z, 2.4, 0.7); else if (f.use === 'pc') add('pc', d.id, d.p > 0.4 ? 'Använd datorn' : 'Datorn saknar ström', 0, d.x, y, d.z, 2.5, 0.8); else if (f.use === 'switch') add('toggle', d.id, d.on ? 'Slå av' : 'Slå på', 0, d.x, y, d.z, 2.5, 0.5); else if (f.use === 'bed') add('bed', d.id, a.bed === d.id ? 'Du vaknar här' : 'Gör till din säng', 0, d.x, y, d.z, 2.3, 0.8); else if (f.use === 'bench') add('bench', d.id, 'Tillverka', 0, d.x, y, d.z, 2.7, 1); else if (f.use === 'text') add('text', d.id, 'Skriv på skylten', 0, d.x, y, d.z, 3, 0.8); else if (f.el && d.k !== 'cam') add('toggle', d.id, d.on ? 'Slå av' : 'Slå på', 0, d.x, y, d.z, 2.4, 0.45); }
     else if (cop && w.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) { const h = (d.pl ? d.pl.some((p) => p) : false) || (d.s && nItems(d.s) > 0) || (f.hot && d.k !== 'planter'); if (h || d.k === 'shelf') add(h ? 'seize' : 'leta', d.id, d.pl ? 'Beslagta odlingen' : d.k === 'shelf' ? LETA : `Genomsök ${f.n.toLowerCase()}`, d.k === 'safebox' ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5)); } else if (crime && f.cop && !own) add('info', d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
@@ -51,8 +54,11 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
   if (crime) { const h = w.m.hideout; add('bench', 0, 'Tillverka', 0, h.bench.x, h.bench.y + 0.9, h.bench.z, 2.8, 1); add('hstash', 0, 'Gömställets låda', 0, h.stash.x, h.stash.y + 0.5, h.stash.z, 2.8, 0.9); }
   for (const c of w.calls) if (cop && dist2(c.x, c.z, me.x, me.z) < 4.5) add('job', c.id, CALLS[c.k] ?? 'Ta hand om det', 3, me.x + D.x, me.y + 1, me.z + D.z, 9, 9);
   for (const p of w.m.props) { if (Math.abs(p.x - me.x) > 3 || Math.abs(p.z - me.z) > 3) continue; if (p.t === 'pump') add('fuel', p.id, 'Tanka 10 liter, 120 kr', 1, p.x, p.y + 1, p.z, 2.6, 0.8); else if (p.t === 'vending') add('soda', p.id, 'Energidryck, 40 kr', 0, p.x, p.y + 1, p.z, 2.4, 0.7); }
+  sitsar(w.m).forEach((s, i) => sits(i, s));
   return best;
 }
+/** Vad vilan ger just nu, som underrad till Res dig. */
+const vila = (w: World, a: Actor): string => (a.wanted > 0 ? (a.sits!.id < 0 ? '' : a.mask ? 'Ta av masken så smälter du in' : a.seenT < 2 ? 'Polisen ser dig!' : 'Du smälter in bland folket') : a.hp < 100 ? (a.hurtT > 5 ? 'Du vilar och läker' : '') : '');
 const CIV_ = 0;
 const LOOT: Record<string, string> = { trash: 'Sopcontainer', crate: 'Trälåda', tool: 'Verktygslåda', weapon: 'Vapenlåda', tech: 'Teknikskåp' };
 const CALLS: Record<string, string> = { theft: 'Ta fast snattaren', fight: 'Avbryt bråket', elk: 'Mota bort älgen', drunk: 'Hjälp den berusade', park: 'Skriv böter', noise: 'Kontrollera störningen' };
@@ -98,6 +104,7 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
     case 'bench': case 'shop': case 'trade': case 'armory': case 'board': case 'desk': case 'pc': case 'text': if (k === 'pc' && (w.deps.get(id)?.p ?? 0) < 0.4) { w.toast(a, 'Datorn saknar ström', 'bad'); break; } a.open = 0; w.emit({ e: 'ui', to: a.id, k: k === 'desk' ? 'board' : k, id, key: b?.key ?? '' }); break;
     case 'dep': { const d = w.deps.get(id); if (d) toggleDoor(w, d, !d.on); break; }
     case 'toggle': { const d = w.deps.get(id); if (d) { d.on = !d.on; w.mark('D', d.id); w.snd('switch', d.x, d.y, d.z, 8); } break; }
+    case 'sitt': if (a.sits) w.res(a); else w.sitt(a, id); break;
     case 'bed': a.bed = id; w.toast(a, 'Du vaknar här nästa gång', 'good'); break;
     case 'sow': case 'harvest': case 'feed': case 'clone': plantAct(w, a, k, id); break;
     case 'seize': { const d = w.deps.get(id); if (d) seize(w, a, d); break; }
