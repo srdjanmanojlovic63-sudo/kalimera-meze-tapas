@@ -14,6 +14,7 @@ import { AF } from '../../shared/net/proto.ts';
 import { transportGeo } from '../models/loot.ts';
 import { carGeo } from '../models/vehicles.ts';
 import { FX } from '../render/fx.ts';
+import { G } from '../render/glsl.ts';
 import { Ambient } from '../render/ambient.ts';
 import type { DynLight, Gfx } from '../render/gfx.ts';
 import { Structures } from '../render/structures.ts';
@@ -114,7 +115,7 @@ export class Game {
     if (cur === 0 && !s.paused) { const z = Math.tan((this.g.cam.fov * Math.PI) / 360) / Math.tan((set.fov * Math.PI) / 360); const q = 0.0021 * set.sens * (p.ads > 0.4 ? z * set.ads : 1); c.look(i.dx * q, i.dy * q * (set.invert ? -1 : 1)); } if (!s.paused) this.actions(dt); if (this.healT > 0) { this.healT -= dt; } else if (this.healPrev >= 0 && !me.act && this.healT > -9) { this.healT -= dt; if (this.healT < -0.6) { const h = this.healPrev; this.healPrev = -1; this.healT = 0; this.p.select(h); this.cmd('sel', h); } }
     if (!s.paused) p.update(dt, this.make, this.sendI); this.carB = p.car ? p.carPos(this.carO) : null; if (!this.carB && me.car) { const r = s.cars.get(me.car); if (r?.info) { const o = this.carO; o.id = r.id; o.k = r.info.k; o.x = r.x; o.y = r.y; o.z = r.z; o.yaw = r.yaw; o.pitch = r.pitch; o.roll = r.roll; o.vx = r.vx; o.vz = r.vz; o.steer = r.steer; } } s.interpolate(dt, p.car ? this.carB : null); if (me.car && !this.carB) { const r = s.cars.get(me.car); if (r?.info) { const o = this.carO; o.x = r.x; o.y = r.y; o.z = r.z; o.yaw = r.yaw; o.pitch = r.pitch; o.roll = r.roll; this.carB = o; } }
     const o = this.own, m = p.mv; const cr = p.pos(O); o.cr = me.car ? 0 : cr; if (this.carB) { o.x = this.carB.x; o.y = this.carB.y; o.z = this.carB.z; } else { o.x = O.x; o.y = O.y; o.z = O.z; } o.vx = m.vx; o.vy = m.vy; o.vz = m.vz; o.yaw = c.yaw; o.pitch = c.pitch; o.ay = p.last.ay; o.ap = p.last.ap; o.gr = m.gr; o.sprint = m.sp; o.swim = m.sw; o.climb = m.mt > 0; o.k = me.st || (s.actors.get(s.id)?.fl ?? 0) & AF.hands ? '' : p.k; o.ads = p.ads; o.swing = p.swing; o.swingK = p.swingK; o.reload = p.rel > 0 && g2 ? 1 - p.rel / p.relD : -1; o.fire = (p.last.b & B_FIRE) !== 0;
-    const eye = this.eye(), sp = this.carB ? Math.hypot(this.carB.vx, this.carB.vz) : Math.hypot(m.vx, m.vz); c.baseFov = set.fov; c.update(dt, { x: o.x, y: o.y, z: o.z, eye: 0, cr, ads: p.ads, gun: g2 && !this.build.mode ? g2 : null, k: p.k, car: this.carB, seat: me.seat, carSpeed: sp, st: me.st, sprint: o.sprint && sp > 4, moving: sp, ex: eye.x, ey: eye.y, ez: eye.z }); if (set.shake < 1) c.shake *= set.shake; this.yawAim = c.yaw; this.pitchAim = c.pitch; o.hide = c.scope > 0.5 || (!this.carB && c.near < 0.42); if (this.onCam(this.g.cam)) o.hide = false;
+    const eye = this.eye(), sp = this.carB ? Math.hypot(this.carB.vx, this.carB.vz) : Math.hypot(m.vx, m.vz); c.baseFov = set.fov; c.update(dt, { x: o.x, y: o.y, z: o.z, eye: 0, cr, ads: p.ads, gun: g2 && !this.build.mode ? g2 : null, k: p.k, car: this.carB, seat: me.seat, carSpeed: sp, st: me.st, sprint: o.sprint && sp > 4, moving: sp, ex: eye.x, ey: eye.y, ez: eye.z }); if (set.shake < 1) c.shake *= set.shake; this.yawAim = c.yaw; this.pitchAim = c.pitch; o.hide = c.scope > 0.5 || (!this.carB && c.near < 0.42); const egen = this.onCam(this.g.cam); if (egen) o.hide = false; this.fri(egen || c.scope > 0.5);
     const L = Math.hypot(c.ax - eye.x, c.ay - eye.y, c.az - eye.z) || 1; this.build.update(dt, p.k, p.sel, !me.car && me.st === 0 && cur < 2 && !me.act, eye.x, eye.y, eye.z, (c.ax - eye.x) / L, (c.ay - eye.y) / L, (c.az - eye.z) / L);
     this.actors.own = o; this.cars.update(dt, me.car); this.actors.update(dt, o); if (this.pend.length) { for (const q of this.pend) this.fireFx(q); this.pend.length = 0; } this.doors(dt); this.st.update(dt); this.things.update(dt); this.animals(); this.amb.update(dt, this.g.cam.position, this.g.hour, this.g.rain); this.fx.update(dt, this.g.cam.position); this.scene(dt); this.ui.frame(dt); this.hitMark = Math.max(0, this.hitMark - dt * 4); i.end(); if (!this.link.local && (this.pingT -= dt) <= 0) { this.pingT = 2; this.link.send({ t: 'ping', n: performance.now() }); }
   }
@@ -125,6 +126,11 @@ export class Game {
   }
   /** Övervakningskamera eller annan vy i stället för spelarens. */
   onCam: (c: THREE.PerspectiveCamera) => boolean = () => false;
+  /** Grenar mellan kameran och spelaren (eller bilen) tonas bort, hela vägen in mot siktet. */
+  private fri(av: boolean): void {
+    const W = G.uFigP.value, o = this.own, q = this.carB, C = this.g.cam.position; if (av) { W.w = 0; return; } if (q) { W.set(q.x, q.y + 0.9, q.z, 2.4); return; }
+    /* halvvägs åt sidan mot siktet */ const rx = Math.cos(this.cam.yaw), rz = -Math.sin(this.cam.yaw), h = ((C.x - o.x) * rx + (C.z - o.z) * rz) / 2; W.set(o.x + rx * h, o.y + 0.95 - 0.3 * o.cr, o.z + rz * h, 1.15);
+  }
   eye(): { x: number; y: number; z: number } { const o = this.own, me = this.s.me!; if (this.carB) { const q = seatPos(this.carB, me.seat); q.y += 0.62; return q; } return { x: o.x, y: o.y + eyeH(o.cr, me.st === 1), z: o.z }; }
   /** Spridningen just nu, i radianer. */
   spread(): number { const g = GUNS[this.p.k]; if (!g) return 0; const m = this.p.mv; return gunSpread(g, this.p.ads, Math.hypot(m.vx, m.vz), m.cr, !m.gr && !this.s.me?.car, this.p.spread); }
@@ -146,7 +152,7 @@ export class Game {
   /** Skärmposition för en punkt i världen. z < 0 = bakom kameran. */
   project(x: number, y: number, z: number, o: { x: number; y: number; z: number }): void { V2.set(x, y, z).applyMatrix4(this.g.cam.matrixWorldInverse); const d = -V2.z; V2.applyMatrix4(this.g.cam.projectionMatrix); o.x = V2.x * 0.5 + 0.5; o.y = 0.5 - V2.y * 0.5; o.z = d; }
   dispose(): void {
-    this.link.close(); const g = this.g; g.world.grass.cut = null; g.world.grass.refresh(); this.build.dispose(); for (const id of [...this.actors.list.keys()]) this.actors.remove(id); for (const id of [...this.cars.list.keys()]) this.cars.remove(id); this.st.group.removeFromParent(); this.things.dispose(); this.fx.dispose(); for (const id of this.s.nodes) g.world.setNode(id, true); this.s.doors.forEach((_, i) => g.fix.pose(i, 0)); g.fix.panes.forEach((p) => { p.visible = true; }); g.lights = []; const f = g.post.fx; f.uHurt.value = f.uDown.value = f.uFlash.value = f.uScope.value = f.uChroma.value = f.uFade.value = f.uFlashbang.value = 0; this.ready = false;
+    this.link.close(); const g = this.g; g.world.grass.cut = null; g.world.grass.refresh(); this.build.dispose(); for (const id of [...this.actors.list.keys()]) this.actors.remove(id); for (const id of [...this.cars.list.keys()]) this.cars.remove(id); this.st.group.removeFromParent(); this.things.dispose(); this.fx.dispose(); for (const id of this.s.nodes) g.world.setNode(id, true); this.s.doors.forEach((_, i) => g.fix.pose(i, 0)); g.fix.panes.forEach((p) => { p.visible = true; }); g.lights = []; G.uFigP.value.w = 0; const f = g.post.fx; f.uHurt.value = f.uDown.value = f.uFlash.value = f.uScope.value = f.uChroma.value = f.uFade.value = f.uFlashbang.value = 0; this.ready = false;
   }
 }
 void DEPLOY; void CARS; void fwdX; void fwdZ;

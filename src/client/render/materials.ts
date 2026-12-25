@@ -1,6 +1,6 @@
 /** Alla spelets material. Världsmaterialet täcker nästan allt; glas, fönster, skyltar och löv har egna. */
 import * as THREE from 'three';
-import { G, GLSL_COMMON, GLSL_LIGHT, GLSL_VERT_PARS, type Uniforms } from './glsl.ts';
+import { BERG_GLSL, G, GLSL_COMMON, GLSL_LIGHT, GLSL_VERT_PARS, type Uniforms } from './glsl.ts';
 
 const uni = (extra: Uniforms = {}): Uniforms => ({ ...(G as Uniforms), ...extra });
 
@@ -33,10 +33,11 @@ void main(){
 const WORLD_FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
-uniform sampler2DArray uAlb, uNrm, uMdl, uMdn; uniform float uTile[40];
+uniform sampler2DArray uAlb, uNrm, uMdl, uMdn; uniform float uTile[44];
 uniform sampler2D uRefl; uniform mat4 uReflM;
 uniform vec4 uTint; uniform float uGhost, uHit; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
+${BERG_GLSL}
 void main(){
   if(vP.y<uClipY) discard;
   int lay=int(vM.x+.5), fl=int(vM.w+.5);
@@ -65,10 +66,10 @@ void main(){
   float wet=((fl&32)!=0||em>.05)?0.:uWet*exposed*mix(.55,1.,up);
   float pud=0.;
   if(ground&&up>.5){ float pn=texture(uNoise,vP.xz*.031).r*.7+texture(uNoise,vP.xz*.009+.4).g*.5; pud=smoothstep(.66-.16*uWet,.78-.12*uWet,pn+(.5-ta.a)*.22)*wet; }
-  float ndet=mix(1.,.35,pud)*(1.-smoothstep(45.,140.,dist)*.8);
+  float ndet=mix(1.,.35,pud)*(1.-smoothstep(45.,140.,dist)*.8); vec3 dP1=dFdx(vP), dP2=dFdy(vP);
   {
-    vec3 dp1=dFdx(vP), dp2=dFdy(vP); vec2 d1=dFdx(uv), d2=dFdy(uv);
-    vec3 p2=cross(dp2,Ng), p1=cross(Ng,dp1); vec3 T=p2*d1.x+p1*d2.x, B=p2*d1.y+p1*d2.y; float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));
+    vec2 d1=dFdx(uv), d2=dFdy(uv);
+    vec3 p2=cross(dP2,Ng), p1=cross(Ng,dP1); vec3 T=p2*d1.x+p1*d2.x, B=p2*d1.y+p1*d2.y; float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));
     N=normalize(T*im*nt.x*ndet+B*im*nt.y*ndet+Ng*max(.35,sqrt(max(1.-dot(nt,nt),0.))));
   }
   if(pud>.01){ float t=uTime*1.; vec2 rp=vec2(0.);
@@ -81,7 +82,8 @@ void main(){
     else { float k=texture(uNoise,vec2(vUv.x*1.3+floor(vP.x*3.)*.13+floor(vP.z*3.)*.29,vUv.y*.42-t*.85)).r; if(k<.44) discard; foam=smoothstep(.5,.72,k); } } // stråle: bryts upp och rinner
   vec3 a=toLin(vC.rgb*uTint.rgb*(paint?uPaint:vec3(1.)))*ta.rgb*1.25; if(water) a=mix(a,vec3(.62,.84,.88),foam*.7); if(uCarB.z>0.){ float sn=texture(uNoise,vP.xz*.9+vP.y*.7).r; float bk=sat(uCarB.z*1.6-.5+sn*.5); a=mix(a,vec3(.018,.016,.015),bk); if(paint&&bk>.5) ro=.9; }
   float mv=texture(uNoise,vP.xz*.017+vP.y*vec2(.021,.013)).r, mv2=texture(uNoise,vP.xz*.0047+.21).g;
-  a*=.80+.28*mv+.14*mv2;
+  if(lay==40){ /* sten: samma berg som i marken. Råhetskanalen är mängden mossa */ float bh; vec3 bn,ba; berg(vP,Ng,dP1,dP2,ro-.5,ba,bn,bh); a=toLin(vC.rgb)*ba*1.25; N=normalize(mix(Ng,bn,ndet)); tn=vec4(.5,.5,.8,clamp(.45+.7*bh,0.,1.)); ro=1.; }
+  else a*=.80+.28*mv+.14*mv2;
   float rr=clamp(ro*tn.b*1.25,.04,1.);
   a*=mix(1.,.52,wet*smoothstep(.35,.85,ro)*(1.-metal));
   rr=mix(rr,mix(.42,.30,up),wet*.75); rr=mix(rr,.05,pud);
@@ -140,7 +142,7 @@ export function depthMaterial(foliage = false): THREE.ShaderMaterial {
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
     fragmentShader: foliage
-      ? 'precision highp float; uniform sampler2D uLeaf; varying vec2 vUv; varying float vK; void main(){ if(vK<.5&&texture2D(uLeaf,vUv).a<.4) discard; gl_FragColor=vec4(1.); }'
+      ? 'precision highp float; uniform sampler2D uLeaf; varying vec2 vUv; varying float vK; void main(){ /* hål som är mindre än en skuggpunkt fylls igen, annars blir de till enstaka rutor av ljus */ float w=max(fwidth(vUv.x)*2048.,fwidth(vUv.y)*1024.); if(vK<.5&&texture2D(uLeaf,vUv).a<.42-.055*clamp(log2(max(w,1.)),0.,4.)) discard; gl_FragColor=vec4(1.); }'
       : 'void main(){ gl_FragColor=vec4(1.); }',
     side: foliage ? THREE.DoubleSide : THREE.FrontSide,
     colorWrite: false,
@@ -341,7 +343,7 @@ export function signMaterial(tex: THREE.Texture, additive = false): THREE.Shader
 /** grass: markens färg (linjär). Då tar tuvorna exakt samma ton som marken under och växer ihop med den. */
 export function foliageMaterial(leaf: THREE.Texture, grass?: THREE.Vector3): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: uni({ uLeaf: { value: leaf }, uGrass: { value: grass ?? new THREE.Vector3() } }), side: THREE.DoubleSide, defines: grass ? { LEAF: 1, GRASS: 1 } : { LEAF: 1 },
+    uniforms: uni({ uLeaf: { value: leaf }, uGrass: { value: grass ?? new THREE.Vector3() } }), side: THREE.DoubleSide, alphaToCoverage: true, defines: grass ? { LEAF: 1, GRASS: 1 } : { LEAF: 1 },
     vertexShader: /* glsl */ `
       attribute vec4 aCol;
       varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying float vS; varying float vG;
@@ -366,43 +368,66 @@ export function foliageMaterial(leaf: THREE.Texture, grass?: THREE.Vector3): THR
           #endif
         #else
         #ifdef USE_INSTANCING_COLOR
-          vC.rgb*=instanceColor;
+          vC.rgb*=aCol.a>.5?vec3(dot(instanceColor,vec3(.3333))):instanceColor; /* kronan får egen ton, stammen bara ljusare eller mörkare */
         #endif
         #endif
         gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
       ${GLSL_LIGHT}
-      uniform sampler2D uLeaf; uniform vec3 uGrass; varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying float vS; varying float vG;
+      uniform sampler2D uLeaf; uniform sampler2DArray uAlb,uNrm; uniform float uMs; uniform vec4 uFigP; uniform vec3 uGrass; varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; varying float vS; varying float vG;
       void main(){
         if(vP.y<uClipY) discard;
         bool bark=vC.a>.5; vec4 t=texture(uLeaf,vUv);
-        float lod=distance(cameraPosition,vP); if(!bark&&t.a<mix(.42,.22,smoothstep(20.,90.,lod))) discard;
+        float lod=distance(cameraPosition,vP), cut=mix(.42,.22,smoothstep(20.,90.,lod)), al=1., fw=fwidth(t.a);
+        /* mjuka bladkanter när bilden har flera prov per bildpunkt, annars hård kant */
+        if(!bark){ if(uMs>.5){ al=clamp((t.a-cut)/max(fw,.02)+.5,0.,1.); if(al<.08) discard; } else if(t.a<cut) discard; }
+        vec3 q1=dFdx(vP),q2=dFdy(vP); vec2 e1=dFdx(vUv),e2=dFdy(vUv);
         /* grenar mellan kameran och spelaren tonas bort */
         #ifdef GRASS
-          if(lod<1.5&&uPass<.5&&ign(gl_FragCoord.xy)>smoothstep(.35,1.5,lod)) discard;
+          float f=lod<1.5&&uPass<.5?smoothstep(.35,1.5,lod):1.;
         #else
-          if(lod<3.4&&uPass<.5&&(vC.a<.2||bark)&&ign(gl_FragCoord.xy)>smoothstep(1.3,3.4,lod)+(bark?.35:0.)) discard;
+          float f=1.; if(uPass<.5&&(vC.a<.2||bark)){ f=smoothstep(1.8,3.,lod);
+            /* fri sikt till spelaren: ett ovalt hål runt hela kroppen, i allt som är närmare kameran */
+            if(uFigP.w>0.){ vec3 F=uFigP.xyz-cameraPosition, r=vP-cameraPosition; float L=max(length(F.xz),.3); vec2 ax=F.xz/L; float t=dot(r.xz,ax); vec3 p=r*(L/max(t,.2)); vec2 e=vec2(dot(p.xz,vec2(-ax.y,ax.x)),p.y-F.y)/(uFigP.w*vec2(1.,1.3)); f=min(f,max(smoothstep(.80,1.2,length(e)),smoothstep(-.12,.16,t-L))); }
+            if(bark) f=min(1.,f+.35); }
         #endif
+        /* med flera prov per bildpunkt räcker proverna till fyra nivåer, så att mönstret knappt syns */
+        if(f<1.){ float g=ign(gl_FragCoord.xy); if(uMs>.5){ al*=min(1.,floor(f*4.+g)*.25); if(al<.08) discard; } else if(g>f) discard; }
         vec3 N=normalize(vN), V=normalize(cameraPosition-vP);
         Surf s; s.a=toLin(vC.rgb); 
-        if(bark){ if(dot(N,V)<0.) N=-N; float b=texture(uNoise,vec2(atan(N.x,N.z)*.9,vP.y*.35)).r; s.a*=.55+.9*b; s.sss=0.; }
-        else { s.a*=.62+.6*t.r; s.sss=.85; }
+        if(bark){ if(dot(N,V)<0.) N=-N; s.sss=0.;
+          #ifndef GRASS
+            if(vC.a<.9){ /* näver: vit med tunna mörka tvärstreck i grupper och svarta sår, flest nertill */
+              float n0=texture(uNoise,vUv*vec2(.5,.35)+.7).g, n1=texture(uNoise,vec2(vUv.x*.62,vUv.y*6.5)).r, n2=texture(uNoise,vec2(vUv.x*.75,vUv.y*.95)+.31).g, k=smoothstep(.40,.75,dot(vC.rgb,vec3(.4))), ned=smoothstep(2.6,.2,vS);
+              s.a*=.84+.34*n0; s.a=mix(s.a,s.a*.16,smoothstep(.60,.66,n1)*smoothstep(.40,.56,n0+ned*.10)*k); s.a=mix(s.a,vec3(.024,.020,.018),smoothstep(.66-.10*ned,.72-.10*ned,n2)*k*.92); }
+            else { vec3 q=vec3(vUv*vec2(1.,.6),25.); vec4 ta=texture(uAlb,q), tn=texture(uNrm,q); s.a*=ta.rgb*1.35*(.8+.4*texture(uNoise,vUv*.27).g);
+              vec3 T=cross(q2,N)*e1.x+cross(N,q1)*e2.x, B=cross(q2,N)*e1.y+cross(N,q1)*e2.y; float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12)); vec2 nt=(tn.xy*2.-1.)*1.25; N=normalize((T*nt.x+B*nt.y)*im+N); }
+          #endif
+        }
+        else { s.a*=.62+.6*t.r; s.sss=.85;
+          #ifndef GRASS
+            if(vC.a<.2) s.a*=mix(1.,.70,sat(-V.y*1.4))*(1.+.45*smoothstep(6.,2.4,lod)); /* kronan är mörkare underifrån, men inte så mörk att man inget ser när man själv står i den */
+          #endif
+        }
         #ifdef GRASS
-          float hg=sat(vS/.52); if(!bark) s.a=grassTone(uGrass*vec3(.83,.87,.75),vP.xz)*vC.rgb*mix(.80,1.26,hg)*(.86+.28*t.r)*mix(vec3(1.),vec3(1.08,1.04,.88),hg*.8)*(1.+vG*hg*.28); else { s.a=toLin(vC.rgb); N=normalize(vec3(0.,1.,0.)+normalize(vN)*.4); } s.sss=.28;
+          float hg=sat(vS/.52), rot=smoothstep(.0,.42,hg); /* längst ner har strået markens egen färg, så att tuvan växer upp ur marken utan kant */ if(!bark) s.a=grassTone(uGrass*vec3(.83,.87,.75),vP.xz)*mix(vec3(1.),vC.rgb,rot)*mix(1.,mix(.80,1.26,hg)*(.86+.28*t.r),rot)*mix(vec3(1.),vec3(1.08,1.04,.88),hg*.8)*(1.+vG*hg*.28); else { s.a=toLin(vC.rgb); N=normalize(vec3(0.,1.,0.)+normalize(vN)*.4); } s.sss=.28;
         #else
           float mv=texture(uNoise,vP.xz*.013).r; s.a*=.72+.5*mv;
         #endif
         s.a=mix(s.a,s.a*.7,uWet*.5);
         s.n=N; s.ng=N; s.r=mix(.85,.5,uWet*.6); s.m=0.; s.ao=bark?.8:(.55+.45*t.g); s.e=vec3(0.); s.rim=.5; s.spec=.4;
+        #ifdef GRASS
+          if(!bark) s.ao=mix(.92,s.ao,rot);
+        #endif
         float sk; vec3 c=shade(s,vP,V,sk);
         #ifdef GRASS
           float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*hg*.26*vec3(1.05,1.,.6);
         #else
-          if(!bark){ float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*.38*vec3(1.05,1.,.6); }
+          if(!bark){ float tr=pow(sat(dot(-V,uSunDir)*.5+.5),3.)*shadowAt(vP,N); c+=s.a*uSunCol*tr*(vC.a<.2?.38:.26)*vec3(1.02,1.,.58); }
         #endif
         c=fogged(c,vP,cameraPosition);
-        gl_FragColor=vec4(max(c,0.),1.);
+        gl_FragColor=vec4(max(c,0.),al);
       }`,
   });
 }

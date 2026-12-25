@@ -17,7 +17,7 @@ void main(){
 const FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
-uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[40]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK,uMs,uLampK; uniform vec3 uGlow;
+uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[44]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK,uMs,uLampK; uniform vec3 uGlow;
 varying vec3 vP; varying vec3 vN; varying vec4 vUv; varying vec4 vC; flat varying vec4 vM; varying float vF; varying vec2 vS; flat varying vec2 vL;
 // Hårets kanter: slingor som delar sig i strån, stubb som punkter, bryn och fransar
 float sk1(float d){ return clamp(d/max(fwidth(d),1e-4)+.5,0.,1.); }

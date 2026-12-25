@@ -9,8 +9,12 @@ import { IN } from './props_in.ts';
 import { reindex } from './geo.ts';
 import { CAST } from './shadow.ts';
 import { Rng, hash2 } from '../../shared/rng.ts';
+import { groundHeight } from '../../shared/world/map.ts';
 import { worldMaterial, windowMaterial, signMaterial, foliageMaterial, depthMaterial } from './materials.ts';
-import { bushGeometry, leafTexture, rockGeometry, treeGeometry } from './nature.ts';
+import { bushGeometry, leafTexture } from './nature.ts';
+import { huggStubbe } from './props_skog.ts';
+import { Stenar, blockForm, brytForm, klippForm } from './sten.ts';
+import { skuggform, treeGeometry } from './trad.ts';
 import { terrainMeshes, GrassField, GRASS_COL } from './terrain.ts';
 import { butterflyMesh } from './fjaril.ts';
 import { cloudMesh } from './moln.ts';
@@ -18,18 +22,16 @@ import { skyMesh, waterMesh, rainMesh, beamMesh } from './sky.ts';
 
 /** En ruta av staden i tre detaljnivåer, plus egna skuggkastare. */
 interface Tile { x: number; z: number; r: number; lv: THREE.Mesh[]; sh: THREE.Mesh[]; at: number; fol?: THREE.Mesh }
-export interface TreeInst { near: THREE.InstancedMesh; far: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }
-const NATURE = new Set(['tree_city', 'bush', 'boulder']);
+export interface TreeInst { near: THREE.InstancedMesh; far: THREE.InstancedMesh; i: number; m: THREE.Matrix4; /** enkel form i yttersta skuggkaskaden */ sk: THREE.InstancedMesh; si: number; k: number }
+const NATURE = new Set(['tree_city', 'bush', 'boulder', 'klippa']);
 
 export class WorldView {
   scene = new THREE.Scene();
-  /** Objekt som kastar skugga, med eget djupmaterial. */
-  casters: THREE.Mesh[] = [];
   reflOnly: THREE.Object3D[] = [];
   signs = new SignAtlas();
   mat = { world: worldMaterial({ cutout: false }), cut: worldMaterial({ cutout: true }), win: windowMaterial(), sig: null as unknown as THREE.ShaderMaterial, fol: null as unknown as THREE.ShaderMaterial, depth: depthMaterial(), fdepth: null as unknown as THREE.ShaderMaterial };
   sky = skyMesh(); water = waterMesh(); rain = rainMesh(); grass!: GrassField; terrain: THREE.Mesh[] = [];
-  trees = new Map<number, TreeInst>(); rocks = new Map<number, { mesh: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }>();
+  trees = new Map<number, TreeInst>(); private stenar!: Stenar;
   private cells: { x: number; z: number; near: THREE.InstancedMesh[]; far: THREE.InstancedMesh[] }[] = [];
   private tiles: Tile[] = [];
   critters!: Critters; chimneys: CityBuilder['chimneys'] = []; brunnar: CityBuilder['brunnar'] = [];
@@ -48,7 +50,7 @@ export class WorldView {
     progress?.('Planterar skogen');
     this.nature();
     this.terrain = terrainMeshes(this.m); for (const t of this.terrain) { this.scene.add(t); }
-    this.grass = new GrassField(this.m, foliageMaterial(leaf, GRASS_COL), this.scene);
+    this.grass = new GrassField(this.m, foliageMaterial(leaf, GRASS_COL), this.scene, this.mat.fol, this.mat.fdepth);
     this.critters = new Critters(this.m, this.scene, this.mat.world, this.mat.depth);
     this.scene.add(this.sky, cloudMesh(), this.water, this.rain, butterflyMesh(this.m)); const fyr = this.m.props.find((p) => p.t === 'lighthouse'); if (fyr) this.scene.add(beamMesh(fyr.x, fyr.y + 18.05, fyr.z));
   }
@@ -69,7 +71,7 @@ export class WorldView {
       c.geo.idx = split(c.geo.idx, true); c.geo.mid = split(c.geo.mid, false); c.geo.far = split(c.geo.far, false); const g = c.geo.levels(); g.forEach((q, i) => (this.stats.tri[i]! += q.index!.count / 3));
       const sh = (q: THREE.BufferGeometry, l: number) => { const me = add(q, this.mat.depth); me.layers.mask = l; return me; }; // skuggkastare som bara skuggkamerorna ser
       const b = g[0].boundingBox!; this.tiles.push({ x: c.x, z: c.z, r: Math.max(CHUNK / 2, b.max.x - c.x, c.x - b.min.x, b.max.z - c.z, c.z - b.min.z), lv: g.map((q) => add(q, this.mat.world)), sh: [sh(g[0], CAST[0]), sh(g[1], CAST[1]), sh(g[2], CAST[2] | CAST[3])], at: -1 });
-      if (c.fol.idx.length) { const me = add(c.fol.build(), this.mat.fol); me.userData.depth = this.mat.fdepth; me.userData.reach = 2; this.casters.push(me); this.tiles[this.tiles.length - 1]!.fol = me; }
+      if (c.fol.idx.length) { const me = add(c.fol.build(), this.mat.fol); me.userData.depth = this.mat.fdepth; me.userData.reach = 2; this.tiles[this.tiles.length - 1]!.fol = me; }
       if (cs.length) add(reindex(g[0], cs), this.mat.cut);
     }
     if (c.win.pos.length) add(c.win.build(), this.mat.win);
@@ -82,28 +84,41 @@ export class WorldView {
     const by = new Map<string, It[]>(); for (const t of list) { const key = Math.floor(t.x / 60) + ',' + Math.floor(t.z / 60); (by.get(key) ?? by.set(key, []).get(key)!).push(t); }
     const gs = new Map<string, THREE.BufferGeometry>(); const geo = (k: number, v: number, l: number) => { const q = `${k}${v}${l}`; let g = gs.get(q); if (!g) gs.set(q, (g = treeGeometry(k, v, l))); return g; };
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
+    // Yttersta skuggkaskaden: en enda enkel form per trädsort för hela kartan
+    const skugga = [0, 1, 2, 3].map((k) => { const me = new THREE.InstancedMesh(skuggform(k), this.mat.depth, list.filter((t) => t.k === k).length); me.count = 0; me.layers.mask = CAST[3]; me.frustumCulled = false; me.matrixAutoUpdate = false; this.scene.add(me); return me; });
     for (const [key, arr] of by) {
       const [ci, cj] = key.split(',').map(Number) as [number, number]; const cell = { x: (ci + 0.5) * 60, z: (cj + 0.5) * 60, near: [] as THREE.InstancedMesh[], far: [] as THREE.InstancedMesh[] };
-      for (let k = 0; k < 4; k++) { const a = arr.filter((t) => t.k === k); if (!a.length) continue; const v = Math.floor(hash2(ci, cj, 5) * 3); const im = [0, 1].map((l) => { const me = new THREE.InstancedMesh(geo(k, v, l), this.mat.fol, a.length); me.userData.depth = this.mat.fdepth; return me; }) as unknown as [THREE.InstancedMesh, THREE.InstancedMesh];
-        a.forEach((t, i) => { e.set((hash2(t.id, 1) - 0.5) * 0.09, t.r, (hash2(t.id, 2) - 0.5) * 0.09); q.setFromEuler(e); p.set(t.x, t.y, t.z); s.set(t.s, t.s * (0.92 + hash2(t.id, 3) * 0.18), t.s); M.compose(p, q, s); const w = hash2(t.id, 4); col.setRGB(0.84 + w * 0.3, 0.88 + hash2(t.id, 6) * 0.2, 0.82 + w * 0.2); for (const me of im) { me.setMatrixAt(i, M); me.setColorAt(i, col); } this.trees.set(t.id, { near: im[0], far: im[1], i, m: M.clone() }); });
-        for (const me of im) { me.computeBoundingSphere(); me.matrixAutoUpdate = false; this.scene.add(me); this.casters.push(me); } cell.near.push(im[0]); cell.far.push(im[1]); }
+      for (let k = 0; k < 4; k++) { const a = arr.filter((t) => t.k === k); if (!a.length) continue; const v = Math.floor(hash2(ci, cj, 5) * 3); const im = [0, 1].map((l) => { const me = new THREE.InstancedMesh(geo(k, v, l), this.mat.fol, a.length); me.userData.depth = this.mat.fdepth; me.userData.reach = 3; return me; }) as unknown as [THREE.InstancedMesh, THREE.InstancedMesh];
+        a.forEach((t, i) => { e.set((hash2(t.id, 1) - 0.5) * 0.09, t.r, (hash2(t.id, 2) - 0.5) * 0.09); q.setFromEuler(e); p.set(t.x, t.y, t.z); s.set(t.s, t.s * (0.92 + hash2(t.id, 3) * 0.18), t.s); M.compose(p, q, s); const w = hash2(t.id, 4); col.setRGB(0.88 + w * 0.2, 0.91 + hash2(t.id, 6) * 0.16, 0.84 + w * 0.18); for (const me of im) { me.setMatrixAt(i, M); me.setColorAt(i, col); } const sk = skugga[k]!; sk.setMatrixAt(sk.count, M); this.trees.set(t.id, { near: im[0], far: im[1], i, sk, si: sk.count++, k, m: M.clone() }); });
+        for (const me of im) { me.computeBoundingSphere(); me.matrixAutoUpdate = false; this.scene.add(me); } cell.near.push(im[0]); cell.far.push(im[1]); }
       this.cells.push(cell);
     }
-    // Buskar och block
-    const inst = (pr: Prop[], g: THREE.BufferGeometry, mat: THREE.Material, dep: THREE.Material, sy = 1) => { const cells = new Map<string, Prop[]>(); for (const x of pr) { const k = Math.floor(x.x / 100) + ',' + Math.floor(x.z / 100); (cells.get(k) ?? cells.set(k, []).get(k)!).push(x); } for (const a of cells.values()) { const me = new THREE.InstancedMesh(g, mat, a.length); a.forEach((t, i) => { e.set(0, t.v * 6.28, 0); q.setFromEuler(e); p.set(t.x, t.y - 0.05, t.z); s.set(t.s, t.s * sy, t.s); M.compose(p, q, s); me.setMatrixAt(i, M); }); me.computeBoundingSphere(); me.userData.depth = dep; me.matrixAutoUpdate = false; this.scene.add(me); this.casters.push(me); } };
-    const bush = this.m.props.filter((x) => x.t === 'bush'), bo = this.m.props.filter((x) => x.t === 'boulder');
-    for (let v = 0; v < 2; v++) { inst(bush.filter((_, i) => i % 2 === v), bushGeometry(v), this.mat.fol, this.mat.fdepth, 1.1); inst(bo.filter((_, i) => i % 2 === v), rockGeometry(false, 4 + v), this.mat.world, this.mat.depth); }
-    for (const metal of [false, true]) { const a = this.m.rocks.filter((x) => (x.k === 'metal') === metal); const me = new THREE.InstancedMesh(rockGeometry(metal, metal ? 11 : 12), this.mat.world, a.length); a.forEach((t, i) => { e.set(0, t.r, 0); q.setFromEuler(e); p.set(t.x, t.y - 0.1, t.z); s.setScalar(t.s); M.compose(p, q, s); me.setMatrixAt(i, M); this.rocks.set(t.id, { mesh: me, i, m: M.clone() }); }); me.frustumCulled = false; me.userData.depth = this.mat.depth; me.matrixAutoUpdate = false; this.scene.add(me); this.casters.push(me); }
+    // Buskar
+    const cells = new Map<string, Prop[]>(); for (const x of this.m.props) if (x.t === 'bush') { const k = `${Math.floor(x.x / 100)},${Math.floor(x.z / 100)},${x.id % 2}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(x); }
+    const bg = [bushGeometry(0), bushGeometry(1)]; for (const [k, a] of cells) { const me = new THREE.InstancedMesh(bg[Number(k.split(',')[2])]!, this.mat.fol, a.length); a.forEach((t, i) => { q.setFromEuler(e.set(0, t.v * 6.28, 0)); M.compose(p.set(t.x, t.y - 0.05, t.z), q, s.set(t.s, t.s * 1.1, t.s)); me.setMatrixAt(i, M); }); me.computeBoundingSphere(); me.userData.depth = this.mat.fdepth; me.matrixAutoUpdate = false; this.scene.add(me); }
+    // Sten, malm, block och klippor
+    const st = (this.stenar = new Stenar(this.scene, this.mat.world, this.mat.depth)), at = (id: number, x: number, y: number, z: number, r: number, k: number, lut = 0) => ({ id, x, z, M: new THREE.Matrix4().compose(p.set(x, y, z), q.setFromEuler(e.set(lut, r, 0, 'YXZ')), s.setScalar(k)) }); e.order = 'XYZ';
+    /** Lösa stenar lutar som marken under dem, så att de ligger an runt om även i en slänt. */
+    const H = (x: number, z: number) => groundHeight(this.m, x, z), upp = new THREE.Vector3(0, 1, 0), nm = new THREE.Vector3(), q2 = new THREE.Quaternion(), ligg = (id: number, x: number, y: number, z: number, r: number, k: number) => { const d = 0.8 * k; nm.set(H(x - d, z) - H(x + d, z), 2 * d, H(x, z - d) - H(x, z + d)).normalize(); q.setFromUnitVectors(upp, nm).multiply(q2.setFromAxisAngle(upp, r)); return { id, x, z, M: new THREE.Matrix4().compose(p.set(x, y - 0.06 * (1 - nm.y) * 10 * k, z), q, s.setScalar(k)) }; };
+    for (let v = 0; v < 3; v++) { st.sort((n) => blockForm(v, n), this.m.props.filter((t) => t.t === 'boulder' && t.id % 3 === v).map((t) => ligg(t.id, t.x, t.y - 0.05, t.z, t.v * 6.28, t.s)), 0.55); st.sort((n) => klippForm(v, n), this.m.props.filter((t) => t.t === 'klippa' && t.id % 3 === v).map((t) => at(t.id, t.x, t.y, t.z, t.r, t.s, t.h ?? 0)), 1, true); }
+    for (let v = 0; v < 2; v++) for (const metal of [false, true]) st.sort((n) => brytForm(metal, v, n), this.m.rocks.filter((t) => (t.k === 'metal') === metal && t.id % 2 === v).map((t) => ligg(t.id, t.x, t.y - 0.1, t.z, t.r, t.s)), 0.6);
   }
 
   /** Visar/döljer ett träd eller en sten (när spelaren huggit ner den). */
-  setNode(id: number, on: boolean): void { const Z = new THREE.Matrix4().makeScale(0, 0, 0); const t = this.trees.get(id); if (t) { for (const me of [t.near, t.far]) { me.setMatrixAt(t.i, on ? t.m : Z); me.instanceMatrix.needsUpdate = true; } return; } const r = this.rocks.get(id); if (r) { r.mesh.setMatrixAt(r.i, on ? r.m : Z); r.mesh.instanceMatrix.needsUpdate = true; } }
+  setNode(id: number, on: boolean): void { const Z = new THREE.Matrix4().makeScale(0, 0, 0); const t = this.trees.get(id); if (t) { for (const [me, i] of [[t.near, t.i], [t.far, t.i], [t.sk, t.si]] as const) { me.setMatrixAt(i, on ? t.m : Z); me.instanceMatrix.needsUpdate = true; } if (on) this.kapade.delete(id); else if (t.k < 3) this.kapade.add(id); this.grass.ny = true; return; } this.stenar.set(id, on); }
+  /** Stubbarna efter fällda träd. De göms där någon har byggt. */
+  private kapade = new Set<number>(); private stubbar: THREE.InstancedMesh[] = [];
+  private visaStubbar(): void {
+    this.grass.ny = false; if (!this.stubbar.length) this.stubbar = [0, 1, 2].map((k) => { const me = new THREE.InstancedMesh(huggStubbe(k), this.mat.world, 64); me.count = 0; me.frustumCulled = false; me.matrixAutoUpdate = false; me.userData.depth = this.mat.depth; me.userData.reach = 2; this.scene.add(me); return me; });
+    const n = [0, 0, 0], M = new THREE.Matrix4(), E = M.elements, H = (x: number, z: number) => groundHeight(this.m, x, z); for (const id of this.kapade) { const t = this.trees.get(id)!, e = t.m.elements, x = e[12]!, z = e[14]!, y = H(x, z), s = Math.sqrt(e[0]! ** 2 + e[2]! ** 2), a = id * 1.7; if (n[t.k]! >= 64 || this.grass.cut?.(x, y, z)) continue; M.makeRotationY(a).scale(new THREE.Vector3(s, s, s)); const lx = (H(x + 0.5, z) - H(x - 0.5, z)), lz = (H(x, z + 0.5) - H(x, z - 0.5)); E[1] = lx * E[0]! + lz * E[2]!; E[9] = lx * E[8]! + lz * E[10]!; E[12] = x; E[13] = y; E[14] = z; this.stubbar[t.k]!.setMatrixAt(n[t.k]!++, M); }
+    this.stubbar.forEach((me, k) => { me.count = n[k]!; me.visible = n[k]! > 0; me.instanceMatrix.needsUpdate = true; });
+  }
 
   lodDist = 85;
   update(cam: THREE.Vector3): void {
     for (const c of this.cells) { const near = Math.hypot(Math.max(0, Math.abs(cam.x - c.x) - 30), Math.max(0, Math.abs(cam.z - c.z) - 30)) < this.lodDist; for (const m of c.near) m.visible = near; for (const m of c.far) m.visible = !near; }
     const a = this.lodDist * 0.3, b = this.lodDist; for (const t of this.tiles) { const d = Math.hypot(Math.max(0, Math.abs(cam.x - t.x) - t.r), Math.max(0, Math.abs(cam.z - t.z) - t.r)), k = t.at; t.at = d < (k === 0 ? a * 1.12 : a) ? 0 : d < (k >= 0 && k < 2 ? b * 1.06 : b) ? 1 : 2; }
-    this.detail(0); this.grass.update(cam.x, cam.z);
+    this.detail(0); this.grass.update(cam.x, cam.z); if (this.grass.ny && (this.kapade.size || this.stubbar.length)) this.visaStubbar(); this.stenar.update(cam.x, cam.z, this.lodDist);
   }
   /** Väljer detaljnivå för varje ruta. drop = hur många steg enklare än vanligt (speglingen). */
   detail(drop: number): void { for (const t of this.tiles) { const k = Math.min(2, t.at + drop); for (let i = 0; i < 3; i++) t.lv[i]!.visible = i === k; if (t.fol) t.fol.visible = k < 2; t.sh[0]!.visible = t.at === 0; t.sh[1]!.layers.mask = t.at ? CAST[0] | CAST[1] : CAST[1]; } }

@@ -6,7 +6,7 @@ import { G } from './glsl.ts';
 /** Meter per texturupprepning för varje lager. */
 const TILE: Record<string, number> = {
   flat: 4, plaster: 4, brick: 2, concrete: 4, asphalt: 5, paving: 2.4, cobble: 1.8, planks: 1.6, grain: 1.5, metal: 2, corr: 1.6, tiles: 1.8, seam: 2, grass: 4, forest: 5, dirt: 4,
-  gravel: 1.3, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8, denim: 0.16, knit: 0.12, rib: 0.1, hair: 0.12, scale: 0.4, hud: 0.07, krull: 0.1, blad: 1,
+  gravel: 1.3, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8, denim: 0.16, knit: 0.12, rib: 0.1, hair: 0.12, scale: 0.4, hud: 0.07, krull: 0.1, blad: 1, berg: 6, mossa: 1.6,
 };
 
 const FRAG = /* glsl */ `
@@ -27,6 +27,9 @@ float rbox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+m
 float ndl(vec2 uv,float f,float L,float w){ vec2 p=uv*f,i=floor(p),fr=fract(p); float m=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 c=mod(i+g,vec2(f)); float an=h1(c+5.3)*PI; vec2 d=vec2(cos(an),sin(an)); vec2 q=fr-g-h2(c+1.7); float t=clamp(dot(q,d),-L,L); float e=length(q-d*t); m=max(m,smoothstep(w,w*.35,e)*(.45+.55*h1(c+8.1))); } return m; }
 // Penseldrag: lång, riktad brusstruktur
 float strokes(vec2 uv,float f,float an){ vec2 w=vec2(fb(uv,4.,3),fb(uv+.37,4.,3))-.5; return fb2(uv+w*.12,vec2(f,f*an),3); }
+
+// Huggna plan: varje cell är en sned, lätt skålad fasett och den lägsta vinner, så att åsarna emellan blir skarpa som i bruten sten. x=höjd, y=avstånd till nästa fasett, z=cell-id
+vec3 hugg(vec2 uv,float f,float s){ vec2 p=uv*f,i=floor(p),fr=fract(p); float a=9.,b=9.,id=0.; vec2 ga=vec2(0.),gb=vec2(0.); for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ vec2 g=vec2(x,y); vec2 c=mod(i+g,vec2(f)); vec2 r=fr-g-h2(c+3.1), l=(h2(c+11.3)-.5)*s; float v=h1(c+5.9)*.42+dot(r,l)+dot(r,r)*.5; if(v<a){b=a;gb=ga;a=v;ga=l+r;id=h1(c+9.7);} else if(v<b){ b=v; gb=l+r; } } return vec3(a,(b-a)/max(length(gb-ga),.12),id); }
 
 // Små korkskruvar tätt intill varandra (krulligt hår)
 float krl(vec2 uv,float f){ vec2 p=uv*f,i=floor(p),fr=fract(p); float m=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 c=mod(i+g,vec2(f)); vec2 r=fr-g-.5-(h2(c+3.1)-.5)*.8; float d=length(r); float a=atan(r.y,r.x)*(h1(c)>.5?1.:-1.); float s=.5+.5*cos(a+d*14.+h1(c+2.)*6.283); m=max(m,smoothstep(.85,.1,d)*(.30+.70*s)*(.7+.3*h1(c+5.))); } return m; }
@@ -50,7 +53,7 @@ M layer(vec2 uv){
   else if(uL==11){ vec2 g=vec2(6.,5.); vec2 p=uv*g; vec2 id=mod(floor(p),g); vec2 f=fract(p); float r1=h1(id+1.); float pr=sin(f.x*PI); float lip=smoothstep(.0,.16,f.y); m.a=vec3(.86+.34*(r1-.5))*mix(vec3(1.),vec3(1.1,.94,.86),step(.7,r1))*(.92+.18*mid); m.a*=.55+.45*lip; m.a*=.78+.26*pr; m.h=.2+.42*pr+.3*(1.-f.y)*lip+.05*(r1-.5); m.r=.95; }
   else if(uL==12){ float x=uv.x*4.; float f=abs(fract(x)-.5); float rib=smoothstep(.465,.485,f); float st=fb2(uv,vec2(16.,2.),4); m.a=vec3(.92+.12*(st-.5)+.10*(big-.5)+rib*.08); m.h=.35+.55*rib+.03*st; m.r=.85+.2*(st-.5); }
   else if(uL==13){ float b=fb2(uv+(vec2(mid,big)-.5)*.1,vec2(70.,24.),3); float cl=fb(uv+.3,9.,4); m.a=vec3(.86+.42*(b-.5)+.3*(cl-.5)); m.a*=mix(vec3(1.04,1.,.80),vec3(.90,1.02,.94),cl); m.h=.4+.5*(b-.5)+.35*(cl-.5); m.r=1.; }
-  else if(uL==14){ float nd=max(max(ndl(uv,24.,.62,.085),ndl(uv+.37,33.,.6,.09)),ndl(uv+.71,46.,.55,.10)); nd=.42+.34*nd+.10*(fine-.5); float mo=smoothstep(.5,.62,fb(uv+.6,5.,4)); m.a=mix(vec3(.80,.66,.52)*(.72+.6*(nd-.3)),vec3(.54,.76,.46)*(.8+.5*(mid-.4)),mo); m.h=.4+.4*(nd-.5)+.22*mo; m.r=1.; }
+  else if(uL==14){ float nd=max(max(ndl(uv,37.,.62,.085),ndl(uv+.37,50.,.6,.09)),ndl(uv+.71,66.,.55,.10)); nd=.44+.26*nd+.10*(fine-.5); float mo=smoothstep(.5,.62,fb(uv+.6,5.,4)); m.a=mix(vec3(.74,.65,.54)*(.72+.6*(nd-.3)),vec3(.54,.76,.46)*(.8+.5*(mid-.4)),mo); m.h=.4+.4*(nd-.5)+.22*mo; m.r=1.; }
   else if(uL==15){ vec3 w=wo(uv,26.,1.); float pb=smoothstep(.28,.12,w.x)*step(.72,w.z); m.a=vec3(.9+.24*(big-.5)+.2*(mid-.5)+pb*.16); m.h=.45+.3*(mid-.5)+pb*.35+.05*fine; m.r=1.; }
   else if(uL==16){ vec3 w=wo(uv,20.,1.); vec3 w2=wo(uv+.4,38.,1.); float b=smoothstep(.55,.2,w.x), b2=smoothstep(.55,.2,w2.x); m.a=mix(vec3(.58),vec3(.86+.44*(w.z-.5)),b); m.a=mix(m.a,vec3(.82+.4*(w2.z-.5)),b2*(1.-b)); m.h=.15+.6*b+.25*b2*(1.-b); m.r=1.; }
   else if(uL==17){ float rp=.5+.5*sin((uv.y*10.+fb(uv,3.,3)*2.4)*2.*PI); m.a=vec3(.95+.07*(rp-.5)+.12*(big-.5)+.08*(fine-.5)); m.h=.45+.14*(rp-.5)+.1*(mid-.5); m.r=1.; }
@@ -77,6 +80,13 @@ M layer(vec2 uv){
   else if(uL==39){ // tandat småblad: u tvärs över, v från fästet till spetsen. Höjden är också blankettens kant (bara i färgbilden)
     float s=abs(uv.x-.5)*2., v=uv.y*10., f=fract(v-s*.6), d=.10+.13*sin(uv.y*PI), in1=smoothstep(.03,-.03,s-(1.-d*(1.-f))); float q=v-.6-2.4*(s-1.), ve=smoothstep(.13,.02,abs(fract(q+.5)-.5))*smoothstep(1.,.7,s), mr=smoothstep(.10,.03,s);
     m.a=mix(vec3(.90,.98,.86)*(.94+.2*(mid-.5)),vec3(1.16,1.2,.98),max(ve*.55,mr*.9))*(1.-.16*smoothstep(.75,1.,s)); m.h=uMode<.5?in1*.95:.42+.32*(1.-ve)*smoothstep(.0,.25,s)-.3*mr; m.r=.95; }
+  else if(uL==40){ // berg i dagen: stora brott, mindre flagor, penseldrag och sprickor som följer brotten. Reliefen (uMode 1) är bara brotten, fint brus hör hemma i färgen
+    vec2 q=uv+(vec2(fb(uv,4.,3),fb(uv+.5,4.,3))-.5)*.09; vec3 w=hugg(q,3.,1.1), w2=hugg(q+.21,8.,.9); float e=smoothstep(.10,.0,w.y), e2=smoothstep(.09,.0,w2.y), s=strokes(uv,9.,2.2), fk=uMode<.5?1.:.10;
+    /* sprickorna smalnar av till en spets i stället för att ta tvärt slut */ float b0=.006+.030*fb(uv+.7,9.,2), k1=smoothstep(.47,.66,fb(uv+.61,5.,3)), k2=smoothstep(.55,.72,fb(uv+.17,6.,3)), b1=b0*k1, b2=b0*1.5*k2, t1=4.8/uPx, t2=12./uPx; /* aldrig smalare än texturen klarar: då tonas sprickan ut i stället för att bli en rad prickar */ float ck=smoothstep(max(b1,t1),max(b1,t1)*.2,w.y)*min(1.,b1/t1); ck=max(ck,smoothstep(max(b2,t2),max(b2,t2)*.2,w2.y)*.75*min(1.,b2/t2));
+    m.a=vec3(.86+.27*(w.z-.5)+.15*(w2.z-.5)+.24*(s-.5)+.07*(fine-.5)+e*.10+e2*.05)*mix(vec3(1.03,1.,.95),vec3(.95,.99,1.04),w.z)*(1.-ck*.58); m.h=clamp(.10+.62*w.x+.22*w2.x+(.10*(s-.5)+.04*fine)*fk-ck*.30*fk*2.,0.,1.); m.r=1.; }
+  else if(uL==41){ // mossa: täta kuddar med små stjärnor
+    vec3 w=wo(uv+(vec2(mid,fb(uv+.4,12.,4))-.5)*.05,7.,1.), t=wo(uv,46.,1.); float d=1.-smoothstep(.0,.75,w.x), st=smoothstep(.62,.12,t.x);
+    m.a=vec3(.62+.34*d+.26*st*(.6+.8*(t.z-.5))+.10*(big-.5))*mix(vec3(.92,1.,.86),vec3(1.10,1.02,.80),t.z*.6+w.z*.4); m.h=.10+.55*d+.28*st; m.r=1.; }
   else { m.a=vec3(.92+.12*(mid-.5)); m.h=.5+.1*fine; m.r=1.; }
   return m;
 }
@@ -85,7 +95,7 @@ void main(){
   if(uMode<.5){ o=vec4(clamp(m.a*.8,0.,1.),clamp(m.h,0.,1.)); return; }
   float e=1./uPx;
   float hx=layer(vUv+vec2(e,0.)).h-layer(vUv-vec2(e,0.)).h, hy=layer(vUv+vec2(0.,e)).h-layer(vUv-vec2(0.,e)).h;
-  float k=uPx/512.*(uL==28||uL==29?0.:uL==39?1.4:2.6);
+  float k=uPx/512.*(uL==28||uL==29?0.:uL==39?1.4:uL==40?30.:2.6);
   vec3 n=normalize(vec3(-hx*k,-hy*k,1.));
   o=vec4(n.xy*.5+.5,clamp(m.r*.8,0.,1.),clamp(.45+.7*m.h,0.,1.));
 }`;
@@ -120,6 +130,6 @@ export function buildTextures(renderer: THREE.WebGLRenderer, size: number): { al
   renderer.setRenderTarget(prev);
   quad.geometry.dispose(); mat.dispose();
   G.uAlb.value = alb.texture; G.uNrm.value = nrm.texture;
-  G.uTile.value = Array.from({ length: 40 }, (_, i) => 1 / (TILE[LAYERS[i] ?? "flat"] ?? 1));
+  G.uTile.value = Array.from({ length: 44 }, (_, i) => 1 / (TILE[LAYERS[i] ?? "flat"] ?? 1));
   return { alb: alb.texture, nrm: nrm.texture };
 }

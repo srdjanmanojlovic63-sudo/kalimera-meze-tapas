@@ -3,9 +3,10 @@ import { BY } from './props_by.ts';
 import { HAMN } from './props_hamn.ts';
 import { OUT, type PropFn } from './props_out.ts';
 import { SKEPP } from './props_skepp.ts';
+import { SKOG } from './props_skog.ts';
 import { KRAN } from './props_kran.ts';
 import { STAD } from './props_stad.ts';
 import { STATY } from './props_staty.ts';
 import { STORT } from './props_stort.ts';
 
-export const OUTSIDE: Record<string, PropFn> = { ...OUT, ...HAMN, ...BY, ...STORT, ...SKEPP, ...KRAN, ...STATY, ...STAD };
+export const OUTSIDE: Record<string, PropFn> = { ...OUT, ...HAMN, ...BY, ...STORT, ...SKEPP, ...KRAN, ...STATY, ...STAD, ...SKOG };

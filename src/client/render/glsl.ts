@@ -38,6 +38,8 @@ export const G = {
   uShOn: u(1),
   uCamF: u(new THREE.Vector3(0, 0, -1)), // huvudkamerans framåtriktning (för kaskadval)
   uCamP: u(new THREE.Vector3()),
+  /** Punkten kameran tittar på (spelaren) och hur brett det ska vara fritt dit. 0 = av. Grenar i vägen tonas bort. */
+  uFigP: u(new THREE.Vector4(0, 0, 0, 0)),
   uRefl: u<THREE.Texture | null>(null),
   uReflM: u(new THREE.Matrix4()),
   uReflOn: u(0),
@@ -104,7 +106,8 @@ float shadowAt(vec3 P, vec3 N){
   float s=0.;
   if(uLow>.5||uPass>.5){ s=texture(uShadow,vec3(uv,q.z)); }
   else if(gSk>.9){ for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++) s+=float((3-abs(x))*(3-abs(y)))*texture(uShadow,vec3(uv+vec2(x,y)*uShPx*2.,q.z)); s/=81.; }
-  else { for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) s+=texture(uShadow,vec3(uv+vec2(x,y)*uShPx*(1.15+gSk*1.1),q.z)); s/=9.; }
+  /* tältformade vikter: solfläckar genom löven blir runda i stället för fyrkantiga */
+  else { for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) s+=float((2-abs(x))*(2-abs(y)))*texture(uShadow,vec3(uv+vec2(x,y)*uShPx*(1.4+gSk*1.1+.7*sl*sl),q.z)); s/=16.; }
   return mix(s,1.,smoothstep(uShS.w*.85,uShS.w,vz));
 }
 float cloudShadow(vec3 P){
@@ -213,6 +216,26 @@ export const GLSL_VERT_PARS = /* glsl */ `
 `;
 
 /** Bakgrundsbrus: 256² RGBA, sömlöst. r,g,b = fbm med olika frön, a = vitt brus. */
+/**
+ * Berg och sten i världens koordinater: brottytor från tre håll, regnränder, lav och mossa där det är plant.
+ * N in är ytans normal, Nr ut är normalen med brotten inräknade. mk lägger till (eller drar från) mossa.
+ */
+export const BERG_GLSL = /* glsl */ `
+void berg(vec3 p, vec3 N, vec3 dx, vec3 dy, float mk, out vec3 a, out vec3 Nr, out float h){
+  /* nära: fina flagor i den andra skalan. Långt bort: jättebrott i stället, så att mönstret inte upprepar sig över hela bergssidan */
+  float ds=distance(cameraPosition,p), nr=smoothstep(56.,30.,ds), la=smoothstep(60.,130.,ds), tv=max(nr,la), t=uTile[40], u=ds<58.?t*3.1:t*.21; vec3 w=abs(N); w*=w; w*=w; w=max(w-.03,0.); w/=w.x+w.y+w.z; vec3 al=vec3(0.), nw=vec3(0.); vec2 lv=vec2(0.); h=0.;
+  for(int i=0;i<3;i++){ float k=i==0?w.x:i==1?w.y:w.z; if(k<.01) continue; vec2 q=i==0?p.zy:i==1?p.xz:p.xy, qx=i==0?dx.zy:i==1?dx.xz:dx.xy, qy=i==0?dy.zy:i==1?dy.xz:dy.xy; q+=float(i)*.37;
+    vec4 c=textureGrad(uAlb,vec3(q*t,40.),qx*t,qy*t), c2=textureGrad(uAlb,vec3(q*u+.3,40.),qx*u,qy*u); vec2 n=(textureGrad(uNrm,vec3(q*t,40.),qx*t,qy*t).xy*2.-1.)*(1.-.62*la)+(textureGrad(uNrm,vec3(q*u+.3,40.),qx*u,qy*u).xy*2.-1.)*(.55*nr+1.1*la);
+    al+=mix(c.rgb,vec3(.68),la*.62)*(.62+.48*mix(vec3(.68),c2.rgb,tv*(1.+la*.5)))*k; h+=(mix(c.a,.45,la*.5)*.72+mix(.45,c2.a,tv)*.28)*k; nw+=(i==0?vec3(0.,n.y,n.x):i==1?vec3(n.x,0.,n.y):vec3(n.x,n.y,0.))*k; lv+=vec2(texture(uNoise,q*.53).b,texture(uNoise,q*.12+.3).g)*k; }
+  Nr=normalize(N+nw); float n1=texture(uNoise,p.xz*.021+p.y*.013).r, n2=texture(uNoise,p.xz*.11+p.y*.07).g;
+  a=al*vec3(.338,.318,.296)*1.2*mix(vec3(.80,.87,.98),vec3(1.12,.99,.89),smoothstep(.34,.66,n1))*(.80+.40*n2)*(.80+.34*h);
+  a*=1.-.24*smoothstep(.55,.72,texture(uNoise,vec2((p.x+p.z)*.19,p.y*.018)).r)*smoothstep(.8,.45,N.y); /* regnränder i lodräta väggar */
+  a=mix(a,vec3(.40,.42,.33),smoothstep(.66,.70,lv.x)*smoothstep(.55,.68,lv.y)*.34); /* lav */
+  float m=smoothstep(.02,.20,Nr.y*.40+N.y*.60-.80+(n2-.5)*.85+(.5-h)*.45+(lv.x-.5)*.35+mk);
+  if(m>.01){ float s=uTile[41]; vec4 c=textureGrad(uAlb,vec3(p.xz*s,41.),dx.xz*s,dy.xz*s); vec2 n=textureGrad(uNrm,vec3(p.xz*s,41.),dx.xz*s,dy.xz*s).xy*2.-1.; float m1=smoothstep(.28,.56,m*.8+c.a*.35*m); a*=1.-.42*smoothstep(.0,.3,m)*(1.-m1);
+    a=mix(a,c.rgb*mix(vec3(.036,.078,.024),vec3(.072,.110,.032),n1*.7+lv.x*.3)*1.25,m1); Nr=normalize(mix(Nr,N+vec3(n.x,0.,n.y)*.8,m1)); h=mix(h,.35+c.a*.4,m1); }
+}`;
+
 export function makeNoiseTexture(): THREE.DataTexture {
   const N = 256, d = new Uint8Array(N * N * 4);
   const rnd = (x: number, y: number, s: number) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

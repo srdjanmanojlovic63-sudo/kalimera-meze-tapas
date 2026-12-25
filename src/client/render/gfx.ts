@@ -17,7 +17,7 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export interface DynLight { x: number; y: number; z: number; r: number; c: [number, number, number]; dir?: [number, number, number]; cos?: number; pri?: number }
 interface QSet { shadow: number; dist: number; msaa: number; ao: boolean; vol: boolean; refl: number; grass: number; tex: number; lod: number; low: number; scale: number }
 export const QUALITY: Record<Quality, QSet> = {
-  low: { shadow: 2048, dist: 0.7, msaa: 0, ao: false, vol: false, refl: 0, grass: 0, tex: 256, lod: 45, low: 1, scale: 0.8 },
+  low: { shadow: 2048, dist: 0.7, msaa: 0, ao: false, vol: false, refl: 0, grass: 16, tex: 256, lod: 45, low: 1, scale: 0.8 },
   medium: { shadow: 3072, dist: 0.85, msaa: 2, ao: true, vol: true, refl: 0.35, grass: 26, tex: 512, lod: 65, low: 0, scale: 0.9 },
   high: { shadow: 4096, dist: 1, msaa: 4, ao: true, vol: true, refl: 0.5, grass: 44, tex: 512, lod: 85, low: 0, scale: 1 },
   ultra: { shadow: 6144, dist: 1.15, msaa: 4, ao: true, vol: true, refl: 0.66, grass: 56, tex: 1024, lod: 120, low: 0, scale: 1 },

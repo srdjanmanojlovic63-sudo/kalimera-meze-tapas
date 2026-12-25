@@ -16,7 +16,10 @@ import { depGeo, grenGeo, plantGeo } from '../models/deps.ts';
 import { depthMaterial, foliageMaterial, ghostMaterial, signMaterial, windowMaterial, worldMaterial } from '../render/materials.ts';
 import { Geo } from '../render/geo.ts';
 import { SigGeo, WinGeo } from '../render/city.ts';
-import { Leaf, leafTexture } from '../render/nature.ts';
+import { Leaf, bushGeometry, leafTexture } from '../render/nature.ts';
+import { huggStubbe } from '../render/props_skog.ts';
+import { blockForm, brytForm, klippForm } from '../render/sten.ts';
+import { treeGeometry } from '../render/trad.ts';
 import { SignAtlas } from '../render/signs.ts';
 import { OUTSIDE } from '../render/props_all.ts';
 import { IN } from '../render/props_in.ts';
@@ -50,6 +53,8 @@ export const KINDS: Record<string, Kind> = {
     L.forEach((e, i) => { const g = new Geo(), sig = new SigGeo(), win = new WinGeo(), fol = new Leaf(); g.lod = true; const p = { id: i, t: e.t, x: 0, y: 0, z: 0, r: 0, s: 1, v: 0.37, ...e } as Prop; (OUTSIDE[e.t] ?? IN[e.t])!(g, p, { sig, win, signs, r: new Rng(7 + i), fol }); S.push(sig); const G2 = new THREE.Group(); if (fol.idx.length && (e.lv ?? o.lv ?? 0) < 2) { const m = new THREE.Mesh(fol.build(), fm); m.userData.depth = fd; G2.add(m); console.log('löv', e.t, fol.idx.length / 3); } if (g.n) { const lv = g.levels(), m = new THREE.Mesh(lv[(e.lv ?? o.lv ?? 0) as 0], c.wm); m.userData.depth = c.dm; G2.add(m); const b = lv[0].boundingBox!; console.log('mått', e.t, (['x', 'y', 'z'] as const).map((k) => `${k} ${b.min[k].toFixed(2)}..${b.max[k].toFixed(2)}`).join('  '), lv.map((q) => q.index!.count / 3).join('/'), 'trianglar'); } if (win.pos.length) G2.add(new THREE.Mesh(win.build(), windowMaterial())); G2.position.set(((i % cols) - (Math.min(cols, L.length) - 1) / 2) * gap, e.y ?? 0, -Math.floor(i / cols) * (o.sz ?? gap)); G2.rotation.y = e.ry ?? o.ry ?? 0.5; G2.scale.setScalar(e.sc ?? 1); c.holder.add(G2); });
     const sm = signMaterial(signs.tex); S.forEach((q, i) => { if (q.pos.length) c.holder.children[i]!.add(new THREE.Mesh(q.build(), sm)); });
   },
+  /** Träd och sten. o.list = [{k,v,lv,x,z,ry,sc}], k 0 gran, 1 tall, 2 björk, 3 lind, 4 buske, 10 block, 11 sten, 12 malm, 13 klippa, 14 färsk stubbe */
+  trad(c, o) { const L = o.list as any[], tex = leafTexture(), fm = foliageMaterial(tex), fd = depthMaterial(true); fd.uniforms.uLeaf!.value = tex; L.forEach((e, i) => { const t0 = performance.now(), lv = e.lv ?? o.lv ?? 0, g = e.k === 14 ? huggStubbe(e.v ?? 0) : e.k === 10 ? blockForm(e.v ?? 0, lv) : e.k === 13 ? klippForm(e.v ?? 0, lv) : e.k > 10 ? brytForm(e.k === 12, e.v ?? 0, lv) : e.k === 4 ? bushGeometry(e.v ?? 0) : treeGeometry(e.k, e.v ?? 0, lv), m = new THREE.InstancedMesh(g, e.k >= 10 ? c.wm : fm, 1); g.computeBoundingBox(); console.log('träd', e.k, e.v ?? 0, 'nivå', e.lv ?? o.lv ?? 0, g.index!.count / 3, 'trianglar', g.boundingBox!.max.toArray().map((q) => q.toFixed(1)).join(' '), Math.round(performance.now() - t0), 'ms'); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(e.ry ?? 0).scale(new THREE.Vector3().setScalar(e.sc ?? 1)).setPosition(e.x ?? (i - (L.length - 1) / 2) * (o.gap ?? 7), e.y ?? 0, e.z ?? 0)); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.frustumCulled = false; m.userData.depth = e.k >= 10 ? c.dm : fd; c.holder.add(m); }); },
   /** Flykttransporter. o.k = boat | train | plane */
   trans(c, o) { const g = new THREE.Group(), m = new THREE.Mesh(transportGeo(o.k), c.wm); m.userData.depth = c.dm; g.add(m); if (o.k === 'plane') { const p = new THREE.Mesh(propGeo(), c.wm); p.position.set(...PROP); p.rotation.z = 0.4; m.add(p); } g.rotation.y = o.ry ?? 0; g.position.y = o.y ?? 0; c.holder.add(g); console.log('mått', o.k, transportGeo(o.k).index!.count / 3, 'trianglar'); },
   /** Fordon. o.list = [{k,c,ry,v,steer,lights,siren,who}] */

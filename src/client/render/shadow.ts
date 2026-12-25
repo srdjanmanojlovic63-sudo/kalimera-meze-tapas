@@ -1,4 +1,4 @@
-/** Kaskadskuggor i en atlas. Objekt med `userData.depth` kastar skugga, i de `userData.reach` närmaste kaskaderna (annars alla fyra). */
+/** Kaskadskuggor i en atlas. Objekt med `userData.depth` kastar skugga, i de `userData.reach` närmaste kaskaderna (annars alla fyra) eller i just dem som `userData.kask` räknar upp. */
 import * as THREE from 'three';
 import { G } from './glsl.ts';
 
@@ -26,7 +26,7 @@ export class ShadowPass {
     G.uShS.value.set(this.splits[0]!, this.splits[1]!, this.splits[2]!, this.splits[3]!);
     // Byt till djupmaterial
     const swap: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
-    scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.depth) { m.layers.mask |= ((1 << ((m.userData.reach as number | undefined) ?? 4)) - 1) << 1; swap.push([m, m.material]); m.material = m.userData.depth as THREE.Material; } });
+    scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.depth) { m.layers.mask |= (m.userData.kask as number | undefined) ?? ((1 << ((m.userData.reach as number | undefined) ?? 4)) - 1) << 1; swap.push([m, m.material]); m.material = m.userData.depth as THREE.Material; } });
     const oldAuto = r.autoClear; r.autoClear = false; const pm = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
     const up = Math.abs(sun.y) > 0.98 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < 4; i++) {

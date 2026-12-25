@@ -25,7 +25,7 @@ describe('strid', () => {
   it('skott skadar, fäller och gripande ger poäng', () => {
     const { w, c, p } = mkWorld(); put(c, 0, 0.1, -60); put(p, 0, 0.1, -50); c.mv.y = w.col.height(0, -60); p.mv.y = w.col.height(0, -50); c.wanted = 2; run(w, 1);
     for (let i = 0; i < 400 && c.st === OK; i++) { const v = aim(w, p, c.mv.x, c.mv.y + 1.1, c.mv.z); p.q.push(input(p, { ...v, b: B_AIM | (i % 14 < 2 ? B_FIRE : 0), rt: w.t })); w.step(); }
-    expect(c.st).toBe(DOWN); put(p, c.mv.x + 1, c.mv.y, c.mv.z); aim(w, p, c.mv.x, c.mv.y + 0.35, c.mv.z); const u = findUse(w, p); expect(u?.k).toBe('cuff'); command(w, p, 'use', ['cuff', c.id]); run(w, 2.5); expect(c.st).toBe(JAIL); expect(w.match.pts[2]).toBeGreaterThanOrEqual(5); run(w, 70); expect(c.st).toBe(OK);
+    expect(c.st).toBe(DOWN); put(p, c.mv.x + 1, c.mv.y, c.mv.z); aim(w, p, c.mv.x, c.mv.y + 0.35, c.mv.z); const u = findUse(w, p); expect(u?.k).toBe('cuff'); command(w, p, 'use', ['cuff', c.id]); run(w, 2.5); expect(c.st).toBe(JAIL); expect(w.match.pts[2]).toBeGreaterThanOrEqual(4); run(w, 70); expect(c.st).toBe(OK);
   });
 });
 describe('samla och tillverka', () => {

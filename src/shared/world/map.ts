@@ -802,6 +802,33 @@ export class MapBuilder {
     m.trees = m.trees.filter((t) => !m.rocks.some((q) => dist2(q.x, q.z, t.x, t.z) < 2.2));
     // Lite buskar och stenblock för siluett och skydd
     for (let i = 0; i < 260; i++) { const x = r.range(-280, 280), z = r.range(-256, 150); if (free(x, z, 1)) this.prop(r.chance(0.55) ? 'bush' : 'boulder', x, z, r.range(0, 6), { s: r.range(0.6, 1.5) }); }
+    this.wild(free);
+  }
+
+  /** Klippor i branterna, vindfällen och stubbar. Egen slump och egna id, så att allt annat på kartan ligger stilla. */
+  private wild(free: (x: number, z: number, pad: number) => boolean): void {
+    const m = this.m, r = new Rng(this.seed + 4242), H = (x: number, z: number) => this.H(x, z), S = 2; let id = 970000;
+    const put = (t: string, x: number, z: number, yaw: number, o: Partial<Prop>) => { m.props.push({ id: id++, t, x, y: H(x, z), z, r: yaw, s: 1, v: r.next(), ...o }); };
+    const luta = (x: number, z: number) => { const a = (H(x + S, z) - H(x - S, z)) / (2 * S), b = (H(x, z + S) - H(x, z - S)) / (2 * S); return [a, b, Math.sqrt(a * a + b * b)] as const; };
+    const K: [number, number, number][] = [], nara = (x: number, z: number, R: number) => K.some((q) => dist2(q[0], q[1], x, z) < R * q[2]);
+    for (let gz = -292; gz < 200; gz += 5) for (let gx = -292; gx < 294; gx += 5) {
+      const x = gx + r.range(-2, 2), z = gz + r.range(-2, 2), k = r.next(), [a, b, l] = luta(x, z), s = r.range(0.72, 1.3) * (l > 1.7 ? 1.25 : 1); if (l < 0.92 || l > 6 || k > 0.75 || H(x, z) < 0.6 || !free(x, z, 3 * s) || nara(x, z, 6.2)) continue;
+      put('klippa', x, z, Math.atan2(-a, -b) + r.range(-0.22, 0.22), { s, h: clamp((Math.atan(l) - 0.88) * 0.8, -0.12, 0.42) }); K.push([x, z, s]);
+    }
+    // Nedrasade block vid foten av branterna
+    let ras = 0; for (let i = 0; i < 9000 && ras < 90; i++) {
+      const x = r.range(-288, 288), z = r.range(-280, 170), [a, b, l] = luta(x, z), s = r.range(0.32, 0.95); if (l > 0.75 || l < 0.04 || H(x, z) < 0.5) continue; const u = Math.max(...[3.5, 6, 9].map((q) => luta(x + (a / l) * q, z + (b / l) * q)[2])); if (u < 0.9 || !free(x, z, 1.5) || this.nearVillage(x, z, 2) || nara(x, z, 3.4) || m.trees.some((t) => dist2(t.x, t.z, x, z) < 1.7) || m.rocks.some((q) => dist2(q.x, q.z, x, z) < 3.2)) continue;
+      put('boulder', x, z, 0, { s }); ras++;
+    }
+    // I branterna: inga träd på lodräta väggar, och övriga sjunker lite så att hela stamfoten når ner i marken
+    m.trees = m.trees.filter((t) => { if (nara(t.x, t.z, 2.4)) return false; const l = luta(t.x, t.z)[2]; if (l > 1.55) return false; t.y -= Math.max(0, l - 0.2) * 0.36 * t.s; return true; });
+    const T = new Map<string, { x: number; z: number }[]>(), key = (x: number, z: number) => `${Math.floor(x / 8)},${Math.floor(z / 8)}`; for (const q of [...m.trees, ...m.rocks, ...m.props.filter((p) => p.t === 'boulder' || p.t === 'bush' || p.t === 'hay')]) { const k = key(q.x, q.z); (T.get(k) ?? T.set(k, []).get(k)!).push(q); }
+    const tomt = (x: number, z: number, R: number) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of T.get(key(x + i * 8, z + j * 8)) ?? []) if (dist2(q.x, q.z, x, z) < R) return false; return true; };
+    const F: [number, number][] = []; let n = 0; for (let i = 0; i < 6000 && n < 46; i++) {
+      const x = r.range(-275, 275), z = r.range(-250, 150), L = r.range(3.6, 6.2), stubbe = n % 3 === 2, [a, b, l] = luta(x, z); if (fbm2(x * 0.012, z * 0.012, 3, 41) < 0.05 || l > 0.32 || H(x, z) < 0.6 || !free(x, z, 3) || this.nearVillage(x, z, 4) || nara(x, z, 6) || F.some((q) => dist2(q[0], q[1], x, z) < 26)) continue;
+      const yaw = l > 0.06 ? Math.atan2(b, -a) : r.range(0, TAU), sx = Math.sin(yaw), sz = Math.cos(yaw); let ok = true; for (let q = -1; q <= 1; q += 0.5) if (!tomt(x + sx * q * L * 0.5, z + sz * q * L * 0.5, 1.5)) ok = false; if (!ok) continue;
+      if (stubbe) put('stubbe', x, z, yaw, { s: r.range(0.85, 1.2) }); else put('stock', x, z, yaw, { w: L, y: (H(x - sx * L * 0.4, z - sz * L * 0.4) + H(x + sx * L * 0.4, z + sz * L * 0.4)) / 2 }); F.push([x, z]); n++;
+    }
   }
 
   /** Marktyp per kvadratmeter – styr textur, fotsteg och var man får bygga. */
