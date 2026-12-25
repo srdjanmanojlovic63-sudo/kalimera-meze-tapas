@@ -25,6 +25,7 @@ export const G = {
   uFogSun: u(new THREE.Vector3(1, 0.8, 0.6)),
   uFog: u(new THREE.Vector4(0.002, 0.03, 0, 0.6)),
   uCloud: u(0.3),
+  uMoln: u(0.3),         // hur mycket moln det är på himlen, dag som natt
   uVolN: u<THREE.Texture | null>(null),
   uVolA: u<THREE.Texture | null>(null),
   uVolMin: u(new THREE.Vector3()),
@@ -57,7 +58,7 @@ export type Uniforms = Record<string, { value: unknown }>;
 export const GLSL_COMMON = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DArray;
 #define PI 3.14159265
-uniform float uTime, uNight, uWet, uRain, uPass, uClipY, uLow, uCloud, uShPx, uShOn, uReflOn, uAurora;
+uniform float uTime, uNight, uWet, uRain, uPass, uClipY, uLow, uCloud, uShPx, uShOn, uReflOn, uAurora, uMoln;
 uniform vec3 uSunDir, uSunCol, uSky, uHor, uGnd, uZen, uHaze, uFogCol, uFogSun, uVolMin, uVolInv, uCamF, uCamP;
 uniform vec4 uFog, uShS, uShT;
 uniform sampler3D uVolN, uVolA;

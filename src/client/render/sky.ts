@@ -9,8 +9,6 @@ export function skyMesh(): THREE.Mesh {
       ${GLSL_COMMON}
       ${GLSL_LIGHT}
       varying vec3 vD;
-      /* mjuka, bulliga moln: låga brusnivåer plus rundade bucklor */
-      float puff(vec2 p){ float a=textureLod(uNoise,p,2.4).r, b=textureLod(uNoise,p*2.3+.17,2.).g, c=textureLod(uNoise,p*4.9+.41,1.6).b; return a*.60+b*.26+min(abs(c*2.-1.)*1.5,1.)*.15; }
       float fbm(vec2 p){ return texture(uNoise,p).r*.55+texture(uNoise,p*2.13+.17).g*.28+texture(uNoise,p*4.7+.41).b*.17; }
       void main(){
         vec3 d=normalize(vD); float y=d.y; vec3 c=skyCol(vec3(d.x,max(y,0.),d.z));
@@ -22,10 +20,10 @@ export function skyMesh(): THREE.Mesh {
         // Sol / måne
         if(!day){ float r=length(cross(d,uSunDir)); float m=smoothstep(.034,.031,r)*step(0.,dot(d,uSunDir)); vec3 u=normalize(cross(uSunDir,vec3(0.,1.,0.))); vec2 mp=vec2(dot(d,u),dot(d,cross(u,uSunDir)))*22.; float cr=fbm(mp*.12+.3); c+=vec3(1.5,1.6,1.8)*m*(.55+.7*cr)*nk; c+=vec3(.16,.22,.38)*pow(s,60.)*nk+vec3(.05,.07,.13)*pow(s,9.)*nk; }
         else c+=vec3(18.,13.,8.)*smoothstep(.99945,.9997,s)*uFog.w*min(uSunCol.r,1.);
-        // Moln
-        if(y>.012){ vec2 p=d.xz/(y+.15)*.082+uTime*.0009; float cv=mix(.500,.24,sat(uRain+uCloud*.45)); float n=puff(p); float a=smoothstep(cv,cv+mix(.055,.24,uRain),n)*smoothstep(.012,.12,y);
-          vec2 sd=uSunDir.xz/max(uSunDir.y,.3); float n2=puff(p+sd*.022), th=sat((n-cv)*5.); float l=sat((n-n2)*4.6+.62-th*.22);
-          vec3 lit=uSunCol*.34+uSky*.80+uFogSun*pow(s,4.)*.35, dk=uFogCol*.75+uSky*.55; vec3 cc=mix(dk,lit,l*(1.-uRain*.7)); c=mix(c,cc,a*mix(.90,.97,uRain)); }
+        // Höga slöjmoln i stråk, och ett grått täcke när det regnar (stackmolnen ligger i moln.ts)
+        if(y>.012){ vec2 p=d.xz/(y+.20); p=vec2(p.x*.82+p.y*.57,p.y*.82-p.x*.57); vec2 v=p*vec2(.030,.012)+uTime*.00035; v+=(textureLod(uNoise,p*.021,1.).rg-.5)*.05; float n=texture(uNoise,v).r*.5+texture(uNoise,v*vec2(3.1,1.7)+.31).g*.32+texture(uNoise,v*vec2(9.,2.6)+.7).b*.18;
+          float a=smoothstep(.50,.80,n)*(.18+.45*uMoln)*smoothstep(.02,.22,y); vec3 lit=uSunCol*.26+uSky*.66+uFogSun*pow(s,6.)*.6; c=mix(c,lit,a*(1.-uRain));
+          if(uRain>.01||uMoln>.6){ float t=sat(max(uRain*1.5,(uMoln-.6)*2.)); vec2 g=p*.045+uTime*.0011; float m=textureLod(uNoise,g,1.5).r*.6+textureLod(uNoise,g*2.4+.2,1.).g*.4; vec3 gr=mix(uFogCol*.62+uSky*.30,uSky*.72+uHor*.42,smoothstep(.30,.70,m)); c=mix(c,gr,t*smoothstep(.02,.16,y)*(.80+.18*smoothstep(.62,.35,m))); } }
         // Norrsken: ridåer i norr
         if(uAurora>.01&&y>.05){ vec3 au=vec3(0.); for(int i=0;i<14;i++){ float hgt=1.+float(i)*.085+hash12(gl_FragCoord.xy+float(i))*.08; vec2 p=d.xz*hgt/(y+.12); float w=texture(uNoise,p*.021+vec2(uTime*.0016,0.)).r; float band=exp(-pow((w-.5)*24.,2.)); float ray=texture(uNoise,vec2(p.x*.11+p.y*.03+uTime*.004,.3)).g; band*=.35+1.1*ray; float hh=float(i)/14.; au+=mix(vec3(.06,.95,.48),vec3(.52,.16,.85),hh*1.05)*band*exp(-hh*1.5); } c+=au*.115*uAurora*smoothstep(.05,.24,y)*smoothstep(.65,-.55,d.z)*1.25; }
         // Stadens ljusglöd mot horisonten
@@ -69,7 +67,7 @@ export function rainMesh(n = 5200): THREE.Mesh {
   const o = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) o[i] = Math.random(); g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n;
   const mat = new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `precision highp sampler3D; attribute vec4 aO; uniform float uTime,uRain,uNight; uniform sampler3D uVolN,uVolA; uniform vec3 uVolMin,uVolInv; varying float vA; varying vec3 vC; varying float vT;
-      void main(){ vec3 B=vec3(26.,16.,26.); float sp=15.+aO.w*7.; vec3 p=aO.xyz*B; p.y-=uTime*sp; p.x+=uTime*1.6; p=mod(p-cameraPosition,B)-B*.5; vec3 w=cameraPosition+p; w.y+=2.; vec3 vp=(w-uVolMin)*uVolInv; vec4 vn=texture(uVolN,vp); vec3 up=normalize(vec3(-.09,1.,0.)); vec3 v=normalize(w-cameraPosition); vec3 sd=normalize(cross(up,v)); w+=sd*position.x*.0055*(1.+length(p)*.05)+up*position.y*(.42+.3*aO.w); vA=smoothstep(.3,.62,vn.a)*step(aO.w,uRain*1.02)*smoothstep(13.,9.,length(p.xz)); vC=(texture(uVolA,vp).rgb+vn.rgb*uNight)*.55; vT=position.y; gl_Position=vA<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.); }`,
+      void main(){ vec3 B=vec3(26.,16.,26.); float sp=15.+aO.w*7.; vec3 p=aO.xyz*B; p.y-=uTime*sp; p.x+=uTime*1.6; p=mod(p-cameraPosition,B)-B*.5; vec3 w=cameraPosition+p; w.y+=2.; vec3 vp=(w-uVolMin)*uVolInv; vec4 vn=texture(uVolN,vp); vec3 up=normalize(vec3(-.09,1.,0.)); vec3 v=normalize(w-cameraPosition); vec3 sd=normalize(cross(up,v)); w+=sd*position.x*.0055*(1.+length(p)*.05)+up*position.y*(.42+.3*aO.w); vA=smoothstep(.3,.62,vn.a)*step(aO.w,uRain*1.02)*smoothstep(13.,9.,length(p.xz))*smoothstep(.7,2.4,length(p.xz)); vC=(texture(uVolA,vp).rgb+vn.rgb*uNight)*.55; vT=position.y; gl_Position=vA<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.); }`,
     fragmentShader: 'precision highp float; uniform vec3 uSky; varying float vA; varying vec3 vC; varying float vT; void main(){ gl_FragColor=vec4((uSky*.55+vC)*vA*.42*(1.-vT)*vT*4.,1.); }' });
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 60; return m;
 }

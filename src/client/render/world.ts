@@ -13,6 +13,7 @@ import { worldMaterial, windowMaterial, signMaterial, foliageMaterial, depthMate
 import { bushGeometry, leafTexture, rockGeometry, treeGeometry } from './nature.ts';
 import { terrainMeshes, GrassField, GRASS_COL } from './terrain.ts';
 import { butterflyMesh } from './fjaril.ts';
+import { cloudMesh } from './moln.ts';
 import { skyMesh, waterMesh, rainMesh, beamMesh } from './sky.ts';
 
 /** En ruta av staden i tre detaljnivåer, plus egna skuggkastare. */
@@ -49,7 +50,7 @@ export class WorldView {
     this.terrain = terrainMeshes(this.m); for (const t of this.terrain) { this.scene.add(t); }
     this.grass = new GrassField(this.m, foliageMaterial(leaf, GRASS_COL), this.scene);
     this.critters = new Critters(this.m, this.scene, this.mat.world, this.mat.depth);
-    this.scene.add(this.sky, this.water, this.rain, butterflyMesh(this.m)); const fyr = this.m.props.find((p) => p.t === 'lighthouse'); if (fyr) this.scene.add(beamMesh(fyr.x, fyr.y + 18.05, fyr.z));
+    this.scene.add(this.sky, cloudMesh(), this.water, this.rain, butterflyMesh(this.m)); const fyr = this.m.props.find((p) => p.t === 'lighthouse'); if (fyr) this.scene.add(beamMesh(fyr.x, fyr.y + 18.05, fyr.z));
   }
 
   private prop(cb: CityBuilder, p: Prop): void {
