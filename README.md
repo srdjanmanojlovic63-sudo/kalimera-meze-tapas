@@ -4,7 +4,7 @@
 
 ![RAZZIA](docs/bilder/meny.jpg)
 
-De kriminella bygger ett eget hus i skogen med mur och grind, odlar, minar krypto och bränner hemma, säljer till byarna,
+De kriminella bygger ett eget hus i skogen med mur, grind och flykttunnel, odlar, minar krypto och bränner hemma, säljer till byarna,
 rånar banken i stan och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren, samlar bevis
 och slår in dörren.
 
@@ -63,9 +63,11 @@ Allt går att ändra under **Inställningar**. Under **Så spelar du** förklara
 | | |
 |---|---|
 | ![Skapa din figur](docs/bilder/figur.jpg) | ![Stan på natten](docs/bilder/stan.jpg) |
-| ![Eget hus](docs/bilder/huset.jpg) | ![Odling](docs/bilder/odling.jpg) |
-| ![Kryptomining](docs/bilder/mining.jpg) | ![Razzia](docs/bilder/razzia.jpg) |
-| ![Biljakt](docs/bilder/jakt.jpg) | ![Rakt genom staketet](docs/bilder/staket.jpg) |
+| ![Eget hus](docs/bilder/huset.jpg) | ![Ett större hus med torn](docs/bilder/tornhuset.jpg) |
+| ![Kaminen och vapenväggen](docs/bilder/kaminen.jpg) | ![Flykttunneln grävs](docs/bilder/tunneln.jpg) |
+| ![Odling](docs/bilder/odling.jpg) | ![Kryptomining](docs/bilder/mining.jpg) |
+| ![Razzia](docs/bilder/razzia.jpg) | ![Biljakt](docs/bilder/jakt.jpg) |
+| ![Rakt genom staketet](docs/bilder/staket.jpg) | |
 
 ## Går det trögt?
 

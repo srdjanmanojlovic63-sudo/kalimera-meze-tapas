@@ -25,8 +25,10 @@ const pair = (a: Action, b: Action) => (a === 'rotate' && b === 'reload') || (a 
 
 const HOW: [string, string, string][] = [
   ['trophy', 'Målet', 'Två mot två i Norrhamn. Först till 150 poäng vinner, annars den som leder efter tre dagar. Kriminella får poäng för rån, affärer, att skaka av sig polisen och framför allt för pengar som lämnat stan. Poliser får poäng för beslag, gripanden och utryckningar.'],
-  ['house', 'Bygg ett hus', 'Välj byggritningen och lägg grunder, väggar, bjälklag och tak. Allt sitter ihop och bär upp vartannat. Uppgradera från stomme till trä, tegel, betong och stål med hammaren.'],
+  ['house', 'Bygg ett hus', 'Välj byggritningen och lägg grunder, väggar, bjälklag och tak. Allt sitter ihop och bär upp vartannat. Uppgradera från stomme till trä, tegel, betong och stål med hammaren. Med golvluckor, stegar, räcken och trekantiga tak kan du bygga torn och takterrasser.'],
   ['lock', 'Säkra tomten', 'Ställ plank eller betongmur runt huset, de hakar i varandra. Tuta så öppnas grinden för bilen. Lönndörren ser ut som en bokhylla, så polisen måste leta för att hitta rummet bakom. Lägg material i byggskåpet så lagas allt av sig självt.'],
+  ['arrow', 'Flykttunneln', 'Ställ en tunnellucka i huset och en till ute i skogen, högst 45 meter bort. Gräv med hackan från båda hållen tills ni möts. Polisen måste se någon gå ner eller leta på rätt ställe för att hitta luckan. Utan husrannsakan kommer de inte upp i huset den vägen.'],
+  ['warn', 'Smarta saker i huset', 'Rörelsevakten tänder när någon kommer, eller släcker för främlingar. Panikknappen släcker och stänger hela huset. Kaminen läker dig och bränner upp gräs, pengar och tyg innan polisen är inne, men grön rök syns långt. På vapenväggen hänger sex vapen nära till hands. Se till att polisen inte ser dem genom fönstret.'],
   ['leaf', 'Odla', 'Frön har sex gener. Plantor korsar sig med grannarna, så lägg de bästa bredvid varandra. Vatten, ljus och ström styr takten. Torka och packa före försäljning.'],
   ['bolt', 'Mining och ström', 'Riggar med grafikkort gräver NORR. De behöver ström, router och kyla. Tjuvkoppling är gratis, men elbolaget ser den.'],
   ['house', 'Byarna', 'Fyra byar köper olika saker till olika pris. Säljer du mycket på en gång sjunker priset. Håll koll på beställningarna.'],

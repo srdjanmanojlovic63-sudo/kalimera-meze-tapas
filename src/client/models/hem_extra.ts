@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import type { Rng } from '../../shared/rng.ts';
 import { ITEMS } from '../../shared/data/items.ts';
 import { FL_FLICK, Geo, mixc, shade } from '../render/geo.ts';
-import { HP, TAU, brada, cirkel, fram, kurva, rrect, rskal, rund, skruv, tra, yta } from '../render/form.ts';
+import { HP, TAU, brada, cirkel, fram, kurva, laga, rrect, rskal, rund, skruv, tra, yta } from '../render/form.ts';
 import type { Fn } from './deps.ts';
 import { itemGeo } from './items.ts';
 import { jarn, lampa, plast, skiva } from './hem_bas.ts';
+import { vedtra } from '../render/ved.ts';
 
 const MASSING = 0xc79a45, EMALJ = 0x2b5f4c, GJUT = 0x24272b, SKAMOTT = 0xb08a63;
 /** Skorstensrörets plats i kaminens eget rum. Därifrån bygger structures.ts vidare upp genom taket. */
@@ -17,16 +18,6 @@ const BRADA = -0.085;
 const gjut = (g: Geo, c = GJUT, r = 0.6) => g.m({ c, l: 'metal', r });
 /** Valv: raka sidor och en båge överst, motsols sett från +z. */
 const bage = (w: number, y0: number, y1: number, k: number, n = 10): number[][] => { const P = [[-w / 2, y0], [w / 2, y0]]; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI; P.push([(Math.cos(a) * w) / 2, y1 - k + Math.sin(a) * k]); } return P; };
-/** Låga: stående ark med brusande eld (lager hud i materials.ts). fas skiljer arken åt. */
-export const laga = (g: Geo, w: number, h: number, x: number, y: number, z: number, fas: number, o: { ry?: number; e?: number; both?: boolean } = {}) => { g.push().t(x, y, z); if (o.ry) g.ry(o.ry); g.m({ c: 0xffffff, l: 'hud', e: o.e ?? 4, r: fas }); g.quad([-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0], 0, 0, 1, 1); if (o.both) g.quad([w / 2, 0, 0], [-w / 2, 0, 0], [-w / 2, h, 0], [w / 2, h, 0], 0, 0, 1, 1); g.pop(); };
-/** Vedträ längs z med mitten i origo: barken på utsidan, ljus ved i snittet. kol = förkolnat. */
-function vedtra(g: Geo, r: Rng, R: number, L: number, kol = false): void {
-  const hel = r.chance(0.25), v = hel ? TAU : r.range(1.5, 2.6), n = hel ? 10 : 6, B: number[][] = Array.from({ length: n + (hel ? 0 : 1) }, (_, i) => { const a = -v / 2 + (v * i) / n, q = R * r.range(0.93, 1.05); return [Math.sin(a) * q, Math.cos(a) * q]; }), lj = kol ? 0x2a2320 : mixc(0xcbb597, 0xb09069, r.next()), bk = kol ? 0x191614 : mixc(0x5d4634, 0x8a7868, r.next());
-  const dy = hel ? 0 : -R * 0.42, P = (p: number[], z: number) => [p[0]!, p[1]! + dy, z], m = B.length; g.m({ c: bk, l: 'bark', r: 0.95, uv: 1.6 }); for (let i = 0; i < (hel ? m : m - 1); i++) { const a = B[i]!, b = B[(i + 1) % m]!; g.quad(P(b, L / 2), P(b, -L / 2), P(a, -L / 2), P(a, L / 2)); }
-  g.m({ c: lj, l: 'grain', r: 0.9, uv: 1.4, uo: r.range(0, 5) }); if (!hel) { const o = [0, 0], a = B[0]!, b = B[m - 1]!; g.quad(P(a, L / 2), P(a, -L / 2), P(o, -L / 2), P(o, L / 2)); g.quad(P(o, L / 2), P(o, -L / 2), P(b, -L / 2), P(b, L / 2)); }
-  for (const s of [1, -1]) { const c = hel ? [0, 0] : [0, R * 0.5]; g.m({ c: shade(lj, 1.06), l: 'grain', r: 0.92, uv: 2 }); const o = g.vert(c[0]!, c[1]! + dy, (s * L) / 2, 0, 0, s, 0, 0), I = B.map((p) => g.vert(p[0]!, p[1]! + dy, (s * L) / 2, 0, 0, s, p[0]!, p[1]!)); if (!hel) I.push(g.vert(0, dy, (s * L) / 2, 0, 0, s, 0, 0)); for (let i = 0; i < I.length; i++) { const a = I[i]!, b = I[(i + 1) % I.length]!; if (s > 0) g.tri(o, b, a); else g.tri(o, a, b); } }
-  if (hel) g.only(1, () => { g.m({ c: shade(lj, 0.72), r: 0.95 }); for (const q of [0.35, 0.65]) skiva(g, 0, 0, R * q, L / 2 + 0.0012, 12, R * q * 0.9); });
-}
 /** Spiral av ståltråd runt en stång: kaminens svala handtag. */
 const spiral = (g: Geo, x: number, y: number, z: number, L: number, R: number, varv: number) => { const n = varv * 9; g.only(1, () => { g.m({ c: 0xc3cad0, m: true, r: 0.24 }); g.tube(Array.from({ length: n + 1 }, (_, i) => { const a = (i / 9) * TAU; return [x + Math.sin(a) * R, y + (L * i) / n, z + Math.cos(a) * R]; }), 0.0032, 4); }); g.only(6, () => { g.m({ c: 0xa3aab0, m: true, r: 0.4 }); g.cyl(R, R, L, 7, { x, y, z }); }); };
 

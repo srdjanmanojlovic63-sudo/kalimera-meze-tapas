@@ -38,7 +38,7 @@ Båda lagen kör alltså last genom kartan, och det är där mötena uppstår.
 
 **Fritt läge** har inget slut och sparas.
 
-Poängen är avstämda med 72 hela botmatcher. På normal nivå blev snittet 92–102 (kriminella–polisen) och lagen vann tolv var av 24.
+Poängen är avstämda med 108 hela botmatcher. I de senaste 36 på normal nivå blev snittet 91–97 (kriminella–polisen), och de kriminella vann 16 av dem.
 Svårighetsgraden gäller bara motståndarna, medspelarna är alltid normalbra. Så ofta vann laget som spelaren är med i:
 
 | | Som kriminell | Som polis |
@@ -63,14 +63,27 @@ Ett ställe kan ge rånpoäng högst en gång var femte minut.
 ## 4. System
 
 **Bygge.** Fri placering med socklar: fyrkantiga och trekantiga grunder, väggar, dörrar, fönster, garage,
-bjälklag, trappor och tak. Stomme → trä → tegel → betong → stål. Huset bär sin egen vikt: rivs det som håller
-uppe faller resten. Byggskåpet ger byggrätt.
+bjälklag, trappor, golvluckor med stege, räcken och tak. Sex trekanter blir ett torn med spetstak. Stomme → trä → tegel →
+betong → stål. Huset bär sin egen vikt: rivs det som håller uppe faller resten. Byggskåpet ger byggrätt.
 
 **Tomten.** Högt plank eller betongmur med taggtråd hakar i varandra till en hel inhägnad, med en grind som bilen ryms
 igenom (tuta så öppnas den). R vänder muren. Muren stoppar kulor, bilar och blickar, så polisen ser inte in, men lukt och
 ljud går över. Lönndörren ser ut som en bokhylla: polisen måste leta efter den. Strålkastare tänds när det blir mörkt.
 Byggskåpet lagar både hus och mur om det ligger material i. Polisen får bara röra muren med husrannsakan. Murbräckan går
 igenom betong, batongen gör det inte, så den som saknar bräcka får hämta en på stationen.
+
+**Flykttunneln.** Två luckor hör ihop, en i huset och en i skogen, 6 till 45 meter isär. Gången är utgrävd först när någon
+har hackat sig igenom, från ena hållet eller båda. Under jord gäller samma regler som ovanför: man kan mötas, skjuta och bli
+gripen där. Polisen ser inte luckorna. De hittar dem genom att se någon gå ner, söka på rätt ställe eller leta under
+mattan vid en razzia. Luckan i huset är reglad mot tunneln tills det finns en husrannsakan. En lucka som slås sönder får
+gången att rasa, och alla där nere tar sig ut på andra sidan. Bottarna gräver egna tunnlar och flyr genom dem.
+
+**Vakt, knapp, kamin och vapenvägg.** Rörelsevakten är en strömbrytare som sluter sig själv: för alla, för främlingar, eller
+tvärtom så att det slocknar när en främling kommer. Den fungerar med allt som går att koppla in. Panikknappen släcker
+och stänger allt inom 25 meter och minns vad den släckte. Lukten försvinner inte, för filtret får gå vidare. Järnkaminen
+behöver ved. Den läker, och den bränner upp gräs, pengar, frön, tyg och trä men inte metall. Gräs i elden ger grön rök som
+luktar förbi alla filter, så det är sista utvägen. På vapenväggen hänger allt synligt på sex krokar. Man siktar på en krok och
+tar eller hänger upp. Polisen ser vapnen genom fönstret, och det räknas som bevis.
 
 **El.** Generator, solpanel, batteri eller tjuvkoppling från stolpen. Kablar dras för hand. Räcker inte strömmen
 slocknar det. Tjuvkoppling är gratis men syns hos polisen.

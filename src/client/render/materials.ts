@@ -142,7 +142,7 @@ export function depthMaterial(foliage = false): THREE.ShaderMaterial {
     uniforms: foliage ? uni({ uLeaf: { value: null } }) : {},
     vertexShader: /* glsl */ `
       ${GLSL_VERT_PARS}
-      ${foliage ? 'attribute vec4 aCol; varying vec2 vUv; varying float vK; uniform float uTime;' : ''}
+      ${foliage ? 'attribute vec4 aCol; varying vec2 vUv; varying float vK; uniform float uTime;' : 'attribute vec4 aMat;'}
       void main(){
         vec3 transformed=position;
         #include <skinbase_vertex>
@@ -154,6 +154,7 @@ export function depthMaterial(foliage = false): THREE.ShaderMaterial {
         vec4 w=mm*vec4(transformed,1.);
         ${foliage ? 'vUv=uv; vK=aCol.a; float ph=w.x*.21+w.z*.17; w.xz+=vec2(sin(uTime*1.1+ph),cos(uTime*.9+ph))*.03*max(position.y-1.,0.)*.2;' : ''}
         gl_Position=projectionMatrix*viewMatrix*w;
+        ${foliage ? '' : `if(abs(aMat.x-${L.hud}.)<.5) gl_Position=vec4(2.,2.,2.,1.); // eld kastar ingen skugga`}
       }`,
     fragmentShader: foliage
       ? 'precision highp float; uniform sampler2D uLeaf; varying vec2 vUv; varying float vK; void main(){ /* hål som är mindre än en skuggpunkt fylls igen, annars blir de till enstaka rutor av ljus */ float w=max(fwidth(vUv.x)*2048.,fwidth(vUv.y)*1024.); if(vK<.5&&texture2D(uLeaf,vUv).a<.42-.055*clamp(log2(max(w,1.)),0.,4.)) discard; gl_FragColor=vec4(1.); }'
