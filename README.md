@@ -54,6 +54,7 @@ Sitter ni på olika ställen kan [Tailscale](https://tailscale.com) ge er ett ge
 | R | Ladda om, vrida när du bygger | V | Byta axel |
 | 1–6 | Välja föremål | F | Ficklampa |
 | J | Läka | H | Upp med händerna |
+| Y | Mask på och av | N | Tuta |
 
 Allt går att ändra under **Inställningar**. Under **Så spelar du** förklaras resten.
 

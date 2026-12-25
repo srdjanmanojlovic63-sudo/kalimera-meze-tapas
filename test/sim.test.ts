@@ -33,7 +33,7 @@ describe('sitta', () => {
     c.q.push(input(c, { mz: 1 })); w.step(); expect(c.sits).toBeNull(); expect(c.emote).toBe(0); expect(w.col.pushOut({ x: c.mv.x, z: c.mv.z }, 0.3, c.mv.y + 0.5, c.mv.y + 1.8, { x: 0, z: 0 })).toBe(false); expect(Math.hypot(c.mv.x - s.x, c.mv.z - s.z)).toBeLessThan(1.3);
   });
   it('en efterlyst utan mask smälter in tills polisen kommer nära', () => {
-    const { w, c, p } = mkWorld(); const s = satt(w, c), ställ = (f: number) => { put(p, s.x - Math.sin(s.yaw!) * f, s.y, s.z - Math.cos(s.yaw!) * f); aim(w, p, s.x, s.y + 1, s.z); }; c.wanted = 2; c.wantT = 150; c.seenT = 10; ställ(12); w.step(); expect(w.dold(c, p)).toBe(false); /* masken avslöjar */ c.inv[S_MASK] = null; c.seenT = 10;
+    const { w, c, p } = mkWorld(); const s = satt(w, c), ställ = (f: number) => { put(p, s.x - Math.sin(s.yaw!) * f, s.y, s.z - Math.cos(s.yaw!) * f); aim(w, p, s.x, s.y + 1, s.z); }; c.wanted = 2; c.wantT = 150; c.seenT = 10; ställ(40); command(w, c, 'mask', []); w.step(); expect(c.mask).toBe(true); expect(w.smalter(c)).toBe(false); /* masken avslöjar */ run(w, 1); command(w, c, 'mask', []); w.step(); expect(c.mask).toBe(false); expect(c.inv[S_MASK]).toBeNull(); expect(count(c.inv, 'mask')).toBe(1); ställ(12); c.seenT = 10;
     run(w, 3, () => p.q.push(input(p, {}))); expect(c.seenT).toBeGreaterThan(12); expect(c.wantT).toBeLessThan(146); ställ(5); run(w, 1, () => p.q.push(input(p, {}))); expect(c.seenT).toBeLessThan(1);
   });
 });

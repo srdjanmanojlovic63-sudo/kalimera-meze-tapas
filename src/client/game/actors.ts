@@ -16,12 +16,13 @@ import type { RActor, Sync } from './sync.ts';
 /** Det vi själva vet om vår egen figur innan servern hunnit svara. */
 export interface OwnState { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; pitch: number; ay: number; ap: number; cr: number; gr: boolean; sprint: boolean; swim: boolean; climb: boolean; k: string; ads: number; swing: number; swingK: string; reload: number; hide: boolean; fire: boolean }
 export class ActorView {
-  c: Character | null = null; elk: ElkMesh | null = null; acc = 0; ready = 0; ads = 0; climb = 0; draw = 0; thrT = -1; k = ''; fl = -1; seat = -1; vis = false; d = 0; n = 0; steer = 0; fade = 0; lastY = 0; vy = 0; foot = 0; look = 0; /** beställd hos ateljén */ vantar = false;
+  c: Character | null = null; elk: ElkMesh | null = null; acc = 0; ready = 0; ads = 0; climb = 0; draw = 0; thrT = -1; k = ''; fl = -1; seat = -1; vis = false; d = 0; n = 0; steer = 0; fade = 0; lastY = 0; vy = 0; foot = 0; look = 0; /** beställd hos ateljén */ vantar = false; /** sekunder kvar av rörelsen när masken åker på eller av */ mt = 0;
   constructor(public a: RActor) {}
 }
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), SC = new THREE.Vector3(), SPH = new THREE.Sphere(new THREE.Vector3(), 1.7), FR = new THREE.Frustum(); const FLIP = new THREE.Matrix4().makeRotationY(Math.PI);
 /** Vad flaggorna säger att figuren har på sig utanpå kläderna. */
 const bar = (fl: number): Bar => ({ mask: !!(fl & AF.mask), vest: fl & AF.vest2 ? 2 : fl & AF.vest ? 1 : 0, bag: !!(fl & AF.bag) });
+const MASK_T = 0.62;
 const WORK = new Set(['open', 'pick', 'drill', 'pc', 'hgrab', 'hpick', 'hdrill', 'van', 'call', 'load', 'armory', 'harvest', 'feed', 'clone', 'seize', 'leta', 'sow', 'fuel', 'soda', 'desk', 'job', 'cut', 'carpick', 'shop', 'trade']); const KNEEL = new Set(['revive', 'cuff', 'strip']);
 
 export class Actors {
@@ -57,7 +58,7 @@ export class Actors {
 
   private one(v: ActorView, dt: number, o: OwnState | null, x: number, y: number, z: number, me: RActor | undefined): void {
     const a = v.a, c = v.c!, P = c.pose, fl = a.fl, k = o ? o.k : a.k; const pl = a.info.kind === 'pl';
-    if (fl !== v.fl) { v.fl = fl; c.gear(bar(fl)); }
+    if (fl !== v.fl) { const m = v.fl >= 0 && !a.car && !a.st && !!((fl ^ v.fl) & AF.mask); v.fl = fl; if (m) v.mt = MASK_T; else { v.mt = 0; c.gear(bar(fl)); } } if (v.mt > 0) { const q = v.mt; v.mt = Math.max(0, q - dt); if (q > MASK_T / 2 && v.mt <= MASK_T / 2) c.gear(bar(fl)); } /* masken byts när händerna är halvvägs */ P.mask = v.mt > 0 ? (fl & AF.mask ? 1 : -1) * (1 - v.mt / MASK_T) : 0;
     const sits = a.em === SITTER; const kk = a.st || sits ? '' : k; if (kk !== v.k) { v.k = kk; v.draw = GUNS[kk] ? 1 : 0.6; c.hold(kk); } v.draw = Math.max(0, v.draw - dt * (GUNS[kk] ? 1 / Math.max(0.2, GUNS[kk]!.draw) : 4)); v.ready = Math.max(0, v.ready - dt); const aim = o ? o.ads > 0.05 : !!(fl & AF.aim); if (aim || (o ? o.fire : !!(fl & AF.fire))) v.ready = 1.6; v.ads = o ? o.ads : damp(v.ads, aim && !!GUNS[kk] ? 1 : 0, 12, dt); const cl = o ? o.climb : !!(fl & AF.climb); v.climb = cl ? Math.min(1, v.climb + dt * 2.6) : 0; if (a.thr >= 0) { a.thr += dt / 0.8; if (a.thr >= 1) a.thr = -1; } if (a.swing >= 0) { a.swing += dt / ((MELEE[a.swingK] ?? MELEE['']!).rate * 0.95); if (a.swing >= 1) a.swing = -1; } if (a.reload >= 0) { a.reload += dt / a.relD; if (a.reload >= 1 || (!o && a.reload > 0.3 && !(fl & AF.rel))) a.reload = -1; }
     const car = a.car ? this.cars.get(a.car) : undefined; c.group.visible = v.vis && !(o && o.hide); if (!v.vis && v.d > 8) { c.group.position.set(x, y, z); if (v.acc > 0.5) v.acc = 0.5; return; } const every = o || v.d < 26 ? 1 : v.d < 55 ? 2 : v.d < 95 ? 4 : 7; const go = (v.n + a.id) % every === 0; c.level(!o && v.d > this.g.world.lodDist * 0.26 ? 1 : 0);
     if (car && car.m) { // sitter i bil

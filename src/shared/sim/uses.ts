@@ -6,7 +6,7 @@ import { CARS } from '../data/cars.ts';
 import { boxShape, F_MOVE } from '../world/collide.ts';
 import { egenSits, egetId, egnaSitsar, sitsar, type Sits } from '../world/sitsar.ts';
 import { carSpeed } from './drive.ts';
-import { BELT, COP, CRIME, DEAD, DOWN, INV, JAIL, OK, S_BAG, XTRA, type Actor, type Car, type Cont, type DepS, type Slot } from './types.ts';
+import { BELT, COP, CRIME, DEAD, DOWN, INV, JAIL, MAIN, OK, S_BAG, S_MASK, XTRA, type Actor, type Car, type Cont, type DepS, type Slot } from './types.ts';
 import { addTo, count, fits, give, hasBag, held, heldK, mk, moveSlot, nItems, quick, take } from './inv.ts';
 import { cmdWire, demolish, placeDep, placePiece, plantYield, repair, toggleDoor, upgradePiece } from './base.ts';
 import { buyCoins, callExtract, depositExtract, heistDone, heistUse, sellGoods, startAlarm } from './econ.ts';
@@ -48,7 +48,7 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
     const side = clamp(s, -d.hw, d.hw), bb = clamp(b, -d.hl * 0.6, d.hl * 0.6); const X = c.x + fx * bb - fz * side, Z = c.z + fz * bb + fx * side; if (c.lock && !(cop && c.team === COP)) { if (crime || cop) { if (tool(a, 'pickset')) add('carpick', c.id, 'Dyrka upp bilen', 4, X, c.y + 0.8, Z, 2.4, 1, { bad: true }); else add('info', c.id, 'Låst bil. Kräver dyrkset.', 0, X, c.y + 0.8, Z, 2.4, 1, { bad: true }); } continue; }
     const st = b > d.hl * 0.1 || d.two || c.seats.length < 3 ? (s < 0 || d.two ? 0 : 1) : s < 0 ? 2 : 3; const free = !c.seats[0] ? 0 : c.seats[st] ? c.seats.indexOf(0) : st; /* ledig ratt först, var man än står. Plats byts med 1 till 4 */ if (free >= 0) { const dr = free === 0; add('car', c.id, dr ? (c.team === COP && crime ? 'Stjäl polisbilen' : 'Kör') : 'Åk med', 0, X, c.y + 0.8, Z, 2.4, 1, { arg: free }); }
   }
-  w.m.heists.forEach((h, i) => { if (Math.abs(h.x - me.x) > 4 || Math.abs(h.z - me.z) > 4) return; const u = heistUse(w, a, i); if (u) add(u.k, i, u.label, u.dur, h.x, h.y + (h.k === 'safe' ? 0.6 : 1), h.z, h.r + 1.1, 1, { bad: u.bad, sub: u.sub }); });
+  w.m.heists.forEach((h, i) => { if (Math.abs(h.x - me.x) > 4 || Math.abs(h.z - me.z) > 4) return; const u = heistUse(w, a, i); if (u) add(u.k, i, u.label, u.dur, h.x, h.y + (h.k === 'safe' ? 0.6 : 1), h.z, h.r + 1.1, 1, { bad: u.bad, sub: [u.sub, u.dur && !a.mask ? 'Utan mask känner folk igen dig' : ''].filter(Boolean).join(' · ') || undefined }); });
   w.m.extracts.forEach((q, i) => { if (dist2(q.x, q.z, me.x, me.z) > q.r + 1.5) return; const s = w.ext[i]!; if (crime) { if (s.st === 'idle') add('call', i, `Ring in ${q.name.toLowerCase()}`, 2, me.x + D.x, me.y + 1, me.z + D.z, 9, 9); else if (s.st === 'here') add('load', i, `Lasta på ${q.name.toLowerCase()}`, 2.2, me.x + D.x, me.y + 1, me.z + D.z, 9, 9); else add('info', i, s.st === 'called' ? `${q.name} kommer om ${Math.ceil(s.t)} s` : `${q.name} är tillbaka om ${Math.ceil(s.t)} s`, 0, me.x + D.x, me.y + 1, me.z + D.z, 9, 9); } });
   const hq = w.m.hq; if (cop) { add('armory', 0, 'Vapenförrådet', 0, hq.armory.x, hq.armory.y + 1.1, hq.armory.z, 3, 1.3); if (count(a.inv, 'evid') > 0) add('evid', 0, `Lämna in beslag (${count(a.inv, 'evid')} p)`, 1.2, hq.evidence.x, hq.evidence.y + 1, hq.evidence.z, 3.6, 2); add('board', 0, 'Spaningstavlan', 0, hq.board.x, hq.board.y + 1.5, hq.board.z, 3.2, 1.6); }
   if (crime) { const h = w.m.hideout; add('bench', 0, 'Tillverka', 0, h.bench.x, h.bench.y + 0.9, h.bench.z, 2.8, 1); add('hstash', 0, 'Gömställets låda', 0, h.stash.x, h.stash.y + 0.5, h.stash.z, 2.8, 0.9); }
@@ -56,6 +56,11 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
   for (const p of w.m.props) { if (Math.abs(p.x - me.x) > 3 || Math.abs(p.z - me.z) > 3) continue; if (p.t === 'pump') add('fuel', p.id, 'Tanka 10 liter, 120 kr', 1, p.x, p.y + 1, p.z, 2.6, 0.8); else if (p.t === 'vending') add('soda', p.id, 'Energidryck, 40 kr', 0, p.x, p.y + 1, p.z, 2.4, 0.7); }
   sitsar(w.m).forEach((s, i) => sits(i, s));
   return best;
+}
+/** Drar masken över huvudet, eller stoppar undan den i ryggsäcken. */
+function toggleMask(w: World, a: Actor): void {
+  const I = a.inv, on = !I[S_MASK], j = on ? I.findIndex((s, i) => s?.k === 'mask' && i !== S_MASK) : [...range(BELT, MAIN), ...range(0, BELT)].find((i) => !I[i]) ?? -1;
+  if (j < 0) { w.toast(a, on ? 'Du har ingen rånarluva. Tillverka en i ryggsäcken.' : 'Ryggsäcken är full', 'bad'); return; } moveSlot(I, on ? j : S_MASK, I, on ? S_MASK : j, 0, () => true, () => true); a.maskT = w.t; w.snd('cloth', a.mv.x, a.mv.y + 1.5, a.mv.z, 7);
 }
 /** Vad vilan ger just nu, som underrad till Res dig. */
 const vila = (w: World, a: Actor): string => (a.wanted > 0 ? (a.sits!.id < 0 ? '' : a.mask ? 'Ta av masken så smälter du in' : a.seenT < 2 ? 'Polisen ser dig!' : 'Du smälter in bland folket') : a.hp < 100 ? (a.hurtT > 5 ? 'Du vilar och läker' : '') : '');
@@ -151,6 +156,7 @@ export function command(w: World, a: Actor, c: string, v: unknown[]): void {
     case 'arm': armoryBuy(w, a, n(0)); break; case 'warrant': requestWarrant(w, a, n(0)); break;
     case 'exit': if (a.car && ok) w.leaveCar(a); break; case 'seat': { const c2 = w.cars.get(a.car); if (c2) { const j = n(0); if (j >= 0 && j < c2.seats.length && !c2.seats[j]) { c2.seats[a.seat] = 0; if (a.seat === 0) c2.engine = false; c2.seats[j] = a.id; a.seat = j; if (j === 0) { c2.engine = true; } w.mark('V', c2.id); } } break; }
     case 'siren': { const c2 = w.cars.get(a.car); if (c2 && CARS[c2.k]!.cop && a.seat === 0) { c2.siren = !c2.siren; w.mark('V', c2.id); } break; } case 'lights': { const c2 = w.cars.get(a.car); if (c2 && a.seat === 0) { c2.lights = !c2.lights; w.mark('V', c2.id); } else a.lamp = !a.lamp; break; }
+    case 'mask': if (ok && !a.hands && a.team === CRIME && w.t - a.maskT > 0.8) toggleMask(w, a); break;
     case 'hands': if (ok && !a.car) { a.hands = !a.hands; a.rel = 0; a.act = null; } break; case 'emote': if (ok && !a.car && a.mv.gr) { a.emote = clamp(n(0), 0, 12); a.emT = 8; } break;
     case 'giveup': if (a.st === DOWN) w.kill(a, w.actors.get(a.lastHit) ?? null, 'bleed'); break;
     case 'ping': { const x = n(0), y = n(1), z = n(2); w.emit({ e: 'ping', tm: a.team, x, y, z, k: 'mate', a: a.id }); break; }

@@ -77,7 +77,7 @@ export class World {
 
   // ---------- Aktörer ----------
   addActor(kind: ActorKind, team: Team, name: string, look: Look, x: number, y: number, z: number, yaw: number): Actor {
-    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a: Actor = { id: this.id(), kind, team, name, look, bot: kind !== 'pl', slot: 0, key: '', mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: '', draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a); this.mark('A', a.id); return a;
   }
   addPlayer(team: Team, name: string, look: Look | null, bot: boolean): Actor {
@@ -89,7 +89,7 @@ export class World {
   kit(a: Actor, first = false): void {
     a.inv.fill(null); const I = a.inv;
     if (a.team === COP) { I[0] = mk('pistol', 1, 15); I[1] = mk('taser', 1, 1); I[2] = mk('baton'); I[3] = mk('cuffs'); I[4] = mk('bandage', 2); I[6] = mk('a9', 45); I[7] = mk('atz', 4); I[S_VEST] = mk('vest1', 1, 50); a.arm = 50; a.sel = 0; if (first) I[8] = mk('energy', 1); }
-    else { I[0] = mk('rock'); I[1] = mk('plan'); I[2] = mk('bandage', 1); a.arm = 0; a.sel = 0; if (first) { I[1] = mk('axe'); I[2] = mk('plan'); I[3] = mk('hammer'); I[4] = mk('knife'); I[5] = mk('bandage', 2); I[6] = mk('wood', 500); I[7] = mk('stone', 200); I[8] = mk('metal', 150); I[9] = mk('cloth', 60); I[10] = mk('dirty', 2500); I[11] = mk('seed', 4, undefined, 'GSXHTX'); I[S_MASK] = mk('mask'); } }
+    else { I[0] = mk('rock'); I[1] = mk('plan'); I[2] = mk('bandage', 1); a.arm = 0; a.sel = 0; if (first) { I[1] = mk('axe'); I[2] = mk('plan'); I[3] = mk('hammer'); I[4] = mk('knife'); I[5] = mk('bandage', 2); I[6] = mk('wood', 500); I[7] = mk('stone', 200); I[8] = mk('metal', 150); I[9] = mk('cloth', 60); I[10] = mk('dirty', 2500); I[11] = mk('seed', 4, undefined, 'GSXHTX'); I[12] = mk('mask'); } }
   }
   players(team?: Team): Actor[] { const o: Actor[] = []; for (const a of this.actors.values()) if (a.kind === 'pl' && (team === undefined || a.team === team)) o.push(a); return o; }
   eye(a: Actor): { x: number; y: number; z: number } { if (a.car) { const c = this.cars.get(a.car); if (c) { const p = seatPos(c, a.seat); p.y += 0.62; return p; } } return { x: a.mv.x, y: a.mv.y + eyeH(a.mv.cr, a.st === DOWN), z: a.mv.z }; }
