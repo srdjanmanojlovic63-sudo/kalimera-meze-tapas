@@ -1,7 +1,7 @@
 /** Fartyg och båtar: skärgårdsfärjan, lastfartyget, fiskebåtarna och smugglarbåten. Fören mot +z, vattenytan vid y = 0. */
 import type { Prop } from '../../shared/world/types.ts';
 import { LASTRUM } from '../../shared/data/props.ts';
-import { Geo, shade, FL_NIGHT, FL_NOWET, FL_WIND } from './geo.ts';
+import { Geo, FL_NIGHT, FL_NOWET, FL_WIND } from './geo.ts';
 import { HP, TAU, fack, glas, gummi, hus, krom, lack, livboj, loft, lykta, mjuk, oval, rail, rrect, ruta, skrov, steg, stege, tross, ventil, vid } from './form.ts';
 import { OUT, ring, text, wood, type PropFn } from './props_out.ts';
 

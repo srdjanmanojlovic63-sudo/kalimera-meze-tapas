@@ -101,6 +101,12 @@ försvinner om ingen polis har sett en på tre sekunder och minst två plagg som
 maskerade eller beväpnade, låser när larmet går i närheten och tipsar polisen 25 sekunder efteråt. Poliser byter uniform
 i skåpen, även till civil spanare.
 
+**Lösa saker.** Papperskorgar, tidningslådor, brandposter, parkeringsmätare, cyklar, skyltar, staket, bikupor och
+mycket annat står bara löst. En bil i fart kör omkull dem och tappar lite av farten, mer för tunga saker än för lätta.
+Staketen går av i bitar, en brandpost sprutar i 24 sekunder. Servern håller bara reda på vad som inte står kvar, så alla
+ser samma sak, men bitarnas flykt räknas ut i varje spelares dator. Efter två och en halv minut ställs saken tillbaka när
+ingen är i närheten. En kriminell som kör ner tre saker inom tolv sekunder inför vittnen blir efterlyst.
+
 **Gripande.** Elpistol, batong eller vapenhot, sedan handfängsel. Den gripne sitter inne 45 sekunder och mer för
 varje stjärna. Olagliga saker blir bevis, verktyg och material får man behålla.
 

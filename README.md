@@ -65,6 +65,7 @@ Allt går att ändra under **Inställningar**. Under **Så spelar du** förklara
 | ![Skapa din figur](docs/bilder/figur.jpg) | ![Stan på natten](docs/bilder/stan.jpg) |
 | ![Eget hus](docs/bilder/huset.jpg) | ![Odling](docs/bilder/odling.jpg) |
 | ![Kryptomining](docs/bilder/mining.jpg) | ![Razzia](docs/bilder/razzia.jpg) |
+| ![Biljakt](docs/bilder/jakt.jpg) | ![Rakt genom staketet](docs/bilder/staket.jpg) |
 
 ## Går det trögt?
 

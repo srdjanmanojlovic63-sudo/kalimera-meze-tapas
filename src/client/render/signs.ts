@@ -14,6 +14,8 @@ export class SignAtlas {
   tex: THREE.CanvasTexture;
   /** Horisontlinjen över det som redan är packat: varje ny bild läggs där den hamnar lägst. */
   private sky: { x: number; y: number; w: number }[] = [{ x: 0, y: 0, w: 4096 }];
+  /** Hål som blev över under stora bilder. Småskyltarna får plats där. */
+  private hal: { x: number; y: number; w: number; h: number }[] = [];
   private cache = new Map<string, AtlasRect>();
 
   constructor() {
@@ -23,9 +25,12 @@ export class SignAtlas {
   }
 
   alloc(w: number, h: number): { x: number; y: number } {
-    w = Math.ceil(w) + 8; h = Math.ceil(h) + 8; const K = this.sky; let bi = -1, by = 1e9;
+    w = Math.ceil(w) + 8; h = Math.ceil(h) + 8; const K = this.sky, H = this.hal, rest = (x: number, y: number, w: number, h: number) => { if (w > 23 && h > 19) H.push({ x, y, w, h }); }; let bi = -1, by = 1e9, hi = -1;
+    for (let i = 0; i < H.length; i++) { const q = H[i]!; if (q.w >= w && q.h >= h && (hi < 0 || q.w * q.h < H[hi]!.w * H[hi]!.h)) hi = i; }
+    if (hi >= 0) { const q = H.splice(hi, 1)[0]!; if (q.w - w > q.h - h) { rest(q.x + w, q.y, q.w - w, q.h); rest(q.x, q.y + h, w, q.h - h); } else { rest(q.x, q.y + h, q.w, q.h - h); rest(q.x + w, q.y, q.w - w, h); } return { x: q.x + 4, y: q.y + 4 }; }
     for (let i = 0; i < K.length && K[i]!.x + w <= this.size; i++) { let y = 0; for (let j = i, left = w; left > 0; j++) { y = Math.max(y, K[j]!.y); left -= K[j]!.w; } if (y < by) { by = y; bi = i; } }
     if (bi < 0 || by + h > this.size) { console.warn('skyltatlas full'); return { x: 4, y: 4 }; }
+    for (let j = bi, left = w; left > 0; j++) { const q = K[j]!; rest(q.x, q.y, Math.min(left, q.w), by - q.y); left -= q.w; }
     const x = K[bi]!.x; K.splice(bi, 0, { x, y: by + h, w }); for (let j = bi + 1, cut = w; cut > 0; ) { const q = K[j]!; if (q.w <= cut) { cut -= q.w; K.splice(j, 1); } else { q.x += cut; q.w -= cut; cut = 0; } }
     return { x: x + 4, y: by + 4 };
   }

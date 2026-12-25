@@ -2,7 +2,6 @@
 import { hash2 } from '../../shared/rng.ts';
 import { Geo, mixc, shade, FL_NIGHT, FL_NOWET, FL_WATER } from './geo.ts';
 import { HP, TAU, gummi, krom, lack, loft, lykta, mjuk, rrect, ruta, siffror, vid, wheel } from './form.ts';
-import { tuft } from './greens.ts';
 import { ring, text, wood, type PropFn } from './props_out.ts';
 
 const CR = 0xf4ead6, VI = 0xeff1ee, ROD = 0xd23a2a, DK = 0x24292d;
@@ -101,9 +100,9 @@ export const STAD: Record<string, PropFn> = {
   /** Höbalar: rund bal med nät eller tre små med snören. */
   hay(g, p, c) {
     const H = 0xdcb95e, D = 0xb8933f;
+    /* löst strå runt om */ g.only(3, () => { for (let i = 0; i < 26; i++) { const a = c.r.range(0, 6.28), q = c.r.range(0.5, 0.95), b = c.r.range(0, 6.28), l = c.r.range(0.07, 0.17), x = Math.sin(a) * q, z = Math.cos(a) * q, y = c.r.range(0.006, 0.02); g.m({ c: i % 3 ? H : D, r: 1 }); g.tube([[x, y, z], [x + Math.sin(b) * l * 0.5, y + 0.012, z + Math.cos(b) * l * 0.5], [x + Math.sin(b + 0.3) * l, y - 0.002, z + Math.cos(b + 0.3) * l]], 0.006, 3, false, 0.003); } }); c.del?.(true); /* strået ligger kvar när balen rullar iväg */
     if (p.v < 0.6) { g.push().t(0, 0.6, 0).rx(HP); g.m({ c: H, l: 'field', r: 1 }); g.lathe([[0.55, -0.6], [0.6, -0.57], [0.63, -0.45], [0.63, 0.45], [0.6, 0.57], [0.55, 0.6]], 22); g.m({ c: shade(H, 0.94), l: 'field', r: 1 }); for (const s of S2) { g.push(); if (s < 0) g.rx(Math.PI); g.lathe([[0.56, 0.59], [0.44, 0.62], [0.2, 0.6], [0.001, 0.57]], 18); g.m({ c: D, l: 'field', r: 1 }); g.only(3, () => { g.tube(Array.from({ length: 64 }, (_, i) => { const a = i * 0.42, r = 0.04 + (i / 64) * 0.5; return [Math.sin(a) * r, 0.606 + (r > 0.42 ? (0.42 - r) * 0.14 : (r - 0.2) * 0.04), Math.cos(a) * r]; }), 0.012, 4); }); g.pop(); } g.m({ c: 0xf0ece0, r: 0.7 }); g.only(3, () => { for (const y of [-0.38, -0.13, 0.13, 0.38]) g.push().t(0, y, 0).tube(ring(0.634, 22), 0.007, 3, true).pop(); }); g.pop(); }
     else for (const [x, y, z, r] of [[0, 0, 0, 0.04], [0.02, 0, 0.6, -0.05], [-0.04, 0.5, 0.29, 0.12]] as const) { c.del?.(); g.push().t(x, y, z).ry(r); g.m({ c: mixc(H, D, y ? 0.1 : 0.3), l: 'field', r: 1 }); g.box(1.1, 0.49, 0.54, 0.05); g.m({ c: 0xd8542e, r: 0.7 }); for (const e of [-0.28, 0.28]) g.box(0.018, 0.5, 0.55, 0.004, { x: e, y: -0.002 }); g.pop(); }
-    g.only(3, () => { for (let i = 0; i < 5; i++) { const a = c.r.range(0, 6), q = c.r.range(0.55, 0.9); tuft(g, undefined, c.r, { x: Math.sin(a) * q, y: 0, z: Math.cos(a) * q, rx: 0.14, ry: 0.05, rz: 0.14, n: 6, s: 0.12, c: [H, D] }); } });
   },
   /** Fyren med fyrvaktarstuga och brygga på två klippor. Vattenytan ligger vid y = −0,6. */
   lighthouse(g) {
