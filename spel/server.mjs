@@ -5410,6 +5410,12 @@ var PROP_COL = {
   tree_city: [C2(0, 0, 0, 4, 0.2, "wood", LOW)],
   bush: [],
   boulder: (p) => [C2(0, 0, -0.5, 0.95 * p.s, 0.95 * p.s, "stone")],
+  klippa: (p) => {
+    const s = p.s, v = p.id % 3, k = v % 2 ? -1 : 1, b = (x, z, y0, y1, hx, hz) => B(x * s, z * s, y0 * s, y1 * s, hx * s, hz * s, "stone");
+    return v === 2 ? [b(0, -0.3, -3.2, 0.95, 2.6, 1.3), b(1.7 * k, -1.1, -2, 1.55, 1.45, 1.1), b(-2.3 * k, 0.7, -3.5, -0.65, 1.3, 1.1)] : [b(0, -0.2, -3, 1.2, 1.95, 1.4), b(2.2 * k, 0.3, -3, 0.25, 1.2, 1.1), b(-2.1 * k, 0.4, -3, -0.25, 1.15, 1.1), b(0.5 * k, 1.7, -4, -1.65, 1.35, 0.85)];
+  },
+  stock: (p) => [B(0, 0, -0.3, 0.56, 0.27, (p.w ?? 5) / 2, "wood", LOW), ...p.id % 2 ? [B(0, -(p.w ?? 5) / 2, -0.3, 1.05, 0.7, 0.24, "wood", LOW)] : []],
+  stubbe: (p) => [C2(0, 0, -0.3, 0.44 * p.s, 0.36 * p.s, "wood", LOW)],
   // Rummens möbler (props_rum.ts). Det som sitter på vägg, i tak eller är platt på golvet saknar kollision.
   pillar: (p) => [B(0, 0, 0, p.h ?? 4.2, (p.w ?? 0.55) / 2, (p.w ?? 0.55) / 2, "stone")],
   filecab: (p) => [B(0, 0, 0, 1.36, (p.w ?? 0.92) / 2, 0.31, "metal")],
@@ -7183,6 +7189,65 @@ var MapBuilder = class {
     for (let i = 0; i < 260; i++) {
       const x = r.range(-280, 280), z = r.range(-256, 150);
       if (free(x, z, 1)) this.prop(r.chance(0.55) ? "bush" : "boulder", x, z, r.range(0, 6), { s: r.range(0.6, 1.5) });
+    }
+    this.wild(free);
+  }
+  /** Klippor i branterna, vindfällen och stubbar. Egen slump och egna id, så att allt annat på kartan ligger stilla. */
+  wild(free) {
+    const m = this.m, r = new Rng(this.seed + 4242), H3 = (x, z) => this.H(x, z), S3 = 2;
+    let id = 97e4;
+    const put = (t, x, z, yaw, o2) => {
+      m.props.push({ id: id++, t, x, y: H3(x, z), z, r: yaw, s: 1, v: r.next(), ...o2 });
+    };
+    const luta = (x, z) => {
+      const a = (H3(x + S3, z) - H3(x - S3, z)) / (2 * S3), b = (H3(x, z + S3) - H3(x, z - S3)) / (2 * S3);
+      return [a, b, Math.sqrt(a * a + b * b)];
+    };
+    const K = [], nara = (x, z, R2) => K.some((q) => dist2(q[0], q[1], x, z) < R2 * q[2]);
+    for (let gz = -292; gz < 200; gz += 5) for (let gx = -292; gx < 294; gx += 5) {
+      const x = gx + r.range(-2, 2), z = gz + r.range(-2, 2), k = r.next(), [a, b, l] = luta(x, z), s = r.range(0.72, 1.3) * (l > 1.7 ? 1.25 : 1);
+      if (l < 0.92 || l > 6 || k > 0.75 || H3(x, z) < 0.6 || !free(x, z, 3 * s) || nara(x, z, 6.2)) continue;
+      put("klippa", x, z, Math.atan2(-a, -b) + r.range(-0.22, 0.22), { s, h: clamp((Math.atan(l) - 0.88) * 0.8, -0.12, 0.42) });
+      K.push([x, z, s]);
+    }
+    let ras = 0;
+    for (let i = 0; i < 9e3 && ras < 90; i++) {
+      const x = r.range(-288, 288), z = r.range(-280, 170), [a, b, l] = luta(x, z), s = r.range(0.32, 0.95);
+      if (l > 0.75 || l < 0.04 || H3(x, z) < 0.5) continue;
+      const u = Math.max(...[3.5, 6, 9].map((q) => luta(x + a / l * q, z + b / l * q)[2]));
+      if (u < 0.9 || !free(x, z, 1.5) || this.nearVillage(x, z, 2) || nara(x, z, 3.4) || m.trees.some((t) => dist2(t.x, t.z, x, z) < 1.7) || m.rocks.some((q) => dist2(q.x, q.z, x, z) < 3.2)) continue;
+      put("boulder", x, z, 0, { s });
+      ras++;
+    }
+    m.trees = m.trees.filter((t) => {
+      if (nara(t.x, t.z, 2.4)) return false;
+      const l = luta(t.x, t.z)[2];
+      if (l > 1.55) return false;
+      t.y -= Math.max(0, l - 0.2) * 0.36 * t.s;
+      return true;
+    });
+    const T = /* @__PURE__ */ new Map(), key = (x, z) => `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+    for (const q of [...m.trees, ...m.rocks, ...m.props.filter((p) => p.t === "boulder" || p.t === "bush" || p.t === "hay")]) {
+      const k = key(q.x, q.z);
+      (T.get(k) ?? T.set(k, []).get(k)).push(q);
+    }
+    const tomt = (x, z, R2) => {
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of T.get(key(x + i * 8, z + j * 8)) ?? []) if (dist2(q.x, q.z, x, z) < R2) return false;
+      return true;
+    };
+    const F = [];
+    let n3 = 0;
+    for (let i = 0; i < 6e3 && n3 < 46; i++) {
+      const x = r.range(-275, 275), z = r.range(-250, 150), L = r.range(3.6, 6.2), stubbe = n3 % 3 === 2, [a, b, l] = luta(x, z);
+      if (fbm2(x * 0.012, z * 0.012, 3, 41) < 0.05 || l > 0.32 || H3(x, z) < 0.6 || !free(x, z, 3) || this.nearVillage(x, z, 4) || nara(x, z, 6) || F.some((q) => dist2(q[0], q[1], x, z) < 26)) continue;
+      const yaw = l > 0.06 ? Math.atan2(b, -a) : r.range(0, TAU), sx = Math.sin(yaw), sz = Math.cos(yaw);
+      let ok = true;
+      for (let q = -1; q <= 1; q += 0.5) if (!tomt(x + sx * q * L * 0.5, z + sz * q * L * 0.5, 1.5)) ok = false;
+      if (!ok) continue;
+      if (stubbe) put("stubbe", x, z, yaw, { s: r.range(0.85, 1.2) });
+      else put("stock", x, z, yaw, { w: L, y: (H3(x - sx * L * 0.4, z - sz * L * 0.4) + H3(x + sx * L * 0.4, z + sz * L * 0.4)) / 2 });
+      F.push([x, z]);
+      n3++;
     }
   }
   /** Marktyp per kvadratmeter – styr textur, fotsteg och var man får bygga. */
@@ -9834,7 +9899,7 @@ function endRaid(w2, b, why) {
   b.ev = 0;
   b.src = {};
   const p = b.seized;
-  if (p >= 5) w2.score(COP, 8, "Lyckad razzia");
+  if (p >= 5) w2.score(COP, 7, "Lyckad razzia");
   w2.team(COP, `Razzian \xE4r \xF6ver. ${why} ${p} po\xE4ng i beslag.`, "cop", "Insatsledaren");
   w2.team(CRIME, `Razzian \xE4r \xF6ver. Ni \xE4r skyddade i sex minuter.`, "good", "Kontakten");
   w2.emit({ e: "raidend", p });
@@ -15888,7 +15953,7 @@ var DAY_LEN = 720;
 var JAIL_T = 45;
 var DOWN_T = 30;
 var RESPAWN_T = 10;
-var AWAY = 3;
+var AWAY = 4;
 var illegal = (k) => (ITEMS[k]?.hot ?? 0) > 0 || !!GUNS[k] || ITEMS[k]?.cat === "ammo" || ["mask", "pickset", "drill", "charge", "knife", "jam", "evid", "cuffs", "ram", "vest1", "vest2"].includes(k);
 var World = class {
   m;
@@ -16820,7 +16885,7 @@ var World = class {
     this.mark("A", a.id);
     by.stats.arr++;
     this.match.arrests++;
-    this.score(COP, 5, "Gripande");
+    this.score(COP, 4, "Gripande");
     this.budget += 400;
     this.emit({ e: "feed", a: by.name, at: COP, b: a.name, bt: a.team, how: "cuffs", k: "arrest" });
     this.emit({ e: "spawn", to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI });
