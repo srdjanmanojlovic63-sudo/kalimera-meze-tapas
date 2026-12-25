@@ -7,8 +7,11 @@ import { type Snitt, form } from './djur.ts';
 
 const PALS = 0x574436, MORK = 0x2e2621, LJUS = 0xa99a88, HORN = 0x9d8463;
 
-export function algGeo(del: 'body' | 'head' | 'legF' | 'shinF' | 'legB' | 'shinB'): THREE.BufferGeometry {
-  const g = new Geo(), pals = (c: number, uv = 1) => g.m({ c, l: 'pals', r: 1, uv }); /* uv -1 vänder hårens riktning */
+type AlgDel = 'body' | 'head' | 'legF' | 'shinF' | 'legB' | 'shinB';
+export const algGeo = (del: AlgDel): THREE.BufferGeometry => { const g = new Geo(); algDel(g, del); return g.build(); };
+/** Ritar en av älgens delar i en befintlig modell (huvudet används också som troféer på väggen). */
+export function algDel(g: Geo, del: AlgDel): void {
+  const pals = (c: number, uv = 1) => g.m({ c, l: 'pals', r: 1, uv }); /* uv -1 vänder hårens riktning */
   if (del === 'body') {
     pals(PALS); form(g, [[1.95, 1.46, 0.5, 0.11, 0.1, 0.16], [1.885, 1.3, 0.5, 0.175, 0.17, 0.29], [1.76, 1.06, 0.42, 0.215, 0.25, 0.38], [1.65, 0.82, 0.22, 0.26, 0.38, 0.41], [1.56, 0.58, 0.06, 0.31, 0.545, 0.42], [1.51, 0.33, 0, 0.34, 0.54, 0.42], [1.47, 0.04, 0, 0.355, 0.44, 0.4], [1.46, -0.3, 0, 0.35, 0.365, 0.355], [1.48, -0.62, 0, 0.33, 0.325, 0.31], [1.48, -0.88, 0, 0.28, 0.27, 0.29], [1.46, -1.05, 0, 0.18, 0.18, 0.21], [1.46, -1.12, 0, 0.002, 0.002, 0.002]], 28, 40,
       { platt: 1.12, col: (u, v) => { const c = Math.cos(u * TAU); return mixc(mixc(PALS, MORK, clamp(-c * 0.9 - 0.1, 0, 0.6)), 0x786250, clamp(c * 1.4 - 0.7, 0, 0.5) * clamp(1.5 - Math.abs(v - 0.42) * 2.6, 0, 1) * clamp(4.5 - c * 4.6, 0, 1)); } /* mörk rygglinje, ljusare flanker på puckeln */, ao: (u) => 1 - 0.35 * clamp(-Math.cos(u * TAU), 0, 1) });
@@ -35,5 +38,4 @@ export function algGeo(del: 'body' | 'head' | 'legF' | 'shinF' | 'legB' | 'shinB
     pals(LJUS, -1); form(g, [[0.03, z, 1.57, 0.035, 0.04, 0.04], [-0.02, z, 1.57, 0.054, 0.058, 0.054], [-0.12, z, 1.57, 0.044, 0.046, 0.046], [-0.32, z * 0.6, 1.57, 0.036, 0.038, 0.04], [-0.5, z * 0.3, 1.57, 0.037, 0.04, 0.042], [-0.585, 0.004, 1.57, 0.048, 0.052, 0.052], [-0.64, 0.02, 1.57, 0.045, 0.054, 0.048], [-0.655, 0.02, 1.57, 0.03, 0.04, 0.035]].reverse() as Snitt[], 12, 15, { col: (_, v) => mixc(0xb3a48f, 0x7f6f60, clamp(v * 1.7 - 0.75, 0, 1)) });
     for (const s of [-1, 1]) { g.m({ c: 0x1c1612, r: 0.45 }); g.push().t(s * 0.026, -0.7, 0.028).ry(s * 0.1); g.lathe([[0.034, 0], [0.036, 0.02], [0.028, 0.07], [0.001, 0.085]], 10); g.sphere(0.024, 8, { y: 0.02, z: 0.032, sy: 0.8, sz: 1.3 }); g.pop(); }
   }
-  return g.build();
 }

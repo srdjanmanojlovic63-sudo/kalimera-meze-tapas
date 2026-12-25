@@ -20,6 +20,7 @@ const MOBLER: Record<string, (p: { w?: number; v: number }) => Plats[]> = {
   sofa: (p) => { const w = p.w ?? 2.2, n = Math.max(1, Math.round((w - 0.4) / 0.75)), a = (w - 0.42) / n; return rad(n, (i) => -w / 2 + 0.21 + (i + 0.5) * a, 0.06, 0.48); },
   couch: () => rad(2, (i) => (i ? 0.44 : -0.44), 0.06, 0.54), armchair: () => rad(1, () => 0, 0.05, 0.48), booth: () => rad(2, (i) => (i ? 0.5 : -0.5), -0.24, 0.45),
   chair: () => rad(1, () => 0, 0, 0.5), stool: () => [[0, 0, 0, 0, 0.585]],
+  desk: (p) => (p.v > 0.3 ? [[0.1, 0.72, -0.2, -0.98, 0.5]] : []), station: () => [[0.05, 1.16, 0.296, -0.955, 0.5], [-0.17, -1.16, 0.479, 0.878, 0.5]], cellbord: () => [[0.62, 0, -1, 0, RITAD], [-0.62, 0, 1, 0, RITAD]],
 };
 /** Spelarens egna möbler. */
 const EGNA: Record<string, Plats[]> = { sofa: rad(2, (i) => (i ? 0.387 : -0.387), 0.07, 0.49), chairw: rad(1, () => 0, 0.01, 0.48) };

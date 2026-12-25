@@ -132,6 +132,11 @@ export function yta(g: Geo, nu: number, nv: number, f: (u: number, v: number) =>
   }
   g.ca = ca;
 }
+/** Stoppad platta kring en mittyta m(u, v): tjockast i mitten och ihopsydd i kanten. Framsidan är åt det håll u × v pekar. bak = hur mycket baksidan buktar, k = hur tvär kanten är. */
+export function dyna(g: Geo, nu: number, nv: number, m: (u: number, v: number) => number[], tj: number, o: { bak?: number; k?: number; ao?: (u: number, v: number) => number; ry?: (u: number, v: number) => number } = {}): void {
+  const k = o.k ?? 6, q = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t), n = (u: number, v: number) => { const e = 0.02, a = m(Math.max(0, u - e), v), b = m(Math.min(1, u + e), v), c = m(u, Math.max(0, v - e)), d = m(u, Math.min(1, v + e)), U = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], V = [d[0]! - c[0]!, d[1]! - c[1]!, d[2]! - c[2]!], N = [U[1]! * V[2]! - U[2]! * V[1]!, U[2]! * V[0]! - U[0]! * V[2]!, U[0]! * V[1]! - U[1]! * V[0]!], l = Math.sqrt(N[0]! ** 2 + N[1]! ** 2 + N[2]! ** 2) || 1; return [N[0]! / l, N[1]! / l, N[2]! / l]; };
+  const h = (u: number, v: number) => tj * Math.sqrt(Math.max(0, (1 - Math.abs(u * 2 - 1) ** k) * (1 - Math.abs(v * 2 - 1) ** k))), sida = (e: number, b: number) => yta(g, nu, nv, (u0, v0) => { const u = q(e > 0 ? u0 : 1 - u0), v = q(v0), P = m(u, v), N = n(u, v), t = h(u, v) * e * b + (e > 0 && o.ry ? o.ry(u, v) : 0); return [P[0]! + N[0]! * t, P[1]! + N[1]! * t, P[2]! + N[2]! * t]; }, o.ao ? { ao: (u0, v0) => o.ao!(q(e > 0 ? u0 : 1 - u0), q(v0)) } : {}); sida(1, 1); sida(-1, o.bak ?? 1);
+}
 /** Kudde: mjukt stoppad, hörnen sticker ut lite och en söm löper runt. Origo mitt i. nyp = hur mycket kanterna dras in mellan hörnen. */
 export function kudde(g: Geo, w: number, h: number, d: number, o: Lage & { nyp?: number; n?: number; som?: number; skrynk?: number } = {}): void {
   lage(g, o); const nyp = o.nyp ?? 0.07, n = o.n ?? 12, sk = o.skrynk ?? 0.05, q = (t: number) => Math.sin((t * 2 - 1) * HP), pl = (s: number, t: number): [number, number] => [(w / 2) * s * (1 - nyp * (1 - t * t)), (d / 2) * t * (1 - nyp * (1 - s * s))];

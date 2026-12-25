@@ -435,7 +435,7 @@ export class CityBuilder {
     const ops = w.op.slice().sort((a, b) => a.a - b.a);
     const face = (z: number, dir: 1 | -1, col: number, lay: typeof ext, y1: number, f = 0) => {
       g.m({ c: col, l: lay, r: 0.88, f });
-      const q = (x0: number, x1: number, y0: number, yy: number) => { if (x1 - x0 < 0.01 || yy - y0 < 0.01) return; const ab = y0 < 0.05 ? 0.7 : 1; if (dir > 0) g.quad([x0, y0, z], [x1, y0, z], [x1, yy, z], [x0, yy, z], x0, y0, x1, yy, ab, 1); else g.quad([x1, y0, z], [x0, y0, z], [x0, yy, z], [x1, yy, z], x1, y0, x0, yy, ab, 1); };
+      const q = (x0: number, x1: number, y0: number, yy: number) => { if (x1 - x0 < 0.01 || yy - y0 < 0.01) return; /* skuggan mot golvet beror bara på höjden, annars syns en ljusare remsa ovanför dörrar och fönster */ const A = (y: number) => 0.7 + 0.3 * (y / y1); if (dir > 0) g.quad([x0, y0, z], [x1, y0, z], [x1, yy, z], [x0, yy, z], x0, y0, x1, yy, A(y0), A(yy)); else g.quad([x1, y0, z], [x0, y0, z], [x0, yy, z], [x1, yy, z], x1, y0, x0, yy, A(y0), A(yy)); };
       /* utsidan går hela vägen ut till hörnet, annars syns en springa rakt in i huset när man ser hörnet snett */ const ut = w.ext && dir < 0 ? t : 0; let x = -ut; for (const o of ops) { q(x, o.a, 0, y1); q(o.a, o.b, 0, o.y0); q(o.a, o.b, o.y1, y1); x = o.b; } q(x, Ln + ut, 0, y1);
     };
     /** List runt huset, utanpå väggen: varje vägg tar hörnet där den börjar och stöter mot nästa där den slutar. */
