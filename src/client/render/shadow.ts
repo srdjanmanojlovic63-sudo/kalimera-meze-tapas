@@ -13,6 +13,7 @@ export class ShadowPass {
     if (s === this.size) return; this.size = s; this.rt?.dispose(); this.enabled = s > 0; G.uShOn.value = s > 0 ? 1 : 0; if (!s) return;
     const d = new THREE.DepthTexture(s, s, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
     this.rt = new THREE.WebGLRenderTarget(s, s, { depthTexture: d, format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false }); this.rt.scissorTest = true;
+    this.r.initRenderTarget(this.rt); /* skuggkartan finns på grafikkortet redan innan första skuggan ritas: porträtten använder samma shader */
     G.uShadow.value = d; G.uShPx.value = 1 / s; this.frame = 0;
   }
   setDistance(k: number): void { this.splits = [11 * k, 32 * k, 86 * k, 210 * k]; }
