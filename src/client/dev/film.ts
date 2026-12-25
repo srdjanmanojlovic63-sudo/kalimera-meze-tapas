@@ -6,14 +6,16 @@ import { DEFAULT_LOOK, randomLook, sanitizeLook, type Look } from '../../shared/
 import { PROTO, type Hello, type ToClient, type ToServer } from '../../shared/net/proto.ts';
 import { Room, type Cl } from '../../shared/net/room.ts';
 import * as BASE from '../../shared/sim/base.ts';
+import * as ECON from '../../shared/sim/econ.ts';
 import { mk } from '../../shared/sim/inv.ts';
 import { newMove, noInput, B_AIM, B_CROUCH, B_FIRE, B_JUMP, B_SPRINT, type Input } from '../../shared/sim/move.ts';
 import { carSpeed } from '../../shared/sim/drive.ts';
 import { COP, CRIME, S_BAG, S_MASK, S_VEST, type Actor, type Car, type Team } from '../../shared/sim/types.ts';
-import { startUse } from '../../shared/sim/uses.ts';
+import { command, startUse } from '../../shared/sim/uses.ts';
 import type { World } from '../../shared/sim/world.ts';
 import { getMap, groundHeight, WATER_Y } from '../../shared/world/map.ts';
 import { BAR, BEAT, STEMS, TAIL, type Stem } from '../audio/music.ts';
+import { Character } from '../char/character.ts';
 import { loadFonts } from '../fonts.ts';
 import { Game } from '../game/game.ts';
 import { Input2 } from '../game/input.ts';
@@ -81,23 +83,26 @@ async function main(): Promise<void> {
   const q = new URLSearchParams(location.search), W = window as unknown as Record<string, unknown>; const cv = document.createElement('canvas'); cv.id = 'c'; document.body.appendChild(cv); const sty = document.createElement('style'); sty.textContent = css; document.head.appendChild(sty); const uiEl = document.createElement('div'); uiEl.id = 'ui'; document.body.appendChild(uiEl); await loadFonts();
   const bw = Number(q.get('w') ?? 1280), bh = Number(q.get('h') ?? 720); const g = new Gfx(cv, getMap(), (q.get('q') as Quality) ?? 'high'); g.dynamic = false; await g.build(() => {}); const set = loadSettings(); set.music = 0; set.master = 1; const inp = new Input2(cv); inp.on = true;
   const link = new Inre({ t: 'hello', v: PROTO, name: 'Kamera', look: DEFAULT_LOOK, team: 1, tok: 'film', opt: { mode: 'sandbox', days: 9, target: 9999, size: 8, bots: false, seed: Number(q.get('seed') ?? 7), solo: true }, save: W.__save ?? undefined }), w = link.w;
-  // Ljudet räknas fram i filmens takt
-  const sek = Number(q.get('sek') ?? 6) + 1.2, sr = 48000, ljud = new OfflineAudioContext(2, Math.ceil(sek * sr), sr); Object.defineProperty(ljud, 'state', { get: () => 'running' }); (window as unknown as { AudioContext: unknown }).AudioContext = function () { return ljud; }; const sfx = new Sfx(set);
+  // Ljuden läggs på en tidslinje medan scenen spelas in. Först när den är klar räknas ljudspåret fram, i ett svep.
+  const sek = Number(q.get('sek') ?? 6) + 1.2, sr = 48000, ljud = new OfflineAudioContext(2, Math.ceil(sek * sr), sr); let lt = 0; Object.defineProperty(ljud, 'state', { get: () => 'running' }); Object.defineProperty(ljud, 'currentTime', { get: () => lt });
+  const vp = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value')!, satt = new WeakMap<AudioParam, number>(); Object.defineProperty(AudioParam.prototype, 'value', { configurable: true, get(this: AudioParam) { return satt.get(this) ?? vp.get!.call(this); }, set(this: AudioParam, v: number) { if (satt.has(this)) this.setValueAtTime(v, lt); else vp.set!.call(this, v); satt.set(this, v); } }); AudioNode.prototype.disconnect = () => {};
+  (window as unknown as { AudioContext: unknown }).AudioContext = function () { return ljud; }; const sfx = new Sfx(set);
   const game = new Game(g, link, inp, sfx, set); W.game = game; W.gfx = g; W.THREE = THREE; const sla = window.setInterval(() => link.tick(), 33); await game.begin(() => {}); clearInterval(sla); g.resize(bw, bh, 1); cv.style.width = '100vw'; cv.style.height = '100vh'; let ui: Ingame | null = null;
   if (q.get('hud') === '1') { await buildIcons(g.r); mapImage(); ui = new Ingame(game, { quality: () => {}, volume: () => {}, hud: () => {}, auto: 'Hög', leave: () => {}, again: () => {}, save: () => {} }); ui.headless = true; game.ui = ui; uiEl.appendChild(ui.root); W.ui = ui; }
 
-  const roller: Roll[] = [], efter: { t: number; f: () => void }[] = []; let kam: ((c: THREE.PerspectiveCamera, t: number) => void) | null = null, gomd = true, yaw = 0, n = 0, over: ((c: CanvasRenderingContext2D, t: number) => void) | null = null; const duk = document.createElement('canvas'); duk.width = bw; duk.height = bh; const cx = duk.getContext('2d')!;
+  const roller: Roll[] = [], efter: { t: number; f: () => void }[] = []; let kam: ((c: THREE.PerspectiveCamera, t: number) => void) | null = null, gomd = true, yaw = 0, n = 0, over: ((c: CanvasRenderingContext2D, t: number) => void) | null = null, fore: ((t: number) => void) | null = null; const duk = document.createElement('canvas'); duk.width = bw; duk.height = bh; const cx = duk.getContext('2d')!;
   Object.defineProperty(game.own, 'hide', { get: () => gomd, set: () => {} }); game.onCam = (c) => { if (!kam) return false; kam(c, F.t); c.updateMatrixWorld(true); const e = new THREE.Euler().setFromQuaternion(c.quaternion, 'YXZ'); yaw = e.y; return true; };
+  const rita0 = g.render.bind(g); g.render = (dt) => { fore?.(F.t); rita0(dt); };
   const ljudbild = sfx.frame.bind(sfx); sfx.frame = (dt, l, gg) => ljudbild(dt, kam ? { ...l, yaw } : l, gg);
   /** Sådant spelet gör "om en stund" ska ske i filmens tid. */
   const vanta = window.setTimeout.bind(window), iFilm = (f: () => void) => { const o = window.setTimeout; (window as unknown as { setTimeout: unknown }).setTimeout = (h: () => void, ms = 0) => { efter.push({ t: T + ms, f: h }); return 0; }; try { f(); } finally { window.setTimeout = o; } };
   let fro = 12345; const slump = () => { fro = (fro * 1664525 + 1013904223) | 0; return (fro >>> 0) / 4294967296; };
   const F = {
-    THREE, w, game, g, me: link.me, room: link.room, cv, t: 0, ui, base: BASE, mk, sfx, look: randomLook, startUse, WATER_Y, CRIME, COP, S_BAG, S_MASK, S_VEST, B: { AIM: B_AIM, CROUCH: B_CROUCH, FIRE: B_FIRE, JUMP: B_JUMP, SPRINT: B_SPRINT }, clamp, damp, smooth, wrapAngle, yawTo, fwdX, fwdZ, bana, mark: (x: number, z: number) => groundHeight(w.m, x, z), golv: (x: number, z: number, y = 50) => w.col.ground(x, z, 0.3, y).y,
+    THREE, w, game, g, me: link.me, room: link.room, cv, t: 0, ui, base: BASE, econ: ECON, command, Character, mk, sfx, look: randomLook, lookAv: (l: Partial<Look>) => sanitizeLook({ ...DEFAULT_LOOK, ...l }), startUse, WATER_Y, CRIME, COP, S_BAG, S_MASK, S_VEST, B: { AIM: B_AIM, CROUCH: B_CROUCH, FIRE: B_FIRE, JUMP: B_JUMP, SPRINT: B_SPRINT }, clamp, damp, smooth, wrapAngle, yawTo, fwdX, fwdZ, bana, mark: (x: number, z: number) => groundHeight(w.m, x, z), golv: (x: number, z: number, y = 50) => w.col.ground(x, z, 0.3, y).y,
     /** Ny figur i manuset. */
     roll(team: Team, namn: string, look: Partial<Look> | number, x: number, z: number, y0?: number): Roll { const L = typeof look === 'number' ? randomLook(look) : sanitizeLook({ ...DEFAULT_LOOK, ...look }); const a = w.addPlayer(team, namn, L, false); a.key = 'film' + a.id; a.inv.fill(null); a.sel = -1; const r = new Roll(w, a); r.plats(x, z, y0); roller.push(r); return r; },
     bil(k: string, x: number, z: number, vrid: number, farg = 0): Car { const c = w.addCar(k, x, z, vrid, farg); return c; },
-    kamera(f: (c: THREE.PerspectiveCamera, t: number) => void): void { kam = f; }, over(f: typeof over): void { over = f; }, visaMig(p: boolean): void { gomd = !p; },
+    kamera(f: (c: THREE.PerspectiveCamera, t: number) => void): void { kam = f; }, over(f: typeof over): void { over = f; }, /** Sista chansen att ändra något innan bilden ritas, till exempel lägga till filmljus i g.lights. */ fore(f: typeof fore): void { fore = f; }, visaMig(p: boolean): void { gomd = !p; },
     /** Ställer kameran: plats, riktpunkt, bildvinkel, lutning. */
     rikta(c: THREE.PerspectiveCamera, p: P3, t: P3, fov = 50, lut = 0): void { c.position.set(...p); c.up.set(0, 1, 0); c.lookAt(...t); if (lut) c.rotateZ(lut); c.rotation.order = 'YXZ'; c.rotation.setFromQuaternion(c.quaternion, 'YXZ'); if (Math.abs(c.fov - fov) > 1e-3) { c.fov = fov; c.updateProjectionMatrix(); } const m = link.me.mv; m.x = p[0]; m.z = p[2]; m.y = groundHeight(w.m, p[0], p[2]); m.vx = m.vy = m.vz = 0; link.me.hist = []; },
     /** Liten oro i handen som håller kameran. */
@@ -108,13 +113,13 @@ async function main(): Promise<void> {
   };
   W.F = F; W.vanta = vanta;
   /** Kör en bildruta: värld, figurer, ljud och bild. */
-  const ruta = (scen: { varje?: (n: number, t: number) => void }, rita: boolean): void => { iFilm(() => { T += 1000 * DT; for (let i = efter.length - 1; i >= 0; i--) if (efter[i]!.t <= T) { const e = efter.splice(i, 1)[0]!; e.f(); } scen.varje?.(n, F.t); for (const r of roller) r.tick(); link.tick(); if (!rita) { const o = g.render; g.render = () => {}; try { game.frame(DT); } finally { g.render = o; } } else game.frame(DT); }); };
+  const ruta = (scen: { varje?: (n: number, t: number) => void }, rita: boolean): void => { iFilm(() => { T += 1000 * DT; for (let i = efter.length - 1; i >= 0; i--) if (efter[i]!.t <= T) { const e = efter.splice(i, 1)[0]!; e.f(); } scen.varje?.(n, F.t); for (const r of roller) r.tick(); link.tick(); if (!rita) { const o = g.render; g.render = () => { fore?.(F.t); }; try { game.frame(DT); } finally { g.render = o; } } else game.frame(DT); }); };
   /** Filmar en scen. Varje bildruta lämnas till spara(nummer, bild). */
   W.filma = async (namn: string, rutor: number, bara?: number[]): Promise<string> => {
-    const S = (W.SCENER as Record<string, { start: (f: typeof F) => void | Promise<void>; varje?: (n: number, t: number) => void; inled?: number }>)[namn]!; const spara = W.spara as (n: number, d: string) => Promise<void>; Math.random = slump; await S.start(F); filmar = true; T = riktig(); sfx.start(); await sfx.warm(); const bufs = ljud.startRendering; let klar: Promise<AudioBuffer> | null = null; let nasta = ljud.suspend(0); klar = bufs.call(ljud); await nasta;
-    const inled = S.inled ?? 12; n = -inled; F.t = -inled * DT; for (; n < 0; n++) { F.t = n * DT; ruta(S, n >= -3); } /* världen och ljuset hinner sätta sig */ (game as unknown as { fade: number }).fade = 0;
-    const t0 = riktig(); for (n = 0; n < rutor; n++) { F.t = n * DT; const rita = !bara || bara.includes(n); ruta(S, rita); if (rita) { cx.globalAlpha = 1; cx.drawImage(cv, 0, 0, bw, bh); over?.(cx, F.t); await spara(n, duk.toDataURL('image/jpeg', 0.95)); } nasta = ljud.suspend((n + 1) * DT); void OfflineAudioContext.prototype.resume.call(ljud); await nasta; }
-    void OfflineAudioContext.prototype.resume.call(ljud); const b = await klar; W.wav = wav(b); return `${rutor} rutor på ${Math.round((riktig() - t0) / 100) / 10} s`;
+    const S = (W.SCENER as Record<string, { start: (f: typeof F) => void | Promise<void>; varje?: (n: number, t: number) => void; inled?: number }>)[namn]!; const spara = W.spara as (n: number, d: string) => Promise<void>; Math.random = slump; await S.start(F); filmar = true; T = riktig(); sfx.start(); await sfx.warm(); const roster = sfx as unknown as { voices: number };
+    const inled = S.inled ?? 12; n = -inled; F.t = -inled * DT; for (; n < 0; n++) { F.t = n * DT; roster.voices = 99; /* bara slingor under inledningen */ ruta(S, n >= -3); } /* världen och ljuset hinner sätta sig */ (game as unknown as { fade: number }).fade = 0;
+    const t0 = riktig(); for (n = 0; n < rutor; n++) { F.t = lt = n * DT; roster.voices = 0; const rita = !bara || bara.includes(n); ruta(S, rita); if (rita) { cx.globalAlpha = 1; cx.drawImage(cv, 0, 0, bw, bh); over?.(cx, F.t); await spara(n, duk.toDataURL('image/jpeg', 0.95)); } }
+    const b = await ljud.startRendering(); W.wav = wav(b); return `${rutor} rutor på ${Math.round((riktig() - t0) / 100) / 10} s`;
   };
   /** Filmens musik: varje slinga får sin egen styrka över tiden. [slinga, [[takt, styrka], …]] */
   W.musik = async (takter: number, spar: [string, P2[]][], extra?: [string, P2[]][]): Promise<void> => { const len = takter * BAR + 3, c = new OfflineAudioContext(2, Math.ceil(len * sr), sr), ut = c.createDynamicsCompressor(); ut.threshold.value = -10; ut.ratio.value = 4; ut.connect(c.destination); const LEN = BAR * 8; for (const [k, P] of [...spar, ...(extra ?? [])]) { const s = STEMS[k] as Stem, o = new OfflineAudioContext(2, Math.ceil((LEN + TAIL) * sr), sr), gn = o.createGain(); gn.connect(o.destination); s(o, gn); const b = await o.startRendering(), v = c.createGain(); v.gain.setValueAtTime(P[0]![1], 0); for (const [t, x] of P) v.gain.linearRampToValueAtTime(x, Math.max(0.001, t * BAR)); v.connect(ut); for (let i = 0; i * LEN < takter * BAR; i++) { const src = c.createBufferSource(); src.buffer = b; src.connect(v); src.start(i * LEN); } } W.wav = wav(await c.startRendering()); }; void BEAT;

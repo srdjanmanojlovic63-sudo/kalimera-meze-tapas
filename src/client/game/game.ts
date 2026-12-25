@@ -86,7 +86,7 @@ export class Game {
     const f = this.fx, n = (q: string) => Number(e[q]) || 0; const near = Math.hypot(x - this.own.x, z - this.own.z);
     switch (k) {
       case 'glass': f.glass(x, y, z, n('hw') || 0.6, n('hh') || 0.8, n('yaw')); break; case 'sparks': f.sparks(x, y, z, 22, 6); f.light(x, y, z, 5, [6, 3.4, 1.2], 0.15); break; case 'chips': f.chips(x, y, z, matNo(e.m), n('dx'), n('dz')); break; case 'boom': f.boom(x, y, z, n('s') || 1); this.g.world.critters.scare(x, z, 90); this.cam.shake = Math.max(this.cam.shake, clamp(1.4 - near / 40, 0, 1)); break; case 'flash': f.flash(x, y, z); break; case 'dust': f.puff(x, y, z, [0.62, 0.57, 0.5], 1.6, 9, 0.4, 0.5, 1.1, 1.4); break;
-      case 'break': f.broke(String(e.k2 ?? e.pk ?? 'wall'), matNo(e.m), x, y, z, n('yaw')); break; case 'upgrade': f.upgrade(x, y, z); break; case 'water': f.splash(x, y, z, 0.7); break; case 'leaves': f.leaves(x, y, z, 26, 0.6); break; case 'blood': f.bleed(x, y, z, n('dx'), n('dz')); break; case 'treefall': f.treefall(n('id'), n('yaw')); break; case 'smokebig': f.puff(x, y, z, [0.22, 0.21, 0.2], 2.6, 14, 0.7, 1.4, 1.4, 2.6); break; default: break;
+      case 'break': f.broke(String(e.k2 ?? e.pk ?? 'wall'), matNo(e.m), x, y, z, n('yaw')); break; case 'upgrade': f.upgrade(x, y, z); break; case 'water': f.vattna(x, y, z); break; case 'leaves': f.leaves(x, y, z, 26, 0.6); break; case 'blood': f.bleed(x, y, z, n('dx'), n('dz')); break; case 'treefall': f.treefall(n('id'), n('yaw')); break; case 'smokebig': f.puff(x, y, z, [0.22, 0.21, 0.2], 2.6, 14, 0.7, 1.4, 1.4, 2.6); break; default: break;
     }
   }
 
