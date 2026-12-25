@@ -9,6 +9,7 @@ import type { SignAtlas } from './signs.ts';
 import { dressRoom, dressWall, lookOf, upper, iValvet, valvkarm } from './rooms.ts';
 import { Leaf } from './nature.ts';
 import { bloom, climb, tuft, LOV, MORKT, type Rect } from './greens.ts';
+import { vagar, ytterkant } from './vagar.ts';
 import { MARK } from './mark.ts';
 
 export const CHUNK = 60;
@@ -76,7 +77,7 @@ export class CityBuilder {
   }
 
   build(): void {
-    this.streets();
+    this.streets(); vagar(this.m, (x, z) => this.chunk(x, z).geo);
     for (const b of this.m.buildings) this.building(b);
     for (const s of this.m.shells) this.shell(s);
     for (const s of this.m.signs) this.sign(s);
@@ -542,6 +543,7 @@ export class CityBuilder {
     STREETS_V.forEach((s, i) => { for (let j = 0; j < 3; j++) { const z0 = zs[j]![1] + 4.4, z1 = zs[j + 1]![0] - 4.4; const c = i === 2 ? 0xf0c04a : 0xe9e6dc; if (i === 2) { line(s.x - 0.12, (z0 + z1) / 2, 0.11, z1 - z0, c); line(s.x + 0.12, (z0 + z1) / 2, 0.11, z1 - z0, c); for (const q of [-3.4, 3.4]) for (let z = z0; z < z1 - 1; z += 5) line(s.x + q, z + 1, 0.11, 2); } else for (let z = z0; z < z1 - 1; z += 4.5) line(s.x, z + 1, 0.12, 2, c);
       if (i > 0 && i < 4) for (const [z, k] of [[z0 - 1.9, 1], [z1 + 1.9, -1]] as const) { for (let x = xs[i]![0] + 0.5; x < xs[i]![1] - 0.3; x += 0.95) line(x + 0.2, z, 0.5, 2.4); line(k > 0 ? (xs[i]![0] + s.x) / 2 : (xs[i]![1] + s.x) / 2, z + k * 1.9, s.w / 2 - 0.5, 0.34); } } });
     STREETS_H.forEach((s, j) => { for (let i = 0; i < 4; i++) { const x0 = xs[i]![1] + 4.4, x1 = xs[i + 1]![0] - 4.4; for (let x = x0; x < x1 - 1; x += 4.5) line(x + 1, s.z, 2, 0.12); if (j < 3) for (const [x, k] of [[x0 - 1.9, 1], [x1 + 1.9, -1]] as const) { for (let z = zs[j]![0] + 0.5; z < zs[j]![1] - 0.3; z += 0.95) line(x, z + 0.2, 2.4, 0.5); line(x + k * 1.9, k > 0 ? (zs[j]![1] + s.z) / 2 : (zs[j]![0] + s.z) / 2, 0.34, s.w / 2 - 0.5); } } });
+    ytterkant(this.m, line);
     // Brunnslock
     const lock = this.signs.draw('brunnslock', 192, 192, (c) => { const T = Math.PI * 2, C = 96, ring = (q: number, w: number, k: string) => { c.beginPath(); c.arc(C, C, q, 0, T); c.lineWidth = w; c.strokeStyle = k; c.stroke(); }; c.beginPath(); c.arc(C, C, 94, 0, T); c.fillStyle = '#3b4044'; c.fill(); ring(91, 5, '#6d7478'); ring(62, 4, '#646b6f'); c.fillStyle = '#5b6266'; for (let q = 0; q < 5; q++) for (let k = 0; k < 6 + q * 6; k++) { if (q < 2) continue; const a = (k / (6 + q * 6)) * T, d = 12 + q * 11; c.beginPath(); c.arc(C + Math.sin(a) * d, C + Math.cos(a) * d, 3.2, 0, T); c.fill(); }
       c.fillStyle = '#8b9296'; c.font = '700 19px "Barlow Condensed"'; c.textAlign = 'center'; c.textBaseline = 'middle'; const t = 'NORRHAMN · VATTEN & AVLOPP · 1924 · '; for (let k = 0; k < t.length; k++) { c.save(); c.translate(C, C); c.rotate((k / t.length) * T); c.fillText(t[k]!, 0, -76); c.restore(); }

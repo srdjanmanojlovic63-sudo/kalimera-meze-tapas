@@ -242,6 +242,11 @@ export class MapBuilder {
       const x = i * step - half, z = j * step - half, d = Math.abs(z + 268);
       if (x > -290 && x < 290) { const w = 1 - smooth(5, 15, d); if (w > 0) heights[j * n + i] = lerp(heights[j * n + i]!, ry, w); }
     }
+    // Stadens kant: marken möter gatan utan steg, även där tomter och vägar har höjt den
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = i * step - half, z = j * step - half, d = Math.hypot(Math.max(CITY.x0 - x, 0, x - CITY.x1), Math.max(CITY.z0 - z, 0)), k = j * n + i;
+      if (d < 8 && z < CITY.z1 && heights[k]! > 0) heights[k] = heights[k]! * smooth(1.5, 8, d);
+    }
     this.m.extracts.push(
       { id: 0, key: 'boat', name: 'Smugglarbåten', x: 93.7, y: 0.12, z: 243, r: 5, kind: 'boat', yaw: 0 },
       { id: 1, key: 'train', name: 'Godståget', x: -70, y: ry, z: -261, r: 6, kind: 'train', yaw: 0 },
@@ -847,7 +852,8 @@ export class MapBuilder {
       if (f > 0.04) k = G('forest');
       const slope = Math.abs(this.H(x + 1.5, z) - this.H(x - 1.5, z)) + Math.abs(this.H(x, z + 1.5) - this.H(x, z - 1.5));
       if (slope > 2.6) k = G('rock');
-      if (y < 0.35) k = G('sand');
+      if (y < 0.35 && coast(x) - z < 20 + noise2(x * 0.09, z * 0.09, 17) * 5) k = G('sand'); /* sand bara vid vattnet: marken runt stan är också låg, men där är det gräs med en grusad vägren */
+      else { const u = Math.max(CITY.x0 - x, CITY.z0 - z, x - CITY.x1); if (u > 0 && u < 1.1 + noise2(x * 0.31, z * 0.31, 19) * 0.7) k = G('gravel'); }
       if (Math.abs(z + 268) < 5) k = G('gravel');
       g[j * n + i] = k;
     }
@@ -861,8 +867,8 @@ export class MapBuilder {
     for (const v of m.villages) disc(v.x, v.z, 10, 'gravel', 4);
     for (const c of m.clearings) disc(c.x, c.z, c.r - 1, 'grass', 2);
     disc(150, 52, 13, 'gravel', 3); disc(186, -166, 10, 'gravel', 3);
-    for (const r of m.roads) for (const p of r.pts) disc(p.x, p.z, r.w / 2 + 0.9, r.kind === 'dirt' ? 'dirt' : 'gravel', 0.8);
-    for (const r of m.roads) if (r.kind === 'asphalt') for (const p of r.pts) disc(p.x, p.z, r.w / 2, 'asphalt');
+    for (const r of m.roads) for (const p of r.pts) disc(p.x, p.z, r.w / 2 + (r.kind === 'dirt' ? 0.9 : 1.7), r.kind === 'dirt' ? 'dirt' : 'gravel', 0.8);
+    for (const r of m.roads) if (r.kind === 'asphalt') for (const p of r.pts) disc(p.x, p.z, r.w / 2 + 0.8, 'asphalt');
     for (let z = CITY.z0; z < QUAY_Z; z++) for (let x = CITY.x0; x < CITY.x1; x++) {
       let k: GroundKind = 'asphalt';
       for (let b = 0; b < 12; b++) {

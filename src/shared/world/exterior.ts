@@ -73,7 +73,7 @@ export function dress(m: MapData, S: Site): void {
   /** Någon som står här och säljer. */
   const seller = (p: Prop | null, lx: number, lz: number) => { if (!p) return; const c = Math.cos(p.r), n = Math.sin(p.r); m.npcs.push({ x: p.x + lx * c + lz * n, y: p.y, z: p.z - lx * n + lz * c, yaw: p.r + U, k: 'seller', shell: -1, key: p.txt ?? p.t } satisfies NpcSpot); };
 
-  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar(); folk(); klader();
+  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar(); folk(); klader(); infarter();
 
   function torget(): void {
     // Två rader stånd mot söder med ryggen mot gatan, serveringar runt fontänen
@@ -124,6 +124,10 @@ export function dress(m: MapData, S: Site): void {
       const a = r.pts[i]!, b = r.pts[i + 1]!, R = v.r + 4, da = Math.hypot(a.x - v.x, a.z - v.z), db = Math.hypot(b.x - v.x, b.z - v.z); if (da > R === db > R) continue; const s = da > R ? 1 : -1, L = Math.hypot(b.x - a.x, b.z - a.z), hx = (s * (b.x - a.x)) / L, hz = (s * (b.z - a.z)) / L; put('ortsskylt', b.x - hz * (r.w / 2 + 1.5), b.z + hx * (r.w / 2 + 1.5), Math.atan2(-hx, -hz), { txt: v.name.toUpperCase() }, 0.1, 3);
     }
     all([['vagvisare', -2.6, -63.6, 0, { txt: 'TALLMO|<BJÖRKBY|ÖSTERVIK' }], ['vagvisare', -96.6, -106.4, H, { txt: 'BJÖRKBY|<STRANDNÄS' }], ['vagvisare', 97, -96.4, -H, { txt: 'ÖSTERVIK|SÅGEN' }], ['vagvisare', 70.2, -201.6, U, { txt: '<FLYGFÄLT|STATION' }], ['vagvisare', -154.4, -116.8, H, { txt: 'STRANDNÄS|STATION' }], ['vagvisare', 206.4, -66.6, -H, { txt: '<FLYGFÄLT|HAMN' }]]);
+  }
+  /** NORRHAMN vid stadens tre infarter, på höger sida när man kommer körande. */
+  function infarter(): void {
+    for (const r of m.roads) for (const e of [0, 1]) { const n = r.pts.length - 1, a = r.pts[e ? n : 0]!; if (r.kind !== 'asphalt' || a.z < 5) continue; const k = Math.min(n, 5), p = r.pts[e ? n - k : k]!, q = r.pts[e ? n - k + 1 : k - 1]!, L = Math.hypot(q.x - p.x, q.z - p.z), hx = (q.x - p.x) / L, hz = (q.z - p.z) / L; put('ortsskylt', p.x - hz * (r.w / 2 + 1.7), p.z + hx * (r.w / 2 + 1.7), Math.atan2(-hx, -hz), { txt: 'NORRHAMN' }, 0.1, 3); }
   }
   /** Folk: gäster på bänkar och serveringar, några som står och pratar och några som strosar. Ställs ut sist så att inget annat flyttas. */
   function klader(): void { put('clothes', 45.9, 95.35, 0, { w: 1.7, v: 0.05 }, 0.1, 2); put('clothes', 52.6, 95.35, 0, { w: 1.4, v: 0.4, txt: 'REA' }, 0.1, 2); }

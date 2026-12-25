@@ -10,7 +10,7 @@ import { fernGeometry, bladeGeometry, flowerGeometry, grassGeometry, risGeometry
 
 const LOOK: Record<string, [number, number, number]> = { // färg, lager, råhet
   grass: [0x546d40, L.grass, 1], forest: [0x6c6a46, L.forest, 1], dirt: [0x94775a, L.dirt, 1], gravel: [0x8e8475, L.gravel, 1], sand: [0xcfb88e, L.sand, 1], rock: [0x9f9a92, L.rock, 1],
-  asphalt: [0x61656a, L.asphalt, 0.9], walk: [0xa9a59c, L.paving, 0.85], cobble: [0xa49a8c, L.cobble, 0.8], field: [0x9c8452, L.field, 1], concrete: [0x87888a, L.concrete, 0.88],
+  asphalt: [0x5f6165, L.asphalt, 0.9], walk: [0xa9a59c, L.paving, 0.85], cobble: [0xa49a8c, L.cobble, 0.8], field: [0x9c8452, L.field, 1], concrete: [0x87888a, L.concrete, 0.88],
 };
 
 export function terrainMeshes(m: MapData): THREE.Mesh[] {
@@ -35,7 +35,7 @@ export function terrainMeshes(m: MapData): THREE.Mesh[] {
         int prev=-1; vec4 pa=vec4(0.), pn=vec4(0.);
         for(int q=0;q<4;q++){ vec2 o=vec2(float(q&1),float(q>>1)); float w=(q==0?(1.-f.x)*(1.-f.y):q==1?f.x*(1.-f.y):q==2?(1.-f.x)*f.y:f.x*f.y); if(w<.004) continue;
           int k=int(texelFetch(uGround,ivec2(clamp(i+o,0.,599.)),0).r*255.+.5); if(k==5){ B+=w*.42; W+=w*.42; continue; } /* berget ritas en gång för sig, här nedanför */ if(k!=prev){ float la=uGL[k]; float tl=uTile[int(la+.5)]; pa=textureGrad(uAlb,vec3(vP.xz*tl,la),dx*tl,dy*tl); pn=textureGrad(uNrm,vec3(vP.xz*tl,la),dx*tl,dy*tl); prev=k; }
-          w*=.06+pow(pa.a,3.)*1.6; A+=uGC[k]*pa.rgb*w; nn+=(pn.xy*2.-1.)*w; R+=uGR[k]*pn.b*w; H+=pa.a*w; wetable+=((k==6||k==7||k==8||k==10)?1.:k<2?.2:.45)*w; W+=w; if(k==1) F+=w; }
+          w*=.06+pow(pa.a,3.)*1.6; A+=uGC[k]*pa.rgb*w; nn+=(pn.xy*2.-1.)*w*(k==6?.5:1.); R+=uGR[k]*pn.b*w; H+=pa.a*w; wetable+=((k==6||k==7||k==8||k==10)?1.:k<2?.2:.45)*w; W+=w; if(k==1) F+=w; }
         B/=max(W,1e-4); { float r=max(W*(1.-B),1e-4); A/=r; nn/=r; R/=r; H/=r; wetable/=r; F/=r; }
         // Mossa i mattor på skogsmarken
         if(F>.02){ float q=texture(uNoise,vP.xz*.037+.3).r+(texture(uNoise,vP.xz*.29).g-.5)*.42, m=smoothstep(.47,.60,q)*F; if(m>.01){ float tl=uTile[41]; vec4 c=textureGrad(uAlb,vec3(vP.xz*tl,41.),dx*tl,dy*tl), nm=textureGrad(uNrm,vec3(vP.xz*tl,41.),dx*tl,dy*tl); float m1=smoothstep(.26,.60,m*.8+c.a*.4*m); A*=1.-.14*smoothstep(.0,.3,m)*(1.-m1); A=mix(A,mix(c.rgb,vec3(.62),.45)*mix(vec3(.030,.064,.022),vec3(.062,.092,.029),texture(uNoise,vP.xz*.021).g)*(.70+.62*texture(uNoise,vP.xz*.83).r)*1.25,m1); nn=mix(nn,(nm.xy*2.-1.)*.9,m1); H=mix(H,.35+c.a*.4,m1); R=mix(R,.8,m1); } }
@@ -63,6 +63,13 @@ export function terrainMeshes(m: MapData): THREE.Mesh[] {
     const me = new THREE.Mesh(g, mat); me.matrixAutoUpdate = false; out.push(me);
   }
   return out;
+}
+
+/** Markens höjd precis som den ritas: samma trianglar som i terrainMeshes. För det som målas på marken. */
+export function markY(m: MapData, x: number, z: number): number {
+  const N = m.n - 1, fx = Math.min(N - 0.001, Math.max(0, (x + m.half) / m.step)), fz = Math.min(N - 0.001, Math.max(0, (z + m.half) / m.step)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * m.n + i, a = m.heights[k]!, b = m.heights[k + 1]!, c = m.heights[k + m.n]!, d = m.heights[k + m.n + 1]!;
+  if ((i + j) & 1) return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  return v > u ? a + (c - a) * v + (d - c) * u : a + (b - a) * u + (d - b) * v;
 }
 
 /** Grästuvor som följer kameran. */
