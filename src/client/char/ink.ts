@@ -71,17 +71,49 @@ export function paintHead(at: Atlas, R: Region, L: Look, H: Head): void {
 
 // ------------------------------------------------------------------ tyg
 /** Mönster på en tygyta. R täcker hela varvet: ryggens mitt vid 1/4, bröstets vid 3/4. plain = bara ytmönster, inga tryck (ärmar). */
-export function paintFabric(at: Atlas, R: Region, p: number, c: number, seed: number, sec?: number, plain = false): void {
-  if (!p || (plain && (p === 3 || p === 4 || p === 5 || p === 8))) return; const r = new Rng(seed + 3), x2 = sec ?? COL[c === 1 ? 0 : [1, 8, 9, 0][seed % 4]!]![1], base = COL[c]![1]; at.draw(R, (x, w, h) => { const cx = w * 0.75, bx = w * 0.25; switch (p) {
+export function paintFabric(at: Atlas, R: Region, p: number, c: number, seed: number, sec?: number, /** true = ärm. Ett tal säger var färgfältet slutar (0–1 uppifrån). */ plain: boolean | number = false): void {
+  if (!p || p === 3 || p === 4 || p === 5 || p === 8) return; // tryck med motiv läggs på av tryck() när plagget finns
+  const r = new Rng(seed + 3), x2 = sec ?? COL[c === 1 ? 0 : [1, 8, 9, 0][seed % 4]!]![1], base = COL[c]![1]; at.draw(R, (x, w, h) => { const cx = w * 0.75, bx = w * 0.25; switch (p) {
     case 1: x.fillStyle = css(x2); for (let y = h * 0.12; y < h; y += h * 0.13) x.fillRect(0, y, w, h * 0.055); break;
     case 2: { x.fillStyle = css(mixc(base, 0x000000, 0.55), 0.55); const s = w / 14; for (let i = 0; i < 14; i++) x.fillRect(i * s, 0, s * 0.45, h); for (let y = 0; y < h; y += s) x.fillRect(0, y, w, s * 0.45); x.fillStyle = css(0xffffff, 0.35); for (let i = 0; i < 14; i++) x.fillRect(i * s + s * 0.7, 0, s * 0.06, h); for (let y = 0; y < h; y += s) x.fillRect(0, y + s * 0.7, w, s * 0.06); break; }
-    case 3: x.fillStyle = css(x2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.save(); x.translate(cx, h * 0.36); x.font = `${h * 0.17}px Bungee`; x.fillText('RAZZIA', 0, 0, w * 0.27); x.restore(); break;
-    case 4: x.save(); x.translate(cx, h * 0.40); x.scale(h * 0.20, h * 0.20); drawTat(x, 11, css(x2)); x.restore(); break;
-    case 5: x.fillStyle = css(x2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${h * 0.38}px Bungee`; x.fillText('08', cx, h * 0.42); x.fillText('08', bx, h * 0.36); break;
     case 6: { const cs = [0xf06a9a, 0xf0c23c, 0x3ab8c8, 0x8a5ad8, 0xf2efe8]; for (const mx of plain ? [w / 2] : [cx, bx]) for (let i = 0; i < 5; i++) { x.save(); x.translate(mx, h * 0.42); x.beginPath(); const Q = (t: number, a: number) => x.lineTo(Math.cos(a) * t * w * 0.40, Math.sin(a) * t * w * 0.40); for (let q = 0; q <= 60; q++) Q(q / 60, i * 1.2566 + (q / 60) * 4.2); for (let q = 60; q >= 0; q--) Q(q / 60, i * 1.2566 + 0.75 + (q / 60) * 4.2); x.closePath(); x.fillStyle = css(cs[i]!, 0.78); x.fill(); x.restore(); } break; }
     case 7: for (const c2 of [mixc(base, 0x20281c, 0.55), mixc(base, 0x6a5a3a, 0.5), mixc(base, 0x101410, 0.75)]) { x.fillStyle = css(c2, 0.95); for (let i = 0; i < 26; i++) { const a = r.range(0, w), b = r.range(0, h); x.beginPath(); for (let q = 0; q < 9; q++) { const t = (q / 9) * 6.283, R2 = w * (0.012 + 0.03 * r.next()); x.lineTo(a + Math.cos(t) * R2 * 1.7, b + Math.sin(t) * R2); } x.closePath(); x.fill(); } } break;
-    case 8: x.save(); x.translate(cx, h * 0.42); x.scale(h * 0.26, h * 0.26); x.fillStyle = css(0xf0c23c); x.beginPath(); for (const q of [[0.15, -1], [-0.5, 0.12], [-0.08, 0.12], [-0.25, 1], [0.5, -0.2], [0.06, -0.2], [0.42, -1]]) x.lineTo(q[0]!, q[1]!); x.closePath(); x.fill(); x.restore(); break;
-    default: x.fillStyle = css(x2); x.fillRect(0, 0, w, h * 0.34);
+    default: { const m = h * (typeof plain === 'number' ? plain : plain ? 0.335 : 0.565), k = h * (plain ? 0.030 : 0.018); x.fillStyle = css(x2); x.fillRect(0, 0, w, m); x.fillStyle = css(mixc(base, 0x000000, 0.45)); x.fillRect(0, m, w, k); } // färgfält över bröst och ärmar i samma höjd
   } });
 }
 export function text(at: Atlas, R: Region, t: string, u: number, v: number, size: number, col: number, o: { font?: string; glow?: number; w?: number; rot?: number } = {}): void { at.draw(R, (x, w, h) => { x.fillStyle = css(col); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${size * h}px ${o.font ?? '"Barlow Condensed"'}`.replace(/^(\d)/, '800 $1'); x.translate(u * w, v * h); if (o.rot) x.rotate(o.rot); x.fillText(t, 0, 0, o.w ? o.w * w : undefined); }); }
+/** Färgen på ett tryck som syns mot tygfärgen c. */
+export const tryckfarg = (c: number, seed: number): number => COL[c === 1 ? 0 : [1, 8, 9, 0][seed % 4]!]![1];
+/** Motivet på bröstet eller ryggen. Origo i dukens mitt, enheten är halva höjden. */
+export function motiv(x: C2, w: number, h: number, p: number, col: number, bak: boolean): void {
+  x.translate(w / 2, h / 2); x.fillStyle = css(col); x.textAlign = 'center'; x.textBaseline = 'middle'; const s = h / 2;
+  if (p === 3) { x.font = `${s * 0.52}px Bungee`; x.fillText('RAZZIA', 0, bak ? 0 : -s * 0.18, w * 0.96); if (!bak) { x.fillRect(-w * 0.47, s * 0.16, w * 0.94, s * 0.05); x.font = `700 ${s * 0.22}px "Barlow Condensed"`; x.fillText('N O R R H A M N', 0, s * 0.40, w * 0.9); } }
+  if (p === 4 && !bak) { x.save(); x.scale(s * 0.86, s * 0.86); drawTat(x, 11, css(col)); x.restore(); }
+  if (p === 5) { x.font = `${s * 1.5}px Bungee`; x.fillText('08', 0, s * 0.06); }
+  if (p === 8 && !bak) { x.scale(s * 0.9, s * 0.9); x.fillStyle = css(0xf0c23c); x.strokeStyle = css(0x23252b, 0.9); x.lineWidth = 0.09; x.lineJoin = 'round'; x.beginPath(); for (const q of [[0.15, -1], [-0.5, 0.12], [-0.08, 0.12], [-0.25, 1], [0.5, -0.2], [0.06, -0.2], [0.42, -1]]) x.lineTo(q[0]!, q[1]!); x.closePath(); x.stroke(); x.fill(); }
+}
+/** Sköldens halva bredd vid höjden v (−1 spetsen nere, 1 uppe). */
+export const skold = (v: number): number => (v > -0.05 ? 1 - 0.05 * (1 - Math.min(1, Math.abs(v - 0.55) / 0.45)) : Math.pow(Math.max(0, (v + 1) / 0.95), 0.58));
+/** Norrhamnspolisens påhittade ärmmärke: sköld med kompasstjärna. */
+export function polismarke(x: C2, w: number, h: number): void {
+  const G = css(0xf0c437), N = css(0x16213c), form = (k: number, m: number) => { x.beginPath(); for (let i = 0; i <= 40; i++) { const v = 1 - (i / 40) * 2; x.lineTo(w * (0.5 + 0.5 * skold(v) * k), h * (0.5 - 0.5 * v * m)); } for (let i = 40; i >= 0; i--) { const v = 1 - (i / 40) * 2; x.lineTo(w * (0.5 - 0.5 * skold(v) * k), h * (0.5 - 0.5 * v * m)); } x.closePath(); };
+  x.fillStyle = css(0x0f1729); x.fillRect(0, 0, w, h); x.fillStyle = G; form(0.90, 0.92); x.fill(); x.fillStyle = N; form(0.80, 0.84); x.fill(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = G; x.font = `800 ${h * 0.215}px "Barlow Condensed"`; x.fillText('POLIS', w * 0.5, h * 0.215, w * 0.68);
+  x.save(); x.translate(w * 0.5, h * 0.575); const R = h * 0.255; x.lineWidth = R * 0.09; x.strokeStyle = G; x.beginPath(); x.arc(0, 0, R * 0.62, 0, 7); x.stroke(); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832, r = i % 2 ? R * 0.60 : R, b = 0.24 * R, c = Math.cos(a), s = Math.sin(a); for (const q of [1, -1]) { x.fillStyle = q > 0 ? css(0xf6d978) : css(0xb98a2c); x.beginPath(); x.moveTo(s * r, -c * r); x.lineTo(0, 0); x.lineTo(s * b * 0.72 + c * b * 0.55 * q, -c * b * 0.72 + s * b * 0.55 * q); x.closePath(); x.fill(); } } x.fillStyle = N; x.beginPath(); x.arc(0, 0, R * 0.13, 0, 7); x.fill(); x.restore();
+}
+/** En yta med nät (samma som Surf i cloth.ts) och var i rutan varje kolumn hamnar. */
+interface Yta { p: Float32Array; nu: number; nv: number; wrap: boolean }
+let duk: HTMLCanvasElement | null = null;
+/**
+ * Plant tryck på ett plagg. Trycket ritas på en egen duk och läggs på plaggets nät ruta för ruta, så att det ser rakt ut utifrån hur tyget än buktar.
+ * bak = på ryggen, y = höjd för mitten (m), w × h = storlek (m), u(i) = var kolumn i hamnar i rutan (0–1).
+ */
+export function stamp(at: Atlas, R: Region, S: Yta, u: (i: number, j: number) => number, v: (i: number, j: number) => number, o: { bak?: boolean; y: number; w: number; h: number; half: number }, f: (x: C2, w: number, h: number) => void): void {
+  if (R.pw < 8) return; const D = Math.min(1600, (R.pw / 0.7) * 1.4), PW = Math.round(o.w * D), PH = Math.round(o.h * D), cv = (duk ??= document.createElement('canvas')); cv.width = PW; cv.height = PH; const c = cv.getContext('2d')!; c.save(); f(c, PW, PH); c.restore(); const x = at.x, sg = o.bak ? -1 : 1, n = S.wrap ? S.nu : S.nu - 1;
+  const U = (i: number, j: number) => { const k = (j * S.nu + (i % S.nu)) * 3, q = Math.max(-0.98, Math.min(0.98, S.p[k]! / o.half)); return ((Math.asin(q) * o.half * sg) / o.w + 0.5) * PW; }, V = (i: number, j: number) => (0.5 - (S.p[(j * S.nu + (i % S.nu)) * 3 + 1]! - o.y) / o.h) * PH, Z = (i: number, j: number) => S.p[(j * S.nu + (i % S.nu)) * 3 + 2]! * sg, m = S.nu > 30 ? 2 : 1;
+  for (let j = 0; j < S.nv - 1; j++) for (let i = 0; i < n; i++) { if (Z(i, j) < 0.012 && Z(i + 1, j) < 0.012) continue; const a0 = U(i, j), a1 = U(i + 1, j), a2 = U(i, j + 1), a3 = U(i + 1, j + 1), b0 = V(i, j), b1 = V(i + 1, j), b2 = V(i, j + 1), b3 = V(i + 1, j + 1); if (Math.max(a0, a1, a2, a3) < 0 || Math.min(a0, a1, a2, a3) > PW || Math.max(b0, b1, b2, b3) < 0 || Math.min(b0, b1, b2, b3) > PH) continue;
+    const x0 = R.px + ((u(i, j) + u(i, j + 1)) / 2) * R.pw, x1 = R.px + ((u(i + 1, j) + u(i + 1, j + 1)) / 2) * R.pw, y0 = R.py + ((v(i, j) + v(i + 1, j)) / 2) * R.ph, y1 = R.py + ((v(i, j + 1) + v(i + 1, j + 1)) / 2) * R.ph; const bl = (p0: number, p1: number, p2: number, p3: number, s: number, t: number) => (p0 * (1 - s) + p1 * s) * (1 - t) + (p2 * (1 - s) + p3 * s) * t;
+    // Rutan delas i m × m bitar. Varje bits avbildning atlas → tryck är nästan affin; vänd på den för att rita
+    for (let t = 0; t < m; t++) for (let s = 0; s < m; s++) { const s0 = s / m, s1 = (s + 1) / m, t0 = t / m, t1 = (t + 1) / m, X0 = Math.round(x0 + (x1 - x0) * s0), X1 = Math.round(x0 + (x1 - x0) * s1), Y0 = Math.round(y0 + (y1 - y0) * t1), Y1 = Math.round(y0 + (y1 - y0) * t0); if (X1 <= X0 || Y1 <= Y0) continue; const sm = (s0 + s1) / 2, tm = (t0 + t1) / 2, wx = (x1 - x0) / m, wy = (y1 - y0) / m;
+      const ux = (bl(a0, a1, a2, a3, s1, tm) - bl(a0, a1, a2, a3, s0, tm)) / wx, vx = (bl(b0, b1, b2, b3, s1, tm) - bl(b0, b1, b2, b3, s0, tm)) / wx, uy = (bl(a0, a1, a2, a3, sm, t1) - bl(a0, a1, a2, a3, sm, t0)) / wy, vy = (bl(b0, b1, b2, b3, sm, t1) - bl(b0, b1, b2, b3, sm, t0)) / wy, det = ux * vy - uy * vx; if (Math.abs(det) < 1e-9) continue; const mu = bl(a0, a1, a2, a3, sm, tm), mv = bl(b0, b1, b2, b3, sm, tm), mx = x0 + (x1 - x0) * sm, my = y0 + (y1 - y0) * tm, A = vy / det, B = -vx / det, C = -uy / det, E = ux / det;
+      x.save(); x.beginPath(); x.rect(X0, Y0, X1 - X0, Y1 - Y0); x.clip(); x.transform(A, B, C, E, mx - A * mu - C * mv, my - B * mu - E * mv); x.drawImage(cv, 0, 0); x.restore(); } }
+}

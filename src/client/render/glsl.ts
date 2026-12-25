@@ -46,6 +46,7 @@ export const G = {
   uNrm: u<THREE.Texture | null>(null),
   uMdl: u<THREE.Texture | null>(null),   // färdiga modellers färg, glöd i alfa
   uMdn: u<THREE.Texture | null>(null),   // deras normal (xy), råhet (z) och metall (w)
+  uSew: u<THREE.Texture | null>(null),   // plaggens veck, sömmar och fickor: lutning (xy), dal/rygg (z), tråd (w)
   uTile: u<number[]>([]),
   uDLn: u(0),
   uDLp: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),

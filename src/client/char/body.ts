@@ -7,10 +7,10 @@ import type { Look } from '../../shared/data/look.ts';
 import { type V3, type Wt } from './cg.ts';
 
 // ---------- Ben ----------
-export const B = { root: 0, spine: 1, chest: 2, neck: 3, head: 4, jaw: 5, brow: 6, lidL: 7, lidR: 8, eyeL: 9, eyeR: 10, clavL: 11, armL: 12, foreL: 13, twL: 14, handL: 15, clavR: 16, armR: 17, foreR: 18, twR: 19, handR: 20, thighL: 21, shinL: 22, footL: 23, toeL: 24, thighR: 25, shinR: 26, footR: 27, toeR: 28, f0L: 29, f0R: 39 } as const;
+export const B = { root: 0, spine: 1, chest: 2, neck: 3, head: 4, jaw: 5, brow: 6, lidL: 7, lidR: 8, eyeL: 9, eyeR: 10, clavL: 11, armL: 12, foreL: 13, twL: 14, handL: 15, clavR: 16, armR: 17, foreR: 18, twR: 19, handR: 20, thighL: 21, shinL: 22, footL: 23, toeL: 24, thighR: 25, shinR: 26, footR: 27, toeR: 28, f0L: 29, f0R: 39, /** fållen på långa plagg, fram och bak: skjuts utåt av låret men behåller sin höjd */ hemL: 49, hemLb: 50, hemR: 51, hemRb: 52 } as const;
 /** Fingrar: f0 + finger*2 + led (0 tumme, 1 pek, 2 lång, 3 ring, 4 lill). */
-export const NB = 49;
-export const PARENT = [-1, 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 2, 11, 12, 13, 14, 2, 16, 17, 18, 19, 0, 21, 22, 23, 0, 25, 26, 27, 15, 29, 15, 31, 15, 33, 15, 35, 15, 37, 20, 39, 20, 41, 20, 43, 20, 45, 20, 47];
+export const NB = 53;
+export const PARENT = [-1, 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 2, 11, 12, 13, 14, 2, 16, 17, 18, 19, 0, 21, 22, 23, 0, 25, 26, 27, 15, 29, 15, 31, 15, 33, 15, 35, 15, 37, 20, 39, 20, 41, 20, 43, 20, 45, 20, 47, 0, 0, 0, 0];
 
 export const smin = (a: number, b: number, k: number): number => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 export const smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
@@ -40,6 +40,8 @@ const LEG_M = [[-0.12, 0.086, 0.075, 0.086, 0.100], [0.05, 0.088, 0.092, 0.089, 
 const LEG_F = [[-0.12, 0.092, 0.080, 0.084, 0.098], [0.05, 0.090, 0.092, 0.086, 0.094], [0.12, 0.086, 0.083, 0.085, 0.087], [0.20, 0.081, 0.073, 0.083, 0.080], [0.35, 0.065, 0.059, 0.070, 0.063], [0.47, 0.050, 0.049, 0.055, 0.050], [0.53, 0.047, 0.047, 0.051, 0.049], [0.66, 0.048, 0.046, 0.045, 0.063], [0.80, 0.037, 0.036, 0.037, 0.047], [0.94, 0.028, 0.028, 0.031, 0.035], [1.06, 0.029, 0.029, 0.034, 0.038]];
 
 export class Body {
+  /** Klädernas halva bredd i höjd med händerna, så att händerna hänger utanför vida plagg. */
+  sida = 0;
   s: number; m: number; w: number; J: V3[]; S: V3; E: V3; W: V3; H: V3; K: V3; A: V3; dir: V3; out: V3; lenA: number; sE: number; yc: number; yn: number; hc: V3; torso: Tab; arm: Tab; leg: Tab; neckR: [number, number]; breast = 0; glute: number; belly: number; trap: number; scale: number; crotch: number; waist: number;
   constructor(public L: Look) {
     const s = (this.s = L.sex), m = (this.m = L.m), w = (this.w = L.w), v = (a: number, b: number) => lerp(a, b, s); this.scale = 1 + 0.045 * L.h; const wp = Math.max(0, w), wn = Math.min(0, w), mp = Math.max(0, m), hip = L.hip, sho = L.sho;
@@ -54,7 +56,7 @@ export class Body {
     set(B.root, [0, v(0.945, 0.9), -0.005]); set(B.spine, [0, v(1.04, 0.985), -0.012]); set(B.chest, [0, v(1.19, 1.12), -0.016]); set(B.neck, [0, v(1.475, 1.395), -0.026]); set(B.head, [0, v(1.572, 1.484), -0.010]); set(B.jaw, [0, hc[1] - 0.025, hc[2] + 0.004]); set(B.brow, [0, hc[1] + 0.02, hc[2] + 0.07]);
     this.eye = { x: v(0.0325, 0.0318) * (1 + 0.09 * (L.face[8] ?? 0)), y: 0, z: v(0.0722, 0.0700), r: v(0.0160, 0.0168) * (1 + 0.09 * (L.face[6] ?? 0)) };
     for (const [i, sg] of [[B.eyeL, 1], [B.eyeR, -1], [B.lidL, 1], [B.lidR, -1]] as const) set(i, [this.eye.x * sg, hc[1], hc[2] + this.eye.z]);
-    for (const sg of [1, -1]) { const o = sg > 0 ? 0 : 5, l = sg > 0 ? 0 : 4; const mx = (p: V3): V3 => [p[0] * sg, p[1], p[2]]; set(B.clavL + o, [0.028 * sg, sy + 0.012, -0.006]); set(B.armL + o, mx(this.S)); set(B.foreL + o, mx(this.E)); const mid: V3 = [lerp(this.E[0], this.W[0], 0.5), lerp(this.E[1], this.W[1], 0.5), -0.018]; set(B.twL + o, mx(mid)); set(B.handL + o, mx(this.W)); set(B.thighL + l, mx(this.H)); set(B.shinL + l, mx(this.K)); set(B.footL + l, mx(this.A)); set(B.toeL + l, [this.A[0] * sg + 0.006 * sg, 0.026, this.A[2] + v(0.135, 0.120)]); }
+    for (const sg of [1, -1]) { const o = sg > 0 ? 0 : 5, l = sg > 0 ? 0 : 4; const mx = (p: V3): V3 => [p[0] * sg, p[1], p[2]]; set(B.clavL + o, [0.028 * sg, sy + 0.012, -0.006]); set(B.armL + o, mx(this.S)); set(B.foreL + o, mx(this.E)); const mid: V3 = [lerp(this.E[0], this.W[0], 0.5), lerp(this.E[1], this.W[1], 0.5), -0.018]; set(B.twL + o, mx(mid)); set(B.handL + o, mx(this.W)); set(B.thighL + l, mx(this.H)); set(sg > 0 ? B.hemL : B.hemR, mx(this.H)); set(sg > 0 ? B.hemLb : B.hemRb, mx(this.H)); set(B.shinL + l, mx(this.K)); set(B.footL + l, mx(this.A)); set(B.toeL + l, [this.A[0] * sg + 0.006 * sg, 0.026, this.A[2] + v(0.135, 0.120)]); }
     this.J = J; this.hand = v(1.0, 0.89) * (1 + 0.03 * m); for (const sg of [1, -1]) for (let f = 0; f < 5; f++) for (let q = 0; q < 2; q++) J[(sg > 0 ? B.f0L : B.f0R) + f * 2 + q] = this.fromHand(sg, ...this.fingerJoint(f, q));
   }
   eye: { x: number; y: number; z: number; r: number }; hand: number;
@@ -104,13 +106,13 @@ export class Body {
     const x = p[0]!, y = p[1]!, ax = Math.abs(x), sg = x >= 0 ? 0 : 5, J = this.J; const ys = J[B.spine]![1], yc = J[B.chest]![1], yn = J[B.neck]![1];
     if (y > this.S[1] - 0.24 && ax > 0.05) { const t = this.armT(ax, y, p[2]!); const ux = ax - this.S[0], uy = y - this.S[1], l = ux * this.dir[0] + uy * this.dir[1]; const px = ux - this.dir[0] * l, py = uy - this.dir[1] * l, dist = Math.hypot(px, py, p[2]! - this.S[2]), inn = smooth(0.02, 0.09, -(px * this.out[0] + py * this.out[1])); /* bålens sida under armhålan ska inte följa med när armen lyfts */ const arm = smooth(-0.24, 0.24, t) * (1 - smooth(lerp(0.085, 0.062, inn), lerp(0.15, 0.112, inn), dist)); if (arm > 0.001) { const cl = smooth(0.05, this.S[0], ax) * (1 - arm) * 0.75; w.a = B.armL + sg; w.wa = arm; w.b = B.clavL + sg; w.wb = cl; w.c = B.chest; w.wc = 1 - arm - cl; return; } const cl = smooth(0.05, this.S[0], ax) * smooth(this.S[1] - 0.14, this.S[1], y) * 0.7; w.a = B.chest; w.wa = 1 - cl; w.b = B.clavL + sg; w.wb = cl; w.wc = 0; w.c = 0; const nk = smooth(yn - 0.03, yn + 0.05, y) * (1 - smooth(0.06, 0.12, ax)); if (nk > 0) { w.c = B.neck; w.wc = nk; w.wa *= 1 - nk; w.wb *= 1 - nk; } return; }
     if (y > yn - 0.04) { const k = smooth(yn - 0.04, yn + 0.05, y), h = smooth(J[B.head]![1] - 0.045, J[B.head]![1] + 0.02, y); w.a = B.chest; w.wa = 1 - k; w.b = B.neck; w.wb = k * (1 - h); w.c = B.head; w.wc = k * h; return; }
-    if (y < ys - 0.07) { const f = 1 - smooth(ys - 0.115, ys - 0.07, y); this.wLeg(sg ? -1 : 1, y, p, w); w.wb *= f; w.wc *= f; w.wa = 1 - w.wb - w.wc; return; } // nederkanten följer låren precis som byxorna gör, annars sticker de fram
+    if (y < ys - 0.07) { const f = 1 - smooth(ys - 0.115, ys - 0.07, y); this.wLeg(sg ? -1 : 1, y, p, w); w.wb *= f; w.wc *= f; w.wa = 1 - w.wb - w.wc; const z = p[2]! - this.H[2], h = sg ? B.hemR : B.hemL, m = w.wc * smooth(0.055, 0.085, Math.abs(z)); w.wb += w.wc - m; if (m > 1e-4) { const bk = z > 0 ? 0 : 1; w.b = h + bk; w.c = (sg ? B.hemL : B.hemR) + bk; w.wc = m; } else { const q = w.wb, k = smooth(-0.055, 0.055, z); w.b = h; w.wb = q * k; w.c = h + 1; w.wc = q * (1 - k); } return; } // nederkanten skjuts ut av låren, annars sticker byxorna fram
     const c = smooth(yc - 0.09, yc + 0.07, y), s = smooth(ys - 0.07, ys + 0.06, y); w.a = B.root; w.wa = 1 - s; w.b = B.spine; w.wb = s * (1 - c); w.c = B.chest; w.wc = s * c;
   }
   wArm(sg: number, t: number, p: ArrayLike<number>, w: Wt): void { const o = sg > 0 ? 0 : 5; if (t < 0.3) { this.wTorso(p, w); const k = smooth(0.12, 0.29, t); if (k > 0) { if (w.a === B.armL + o) w.wa = lerp(w.wa, 1, k); else { w.c = B.armL + o; w.wc = k; w.wa *= 1 - k; } w.wb *= 1 - k; if (w.a === B.armL + o) w.wc *= 1 - k; } return; } const e = smooth(0.41, 0.59, t), tw = smooth(0.62, 0.86, t), h = smooth(0.95, 1.04, t); if (t < 0.62) { w.a = B.armL + o; w.wa = 1 - e; w.b = B.foreL + o; w.wb = e; w.c = 0; w.wc = 0; } else { w.a = B.foreL + o; w.wa = (1 - tw) * (1 - h); w.b = B.twL + o; w.wb = tw * (1 - h); w.c = B.handL + o; w.wc = h; } }
   wLeg(sg: number, y: number, p: ArrayLike<number>, w: Wt): void {
     const o = sg > 0 ? 0 : 4; this.legC(y, LC); const t = LC[2]; const h = smooth(-0.16, 0.13, t + (p[2]! > 0 ? 0.03 : -0.03)), k = smooth(0.42, 0.58, t), a = smooth(0.93, 1.03, t);
-    if (t < 0.42) { const c = 1 - smooth(0, 0.075, Math.abs(p[0]!)), m = 0.5 * c * smooth(this.crotch - 0.16, this.crotch - 0.02, y), q = h * (1 - 0.45 * c * smooth(this.crotch - 0.03, this.crotch + 0.05, y)); w.a = B.root; w.wa = 1 - q; w.b = B.thighL + o; w.wb = q * (1 - m); w.c = B.thighL + 4 - o; w.wc = q * m; return; } // mitt mellan benen följer tyget båda låren lika mycket
+    if (t < 0.42) { const c = 1 - smooth(0, lerp(0.075, 0.150, smooth(this.crotch - 0.02, this.crotch + 0.045, y)), Math.abs(p[0]!)), m = 0.5 * c * smooth(this.crotch - 0.16, this.crotch - 0.02, y), q = h * (1 - 0.45 * c * smooth(this.crotch - 0.03, this.crotch + 0.05, y)); w.a = B.root; w.wa = 1 - q; w.b = B.thighL + o; w.wb = q * (1 - m); w.c = B.thighL + 4 - o; w.wc = q * m; return; } // mitt mellan benen följer tyget båda låren lika mycket
     w.a = B.root; w.wa = 1 - h; w.b = t < 0.7 ? B.thighL + o : B.footL + o; w.c = B.shinL + o; if (t < 0.7) { w.wb = h * (1 - k); w.wc = h * k; } else { w.wa = 0; w.wb = a; w.wc = 1 - a; }
   }
 }

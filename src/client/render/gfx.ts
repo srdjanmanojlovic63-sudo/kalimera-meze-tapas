@@ -4,6 +4,7 @@ import type { MapData } from '../../shared/world/types.ts';
 import { G, MAX_DL, makeNoiseTexture } from './glsl.ts';
 import { buildTextures } from './textures.ts';
 import { buildModelTextures } from '../models/pack.ts';
+import { buildSew } from '../char/sewtex.ts';
 import { WorldView } from './world.ts';
 import { LightVolume } from './lightvol.ts';
 import { ShadowPass } from './shadow.ts';
@@ -22,6 +23,9 @@ export const QUALITY: Record<Quality, QSet> = {
   ultra: { shadow: 6144, dist: 1.15, msaa: 4, ao: true, vol: true, refl: 0.66, grass: 56, tex: 1024, lod: 120, low: 0, scale: 1 },
 };
 
+/** Klädernas upplösning följer texturerna i övrigt. */
+const sewK = (tex: number) => (tex >= 1024 ? 1 : tex >= 512 ? 0.75 : 0.5);
+
 export class Gfx {
   r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 1100); scene: THREE.Scene; world: WorldView; vol: LightVolume; shadow: ShadowPass; post: PostFX; fix!: Fixtures; glass = glassMaterial();
   lights: DynLight[] = []; q: QSet = QUALITY.high; quality: Quality = 'high'; hour = 12; rain = 0; wet = 0; cloud = 0.3; time = 0;
@@ -38,12 +42,12 @@ export class Gfx {
   async build(progress: (t: string, p: number) => void): Promise<void> {
     const tick = () => new Promise<void>((r) => setTimeout(r, 0));
     G.uNoise.value = makeNoiseTexture(); progress('Målar texturer', 0.1); await tick(); this.tq = this.q.tex; buildTextures(this.r, this.q.tex); progress('Hämtar modeller', 0.18); await buildModelTextures(this.r, this.q.tex >= 512 ? 1024 : 512);
-    progress('Bygger Norrhamn', 0.25); await tick(); this.world.build(); progress('Hänger dörrar', 0.55); await tick();
+    progress('Syr kläder', 0.22); await tick(); buildSew(sewK(this.q.tex)); progress('Bygger Norrhamn', 0.25); await tick(); this.world.build(); progress('Hänger dörrar', 0.55); await tick();
     this.fix = new Fixtures(this.m, { world: this.world.mat.world, glass: this.glass, depth: this.world.mat.depth }); this.scene.add(this.fix.group);
     progress('Tänder gatlyktorna', 0.6); await tick(); this.vol.bake(); this.apply(this.quality); progress('Klart', 1);
   }
   apply(q: Quality): void {
-    this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); void buildModelTextures(this.r, s.tex >= 512 ? 1024 : 512); }
+    this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); buildSew(sewK(s.tex)); void buildModelTextures(this.r, s.tex >= 512 ? 1024 : 512); }
     this.shadow.setDistance(s.dist); this.shadow.setSize(s.shadow); this.post.opt = { ao: s.ao, vol: s.vol, bloom: true, msaa: s.msaa, sharpen: true }; this.world.grass.setRadius(s.grass); this.world.lodDist = s.lod; G.uLow.value = s.low; this.scale = Math.min(this.scale, 1); this.resize(this.cssW, this.cssH);
   }
   resize(w: number, h: number, dpr = Math.min(window.devicePixelRatio || 1, 2)): void {

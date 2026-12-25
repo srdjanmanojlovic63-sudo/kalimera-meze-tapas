@@ -11,7 +11,7 @@ import { B, NB, PARENT, type Body } from './body.ts';
 type V = THREE.Vector3; type Q = THREE.Quaternion; type T3 = readonly [number, number, number];
 const V3 = (x = 0, y = 0, z = 0): V => new THREE.Vector3(x, y, z); const Qn = (): Q => new THREE.Quaternion();
 const AX = V3(1, 0, 0), AY = V3(0, 1, 0), AZ = V3(0, 0, 1), PI = Math.PI, TAU = PI * 2;
-const m4 = new THREE.Matrix4(), t1 = V3(), t2 = V3(), t3 = V3(), t4 = V3(), t5 = V3(), q1 = Qn(), q2 = Qn(), q3 = Qn(), one = V3(1, 1, 1);
+const m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), t1 = V3(), t2 = V3(), t3 = V3(), t4 = V3(), t5 = V3(), q1 = Qn(), q2 = Qn(), q3 = Qn(), one = V3(1, 1, 1);
 /** Rotation vars x-axel är a och y-axel ligger i planet a,b. */
 function frame(a: V, b: V, o: Q): Q { t3.copy(a).normalize(); t4.copy(b).addScaledVector(t3, -b.dot(t3)); if (t4.lengthSq() < 1e-8) { t4.set(-t3.y, t3.x, 0); if (t4.lengthSq() < 1e-6) t4.set(0, 0, 1); } t4.normalize(); t5.crossVectors(t3, t4); return o.setFromRotationMatrix(m4.makeBasis(t3, t4, t5)); }
 /** Riktning: yaw åt vänster, pitch upp, roll motsols. */
@@ -122,7 +122,7 @@ export class Rig {
     if (a.hands || a.cuffs || a.seat || a.swim || a.climb > 0 || dn > 0.5 || fall > 0 || E || a.phone || ((a.act === 'work' || a.act === 'kneel') && !(a.k === 'can' || a.k === 'drill' || a.k === 'wire'))) { useR = 0; two = 0; }
     if (!abs.v && useR > 0) { wp.multiplyScalar(ks).applyQuaternion(this.aq).add(Sc); } if (!this.init) { this.wp.copy(wp); this.wq.copy(wq); } this.wp.lerp(wp, 1 - Math.exp(-rate * dt)); this.wq.slerp(wq, 1 - Math.exp(-rate * dt)); this.wm.compose(this.wp, this.wq, one); this.rw = damp(this.rw, useR, 14, dt); this.lw = damp(this.lw, two * useR, 14, dt);
     // ---- Fria händer ----
-    const fr = this.free, how2 = [0, 0]; for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, sg = Math.sin((ph + (i ? 0 : 0.5)) * TAU); const F = fr[i]!; const sg1 = back ? -sg : sg; F.set(s * lerp(0.235, 0.215, run), lerp(-0.485 + 0.03 * sg1 * sg1, -0.275 + 0.13 * sg1, run * w), lerp(0.035 + 0.17 * sg1 * w, 0.10 + 0.25 * sg1, run * w)); F.x -= s * run * w * (0.05 + 0.05 * sg1); F.x += s * air * 0.16; F.y += air * 0.14 + breathe * 0.003; F.y += cr * 0.10; F.z += cr * 0.12; F.multiplyScalar(ks).applyQuaternion(this.aq).add(Sc); }
+    const fr = this.free, how2 = [0, 0]; for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, sg = Math.sin((ph + (i ? 0 : 0.5)) * TAU); const F = fr[i]!; const sg1 = back ? -sg : sg; F.set(s * Math.max(lerp(0.235, 0.215, run), Math.min(0.31, (b.sida + 0.034) / ks)), lerp(-0.485 + 0.03 * sg1 * sg1, -0.275 + 0.13 * sg1, run * w), lerp(0.035 + 0.17 * sg1 * w, 0.10 + 0.25 * sg1, run * w)); F.x -= s * run * w * (0.05 + 0.05 * sg1); F.x += s * air * 0.16; F.y += air * 0.14 + breathe * 0.003; F.y += cr * 0.10; F.z += cr * 0.12; F.multiplyScalar(ks).applyQuaternion(this.aq).add(Sc); }
     const setF = (i: number, x: number, y: number, z: number, A?: T3, Bv?: T3, k = 1) => { const F = fr[i]!; V3e.set(x, y, z).multiplyScalar(ks).applyQuaternion(this.aq).add(Sc); F.lerp(V3e, k); if (A && Bv) { q2.copy(this.aq).multiply(grip(U1.set(...A), U2.set(...Bv), Q2)); this.handQ(q2, i, this.hq[i]!); how2[i] = k; } };
     if (H.t === 'fist' && (rd > 0.02 || (K && a.swingK === ''))) { const kk = Math.max(rd, K ? 1 : 0); if (K && this.punch < 0) { const p0 = PUNCH[ki]!, p1 = PUNCH[ki + 1]!; setF(0, -lerp(p0[1][0], p1[1][0], kf), lerp(p0[1][1], p1[1][1], kf), lerp(p0[1][2], p1[1][2], kf), [0, 0, 1], [-0.8, 0.5, 0], 1); } else setF(0, 0.11, -0.07, 0.33, [0.1, 0.1, 1], [-0.35, 0.9, 0], kk); }
     if (a.act === 'work' && useR < 0.5) { const j = Math.sin(t * 9), j2 = Math.cos(t * 7.3); setF(0, 0.12, -0.26 + 0.02 * j2, 0.38 + 0.02 * j, [-0.35, -0.2, 0.9], [0.3, 0.9, 0.2]); setF(1, -0.12, -0.25 + 0.03 * j, 0.40 + 0.02 * j2, [0.35, -0.2, 0.9], [-0.3, 0.9, 0.2]); } if (a.act === 'kneel') { const j = Math.sin(t * 8), j2 = Math.cos(t * 6.1); setF(0, 0.14, -0.46 + 0.03 * j2, 0.42, [-0.3, -0.6, 0.7], [0.3, 0.7, 0.4]); setF(1, -0.14, -0.45 + 0.03 * j, 0.44, [0.3, -0.6, 0.7], [-0.3, 0.7, 0.4]); } if (a.act === 'heal' && a.k !== 'energy') { const j = t * 7; setF(0, 0.05, -0.22, 0.30, [-0.95, 0.1, 0.2], [0, 0.3, 0.9]); setF(1, -0.02 + 0.05 * Math.cos(j), -0.20 + 0.06 * Math.sin(j), 0.32, [0.8, 0, 0.5], [0, 1, 0]); if (useR > 0.5) this.rw = 0; }
@@ -178,7 +178,13 @@ export class Rig {
     }
   }
   /** Skriver benens matriser (i modellrymd) till skelettet. */
-  write(bones: THREE.Bone[]): void { for (let i = 0; i < NB; i++) { const s = this.s[i]!; bones[i]!.matrixWorld.compose(this.p[i]!, this.q[i]!, sc.set(s, s, s)); } }
+  write(bones: THREE.Bone[]): void { for (let i = 0; i < NB; i++) { const s = this.s[i]!; bones[i]!.matrixWorld.compose(this.p[i]!, this.q[i]!, sc.set(s, s, s)); } this.hem(bones, B.hemL, B.thighL); this.hem(bones, B.hemR, B.thighR); }
+  /** Fållens ben, ett fram och ett bak: låret skjuter tyget utåt, men tyget hänger kvar på sin höjd i stället för att vridas runt med höften. På den sida som låret lämnar hänger det rakt ner. Vid stora vinklar (huk, sittande) ligger det på låret. */
+  private hem(bones: THREE.Bone[], i: number, th: number): void {
+    const r = m4.makeRotationFromQuaternion(q1.copy(this.q[0]!).invert().multiply(this.q[th]!)).elements, c = Math.max(0.3, r[5]!), k = smooth(0.82, 0.52, r[5]!), z = r[6]! / c, a = Math.abs(z);
+    for (let bak = 0; bak < 2; bak++) { const ut = bak ? z > 0 : z < 0, s = ut ? 1 / c + 0.25 * Math.min(1, a) : 1 + 0.16 * Math.min(0.6, a), d = ut ? 1.15 + 2.8 * k * (1 - k) : 1, o = bones[i + bak]!; /* d: tygets avstånd från låret när det börjar vila mot det */
+      m5.set(lerp(1, r[0]!, k), lerp(r[4]! / c, r[4]!, k), lerp(0, r[8]! * d, k), 0, lerp(0, r[1]!, k), lerp(1, r[5]!, k), lerp(0, r[9]! * d, k), 0, lerp(0, r[2]!, k), lerp(ut ? z : z * 0.12, r[6]!, k), lerp(s, r[10]! * d, k), 0, 0, 0, 0, 1); o.matrixWorld.makeRotationFromQuaternion(this.q[0]!).multiply(m5).setPosition(this.p[th]!); }
+  }
   /** Position i modellrymd för ett ben. */
   at(i: number): V { return this.p[i]!; }
 }
