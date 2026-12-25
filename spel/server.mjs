@@ -3998,7 +3998,7 @@ function kr(n3) {
 // src/shared/data/look.ts
 var FACE_KEYS = ["K\xE4kbredd", "Haka", "Kindben", "N\xE4sl\xE4ngd", "N\xE4sbredd", "L\xE4ppar", "\xD6gonstorlek", "\xD6gonlutning", "\xD6gonavst\xE5nd", "Panna", "\xD6ron", "Kinder"];
 var SKIN = [16637135, 16174009, 15645347, 14854796, 13802618, 12552806, 11040339, 9462341, 7884857, 6504751, 5256231, 4139552];
-var EYES = [["Isbl\xE5", 9422048], ["Bl\xE5", 4883640], ["Gr\xE5", 9082524], ["Gr\xF6n", 6986330], ["Hassel", 10123840], ["Brun", 6964262], ["M\xF6rkbrun", 3810328], ["B\xE4rnsten", 12880426], ["Violett", 9071296], ["R\xF6d", 11545130]];
+var EYES = [["Isbl\xE5", 9422048], ["Bl\xE5", 4883640], ["Gr\xE5", 9082524], ["Gr\xF6n", 6986330], ["Hassel", 8151608], ["Brun", 6964262], ["M\xF6rkbrun", 3810328], ["B\xE4rnsten", 10512426], ["Violett", 9071296], ["R\xF6d", 11545130]];
 var HAIR_COL = [["Svart", 1841694], ["M\xF6rkbrun", 3811360], ["Brun", 6044970], ["Kastanj", 8012328], ["R\xF6dl\xE4tt", 11884074], ["M\xF6rkblond", 10123856], ["Blond", 14201972], ["Platina", 15787208], ["Gr\xE5", 10132124], ["Vit", 15263980], ["Rosa", 15755944], ["Lila", 9063112], ["Bl\xE5", 3828448], ["Turkos", 2799792], ["Gr\xF6n", 4892746], ["R\xF6d", 13642292]];
 var HAIR = ["Rakat", "Snagg", "Kort", "Sidbena", "Bak\xE5tslick", "Fade med toppar", "Hockeyfrilla", "Lugg", "Page", "L\xE5ngt", "H\xE4stsvans", "Knut", "Undercut", "Mohikan", "Afro", "Fl\xE4tor", "Lockigt", "Tv\xE5 knutar"];
 var BROWS = ["Naturliga", "Tunna", "Buskiga", "Raka", "Slits", "Inga"];
@@ -4046,6 +4046,34 @@ function sanitizeLook(v) {
   o2.face = FACE_KEYS.map((_, i) => clamp(num2(s.face?.[i], 0), -1, 1));
   o2.tat = (Array.isArray(s.tat) ? s.tat : []).slice(0, 10).map((t) => ({ z: clamp(Math.floor(num2(t?.z, 0)), 0, TAT_ZONE.length - 1), d: clamp(Math.floor(num2(t?.d, 0)), 0, TAT.length - 1), c: clamp(Math.floor(num2(t?.c, 0)), 0, TAT_COL.length - 1), ...t?.t ? { t: cleanText(t.t, 12) } : {} }));
   return o2;
+}
+var PLAGG = ["top", "topC", "topP", "jack", "jackC", "leg", "legC", "shoe", "shoeC", "hat", "hatC", "glass", "glove"];
+var UNIFORM = ["uni", "uhat", "ublue"];
+var STILAR = [
+  { n: "Turisten", p: [1, 12, 6, 0, 0, 4, 15, 3, 16, 4, 15, 1, 0] },
+  { n: "Bygget", p: [3, 2, 0, 7, 8, 2, 3, 2, 16, 2, 9, 0, 3] },
+  { n: "Kontoret", p: [5, 1, 0, 8, 3, 3, 3, 4, 0, 0, 0, 4, 0] },
+  { n: "Joggaren", p: [1, 17, 0, 4, 4, 5, 0, 0, 1, 7, 0, 5, 0] },
+  { n: "Fiskaren", p: [6, 15, 1, 0, 0, 2, 11, 6, 9, 1, 6, 0, 0] },
+  { n: "Raggaren", p: [1, 1, 0, 2, 0, 8, 19, 2, 0, 0, 0, 2, 2] },
+  { n: "Fj\xE4llet", p: [6, 6, 1, 3, 12, 1, 2, 2, 16, 6, 6, 0, 1] },
+  { n: "Hockeyfan", p: [7, 4, 9, 0, 0, 0, 3, 1, 0, 3, 9, 0, 0] },
+  { n: "Klubben", p: [1, 13, 8, 1, 18, 7, 0, 7, 0, 0, 0, 5, 0] },
+  { n: "Antikvariatet", p: [5, 5, 2, 0, 0, 3, 16, 4, 16, 8, 2, 3, 0] },
+  { n: "Detektiven", p: [9, 0, 0, 6, 15, 3, 2, 4, 16, 8, 16, 0, 1] },
+  { n: "Countrykv\xE4ll", p: [5, 6, 2, 5, 19, 0, 19, 2, 16, 9, 16, 0, 0] }
+];
+var kladsel = (L, cop = false) => (cop ? UNIFORM : PLAGG).map((k) => L[k]);
+function kladOm(L, p, cop = false) {
+  const o2 = { ...L };
+  (cop ? UNIFORM : PLAGG).forEach((k, i) => {
+    if (typeof p[i] === "number") o2[k] = p[i];
+  });
+  return sanitizeLook(o2);
+}
+function beskriv(L) {
+  const f = (c) => ` (${COL[c][0].toLowerCase()})`, s = [L.jack ? JACK[L.jack] + f(L.jackC) : TOP[L.top] + (L.top ? f(L.topC) : ""), LEG[L.leg] + f(L.legC), ...L.hat ? [HAT[L.hat]] : []];
+  return s.map((q, i) => i ? q.toLowerCase() : q).join(", ");
 }
 function randomLook(seed, plain = false) {
   const r = new Rng(seed), L = structuredClone(DEFAULT_LOOK);
@@ -4100,7 +4128,7 @@ function randomLook(seed, plain = false) {
 }
 
 // src/shared/net/proto.ts
-var PROTO = 4;
+var PROTO = 6;
 var AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072 };
 var CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
 
@@ -4239,6 +4267,7 @@ var RECIPES = [
   Rc("radio", 1, 20, 2, "r\xE5n", { metal: 120, tech: 24 }),
   Rc("charge", 1, 22, 3, "r\xE5n", { powder: 180, tech: 10, metal: 60, fuel: 20 })
 ];
+var KLADPRIS = 400;
 var SNACK = { frukt: { n: "ett \xE4pple", p: 20, hp: 6, t: 40 }, ost: { n: "en ostmacka", p: 45, hp: 12, t: 80 }, fisk: { n: "r\xF6kt makrill", p: 60, hp: 15, t: 90 }, honung: { n: "en honungskaka", p: 35, hp: 10, t: 60 }, icecart: { n: "en glass", p: 30, hp: 8, t: 50 } };
 var SHOPS = {
   bjorkby: { sells: [["seed", 4, 200], ["soil", 10, 250], ["potato", 40, 300], ["sugar", 20, 240], ["can", 1, 200], ["cloth", 50, 250], ["axe", 1, 350]] },
@@ -4307,6 +4336,7 @@ var defs = [
   D("lonn", "L\xF6nnd\xF6rr", 1.1, 2.2, 0.32, 520, "door", "bygg", 1, { wood: 240, metal: 40, cloth: 20 }, "Ser ut som en bokhylla. G\xF6m odlingen bakom den.", { use: "door" }),
   D("flood", "Str\xE5lkastare", 0.7, 2.7, 0.7, 140, "any", "teknik", 1, { metal: 90, tech: 5 }, "Lyser upp g\xE5rden. T\xE4nds av sig sj\xE4lv n\xE4r det blir m\xF6rkt.", { pw: -3, light: { c: 16773330, i: 2.6, r: 19, y: 2.5 }, mat: "metal", el: true }),
   // Lager
+  D("garderob", "Garderob", 1.15, 2.05, 0.56, 160, "floor", "inredning", 0, { wood: 160, cloth: 40 }, "Byt kl\xE4der h\xE4r. Ser ingen polis dig s\xE5 tappar de bort dig.", { use: "klad" }),
   D("shelf", "Bokhylla", 1.1, 2.1, 0.34, 160, "floor", "inredning", 0, { wood: 140, cloth: 10 }, "Tolv platser bakom b\xF6ckerna.", { store: 12, use: "store" }),
   D("box1", "Tr\xE4l\xE5da", 0.9, 0.6, 0.55, 150, "floor", "bygg", 0, { wood: 100 }, "18 platser.", { store: 18, use: "store" }),
   D("box2", "Stor l\xE5da", 1.7, 0.9, 0.8, 320, "floor", "bygg", 1, { wood: 260, metal: 40 }, "36 platser.", { store: 36, use: "store" }),
@@ -4378,8 +4408,14 @@ var CARS = {
   moped: C("Moped", 0.34, 0.95, 1.1, 21, 7.5, 13, 160, [[0, 0.72, 0.1], [0, 0.78, 0.55]], 3, { two: true, wr: 0.28 }),
   police: C("Polisbil", 0.92, 2.42, 1.5, 40, 9.2, 18, 750, [...FR, ...RE], 24, { cop: true }),
   policevan: C("Piket", 1, 2.6, 2.35, 33, 7, 15, 1100, [[-0.45, 0.85, -1.2], [0.45, 0.85, -1.2], [-0.5, 0.75, 0.3], [0.5, 0.75, 0.3]], 48, { cop: true, wr: 0.36 }),
-  armored: C("V\xE4rdetransport", 1.12, 3.05, 2.75, 22, 4, 12, 2600, [[-0.5, 1.1, -1.7], [0.5, 1.1, -1.7]], 0, { wr: 0.42 })
+  armored: C("V\xE4rdetransport", 1.12, 3.05, 2.75, 22, 4, 12, 2600, [[-0.48, 1.06, -1.22], [0.48, 1.06, -1.22]], 0, { wr: 0.42 })
 };
+var CAR_COLS = [2830134, 13225168, 11740718, 2379916, 15656658, 6126162, 14251819, 7161232, 2789512, 15121205, 8368854, 7216947, 10473652, 9132602];
+var PASSAR = { sport: [2, 6, 7, 8, 9, 0], van: [1, 4, 4, 3, 10, 6], pickup: [2, 5, 13, 3, 1, 10], epa: [2, 13, 10, 12, 6], moped: [2, 8, 9, 12, 3] };
+function carCol(k, r) {
+  const p = PASSAR[k];
+  return p ? p[r.int(0, p.length - 1)] : r.int(0, CAR_COLS.length - 1);
+}
 
 // src/shared/world/collide.ts
 var SK_BOX = 0;
@@ -4931,6 +4967,7 @@ var ROOMS = {
       ["spraycans", -0.1, 4.45],
       ["shelving", 6.05, -1.75, -H, { w: 1.6 }],
       ["drums", -4.2, -4.18, 0.04],
+      ["garderob", 2.68, -4.57],
       // Vardagsrummet
       ["rug", 5.1, 2.9, 0, { w: 2.6, d: 1.7, txt: "frans" }],
       ["lowtable", 5.1, 2.75, 0, { w: 0.9 }],
@@ -5018,11 +5055,11 @@ var ROOMS = {
       ["clock", 1.6, -1.28, 0, { y: 3.6, s: 1.7, c: 13214282 }],
       ["dome", -9.8, 0.2, 0, { y: 5.2 }],
       ["dome", 9.8, 6, 0, { y: 5.2 }],
-      ["deposit", -4.2, -6.84, 0, { w: 2.1, h: 2.6 }],
-      ["deposit", -8.5, -6.84, 0, { w: 1.8, h: 2.6 }],
-      ["deposit", -9.1, -1.52, U2, { w: 2.7, h: 2.6 }],
-      ["deposit", -3.4, -1.52, U2, { w: 1.8, h: 2.6 }],
-      ["dome", -2.4, -6.6, 0, { y: 5.2 }],
+      ["deposit", -4.3, -6.77, 0, { w: 2.1, h: 2.6 }],
+      ["deposit", -8.5, -6.77, 0, { w: 1.8, h: 2.6 }],
+      ["deposit", -9, -1.58, U2, { w: 2.7, h: 2.6 }],
+      ["deposit", -3.4, -1.58, U2, { w: 1.8, h: 2.6 }],
+      ["dome", -2.5, -6.45, 0, { y: 3.3 }],
       ["rug", 1.2, -3.9, 0, { w: 3.4, d: 2.2, c: 3103304 }],
       ["binders", -1.7, -4.6, H, { w: 2.2, c: 6174758 }],
       ["filecab", 4, -5.9, -H, { c: 6964784 }],
@@ -5101,6 +5138,8 @@ var ROOMS = {
       ["pipes", -4, -10.83, 0, { y: 6.1, w: 20 }],
       ["workbench", -9, -10.4, 0, { w: 3 }],
       ["toolcab", -11.4, -10.5],
+      ["techcrate", -12.3, -8.5, 0.15],
+      ["techcrate", -10.8, -8.3, -0.2],
       ["shelving", -6, -10.55, 0, { w: 2.2 }],
       ["shelving", -3.4, -10.55, 0, { w: 2.2 }],
       ["drums", -0.8, -10.1, 0, { v: 0.3 }],
@@ -5323,6 +5362,7 @@ var PROP_COL = {
   laundry: [C2(-1.5, 0, 0, 1.9, 0.07, "wood", LOW), C2(1.5, 0, 0, 1.9, 0.07, "wood", LOW)],
   lighthouse: [C2(0, 0, -3, 1.2, 5.2, "stone"), C2(0, 0, -3, 0.55, 6.1, "stone"), C2(-6.6, 1.2, -3, 1.05, 4.1, "stone"), C2(-6.6, 1.2, -3, 0.45, 4.7, "stone"), C2(5.6, -3.6, -3, 0.38, 1.6, "stone"), C2(3.4, 5.6, -3, 0.52, 1.9, "stone"), C2(0, 0, 1, 16.3, 2.45, "stone"), B(0, 2.72, 1, 1.38, 0.85, 0.65, "stone"), B(0, 2.6, 1, 1.75, 0.75, 0.42, "stone"), B(-6.4, 1.1, 0.9, 1.3, 2.5, 1.95, "stone"), B(-6.4, 1.1, 1.3, 4.2, 2.35, 1.8, "wood"), B(-4.2, -5.7, 0.3, 0.51, 0.75, 2.2, "wood")],
   lockers: (p) => [B(0, 0, 0, 1.95, (p.w ?? 2) / 2, 0.26, "metal")],
+  valvhylla: (p) => [B(0, 0, 0, 1.95, (p.w ?? 1.2) / 2, 0.26, "metal")],
   loco: [B(0, 0, 0.24, 4, 1.47, 6.1, "metal")],
   logs: [B(0, 0, 0, 1.2, 1.5, 3, "wood")],
   magnetcrane: [B(0, -0.4, 0, 2.7, 1.55, 2.3, "metal"), B(0, -2.5, 0.9, 2.6, 1.3, 0.5, "metal")],
@@ -5432,6 +5472,7 @@ var PROP_COL = {
   ticket: [C2(0, 0, 0, 1.3, 0.14, "metal", LOW)],
   vests: [B(0, 0, 0, 1.75, 0.9, 0.25, "cloth")],
   lockbench: (p) => [B(0, 0, 0, 0.47, (p.w ?? 2.4) / 2, 0.2, "wood", LOW)],
+  garderob: [B(0, 0, 0, 2.05, 0.575, 0.28, "wood")],
   gunbench: [B(0, 0, 0, 0.92, 1.2, 0.48, "wood")],
   ammo: (p) => [B(0, 0, 0, 1.9, (p.w ?? 1.6) / 2, 0.27, "metal")],
   workbench: (p) => [B(0, 0, 0, 0.92, (p.w ?? 2.6) / 2, 0.38, "wood")],
@@ -5756,6 +5797,9 @@ function dress(m, S3) {
   ostervik();
   strandnas();
   vagar();
+  folk();
+  klader();
+  infarter();
   function torget() {
     const K = [["frukt", 14172975], ["blom", 14178958], ["ost", 14722618], ["fisk", 3112880], ["honung", 3967578], ["stick", 8018600]];
     [18.2, 22, 25.8, 38.2, 42, 45.8].forEach((x, i) => {
@@ -5764,7 +5808,7 @@ function dress(m, S3) {
       glow(p, 16761466, 0.55, 6, 2.1);
     });
     for (const [x, z, c] of [[19.2, 109.6, 14172975], [19.8, 117.2, 14172975], [44.4, 108.8, 3112880], [43.6, 116.6, 3112880], [23, 113.2, 14172975]]) glow(put("parasol", x, z, hash2(x, z) * 3, { c }), 16763024, 0.35, 5, 2.1);
-    all([["flowerbed", 24.6, 101.6, 0, { w: 2.8 }], ["flowerbed", 39.4, 101.6, 0, { w: 2.8 }], ["chess", 50.4, 106.6, 0], ["infoboard", 36.4, 98.4, 0], ["phonebooth", 53.6, 119.4, -H2], ["postbox", 53.8, 103.2, -H2], ["townclock", 32, 119.4, 0], ["bikerow", 11.2, 106.6, H2], ["adpillar", 52.8, 99.2], ["adpillar", 11, 122.6], ["pigeons", 28.4, 108.6, 0.4, { w: 9 }], ["pigeons", 36.6, 116.6, 1.4, { w: 7 }], ["scooters", 11.4, 101.6, H2]]);
+    all([["flowerbed", 24.6, 101.6, 0, { w: 2.8 }], ["flowerbed", 39.4, 101.6, 0, { w: 2.8 }], ["chess", 50.4, 106.6, 0], ["infoboard", 36.4, 98.4, 0], ["phonebooth", 53.6, 119.4, -H2], ["postbox", 53.8, 103.2, -H2], ["townclock", 32, 119.4, 0], ["bikerow", 11.2, 106.6, H2], ["adpillar", 53.4, 110.4], ["adpillar", 11, 122.6], ["pigeons", 28.4, 108.6, 0.4, { w: 9 }], ["pigeons", 36.6, 116.6, 1.4, { w: 7 }], ["scooters", 11.4, 101.6, H2]]);
     seller2(put("icecart", 36.6, 107.2, 0.5), 0, -1);
   }
   function parken() {
@@ -5853,6 +5897,62 @@ function dress(m, S3) {
       put("ortsskylt", b.x - hz * (r.w / 2 + 1.5), b.z + hx * (r.w / 2 + 1.5), Math.atan2(-hx, -hz), { txt: v.name.toUpperCase() }, 0.1, 3);
     }
     all([["vagvisare", -2.6, -63.6, 0, { txt: "TALLMO|<BJ\xD6RKBY|\xD6STERVIK" }], ["vagvisare", -96.6, -106.4, H2, { txt: "BJ\xD6RKBY|<STRANDN\xC4S" }], ["vagvisare", 97, -96.4, -H2, { txt: "\xD6STERVIK|S\xC5GEN" }], ["vagvisare", 70.2, -201.6, U3, { txt: "<FLYGF\xC4LT|STATION" }], ["vagvisare", -154.4, -116.8, H2, { txt: "STRANDN\xC4S|STATION" }], ["vagvisare", 206.4, -66.6, -H2, { txt: "<FLYGF\xC4LT|HAMN" }]]);
+  }
+  function infarter() {
+    for (const r of m.roads) for (const e of [0, 1]) {
+      const n3 = r.pts.length - 1, a = r.pts[e ? n3 : 0];
+      if (r.kind !== "asphalt" || a.z < 5) continue;
+      const k = Math.min(n3, 5), p = r.pts[e ? n3 - k : k], q = r.pts[e ? n3 - k + 1 : k - 1], L = Math.hypot(q.x - p.x, q.z - p.z), hx = (q.x - p.x) / L, hz = (q.z - p.z) / L;
+      put("ortsskylt", p.x - hz * (r.w / 2 + 1.7), p.z + hx * (r.w / 2 + 1.7), Math.atan2(-hx, -hz), { txt: "NORRHAMN" }, 0.1, 3);
+    }
+  }
+  function klader() {
+    put("clothes", 45.9, 95.35, 0, { w: 1.7, v: 0.05 }, 0.1, 2);
+    put("clothes", 52.6, 95.35, 0, { w: 1.4, v: 0.4, txt: "REA" }, 0.1, 2);
+  }
+  function folk() {
+    let h = 0;
+    const slump = () => hash2(++h, 4711), ny = (x, y, z, yaw, key) => {
+      m.npcs.push({ x, y, z, yaw, k: "ped", shell: -1, key });
+    };
+    const sitt = (p, lx, lz, dx, dz) => {
+      const c = Math.cos(p.r), n3 = Math.sin(p.r);
+      ny(p.x + lx * c + lz * n3, p.y, p.z - lx * n3 + lz * c, Math.atan2(-(dx * c + dz * n3), dx * n3 - dz * c), "sitt");
+    };
+    const runtom = (p, a, r) => sitt(p, Math.sin(a) * r, Math.cos(a) * r, -Math.sin(a), -Math.cos(a));
+    for (const p of m.props) {
+      if (p.t === "bench") {
+        if (slump() < 0.42) {
+          const s = slump() < 0.5 ? 0.42 : -0.42;
+          sitt(p, s, 0, 0, 1);
+          if (slump() < 0.35) sitt(p, -s, 0, 0, 1);
+        }
+      } else if (p.t === "parasol") {
+        for (let i = 0; i < 4; i++) if (slump() < 0.55) runtom(p, i * H2 + 0.5 + p.v, 0.78);
+      } else if (p.t === "cafetable") {
+        for (const a of [0.4, 2.6, 4.6]) if (slump() < 0.5) runtom(p, a, 0.72);
+      } else if (p.t === "picnic") {
+        for (const s of [1, -1]) for (const x of [-0.45, 0.45]) if (slump() < 0.4) sitt(p, x, s * 0.72, 0, -s);
+      } else if (p.t === "longtable") {
+        const w2 = (p.w ?? 5) / 2;
+        for (const s of [1, -1]) for (let x = 0.6 - w2; x < w2 - 0.3; x += 0.85) if (slump() < 0.22) sitt(p, x, s * 0.86, 0, -s);
+      }
+    }
+    for (const [x, z] of [[17, 112], [37.6, 109.4], [29.4, 104], [46.5, 112.6], [14.4, 62], [30, 45], [47, 115.4], [9.6, 121], [-172, -109.4], [-163, -104], [62, -189], [208.6, -57], [-207, 92], [-96, 198], [18, 197.6]]) for (let q = 0; q < 14; q++) {
+      const cx = x + Math.sin(q * 2.4) * q * 0.35, cz = z + Math.cos(q * 2.4) * q * 0.35, b = new Box(cx, cz, 0.95, 0.95, 0);
+      if (!Y.free(b) || S3.height(cx, cz) < 0) continue;
+      Y.add(b);
+      const a = slump() * U3 * 2;
+      for (const s of [0.46, -0.46]) ny(cx + Math.sin(a) * s, S3.height(cx, cz), cz + Math.cos(a) * s, Math.atan2(Math.sin(a) * s, Math.cos(a) * s), "prat");
+      break;
+    }
+    for (const [x, z, n3] of [[32, 107, 4], [31, 44, 3], [-168, -108, 3], [62, -192, 2], [206, -58, 2], [-210, 90, 2], [-88, 198, 2], [16, 197, 2]]) for (let i = 0, q = 0; i < n3 && q < 40; q++) {
+      const cx = x + Math.sin(q * 2.4) * q * 0.4, cz = z + Math.cos(q * 2.4) * q * 0.4, b = new Box(cx, cz, 0.5, 0.5, 0);
+      if (!Y.free(b) || S3.height(cx, cz) < 0) continue;
+      Y.add(b);
+      i++;
+      ny(cx, S3.height(cx, cz), cz, slump() * 6, "runt");
+    }
   }
 }
 
@@ -5944,6 +6044,7 @@ var MapBuilder = class {
       hq: { armory: P0(), evidence: P0(), board: P0(), garage: { ...P0(), yaw: 0 } },
       hideout: { x: 0, y: 0, z: 0, stash: P0(), bed: P0(), bench: P0() },
       dealer: P0(),
+      klad: [],
       blocks: this.blocks
     };
   }
@@ -6150,6 +6251,10 @@ var MapBuilder = class {
         if (w2 > 0) heights[j * n3 + i] = lerp(heights[j * n3 + i], ry, w2);
       }
     }
+    for (let j = 0; j < n3; j++) for (let i = 0; i < n3; i++) {
+      const x = i * step - half2, z = j * step - half2, d = Math.hypot(Math.max(CITY.x0 - x, 0, x - CITY.x1), Math.max(CITY.z0 - z, 0)), k = j * n3 + i;
+      if (d < 8 && z < CITY.z1 && heights[k] > 0) heights[k] = heights[k] * smooth(1.5, 8, d);
+    }
     this.m.extracts.push(
       { id: 0, key: "boat", name: "Smugglarb\xE5ten", x: 93.7, y: 0.12, z: 243, r: 5, kind: "boat", yaw: 0 },
       { id: 1, key: "train", name: "Godst\xE5get", x: -70, y: ry, z: -261, r: 6, kind: "train", yaw: 0 },
@@ -6240,7 +6345,7 @@ var MapBuilder = class {
         lights: [[-3, 1.5, 16773336, 0.8], [3.5, 1.5, 16773336, 0.8], [0, -3.2, 16767392, 0.5]]
       });
       sh.P("counter", -4.6, 1.4, HP, { w: 3.4 });
-      sh.P("cashreg", -4.4, 1.1, HP, { y: 1.02 });
+      sh.P("cashreg", -4.5, 1.1, -HP, { y: 1.02 });
       sh.P("shelf", 1.6, 1.4, 0, { w: 3 });
       sh.P("shelf", 1.6, -0.2, 0, { w: 3 });
       sh.P("fridge", 6.4, 1.6, -HP, { w: 3 });
@@ -6371,7 +6476,7 @@ var MapBuilder = class {
         lights: [[-2.5, 2, 16055295, 0.82], [2.8, 2, 16055295, 0.82], [0, -4.2, 16767392, 0.5]]
       });
       live.P("counter", -4.1, 2.6, HP, { w: 3.6 });
-      live.P("cashreg", -3.9, 2.2, HP, { y: 1.02 });
+      live.P("cashreg", -4, 2.2, -HP, { y: 1.02 });
       live.P("shelf", 1.4, 3.4, 0, { w: 4 });
       live.P("shelf", 1.4, 0.9, 0, { w: 4 });
       live.P("fridge", 5.5, 1.6, -HP, { w: 5 });
@@ -6441,11 +6546,11 @@ var MapBuilder = class {
       b.P("atm", 9.9, 1.4, -HP);
       b.P("atm", 9.9, 2.8, -HP);
       b.P("safe", 10, -6.2, 0);
-      b.P("goldrack", -9.6, -4.4, HP);
-      b.P("goldrack", -6.4, -6.3, 0);
-      b.P("goldrack", -3, -4.4, -HP);
+      b.P("goldrack", -10.36, -4.4, HP);
+      b.P("goldrack", -6.4, -6.36, 0);
+      b.P("deposit", -2.18, -4.1, -HP, { w: 3.6, h: 2.6 });
       b.P("cashtrolley", -6.4, -3.4, 0.3);
-      b.P("lockers", -9.9, -6.2, HP, { w: 1.2 });
+      b.P("valvhylla", -10.42, -5.98, HP, { w: 1.2 });
       this.npc(b, "clerk", -5.5, 0.3, 0);
       this.npc(b, "clerk", 4.8, 0.3, 0);
       this.npc(b, "guard", 9.4, 4.8, HP * 0.7);
@@ -6460,6 +6565,7 @@ var MapBuilder = class {
       this.sign(32, 12.6, 95.9, 0, 3.6, 1.5, "BANK", "neon", 16765010);
       this.bld(14.6, 88, 10, 12.8, 4, "plaster", { shops: [S2("S", 1, 9, "cafe", "KONDITORI", 16758482), S2("W", 2, 11, "shop", "BOKHANDEL", 10477823)] });
       this.bld(49.2, 88, 10.4, 12.8, 5, "plaster", { shops: [S2("S", 1, 9.4, "shop", "KL\xC4DER", 16740303), S2("E", 2, 11, "shop", "UR & GULD", 16766826)] });
+      this.m.klad.push({ x: 49.2, y: CURB, z: 94.5, t: 1, n: "Kl\xE4dbutiken", pris: KLADPRIS, v: 1 });
       this.prop("fountain", 32, 112.5, 0, { s: 1.15 });
       this.light(32, 1.4, 112.5, 7330047, 1.1, 9, "neon");
       for (const [x, z, a] of [[25, 107, 0.7], [39, 107, -0.7], [25, 118, 2.4], [39, 118, -2.4]]) this.prop("bench", x, z, a);
@@ -6473,7 +6579,7 @@ var MapBuilder = class {
       this.prop("foodtruck", 14.5, 113.5, 0.15);
       this.light(16.5, 2.4, 113.5, 16764794, 1.2, 8, "street");
       this.prop("stringlights", 32, 112, 0, { w: 30, d: 20, h: 5.2 });
-      this.m.loot.push({ x: 47, y: CURB, z: 97.4, r: 0, k: "trash" });
+      this.m.loot.push({ x: 49.6, y: CURB, z: 125.4, r: 0, k: "trash" });
     }
     {
       this.bld(77.6, 88.4, 16, 13.6, 8, "modern", { roof: "flat", fh: 3.2, tint: 5596015, shops: [S2("W", 2, 11.6, "hotel", "HOTELL NORR", 16727423), S2("N", 2, 14, "shop", "LOBBYBAR", 6279423)] });
@@ -6587,6 +6693,7 @@ var MapBuilder = class {
     this.m.hq.armory = A(-10.4, 1);
     this.m.hq.evidence = A(-7, -11);
     this.m.hq.board = A(10.4, 0.5);
+    this.m.klad.push({ ...A(-6, -3.3), t: 2, n: "Sk\xE5pen", pris: 0, v: 2.6 });
     this.m.heists.push({ id: this.m.heists.length, key: "polis-evidence", shell: p.s.id, k: "evidence", ...A(-7, -12.6), r: 2 });
     this.m.cells = [A(8, -6.8), A(8, -12.2)];
     for (const [lx, lz] of [[-3, 11.5], [3, 11.5], [-7, 9.5], [7, 9.5]]) this.m.spawns.police.push({ ...A(lx, lz), yaw: p.yaw + Math.PI });
@@ -7067,6 +7174,7 @@ var MapBuilder = class {
         return { x, y: g.s.y, z };
       };
       this.m.hideout = { x: gx, y: g.s.y, z: gz, bed: A(4.2, -3), stash: A(1.4, -3.9), bench: A(-1.5, -3.9) };
+      this.m.klad.push({ ...A(2.68, -4.4), t: 1, n: "Garderoben", pris: 0, v: 0.5 });
       for (const [lx, lz] of [[2, 0], [0.6, 2], [3.4, 2.6], [1, -2]]) this.m.spawns.crime.push({ ...A(lx, lz), yaw: Math.PI });
       this.m.cars.push({ x: gx - 9.5, z: gz + 4, yaw: 0.1, k: "van" }, { x: gx + 9.4, z: gz + 6, yaw: -0.5, k: "moped" });
       this.sign(gx - 2.5, g.s.y + 3.44, gz + 5.2, 0, 4, 0.44, "BILVERKSTAD", "flat", 14996140);
@@ -7194,26 +7302,26 @@ var MapBuilder = class {
   }
   /** Klippor i branterna, vindfällen och stubbar. Egen slump och egna id, så att allt annat på kartan ligger stilla. */
   wild(free) {
-    const m = this.m, r = new Rng(this.seed + 4242), H3 = (x, z) => this.H(x, z), S3 = 2;
+    const m = this.m, r = new Rng(this.seed + 4242), H4 = (x, z) => this.H(x, z), S3 = 2;
     let id = 97e4;
     const put = (t, x, z, yaw, o2) => {
-      m.props.push({ id: id++, t, x, y: H3(x, z), z, r: yaw, s: 1, v: r.next(), ...o2 });
+      m.props.push({ id: id++, t, x, y: H4(x, z), z, r: yaw, s: 1, v: r.next(), ...o2 });
     };
     const luta = (x, z) => {
-      const a = (H3(x + S3, z) - H3(x - S3, z)) / (2 * S3), b = (H3(x, z + S3) - H3(x, z - S3)) / (2 * S3);
+      const a = (H4(x + S3, z) - H4(x - S3, z)) / (2 * S3), b = (H4(x, z + S3) - H4(x, z - S3)) / (2 * S3);
       return [a, b, Math.sqrt(a * a + b * b)];
     };
     const K = [], nara = (x, z, R2) => K.some((q) => dist2(q[0], q[1], x, z) < R2 * q[2]);
     for (let gz = -292; gz < 200; gz += 5) for (let gx = -292; gx < 294; gx += 5) {
       const x = gx + r.range(-2, 2), z = gz + r.range(-2, 2), k = r.next(), [a, b, l] = luta(x, z), s = r.range(0.72, 1.3) * (l > 1.7 ? 1.25 : 1);
-      if (l < 0.92 || l > 6 || k > 0.75 || H3(x, z) < 0.6 || !free(x, z, 3 * s) || nara(x, z, 6.2)) continue;
+      if (l < 0.92 || l > 6 || k > 0.75 || H4(x, z) < 0.6 || !free(x, z, 3 * s) || nara(x, z, 6.2)) continue;
       put("klippa", x, z, Math.atan2(-a, -b) + r.range(-0.22, 0.22), { s, h: clamp((Math.atan(l) - 0.88) * 0.8, -0.12, 0.42) });
       K.push([x, z, s]);
     }
     let ras = 0;
     for (let i = 0; i < 9e3 && ras < 90; i++) {
       const x = r.range(-288, 288), z = r.range(-280, 170), [a, b, l] = luta(x, z), s = r.range(0.32, 0.95);
-      if (l > 0.75 || l < 0.04 || H3(x, z) < 0.5) continue;
+      if (l > 0.75 || l < 0.04 || H4(x, z) < 0.5) continue;
       const u = Math.max(...[3.5, 6, 9].map((q) => luta(x + a / l * q, z + b / l * q)[2]));
       if (u < 0.9 || !free(x, z, 1.5) || this.nearVillage(x, z, 2) || nara(x, z, 3.4) || m.trees.some((t) => dist2(t.x, t.z, x, z) < 1.7) || m.rocks.some((q) => dist2(q.x, q.z, x, z) < 3.2)) continue;
       put("boulder", x, z, 0, { s });
@@ -7239,13 +7347,13 @@ var MapBuilder = class {
     let n3 = 0;
     for (let i = 0; i < 6e3 && n3 < 46; i++) {
       const x = r.range(-275, 275), z = r.range(-250, 150), L = r.range(3.6, 6.2), stubbe = n3 % 3 === 2, [a, b, l] = luta(x, z);
-      if (fbm2(x * 0.012, z * 0.012, 3, 41) < 0.05 || l > 0.32 || H3(x, z) < 0.6 || !free(x, z, 3) || this.nearVillage(x, z, 4) || nara(x, z, 6) || F.some((q) => dist2(q[0], q[1], x, z) < 26)) continue;
+      if (fbm2(x * 0.012, z * 0.012, 3, 41) < 0.05 || l > 0.32 || H4(x, z) < 0.6 || !free(x, z, 3) || this.nearVillage(x, z, 4) || nara(x, z, 6) || F.some((q) => dist2(q[0], q[1], x, z) < 26)) continue;
       const yaw = l > 0.06 ? Math.atan2(b, -a) : r.range(0, TAU), sx = Math.sin(yaw), sz = Math.cos(yaw);
       let ok = true;
       for (let q = -1; q <= 1; q += 0.5) if (!tomt(x + sx * q * L * 0.5, z + sz * q * L * 0.5, 1.5)) ok = false;
       if (!ok) continue;
       if (stubbe) put("stubbe", x, z, yaw, { s: r.range(0.85, 1.2) });
-      else put("stock", x, z, yaw, { w: L, y: (H3(x - sx * L * 0.4, z - sz * L * 0.4) + H3(x + sx * L * 0.4, z + sz * L * 0.4)) / 2 });
+      else put("stock", x, z, yaw, { w: L, y: (H4(x - sx * L * 0.4, z - sz * L * 0.4) + H4(x + sx * L * 0.4, z + sz * L * 0.4)) / 2 });
       F.push([x, z]);
       n3++;
     }
@@ -7265,7 +7373,11 @@ var MapBuilder = class {
       if (f > 0.04) k = G2("forest");
       const slope = Math.abs(this.H(x + 1.5, z) - this.H(x - 1.5, z)) + Math.abs(this.H(x, z + 1.5) - this.H(x, z - 1.5));
       if (slope > 2.6) k = G2("rock");
-      if (y < 0.35) k = G2("sand");
+      if (y < 0.35 && coast(x) - z < 20 + noise2(x * 0.09, z * 0.09, 17) * 5) k = G2("sand");
+      else {
+        const u = Math.max(CITY.x0 - x, CITY.z0 - z, x - CITY.x1);
+        if (u > 0 && u < 1.1 + noise2(x * 0.31, z * 0.31, 19) * 0.7) k = G2("gravel");
+      }
       if (Math.abs(z + 268) < 5) k = G2("gravel");
       g[j * n3 + i] = k;
     }
@@ -7283,8 +7395,8 @@ var MapBuilder = class {
     for (const c of m.clearings) disc(c.x, c.z, c.r - 1, "grass", 2);
     disc(150, 52, 13, "gravel", 3);
     disc(186, -166, 10, "gravel", 3);
-    for (const r of m.roads) for (const p of r.pts) disc(p.x, p.z, r.w / 2 + 0.9, r.kind === "dirt" ? "dirt" : "gravel", 0.8);
-    for (const r of m.roads) if (r.kind === "asphalt") for (const p of r.pts) disc(p.x, p.z, r.w / 2, "asphalt");
+    for (const r of m.roads) for (const p of r.pts) disc(p.x, p.z, r.w / 2 + (r.kind === "dirt" ? 0.9 : 1.7), r.kind === "dirt" ? "dirt" : "gravel", 0.8);
+    for (const r of m.roads) if (r.kind === "asphalt") for (const p of r.pts) disc(p.x, p.z, r.w / 2 + 0.8, "asphalt");
     for (let z = CITY.z0; z < QUAY_Z; z++) for (let x = CITY.x0; x < CITY.x1; x++) {
       let k = "asphalt";
       for (let b = 0; b < 12; b++) {
@@ -7484,6 +7596,68 @@ function buildSolid(m) {
   return { col, doors, panes, trees, rocks };
 }
 
+// src/shared/data/emotes.ts
+var SITTER = 13;
+var PRATAR = 14;
+
+// src/shared/world/sitsar.ts
+var H3 = Math.PI / 2;
+var RITAD = 0.46;
+var rund = (n3, r, a, h = RITAD) => Array.from({ length: n3 }, (_, i) => {
+  const v = a(i);
+  return [Math.sin(v) * r, Math.cos(v) * r, -Math.sin(v), -Math.cos(v), h];
+});
+var rad = (n3, x, z, h) => Array.from({ length: n3 }, (_, i) => [x(i), z, 0, 1, h]);
+var MOBLER = {
+  bench: () => rad(2, (i) => i ? -0.42 : 0.42, 0, RITAD),
+  parasol: (p) => rund(4, 0.78, (i) => i * H3 + 0.5 + p.v),
+  cafetable: () => rund(3, 0.72, (i) => [0.4, 2.6, 4.6][i]),
+  picnic: () => [1, -1].flatMap((s) => [-0.45, 0.45].map((x) => [x, s * 0.72, 0, -s, RITAD])),
+  longtable: (p) => {
+    const w2 = (p.w ?? 5) / 2, o2 = [];
+    for (const s of [1, -1]) for (let x = 0.6 - w2; x < w2 - 0.3; x += 0.85) o2.push([x, s * 0.86, 0, -s, RITAD]);
+    return o2;
+  },
+  waitbench: (p) => {
+    const w2 = p.w ?? 3, n3 = Math.round(w2 / 0.62);
+    return rad(n3, (i) => -w2 / 2 + (i + 0.5) * w2 / n3, 0, 0.47);
+  },
+  lockbench: (p) => {
+    const w2 = p.w ?? 2.4;
+    return rad(2, (i) => i ? w2 * 0.42 : 0, 0, 0.465);
+  },
+  sofa: (p) => {
+    const w2 = p.w ?? 2.2, n3 = Math.max(1, Math.round((w2 - 0.4) / 0.75)), a = (w2 - 0.42) / n3;
+    return rad(n3, (i) => -w2 / 2 + 0.21 + (i + 0.5) * a, 0.06, 0.48);
+  },
+  couch: () => rad(2, (i) => i ? 0.44 : -0.44, 0.06, 0.54),
+  armchair: () => rad(1, () => 0, 0.05, 0.48),
+  booth: () => rad(2, (i) => i ? 0.5 : -0.5, -0.24, 0.45),
+  chair: () => rad(1, () => 0, 0, 0.5),
+  stool: () => [[0, 0, 0, 0, 0.585]]
+};
+var EGNA = { sofa: rad(2, (i) => i ? 0.387 : -0.387, 0.07, 0.49), chairw: rad(1, () => 0, 0.01, 0.48) };
+var ut = (x, y, z, r, [lx, lz, dx, dz, h]) => {
+  const c = Math.cos(r), n3 = Math.sin(r);
+  return { x: x + lx * c + lz * n3, y: y + h - RITAD, z: z - lx * n3 + lz * c, yaw: dx || dz ? Math.atan2(-(dx * c + dz * n3), dx * n3 - dz * c) : null };
+};
+var sparat = /* @__PURE__ */ new WeakMap();
+function sitsar(m) {
+  let o2 = sparat.get(m);
+  if (!o2) {
+    o2 = m.props.flatMap((p) => (MOBLER[p.t]?.(p) ?? []).map((q) => ut(p.x, p.y, p.z, p.r, q)));
+    sparat.set(m, o2);
+  }
+  return o2;
+}
+var egnaSitsar = (k) => DEPLOY[k] ? EGNA[k]?.length ?? 0 : 0;
+var egenSits = (d, i) => {
+  const q = EGNA[d.k]?.[i];
+  return q ? ut(d.x, d.y, d.z, d.yaw, q) : null;
+};
+var egetId = (dep, i) => -(dep * 4 + i) - 1;
+var urEgetId = (id) => [Math.floor((-id - 1) / 4), (-id - 1) % 4];
+
 // src/shared/sim/move.ts
 var TICK = 1 / 30;
 var B_JUMP = 1;
@@ -7507,6 +7681,14 @@ var eyeH = (cr, down = false) => down ? 0.45 : 1.62 - 0.55 * cr;
 var bodyH = (cr, down = false) => down ? 0.6 : STAND - (STAND - CROUCH) * cr;
 var n = { x: 0, z: 0 };
 function stepMove(m, i, col, mod = MOD0, dt = TICK) {
+  if (mod.sit) {
+    m.vx = m.vy = m.vz = 0;
+    m.gr = true;
+    m.sp = false;
+    m.mt = 0;
+    m.jl = (i.b & B_JUMP) !== 0;
+    return;
+  }
   if (m.mt > 0) {
     const k = Math.min(1, dt / m.mt);
     m.mt = Math.max(0, m.mt - dt);
@@ -7577,11 +7759,11 @@ function stepMove(m, i, col, mod = MOD0, dt = TICK) {
       m.st = Math.max(0, m.st - 0.05);
     }
   }
-  const v = Math.hypot(m.vx, m.vz), steps = Math.max(1, Math.ceil(v * dt / 0.22)), sd = dt / steps, H3 = bodyH(m.cr, mod.down);
+  const v = Math.hypot(m.vx, m.vz), steps = Math.max(1, Math.ceil(v * dt / 0.22)), sd = dt / steps, H4 = bodyH(m.cr, mod.down);
   for (let k = 0; k < steps; k++) {
     m.x += m.vx * sd;
     m.z += m.vz * sd;
-    if (col.pushOut(m, R, m.y + STEP, m.y + H3, n, mod.own)) {
+    if (col.pushOut(m, R, m.y + STEP, m.y + H4, n, mod.own)) {
       const nl = Math.hypot(n.x, n.z);
       if (nl > 0.01) {
         const nx = n.x / nl, nz = n.z / nl, d = m.vx * nx + m.vz * nz;
@@ -7611,8 +7793,8 @@ function stepMove(m, i, col, mod = MOD0, dt = TICK) {
   m.gr = false;
   if (m.vy > 0) {
     const c = col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own);
-    if (m.y + H3 > c) {
-      m.y = c - H3;
+    if (m.y + H4 > c) {
+      m.y = c - H4;
       m.vy = 0;
     }
   }
@@ -7902,8 +8084,8 @@ var cellSpot = (e, tri, out, y) => {
   return { x: e.x + Math.sin(n3) * d, z: e.z + Math.cos(n3) * d, y, yaw: n3, ok: true };
 };
 function pieceShapes(p) {
-  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H3 = WALL_T / 2, own3 = p.id;
-  const loc = (lx, y0, y1, hx, hz = H3, lz = 0) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, mt, own3));
+  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H4 = WALL_T / 2, own3 = p.id;
+  const loc = (lx, y0, y1, hx, hz = H4, lz = 0) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, mt, own3));
   switch (p.k) {
     case "fsq":
       loc(0, -2.6, 0, APO, APO);
@@ -7945,8 +8127,8 @@ function pieceShapes(p) {
     case "roof": {
       const m = p.h ?? 0;
       o2.push(rampShape(p.x, p.z, p.y, p.y + ROOF_H, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own3));
-      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H3, APO, p.yaw, 0, F_SOLID, mt, own3));
-      if (m & 4) loc(0, 0, ROOF_H, APO, H3, APO);
+      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H4, APO, p.yaw, 0, F_SOLID, mt, own3));
+      if (m & 4) loc(0, 0, ROOF_H, APO, H4, APO);
       break;
     }
     case "ramp":
@@ -8884,17 +9066,17 @@ function grow(w2, dt) {
     for (let i = 0; i < 4; i++) {
       const p = d.pl[i];
       if (!p) continue;
-      const T2 = gn(p, "T"), H3 = gn(p, "H");
+      const T2 = gn(p, "T"), H4 = gn(p, "H");
       const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
-      p.w -= dt / 170 * (1 + 0.32 * T2) * Math.max(0.4, 1 - 0.13 * H3);
+      p.w -= dt / 170 * (1 + 0.32 * T2) * Math.max(0.4, 1 - 0.13 * H4);
       if (sp && tank && p.w < 0.75) {
         p.w += 0.05 * dt * sp.p;
         tank.wtr -= 0.22 * dt;
       }
       if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
       p.w = clamp(p.w, 0, 1);
-      const lt = Math.min(1, light * (1 + 0.1 * H3));
-      if (p.w < 0.03) p.hp -= dt / (70 + H3 * 15);
+      const lt = Math.min(1, light * (1 + 0.1 * H4));
+      if (p.w < 0.03) p.hp -= dt / (70 + H4 * 15);
       else p.hp = Math.min(1, p.hp + dt / 90);
       if (p.gr < 1) {
         p.gr = Math.min(1, p.gr + dt / 330 * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
@@ -8961,7 +9143,7 @@ function waterCan(w2, a, it) {
     if (any) {
       it.d = Math.max(0, (it.d ?? 0) - 2.5);
       w2.mark("D", t.id);
-      w2.fx("water", t.x, t.y + 0.7, t.z, 25);
+      w2.fx("water", clamp(f.x, t.x - 0.6, t.x + 0.6), t.y + 0.38, clamp(f.z, t.z - 0.6, t.z + 0.6), 25);
       w2.snd("pour", t.x, t.y, t.z, 12);
     }
     return;
@@ -9238,6 +9420,101 @@ function stepBase(w2, dt) {
   void dt;
 }
 
+// src/shared/sim/klad.ts
+var BYTE_T = 2.6;
+var OSEDD = 3;
+var LARM = 45;
+function toggleMask(w2, a) {
+  const I3 = a.inv, on = !I3[S_MASK];
+  let j = -1;
+  if (on) j = I3.findIndex((s, i) => s?.k === "mask" && i !== S_MASK);
+  else {
+    for (let i = BELT; i < MAIN && j < 0; i++) if (!I3[i]) j = i;
+    for (let i = 0; i < BELT && j < 0; i++) if (!I3[i]) j = i;
+  }
+  if (j < 0) {
+    w2.toast(a, on ? "Du har ingen r\xE5narluva. Tillverka en i ryggs\xE4cken." : "Ryggs\xE4cken \xE4r full", "bad");
+    return;
+  }
+  moveSlot(I3, on ? j : S_MASK, I3, on ? S_MASK : j, 0, () => true, () => true);
+  a.maskT = w2.t;
+  w2.snd("cloth", a.mv.x, a.mv.y + 1.5, a.mv.z, 7);
+}
+function kladPlats(w2, a) {
+  const p = a.mv;
+  for (const q of w2.m.klad) if (q.t === a.team && dist2(q.x, q.z, p.x, p.z) < 3.4 + q.v && Math.abs(q.y - p.y) < 1.5) return q;
+  for (const d of w2.deps.values()) if (d.team === a.team && DEPLOY[d.k].use === "klad" && dist2(d.x, d.z, p.x, p.z) < 3.4 && Math.abs(d.y - p.y) < 1.5) return { n: DEPLOY[d.k].n, pris: 0, x: d.x, y: d.y, z: d.z };
+  return null;
+}
+function kladNej(w2, a, q) {
+  if (!q.pris) return "";
+  if (a.mask) return "Butiken sl\xE4pper inte in maskerade";
+  if (w2.armed(a)) return "Stoppa undan vapnet f\xF6rst";
+  for (const [id, l] of w2.alarms) if (l.t > w2.t) {
+    const s = w2.m.shells.find((o2) => o2.id === id);
+    if (s && dist2(s.x, s.z, q.x, q.z) < LARM) return "Butiken har l\xE5st medan larmet g\xE5r";
+  }
+  return count(a.inv, "dirty") < q.pris ? `Du beh\xF6ver ${kr(q.pris)}` : "";
+}
+function kladHint(w2, a, q) {
+  const nej = kladNej(w2, a, q);
+  if (nej) return { sub: nej, bad: true };
+  return a.team === CRIME && a.wanted > 0 ? a.seenT > OSEDD ? { sub: "Ingen ser dig. Nya kl\xE4der skakar av polisen" } : { sub: "Polisen ser dig!", bad: true } : {};
+}
+var olika = (a, b) => [0, 1, 3, 4, 5, 6, 9].reduce((n3, i) => n3 + (a[i] !== b[i] ? 1 : 0), 0);
+function kladStart(w2, a, v) {
+  if (a.st !== OK || a.car || a.act || a.hands || a.sits || a.stun > 0) return;
+  const q = kladPlats(w2, a);
+  if (!q) return;
+  const nej = kladNej(w2, a, q);
+  if (nej) {
+    w2.toast(a, nej, "bad");
+    return;
+  }
+  const cop = a.team === COP, n3 = kladsel(kladOm(a.look, v, cop), cop);
+  if (n3.join() === kladsel(a.look, cop).join()) {
+    w2.toast(a, "De kl\xE4derna har du redan p\xE5 dig", "info");
+    return;
+  }
+  a.nyk = n3;
+  a.rel = 0;
+  a.emote = 0;
+  a.act = { k: "klad", id: 0, t: 0, dur: BYTE_T, x: a.mv.x, z: a.mv.z, label: "Byter om", arg: 1 };
+  w2.snd("cloth", a.mv.x, a.mv.y + 1, a.mv.z, 7);
+}
+function kladByt(w2, a) {
+  const q = kladPlats(w2, a), n3 = a.nyk, cop = a.team === COP, g = kladsel(a.look, cop);
+  a.nyk = null;
+  if (!q || q.pris && !w2.pay(a, q.pris)) {
+    a.act = null;
+    return;
+  }
+  a.look = kladOm(a.look, n3, cop);
+  a.act.arg = q.pris ? 3 : 2;
+  if (!cop && olika(g, n3) < 2) a.act.arg = 1;
+  if (a.team === CRIME && a.inv[S_MASK]) toggleMask(w2, a);
+  w2.mark("A", a.id);
+  w2.snd(q.pris ? "cash" : "cloth", a.mv.x, a.mv.y + 1, a.mv.z, 8);
+}
+function kladKlar(w2, a, arg2) {
+  if (a.wanted <= 0) return;
+  if (arg2 < 2) {
+    w2.toast(a, "Du ser n\xE4stan likadan ut. Polisen k\xE4nner fortfarande igen dig.", "bad");
+    return;
+  }
+  if (a.seenT <= OSEDD) {
+    w2.toast(a, "Polisen s\xE5g dig byta om. De letar fortfarande efter dig.", "bad");
+    return;
+  }
+  a.wantT = 0;
+  if (arg2 < 3) return;
+  const x = a.mv.x, y = a.mv.y, z = a.mv.z, t = beskriv(a.look);
+  w2.later.push({ t: w2.t + 3, f: () => w2.toast(a, "Expediten s\xE5g fundersam ut. Dr\xF6j inte kvar.", "info") }, { t: w2.t + 25, f: () => {
+    w2.team(COP, `Tips fr\xE5n kl\xE4dbutiken: en kund hade br\xE5ttom. ${t}.`, "cop", "Sambandscentralen");
+    w2.emit({ e: "ping", tm: COP, x, y, z, k: "tip", r: 25 });
+  } });
+}
+
 // src/shared/sim/nav.ts
 function nearestNode(m, x, z) {
   let b = 0, d = 1e9;
@@ -9479,15 +9756,15 @@ var WalkGrid = class {
     this.heap.length = 0;
     this.hf.length = 0;
     const tx = b % G, tz = Math.floor(b / G);
-    const H3 = (k) => {
+    const H4 = (k) => {
       const dx = Math.abs(k % G - tx), dz = Math.abs(Math.floor(k / G) - tz);
       return (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)) * 1.25;
     };
     this.g[a] = 0;
     this.st[a] = st2;
     this.from[a] = -1;
-    this.push(a, H3(a));
-    let n3 = 0, best = a, bh = H3(a), ok = false;
+    this.push(a, H4(a));
+    let n3 = 0, best = a, bh = H4(a), ok = false;
     const cl = this.cl;
     while (this.heap.length) {
       const k = this.pop();
@@ -9499,7 +9776,7 @@ var WalkGrid = class {
       if (cl[k] === st2) continue;
       cl[k] = st2;
       if (++n3 > max) break;
-      const hk = H3(k);
+      const hk = H4(k);
       if (hk < bh) {
         bh = hk;
         best = k;
@@ -9521,7 +9798,7 @@ var WalkGrid = class {
           this.st[q] = st2;
           this.g[q] = c;
           this.from[q] = k;
-          this.push(q, c + H3(q));
+          this.push(q, c + H4(q));
         }
       }
     }
@@ -9664,7 +9941,7 @@ function spawnTraffic(w2, near4 = false) {
     if (!near4 && w2.players().some((p) => dist2(p.mv.x, p.mv.z, x, z) < 70)) continue;
     if ([...w2.cars.values()].some((c2) => dist2(c2.x, c2.z, x, z) < 9)) continue;
     const o2 = w2.m.nav[l];
-    const c = w2.addCar(w2.rng.pick(["sedan", "hatch", "wagon", "taxi", "van", "hatch", "pickup"]), x, z, Math.atan2(-(o2.x - n3.x), -(o2.z - n3.z)), w2.rng.int(0, 9));
+    const k = w2.rng.pick(["sedan", "hatch", "wagon", "taxi", "van", "hatch", "pickup"]), c = w2.addCar(k, x, z, Math.atan2(-(o2.x - n3.x), -(o2.z - n3.z)), carCol(k, w2.rng));
     c.ev = true;
     c.engine = true;
     c.t = w2.t;
@@ -9983,6 +10260,9 @@ function depositEvidence(w2, a) {
   w2.snd("ding", a.mv.x, a.mv.y + 1, a.mv.z, 12);
   w2.team(COP, `${a.name} l\xE4mnade in beslag: ${n3} po\xE4ng`, "good");
   w2.mark("w", 0);
+  w2.m.heists.forEach((h, i) => {
+    if (h.k === "evidence") w2.mark("h", i);
+  });
 }
 function askPed(w2, a, b) {
   const n3 = b.npc;
@@ -10096,7 +10376,7 @@ function stepPolice(w2, dt) {
     for (const a of w2.players(CRIME)) {
       if (a.st !== OK && a.st !== 1) continue;
       for (const c of cops) {
-        if (!w2.facing(c, a.mv.x, a.mv.z, 0.2) || !w2.sees(c, a, 110)) continue;
+        if (!w2.facing(c, a.mv.x, a.mv.z, 0.2) || w2.dold(a, c) || !w2.sees(c, a, 110)) continue;
         const d = dist2(a.mv.x, a.mv.z, c.mv.x, c.mv.z);
         if (a.wanted > 0 && (!a.car || d < 65)) {
           a.hunt += Math.min(0.2, a.seenT);
@@ -10354,7 +10634,7 @@ function heistUse(w2, a, i) {
     case "crates":
       return { k: "hgrab", label: "Bryt upp l\xE5dan", dur: 4, bad: true, sub };
     case "evidence":
-      return w2.evStock > 0 ? { k: "hgrab", label: "Stj\xE4l beslag", dur: 4, bad: true, sub: `${w2.evStock} p i hyllorna` } : { k: "info", label: "Tomma hyllor", dur: 0 };
+      return w2.evStock > 0 ? { k: "hgrab", label: "Stj\xE4l beslag", dur: 4, bad: true, sub: `${w2.evStock} p i hyllorna` } : { k: "info", label: "Inget beslag h\xE4r \xE4n", dur: 0 };
   }
   void sh;
   return null;
@@ -10645,6 +10925,7 @@ function findUse(w2, a, want) {
   if (a.st !== OK || a.stun > 0 || a.hands) return null;
   const me = a.mv;
   if (a.car) return null;
+  if (a.sits) return want && want.k !== "sitt" ? null : { k: "sitt", id: a.sits.id, label: "Res dig", dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w2, a) };
   const e = w2.eye(a);
   dirFrom(a.ay, a.ap, D3);
   let best = null;
@@ -10661,6 +10942,11 @@ function findUse(w2, a, want) {
     if (miss > wide + (d < 1 ? 0.5 : 0)) return;
     const q = miss + d * 0.16;
     if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o2 };
+  };
+  const sits = (id, s) => {
+    if (Math.abs(s.x - me.x) > 2.3 || Math.abs(s.z - me.z) > 2.3 || Math.abs(s.y - me.y) > 0.9 || w2.sitsTagen(s.x, s.z, s.y, a)) return;
+    const fl = Math.hypot(D3.x, D3.z);
+    add("sitt", id, "S\xE4tt dig", 0, s.x, clamp(e.y + (fl > 0.05 ? D3.y / fl : -9) * Math.hypot(s.x - e.x, s.z - e.z), s.y + 0.35, s.y + 1.15), s.z, 2, 0.42);
   };
   for (const b of w2.actors.values()) {
     if (b === a || b.gone || b.st === JAIL || Math.abs(b.mv.x - me.x) > 4 || Math.abs(b.mv.z - me.z) > 4) continue;
@@ -10712,6 +10998,10 @@ function findUse(w2, a, want) {
     if (Math.abs(d.x - me.x) > 4 || Math.abs(d.z - me.z) > 4) continue;
     const f = DEPLOY[d.k], own3 = d.team === a.team;
     const y = f.at === "ceil" ? d.y - f.h / 2 : f.at === "wall" ? d.y : d.y + Math.min(1.1, f.h * 0.6);
+    for (let i = egnaSitsar(d.k) - 1; i >= 0; i--) {
+      const s = egenSits(d, i);
+      sits(egetId(d.id, i), s);
+    }
     if (f.use === "door") {
       if (own3) add("dep", d.id, d.on ? "St\xE4ng" : "\xD6ppna", 0, d.x, d.y + 1.1, d.z, 2.9, f.w * 0.55 + 0.3);
       else if (cop && !d.on && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + (f.link ? 28 : 14))) {
@@ -10730,6 +11020,7 @@ function findUse(w2, a, want) {
       else if (f.use === "bed") add("bed", d.id, a.bed === d.id ? "Du vaknar h\xE4r" : "G\xF6r till din s\xE4ng", 0, d.x, y, d.z, 2.3, 0.8);
       else if (f.use === "bench") add("bench", d.id, "Tillverka", 0, d.x, y, d.z, 2.7, 1);
       else if (f.use === "text") add("text", d.id, "Skriv p\xE5 skylten", 0, d.x, y, d.z, 3, 0.8);
+      else if (f.use === "klad") add("klad", d.id, "Byt kl\xE4der", 0, d.x, y, d.z, 2.7, 0.7, kladHint(w2, a, { pris: 0, x: d.x, z: d.z }));
       else if (f.el && d.k !== "cam") add("toggle", d.id, d.on ? "Sl\xE5 av" : "Sl\xE5 p\xE5", 0, d.x, y, d.z, 2.4, 0.45);
     } else if (cop && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) {
       const h = (d.pl ? d.pl.some((p) => p) : false) || d.s && nItems(d.s) > 0 || f.hot && d.k !== "planter";
@@ -10796,7 +11087,7 @@ function findUse(w2, a, want) {
   w2.m.heists.forEach((h, i) => {
     if (Math.abs(h.x - me.x) > 4 || Math.abs(h.z - me.z) > 4) return;
     const u = heistUse(w2, a, i);
-    if (u) add(u.k, i, u.label, u.dur, h.x, h.y + (h.k === "safe" ? 0.6 : 1), h.z, h.r + 1.1, 1, { bad: u.bad, sub: u.sub });
+    if (u) add(u.k, i, u.label, u.dur, h.x, h.y + (h.k === "safe" ? 0.6 : 1), h.z, h.r + 1.1, 1, { bad: u.bad, sub: [u.sub, u.dur && !a.mask ? "Utan mask k\xE4nner folk igen dig" : ""].filter(Boolean).join(" \xB7 ") || void 0 });
   });
   w2.m.extracts.forEach((q, i) => {
     if (dist2(q.x, q.z, me.x, me.z) > q.r + 1.5) return;
@@ -10813,6 +11104,7 @@ function findUse(w2, a, want) {
     if (count(a.inv, "evid") > 0) add("evid", 0, `L\xE4mna in beslag (${count(a.inv, "evid")} p)`, 1.2, hq.evidence.x, hq.evidence.y + 1, hq.evidence.z, 3.6, 2);
     add("board", 0, "Spaningstavlan", 0, hq.board.x, hq.board.y + 1.5, hq.board.z, 3.2, 1.6);
   }
+  for (const q of w2.m.klad) if (q.t === a.team) add("klad", 0, q.pris ? `K\xF6p nya kl\xE4der, ${q.pris} kr` : cop ? "Byt uniform" : "Byt kl\xE4der", 0, q.x, q.y + 1.2, q.z, 2.9, q.v + 0.3, kladHint(w2, a, q));
   if (crime) {
     const h = w2.m.hideout;
     add("bench", 0, "Tillverka", 0, h.bench.x, h.bench.y + 0.9, h.bench.z, 2.8, 1);
@@ -10824,8 +11116,10 @@ function findUse(w2, a, want) {
     if (p.t === "pump") add("fuel", p.id, "Tanka 10 liter, 120 kr", 1, p.x, p.y + 1, p.z, 2.6, 0.8);
     else if (p.t === "vending") add("soda", p.id, "Energidryck, 40 kr", 0, p.x, p.y + 1, p.z, 2.4, 0.7);
   }
+  sitsar(w2.m).forEach((s, i) => sits(i, s));
   return best;
 }
+var vila = (w2, a) => a.wanted > 0 ? a.sits.id < 0 ? "" : a.mask ? "Ta av masken s\xE5 sm\xE4lter du in" : a.seenT < 2 ? "Polisen ser dig!" : "Du sm\xE4lter in bland folket" : a.hp < 100 ? a.hurtT > 5 ? "Du vilar och l\xE4ker" : "" : "";
 var CIV_ = 0;
 var LOOT = { trash: "Sopcontainer", crate: "Tr\xE4l\xE5da", tool: "Verktygsl\xE5da", weapon: "Vapenl\xE5da", tech: "Tekniksk\xE5p" };
 var CALLS = { theft: "Ta fast snattaren", fight: "Avbryt br\xE5ket", elk: "Mota bort \xE4lgen", drunk: "Hj\xE4lp den berusade", park: "Skriv b\xF6ter", noise: "Kontrollera st\xF6rningen" };
@@ -10941,6 +11235,10 @@ function stepAct(w2, a, dt) {
     w2.snd("drill", a.mv.x, a.mv.y + 1, a.mv.z, 60);
     w2.fx("sparks", a.mv.x + fwdX(a.yaw) * 0.9, a.mv.y + 1.1, a.mv.z + fwdZ(a.yaw) * 0.9, 40);
     a.noise = 50;
+  }
+  if (c.k === "klad" && a.nyk && c.t >= c.dur / 2) {
+    kladByt(w2, a);
+    if (!a.act) return;
   }
   if (c.t < c.dur) return;
   a.act = null;
@@ -11103,6 +11401,11 @@ function finish(w2, a, k, id, arg2) {
     case "desk":
     case "pc":
     case "text":
+    case "klad":
+      if (k === "klad" && arg2) {
+        kladKlar(w2, a, arg2);
+        break;
+      }
       if (k === "pc" && (w2.deps.get(id)?.p ?? 0) < 0.4) {
         w2.toast(a, "Datorn saknar str\xF6m", "bad");
         break;
@@ -11124,6 +11427,10 @@ function finish(w2, a, k, id, arg2) {
       }
       break;
     }
+    case "sitt":
+      if (a.sits) w2.res(a);
+      else w2.sitt(a, id);
+      break;
     case "bed":
       a.bed = id;
       w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
@@ -11455,6 +11762,12 @@ function command(w2, a, c, v) {
       } else a.lamp = !a.lamp;
       break;
     }
+    case "mask":
+      if (ok && !a.hands && a.team === CRIME && w2.t - a.maskT > 0.8) toggleMask(w2, a);
+      break;
+    case "klad":
+      kladStart(w2, a, v);
+      break;
     case "hands":
       if (ok && !a.car) {
         a.hands = !a.hands;
@@ -11576,9 +11889,9 @@ function rayActor(w2, a, ox, oy, oz, d, rt) {
   }
   if (a.st === DOWN) return { t: raySphere(ox, oy, oz, d, x, y + 0.3, z, 0.42), head: false };
   if (Math.hypot(x - ox, z - oz) > 400) return { t: -1, head: false };
-  const H3 = bodyH(cr);
-  const hd = raySphere(ox, oy, oz, d, x + fwdX(a.yaw) * 0.04, y + H3 - 0.15, z + fwdZ(a.yaw) * 0.04, 0.155);
-  const to = rayCyl(ox, oy, oz, d, x, y + H3 * 0.45, y + H3 - 0.3, z, 0.27), lg = rayCyl(ox, oy, oz, d, x, y, y + H3 * 0.45, z, 0.21);
+  const H4 = bodyH(cr);
+  const hd = raySphere(ox, oy, oz, d, x + fwdX(a.yaw) * 0.04, y + H4 - 0.15, z + fwdZ(a.yaw) * 0.04, 0.155);
+  const to = rayCyl(ox, oy, oz, d, x, y + H4 * 0.45, y + H4 - 0.3, z, 0.27), lg = rayCyl(ox, oy, oz, d, x, y, y + H4 * 0.45, z, 0.21);
   let t = -1, head = false;
   if (to >= 0) t = to;
   if (lg >= 0 && (t < 0 || lg < t)) t = lg;
@@ -12125,6 +12438,7 @@ function dress2(k, l, key = "") {
   }
 }
 var SELL = { frukt: [5, 6, 2, 7, 10, 8, 16, 2], blom: [9, 14, 0, 0, 0, 4, 15, 0], ost: [5, 1, 0, 7, 11, 8, 0, 4], fisk: [6, 3, 1, 7, 8, 1, 3, 6], honung: [6, 9, 0, 0, 0, 4, 15, 2], stick: [6, 7, 1, 0, 0, 6, 6, 5], icecart: [9, 1, 1, 0, 0, 2, 14, 0] };
+var FOLK = /* @__PURE__ */ new Set(["sitt", "prat", "runt"]);
 function initNpcs(w2) {
   for (const s of w2.m.npcs) {
     const l = randomLook(w2.rng.int(1, 1e6), true);
@@ -12132,6 +12446,10 @@ function initNpcs(w2) {
     const a = w2.addActor(s.k, s.k === "guard" ? GUARD : CIV, s.k === "guard" ? "Vakt" : s.k === "dealer" ? "Rostig" : w2.rng.pick(l.sex ? WOMEN : MEN), l, s.x, s.y, s.z, s.yaw);
     a.npc = st(s.x, s.y, s.z, s.yaw, s.shell);
     a.key = s.key;
+    if (s.k === "ped" && s.key !== "runt") {
+      a.emote = s.key === "sitt" ? SITTER : PRATAR;
+      a.emT = 1e9;
+    }
     if (s.k === "dancer") {
       a.emote = 1;
       a.emT = 1e9;
@@ -12188,7 +12506,9 @@ function panic(w2, a, x, z, t = 8) {
 function stepNpc(w2, a, dt) {
   const n3 = a.npc;
   if (!n3) return;
+  const folk = FOLK.has(a.key);
   if (a.st === DEAD) {
+    a.emote = 0;
     a.stT -= dt;
     if (!a.gone && a.stT <= 0) {
       if (a.key === "flyer" || a.key === "call" || a.key === "vakt") {
@@ -12215,6 +12535,7 @@ function stepNpc(w2, a, dt) {
     }
     return;
   }
+  if (folk && w2.tick % 60 === a.id % 60) hemgang(w2, a, n3);
   if (a.gone) return;
   const near4 = w2.tick % 10 === a.id % 10 ? w2.actorNear(a.mv.x, a.mv.z, 130) : a.fx > 0;
   if (w2.tick % 10 === a.id % 10) a.fx = near4 ? 1 : 0;
@@ -12287,6 +12608,10 @@ function stepNpc(w2, a, dt) {
     }
     return;
   }
+  if (folk) {
+    plats(w2, a, n3, dt, near4);
+    return;
+  }
   if (a.kind === "seller") {
     const d = dist2(a.mv.x, a.mv.z, n3.home.x, n3.home.z);
     if (d > 0.5) {
@@ -12357,6 +12682,66 @@ function stepNpc(w2, a, dt) {
       }
       a.yaw = dampAngle(a.yaw, b ? yawTo(a.mv.x, a.mv.z, b.mv.x, b.mv.z) : n3.home.yaw, 5, dt * 5);
     }
+  }
+}
+function hemgang(w2, a, n3) {
+  const hem = w2.hour > 23.4 || w2.hour < 6.6 || a.key === "sitt" && w2.rain > 0.4;
+  if (hem === a.gone || n3.mood) return;
+  for (const p of w2.players()) if (!p.bot && dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 120) return;
+  if (!hem && w2.sitsTagen(n3.home.x, n3.home.z, n3.home.y, a)) return;
+  a.gone = hem;
+  if (!hem) {
+    a.mv = newMove(n3.home.x, n3.home.y, n3.home.z);
+    a.yaw = n3.home.yaw;
+  }
+  w2.mark("A", a.id);
+}
+function plats(w2, a, n3, dt, near4) {
+  if (a.key !== "runt") {
+    const d = dist2(a.mv.x, a.mv.z, n3.home.x, n3.home.z);
+    if (d > 0.3) {
+      a.emote = 0;
+      n3.t += dt;
+      if (!near4 || d < 1.25 || n3.t > 30) {
+        a.mv = newMove(n3.home.x, n3.home.y, n3.home.z);
+        n3.t = 0;
+      } else follow(w2, a, n3.home.x, n3.home.z, false);
+    } else {
+      n3.t = 0;
+      a.yaw = n3.home.yaw;
+      a.mv.vx = a.mv.vz = 0;
+      a.emote = a.key === "sitt" ? SITTER : PRATAR;
+      a.emT = 1e9;
+    }
+    return;
+  }
+  if (!near4) {
+    a.mv.vx = a.mv.vz = 0;
+    return;
+  }
+  if (n3.t > 0) {
+    n3.t -= dt;
+    a.mv.vx = a.mv.vz = 0;
+    return;
+  }
+  const ai = a.ai ??= { p: [], i: 0, t: 0 };
+  const q = ai.p[ai.i];
+  if (!q || ai.t <= 0) {
+    ai.p = [];
+    ai.i = 0;
+    ai.t = 24;
+    const v = w2.rng.next() * 6.283, r = 3 + w2.rng.next() * 13, s = w2.grid.spot(n3.home.x + Math.sin(v) * r, n3.home.z + Math.cos(v) * r, 1.5);
+    a.mv.vx = a.mv.vz = 0;
+    n3.t = 0.3;
+    if (!s || Math.abs(w2.col.height(s[0], s[1]) - n3.home.y) > 2.5) return;
+    const g = w2.grid.path(a.mv.x, a.mv.z, s[0], s[1], 1200, 40);
+    if (g && g.length < 40) ai.p = g;
+    return;
+  }
+  ai.t -= dt;
+  if (walk(w2, a, q[0], q[1], false) < 0.6 && ++ai.i >= ai.p.length) {
+    ai.p = [];
+    n3.t = 1.5 + w2.rng.next() * 8;
   }
 }
 function guard(w2, a, n3, dt) {
@@ -14052,10 +14437,10 @@ function* craft(b, k, n3 = 1) {
   return b.n(k) > had;
 }
 function node(b, k) {
-  const { w: w2 } = b, H3 = home(b);
+  const { w: w2 } = b, H4 = home(b);
   let o2 = null, bs = 1e9;
   const add = (id, x, y, z, r, ow, key) => {
-    const d = b.dist(x, z), s = d + (H3 ? dist2(x, z, H3.x, H3.z) * 0.35 : 0) + (inCity2(x, z) ? 70 : 0);
+    const d = b.dist(x, z), s = d + (H4 ? dist2(x, z, H4.x, H4.z) * 0.35 : 0) + (inCity2(x, z) ? 70 : 0);
     if (s >= bs || b.shunned(key)) return;
     const c = b.mind.claims.get(key);
     if (c && c.by !== b.a.id && c.t > w2.t) return;
@@ -14767,24 +15152,24 @@ function* rob(b, s) {
     return false;
   }
   b.say("Klart! Vi drar!", 30, "crime");
-  const H3 = home(b) ?? w2.m.hideout, c = b.findCar(60);
+  const H4 = home(b) ?? w2.m.hideout, c = b.findCar(60);
   if (c) yield* b.board(c);
   b.mem.masked = w2.t - 3;
   if (worth(a.inv) > 12e3 && !taken(b, "wash")) return yield* wash(b);
-  yield* b.travel(H3.x, H3.z + 6, 8, { fast: true });
+  yield* b.travel(H4.x, H4.z + 6, 8, { fast: true });
   return true;
 }
 function away(b) {
   const { w: w2, a } = b, G2 = w2.grid, dx = a.mv.x - b.fx, dz = a.mv.z - b.fz, an = Math.atan2(dz, dx);
   let o2 = [a.mv.x + dx, a.mv.z + dz], bs = -1e9;
-  const H3 = home(b) ?? w2.m.hideout;
+  const H4 = home(b) ?? w2.m.hideout;
   for (let i = 0; i < 16; i++) {
     const t = an + (i % 8 - 3.5) / 3.5 * 1.9, r = i < 8 ? 24 : 42, x = a.mv.x + Math.cos(t) * r, z = a.mv.z + Math.sin(t) * r;
     const p = G2.spot(x, z, 3);
     if (!p) continue;
     const h = G2.h[G2.idx(p[0], p[1])];
     const seen = w2.col.los(b.fx, b.fy + 1.6, b.fz, p[0], h + 1.2, p[1], F_SIGHT);
-    const s = dist2(p[0], p[1], b.fx, b.fz) + (seen ? 0 : 26) + (inCity2(p[0], p[1]) ? 0 : 8) - dist2(p[0], p[1], H3.x, H3.z) * 0.12 + b.rnd(0, 8);
+    const s = dist2(p[0], p[1], b.fx, b.fz) + (seen ? 0 : 26) + (inCity2(p[0], p[1]) ? 0 : 8) - dist2(p[0], p[1], H4.x, H4.z) * 0.12 + b.rnd(0, 8);
     if (s > bs) {
       bs = s;
       o2 = p;
@@ -14889,7 +15274,7 @@ function crimeScan(b) {
   for (const q of w2.actors.values()) {
     if (q.gone || q.st !== OK || q.kind !== "pl" && q.kind !== "guard" || q.team === CRIME) continue;
     const d = b.dist(q.mv.x, q.mv.z), hit = a.lastHit === q.id && w2.t - a.lastHitT < 5;
-    if (d > 95) continue;
+    if (d > 95 || !hit && w2.dold(a, q)) continue;
     const g = q.kind === "guard";
     if (g && q.npc?.tgt !== a.id && !hit) continue;
     if (!hit && !b.sees(q)) continue;
@@ -14935,11 +15320,84 @@ function* evacuate(b, x, z) {
   b.mem.evac = w2.t + 60;
   return true;
 }
-function* lieLow(b) {
-  const { a } = b;
-  const H3 = home(b) ?? b.w.m.hideout;
+function bank(b) {
+  const { w: w2, a } = b, S3 = sitsar(w2.m);
+  let o2 = -1, bs = 42;
+  S3.forEach((s, i) => {
+    const d = b.dist(s.x, s.z);
+    if (d > 42 || Math.abs(s.y - a.mv.y) > 1.2 || b.shunned("bank" + i) || w2.sitsTagen(s.x, s.z, s.y)) return;
+    let folk = 0;
+    for (const q of w2.actors.values()) if (q.kind === "ped" && !q.gone && dist2(q.mv.x, q.mv.z, s.x, s.z) < 9) folk++;
+    const v = d - Math.min(4, folk) * 5;
+    if (v < bs) {
+      bs = v;
+      o2 = i;
+    }
+  });
+  return o2;
+}
+function ombyte(b, max) {
+  const { w: w2, a } = b, L = w2.m.klad.filter((q) => q.t === CRIME);
+  for (const d of own2(w2, "garderob")) L.push({ n: "g" + d.id, pris: 0, x: d.x, y: d.y, z: d.z });
+  let o2 = null, bs = max;
+  for (const q of L) {
+    const d = b.dist(q.x, q.z) + (q.pris ? 12 : 0);
+    if (d < bs && !b.shunned("klad" + q.n) && !/låst|behöver/.test(kladNej(w2, a, q))) {
+      bs = d;
+      o2 = q;
+    }
+  }
+  return o2;
+}
+function* bytOm(b, q) {
+  const { w: w2, a } = b;
+  b.shun("klad" + q.n, 90);
   b.mask(false);
-  yield* b.travel(H3.x, H3.z + 7, 6, { fast: true });
+  const s = b.stand(q.x, q.y + 1, q.z, 2.4);
+  if (!(yield* b.walk(s?.[0] ?? q.x, s?.[1] ?? q.z, s ? 0.5 : 1.8, { run: true, t: 30, stop: () => b.vis }))) return false;
+  if (w2.armed(a)) {
+    const i = a.inv.findIndex((v, j) => j < 6 && !(v && GUNS[v.k]));
+    if (i < 0) return false;
+    command(w2, a, "sel", [i]);
+    yield* b.wait(0.4);
+  }
+  const e = w2.t + 5;
+  while (a.seenT <= OSEDD && w2.t < e) {
+    if (b.vis) return false;
+    b.lookAt(q.x, q.y + 1.2, q.z);
+    yield;
+  }
+  const har = kladsel(a.look).join(), V = STILAR.filter((v) => v.p.join() !== har);
+  command(w2, a, "klad", V[Math.floor(b.rnd(0, V.length - 0.01))].p);
+  if (!a.act) return false;
+  b.say("Jag byter om. Ge mig en sekund.", 90, "crime");
+  while (a.act?.k === "klad") {
+    b.lookAt(q.x, q.y + 1.2, q.z);
+    yield;
+  }
+  return true;
+}
+function* lieLow(b) {
+  if (!b.a.car && b.w.t - b.seen > 4) {
+    const q = ombyte(b, 70);
+    if (q && (yield* bytOm(b, q)) && b.a.wanted < 1) return true;
+  }
+  const { w: w2, a } = b, i = !a.car && w2.t - b.seen > 4 && !w2.players(COP).some((c) => c.st === OK && b.dist(c.mv.x, c.mv.z) < 25) ? bank(b) : -1;
+  b.mask(false);
+  if (i >= 0) {
+    const s = sitsar(w2.m)[i];
+    b.shun("bank" + i, 60);
+    if ((yield* b.use("sitt", i, s.x, s.y + 0.55, s.z, 1.8, { t: 20 })) && a.sits) {
+      b.say("Jag sitter still en stund. De k\xE4nner inte igen mig h\xE4r.", 90, "crime");
+      while (a.sits && a.wanted >= 1) yield;
+      w2.res(a);
+      return true;
+    }
+  }
+  const H4 = home(b) ?? b.w.m.hideout;
+  yield* b.travel(H4.x, H4.z + 7, 6, { fast: true });
+  const g = a.car || b.vis ? null : ombyte(b, 26);
+  if (g && a.wanted >= 1) yield* bytOm(b, g);
   if (!inCity2(a.mv.x, a.mv.z)) return true;
   return yield* b.idle(8);
 }
@@ -15105,7 +15563,7 @@ function copScan(b) {
   for (const q of w2.players(CRIME)) {
     if (q.gone || q.st === DEAD || q.st === JAIL) continue;
     const d = b.dist(q.mv.x, q.mv.z);
-    if (d > (q.car && b.foe !== q.id ? 60 : 115) || !b.sees(q) || !suspect(b, q)) continue;
+    if (d > (q.car && b.foe !== q.id ? 60 : 115) || w2.dold(q, a) || !b.sees(q) || !suspect(b, q)) continue;
     if (R2 && q.st === OK && d > 20 && !(d < 50 && w2.armed(q)) && !(a.lastHit === q.id && w2.t - a.lastHitT < 6)) continue;
     if (q.st === OK) b.foes++;
     const s = d * (q.st === DOWN ? 0.6 : 1) * (a.lastHit === q.id && w2.t - a.lastHitT < 4 ? 0.5 : 1);
@@ -15438,17 +15896,17 @@ function* job(b, id) {
 }
 function* patrol(b) {
   const { w: w2, a } = b, M = b.mind, r = w2.rng;
-  const talk = [...w2.actors.values()].filter((q) => (q.kind === "ped" || q.kind === "buyer") && !q.gone && q.st === OK && q.npc && q.npc.talk < w2.t && b.dist(q.mv.x, q.mv.z) < 24)[0];
+  const talk = [...w2.actors.values()].filter((q) => (q.kind === "ped" || q.kind === "buyer") && !FOLK.has(q.key) && !q.gone && q.st === OK && q.npc && q.npc.talk < w2.t && b.dist(q.mv.x, q.mv.z) < 24)[0];
   if (talk && r.chance(0.55) && !a.car) {
     if (yield* b.use("ask", talk.id, talk.mv.x, talk.mv.y + 1.3, talk.mv.z, 2.3, { t: 12 })) return true;
   }
   const roll = r.next();
-  let x, z, rad = 5;
+  let x, z, rad2 = 5;
   if (roll < 0.4) {
     const n3 = r.pick(w2.m.nav.filter((q) => inCity2(q.x, q.z)));
     x = n3.x;
     z = n3.z;
-    rad = 9;
+    rad2 = 9;
   } else if (roll < 0.65) {
     const v = r.pick(w2.m.villages);
     x = v.buyer.x;
@@ -15460,10 +15918,10 @@ function* patrol(b) {
     M.been.set(q.i, w2.t);
     x = q.c.x;
     z = q.c.z;
-    rad = 16;
+    rad2 = 16;
   }
   const s = w2.grid.spot(x, z, 6);
-  if (!(yield* b.travel(s?.[0] ?? x, s?.[1] ?? z, rad))) return false;
+  if (!(yield* b.travel(s?.[0] ?? x, s?.[1] ?? z, rad2))) return false;
   yield* b.idle(r.range(2, 5));
   return true;
 }
@@ -15953,6 +16411,8 @@ var DAY_LEN = 720;
 var JAIL_T = 45;
 var DOWN_T = 30;
 var RESPAWN_T = 10;
+var UPP = B_JUMP | B_AIM | B_FIRE | B_RELOAD;
+var NN = { x: 0, z: 0 };
 var AWAY = 4;
 var illegal = (k) => (ITEMS[k]?.hot ?? 0) > 0 || !!GUNS[k] || ITEMS[k]?.cat === "ammo" || ["mask", "pickset", "drill", "charge", "knife", "jam", "evid", "cuffs", "ram", "vest1", "vest2"].includes(k);
 var World = class {
@@ -16042,7 +16502,7 @@ var World = class {
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
     for (const c of this.m.cars) {
       const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw);
-      this.addCar(c.k, x, z, c.yaw, c.c ?? this.rng.int(0, 9), !!c.lock);
+      this.addCar(c.k, x, z, c.yaw, c.c ?? carCol(c.k, this.rng), !!c.lock);
     }
     for (const l of this.m.loot) {
       const c = this.addCont("loot", l.x, l.y, l.z, l.r, 10, CIV);
@@ -16085,7 +16545,7 @@ var World = class {
   }
   // ---------- Aktörer ----------
   addActor(kind, team, name, look, x, y, z, yaw) {
-    const a = { id: this.id(), kind, team, name, look, bot: kind !== "pl", slot: 0, key: "", mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: "", draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a = { id: this.id(), kind, team, name, look, bot: kind !== "pl", slot: 0, key: "", mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: "", draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, nyk: null, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a);
     this.mark("A", a.id);
     return a;
@@ -16140,7 +16600,7 @@ var World = class {
         I3[9] = mk("cloth", 60);
         I3[10] = mk("dirty", 2500);
         I3[11] = mk("seed", 4, void 0, "GSXHTX");
-        I3[S_MASK] = mk("mask");
+        I3[12] = mk("mask");
       }
     }
   }
@@ -16487,6 +16947,7 @@ var World = class {
     }
   }
   armed(a) {
+    if (a.sits) return false;
     const k = heldK(a);
     return !!GUNS[k] && k !== "taser";
   }
@@ -16507,7 +16968,7 @@ var World = class {
     for (const b of this.actors.values()) {
       if (b === a || b.st !== OK || b.gone || b.team === CRIME) continue;
       if (b.kind === "buyer" || b.kind === "dealer") continue;
-      if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : 32) && this.sees(b, a, 70)) {
+      if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : FOLK.has(b.key) ? 12 : 32) && this.sees(b, a, 70)) {
         seen = true;
         if (b.team === COP && b.kind === "pl") cop = true;
       }
@@ -16521,9 +16982,9 @@ var World = class {
       a.seenT = 0;
       if (Math.floor(a.wanted) > Math.floor(was)) {
         this.toast(a, `Efterlyst f\xF6r ${what}`, "bad");
-        if (this.once("w" + a.id + what, 30)) this.team(COP, `Efterlyst: ${a.name}, ${what}`, "cop");
+        if (this.once("w" + a.id + what, 30)) this.team(COP, `Efterlyst: ${a.name}, ${what}. ${beskriv(a.look)}.`, "cop");
       }
-    } else if (a.mask && this.once("m" + a.id + what, 40)) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}`, "cop");
+    } else if (a.mask && this.once("m" + a.id + what, 40)) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}. ${beskriv(a.look)}.`, "cop");
   }
   /** Närmaste platsnamn i ord. */
   place(x, z) {
@@ -16570,10 +17031,61 @@ var World = class {
     this.snd("glass", p.x, p.y0 + 1, p.z, 60);
     this.mark("g", i);
   }
+  // ---------- Sitta ----------
+  /** Sätter sig på plats id (se sitsar.ts). Man reser sig genom att gå, hoppa, sikta eller trycka E igen. */
+  sitt(a, id) {
+    const e = urEgetId(id), d = id < 0 ? this.deps.get(e[0]) : null, s = id >= 0 ? sitsar(this.m)[id] : d ? egenSits(d, e[1]) : null;
+    if (!s || a.car || a.sits || this.sitsTagen(s.x, s.z, s.y, a)) return;
+    const m = a.mv, yaw = s.yaw ?? a.yaw;
+    a.sits = { id, x: s.x, y: s.y, z: s.z, yaw, bx: m.x, by: m.y, bz: m.z, t: this.t, still: false };
+    a.mv = newMove(s.x, s.y, s.z);
+    a.mv.st = m.st;
+    a.mv.cr = 0.75;
+    a.yaw = yaw;
+    a.emote = SITTER;
+    a.emT = 1e9;
+    a.rel = 0;
+    a.ads = 0;
+    this.snd("cloth", s.x, s.y + 0.5, s.z, 9);
+  }
+  sitsTagen(x, z, y, me = null) {
+    for (const b of this.actors.values()) if (b !== me && !b.gone && Math.abs(b.mv.x - x) < 0.45 && Math.abs(b.mv.z - z) < 0.45 && Math.abs(b.mv.y - y) < 1) return true;
+    return false;
+  }
+  /** Reser sig: till en ledig fläck framför sitsen, annars bredvid, annars dit man stod innan. */
+  res(a) {
+    const s = a.sits;
+    if (!s) return;
+    a.sits = null;
+    if (a.emote === SITTER) {
+      a.emote = 0;
+      a.emT = 0;
+    }
+    if (Math.abs(a.mv.x - s.x) > 0.5 || Math.abs(a.mv.z - s.z) > 0.5) return;
+    const c = Math.cos(s.yaw), n3 = Math.sin(s.yaw), st2 = a.mv.st;
+    let to = [s.bx, s.by, s.bz];
+    for (const [f, r] of [[0.6, 0], [0.85, 0], [0.5, 0.6], [0.5, -0.6], [0, 0.8], [0, -0.8], [-0.66, 0]]) {
+      const p = { x: s.x - n3 * f + c * r, z: s.z - c * f - n3 * r }, x = p.x, z = p.z;
+      if (this.col.pushOut(p, R, s.by + STEP, s.by + STAND, NN) || !this.col.los(s.x, s.y + 0.95, s.z, x, s.by + 0.95, z, F_MOVE)) continue;
+      const g = this.col.ground(x, z, R * 0.72, s.by + 0.3).y;
+      if (Math.abs(g - s.by) > 0.35) continue;
+      to = [x, g, z];
+      break;
+    }
+    a.mv = newMove(...to);
+    a.mv.st = st2;
+  }
+  /** Den som sitter bland folket utan mask är svår att känna igen, så länge polisen inte redan hade ögonen på en eller kommer riktigt nära. */
+  smalter(a) {
+    return !!a.sits && a.sits.id >= 0 && !a.mask && a.st === OK && !a.act;
+  }
+  dold(a, c) {
+    return this.smalter(a) && a.seenT > 2 && dist2(a.mv.x, a.mv.z, c.mv.x, c.mv.z) > 9;
+  }
   // ---------- Input ----------
   modOf(a) {
     const st2 = a.st !== OK && a.st !== DOWN;
-    return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== "heal" ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, frozen: st2 || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, "gold") > 1, own: 0 };
+    return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== "heal" ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st2 || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, "gold") > 1, own: 0 };
   }
   applyInput(a, i) {
     a.seq = i.s;
@@ -16583,7 +17095,12 @@ var World = class {
     a.pitch = clamp(+i.pitch || 0, -1.55, 1.55);
     a.ay = wrapAngle(+i.ay || 0);
     a.ap = clamp(+i.ap || 0, -1.57, 1.57);
-    if (a.emote && (Math.abs(i.mx) + Math.abs(i.mz) > 0.1 || i.b & ~B_CROUCH)) a.emote = 0;
+    const ror = Math.abs(i.mx) + Math.abs(i.mz) > 0.1;
+    if (a.sits) {
+      if (!ror && !(i.b & UPP)) a.sits.still = true;
+      else if (a.sits.still || this.t - a.sits.t > 0.8) this.res(a);
+      if (a.sits) a.yaw = a.sits.yaw;
+    } else if (a.emote && (ror || i.b & ~B_CROUCH)) a.emote = 0;
     if (a.car) {
       const c = this.cars.get(a.car);
       if (!c) {
@@ -16798,7 +17315,12 @@ var World = class {
     }
     const v = a.inv[S_VEST];
     a.arm = v ? v.d ?? (v.k === "vest2" ? 100 : 50) : 0;
+    if (a.sits && (a.emote !== SITTER || a.st !== OK || a.stun > 0 || a.hands || a.car || a.sits.id < 0 && !this.deps.has(urEgetId(a.sits.id)[0]))) this.res(a);
     if (a.st === OK && a.hurtT > 9 && a.hp < 60) a.hp = Math.min(60, a.hp + 2.2 * dt);
+    if (a.sits && a.hurtT > 5) {
+      a.hp = Math.min(100, a.hp + 3 * dt);
+      a.mv.st = Math.min(1, a.mv.st + dt * 0.2);
+    }
     if (a.st === DOWN) {
       a.stT -= dt;
       if (a.stT <= 0) this.kill(a, this.actors.get(a.lastHit) ?? null, "bleed");
@@ -16811,7 +17333,7 @@ var World = class {
     }
     if (a.wanted > 0) {
       a.seenT += dt;
-      if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1);
+      if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1) * (this.smalter(a) ? 1.8 : 1);
       if (a.wantT <= 0) {
         const got = a.team === CRIME && a.st === OK && a.wanted >= 2 && a.hunt > 3 && this.once("undan" + a.id, 120);
         a.wanted = 0;
@@ -17327,7 +17849,11 @@ var Room = class {
       a.mv.y = v[2] === void 0 ? w2.col.ground(n3(0), n3(1), 0.3, 60).y : n3(2);
       a.mv.vx = a.mv.vz = a.mv.vy = 0;
     } else if (c === "time") w2.time = n3(0) * 720;
-    else if (c === "rain") {
+    else if (c === "wanted") {
+      a.wanted = n3(0);
+      a.wantT = 70 + 40 * n3(0);
+      a.seenT = n3(1);
+    } else if (c === "rain") {
       w2.rainW = n3(0);
       w2.rain = n3(0);
       w2.wet = n3(0) > 0 ? 1 : 0;
@@ -17461,7 +17987,7 @@ var Room = class {
         return (w2.scraps.get(id)?.left ?? 1) <= 0 ? 1 : 0;
       case "h": {
         const h = w2.heists[id];
-        return h ? { st: h.st, amt: h.amt } : null;
+        return h ? { st: h.st, amt: h.amt, ...w2.m.heists[id].k === "evidence" ? { n: w2.evStock } : {} } : null;
       }
       default:
         return void 0;
@@ -17509,7 +18035,7 @@ var Room = class {
   }
   me(c) {
     const a = c.a, w2 = this.w, m = a.mv, q = w2.modOf(a);
-    const o2 = { s: a.seq, m: [m.x, m.y, m.z, m.vx, m.vy, m.vz, m.gr ? 1 : 0, m.cr, m.st, m.sw ? 1 : 0, m.sp ? 1 : 0, m.mt, m.tx, m.ty, m.tz, m.jl ? 1 : 0].map((n3) => Math.round(n3 * 1e4) / 1e4), mod: [r3(q.speed), q.down ? 1 : 0, q.frozen ? 1 : 0, q.noSprint ? 1 : 0], hp: r1(a.hp), arm: Math.round(a.arm), st: a.st, stT: r1(a.stT), stun: r1(a.stun), flash: r1(a.flash), act: a.act ? [a.act.k, a.act.label, r2(a.act.t), r2(a.act.dur)] : 0, rel: r2(a.rel), w: Math.floor(a.wanted), wt: Math.round(a.wantT), car: a.car, seat: a.seat, sel: a.sel, food: Math.round(a.food), prot: r1(a.protect), bl: 0 };
+    const o2 = { s: a.seq, m: [m.x, m.y, m.z, m.vx, m.vy, m.vz, m.gr ? 1 : 0, m.cr, m.st, m.sw ? 1 : 0, m.sp ? 1 : 0, m.mt, m.tx, m.ty, m.tz, m.jl ? 1 : 0].map((n3) => Math.round(n3 * 1e4) / 1e4), mod: [r3(q.speed), q.down ? 1 : 0, q.frozen ? 1 : 0, q.noSprint ? 1 : 0, q.sit ? 1 : 0], hp: r1(a.hp), arm: Math.round(a.arm), st: a.st, stT: r1(a.stT), stun: r1(a.stun), flash: r1(a.flash), act: a.act ? [a.act.k, a.act.label, r2(a.act.t), r2(a.act.dur)] : 0, rel: r2(a.rel), w: Math.floor(a.wanted), wt: Math.round(a.wantT), car: a.car, seat: a.seat, sel: a.sel, food: Math.round(a.food), prot: r1(a.protect), bl: 0 };
     const v = a.car ? w2.cars.get(a.car) : null;
     if (v) o2.c = [v.x, v.y, v.z, v.yaw, v.vx, v.vy, v.vz, v.yr, v.steer, v.gr ? 1 : 0, v.pitch, v.roll].map((n3) => Math.round(n3 * 1e4) / 1e4);
     return o2;
