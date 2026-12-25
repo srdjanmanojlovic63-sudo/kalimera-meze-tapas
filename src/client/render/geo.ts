@@ -21,6 +21,7 @@ export const FL_GROUND = 8;  // mark: blir blöt och speglar
 export const FL_METAL = 16;
 export const FL_NOWET = 32;
 export const FL_PAINT = 64;  // billack: färgen kommer från bilen
+export const FL_WATER = FL_GROUND | FL_NOWET; // vatten: ytor krusar sig, strålar rinner
 export const FL_LAMP = 128;  // billampa: råhetskanalen anger vilken (LAMP * 8)
 export const LAMP = { head: 0, tail: 1, blueA: 2, blueB: 3, back: 4, sign: 5, dash: 6 } as const;
 

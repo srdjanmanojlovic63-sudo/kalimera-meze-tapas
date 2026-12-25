@@ -678,7 +678,7 @@ export class MapBuilder {
     {
       const { x, z } = ta;
       store(ta, x - 14, z + 2, HP, 'falu', 0x7a4a2a, 'TALLMO JAKT & FISKE', 0xffe2a0, 0x3a2c20);
-      const [kx, kz] = this.clear(x + 21, z - 0.8, 4.9, 11.6, 0); this.bld(kx, kz + 2.8, 9, 17, 1, 'church', { y0: this.H(kx, kz + 2.8), gh: 6, h: 6, ridge: 'z', roof: 'gable', roofTint: 0x33383f }); this.prop('steeple', kx, kz - 8.6, 0);
+      const [kx, kz] = this.clear(x + 21, z - 0.8, 4.9, 11.6, 0); this.bld(kx, kz + 2.8, 9, 17, 1, 'church', { y0: this.H(kx, kz + 2.8), gh: 6, h: 6, ridge: 'z', roof: 'gable', roofTint: 0x33383f }); this.prop('steeple', kx, kz - 8.6, 0); this.light(kx, this.H(kx, kz - 8.6) + 2.6, kz - 12, 0xffc88a, 0.9, 9); this.light(kx, this.H(kx, kz - 8.6) + 17.6, kz - 8.6, 0xffc88a, 0.7, 7);
       house(x - 13, z - 15, 1.2, 'falu', 9, 6.6); house(x + 14, z + 21, Math.PI - 0.2, 'falu', 9, 6.6); house(x - 14, z + 20, 1.9, 'falu', 8, 6.4); house(x + 14, z - 22, -0.4, 'villa', 9, 7, 2); house(x - 26, z + 9, HP, 'barn', 12, 8, 1, { gh: 4, h: 4 });
       for (const [dx, dz, a] of [[-24, -4, 0.1], [-25, -9, 0.15], [25, 20, 1.4]] as const) this.prop('logs', x + dx, z + dz, a); this.prop('graves', x + 27, z + 5, 0); this.prop('bench', x + 13, z + 3, -HP); this.prop('well', x + 11, z + 12);
       lamp(x - 6.4, z - 8); lamp(x + 10, z + 7); this.m.cars.push({ x: x - 9, z: z + 13.5, yaw: 0.3, k: 'pickup' }); this.m.loot.push({ x: x - 23, y: ta.y, z: z + 17, r: 0, k: 'tool' }, { x: x + 18, y: ta.y, z: z - 16, r: 1, k: 'weapon' });
@@ -750,7 +750,7 @@ export class MapBuilder {
     for (let i = 0; i < 16; i++) { const road = r.pick(this.m.roads), p = r.pick(road.pts), a = r.range(0, TAU), x = p.x + Math.cos(a) * (road.w / 2 + 4.5), z = p.z + Math.sin(a) * (road.w / 2 + 4.5); if (z < 4 && this.roadDist(x, z) > 3.4 && !this.nearVillage(x, z, 0)) this.m.scraps.push({ id: this.id++, x, y: this.H(x, z), z, r: r.range(0, 6) }); }
     // Åkrar, höbalar
     for (const [x, z] of [[-214, -146], [-130, -140], [-222, -40], [176, -96]] as const) for (let i = 0; i < 4; i++) { const px = x + r.range(-13, 13), pz = z + r.range(-9, 9); if (this.roadDist(px, pz) > 4) this.prop('hay', px, pz, r.range(0, 3)); }
-    this.prop('radiotower', -34, -132, 0); this.light(-34, this.H(-34, -132) + 30, -132, 0xff2020, 1.4, 10, 'red'); this.prop('lighthouse', 176, 236, 0, { y: WATER_Y + 0.6 }); this.light(176, 24, 236, 0xfff0c0, 2, 24, 'always');
+    this.prop('radiotower', -34, -132, 0); this.light(-34, this.H(-34, -132) + 30, -132, 0xff2020, 1.4, 10, 'red'); this.prop('lighthouse', 176, 236, 0, { y: WATER_Y + 0.6 }); this.light(176, 17.4, 236, 0xfff0c0, 1.6, 18, 'always'); this.light(169.7, 2.6, 239.6, 0xffc88a, 0.8, 8); this.light(171.8, 1.4, 230.6, 0xffc88a, 0.5, 7); this.m.loot.push({ x: 170.2, y: WATER_Y + 1.62, z: 233.6, r: 0.4, k: 'weapon', nb: true });
     for (const [x, z, s] of [[176, 238, 1.6], [168, 244, 1], [-150, 236, 1.4], [-160, 244, 0.9], [240, 210, 2], [-246, 214, 2]] as const) this.prop('skerry', x, z, r.range(0, 6), { s, y: WATER_Y - 0.4 });
   }
 

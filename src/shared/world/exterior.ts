@@ -40,7 +40,7 @@ function foot(p: Prop): [number, number, number, number] {
   let a = 9e9, b = -9e9, c = 9e9, d = -9e9; for (const e of L) { if (e[3] > 2.4) continue; const hx = e[5], hz = e[0] === 'c' ? e[5] : e[6]; a = Math.min(a, e[1] - hx); b = Math.max(b, e[1] + hx); c = Math.min(c, e[2] - hz); d = Math.max(d, e[2] + hz); } return a > b ? [0, 0, 0.3, 0.3] : [(a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2];
 }
 const boxOf = (p: Prop, pad = 0): Box => { const [ox, oz, hx, hz] = foot(p), c = Math.cos(p.r), n = Math.sin(p.r); return new Box(p.x + ox * c + oz * n, p.z - ox * n + oz * c, Math.max(0.03, hx + pad), Math.max(0.03, hz + pad), p.r); };
-const FLAT = new Set(['rails', 'runway', 'manhole', 'graffiti', 'puddle', 'walllamp', 'ac', 'treebox', 'pier', 'skerry', 'rwlight']);
+const FLAT = new Set(['rails', 'runway', 'graffiti', 'puddle', 'walllamp', 'ac', 'treebox', 'pier', 'skerry', 'rwlight']);
 
 /** Det som inte fick plats (syns i utvecklingsverktygen). */
 export const MISS: string[] = [];

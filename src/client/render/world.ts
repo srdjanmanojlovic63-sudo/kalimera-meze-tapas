@@ -12,7 +12,8 @@ import { Rng, hash2 } from '../../shared/rng.ts';
 import { worldMaterial, windowMaterial, signMaterial, foliageMaterial, depthMaterial } from './materials.ts';
 import { bushGeometry, leafTexture, rockGeometry, treeGeometry } from './nature.ts';
 import { terrainMeshes, GrassField, GRASS_COL } from './terrain.ts';
-import { skyMesh, waterMesh, rainMesh } from './sky.ts';
+import { butterflyMesh } from './fjaril.ts';
+import { skyMesh, waterMesh, rainMesh, beamMesh } from './sky.ts';
 
 /** En ruta av staden i tre detaljnivåer, plus egna skuggkastare. */
 interface Tile { x: number; z: number; r: number; lv: THREE.Mesh[]; sh: THREE.Mesh[]; at: number; fol?: THREE.Mesh }
@@ -30,14 +31,14 @@ export class WorldView {
   trees = new Map<number, TreeInst>(); rocks = new Map<number, { mesh: THREE.InstancedMesh; i: number; m: THREE.Matrix4 }>();
   private cells: { x: number; z: number; near: THREE.InstancedMesh[]; far: THREE.InstancedMesh[] }[] = [];
   private tiles: Tile[] = [];
-  critters!: Critters; chimneys: CityBuilder['chimneys'] = [];
+  critters!: Critters; chimneys: CityBuilder['chimneys'] = []; brunnar: CityBuilder['brunnar'] = [];
   stats = { verts: 0, chunks: 0, tri: [0, 0, 0] };
 
   constructor(public m: MapData) { this.scene.matrixWorldAutoUpdate = true; }
 
   build(progress?: (t: string) => void): void {
     progress?.('Bygger staden');
-    const cb = new CityBuilder(this.m, this.signs); cb.build(); this.chimneys = cb.chimneys;
+    const cb = new CityBuilder(this.m, this.signs); cb.build(); this.chimneys = cb.chimneys; this.brunnar = cb.brunnar;
     for (const p of this.m.props) if (!NATURE.has(p.t) && !HERDS.has(p.t)) this.prop(cb, p);
     this.wires(cb);
     this.mat.sig = signMaterial(this.signs.tex);
@@ -48,7 +49,7 @@ export class WorldView {
     this.terrain = terrainMeshes(this.m); for (const t of this.terrain) { this.scene.add(t); }
     this.grass = new GrassField(this.m, foliageMaterial(leaf, GRASS_COL), this.scene);
     this.critters = new Critters(this.m, this.scene, this.mat.world, this.mat.depth);
-    this.scene.add(this.sky, this.water, this.rain);
+    this.scene.add(this.sky, this.water, this.rain, butterflyMesh(this.m)); const fyr = this.m.props.find((p) => p.t === 'lighthouse'); if (fyr) this.scene.add(beamMesh(fyr.x, fyr.y + 18.05, fyr.z));
   }
 
   private prop(cb: CityBuilder, p: Prop): void {

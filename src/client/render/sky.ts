@@ -73,3 +73,20 @@ export function rainMesh(n = 5200): THREE.Mesh {
     fragmentShader: 'precision highp float; uniform vec3 uSky; varying float vA; varying vec3 vC; varying float vT; void main(){ gl_FragColor=vec4((uSky*.55+vC)*vA*.42*(1.-vT)*vT*4.,1.); }' });
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 60; return m;
 }
+
+/** Fyrens ljus: två strålar som sveper runt på natten och ett bländsken när de pekar mot kameran. */
+export function beamMesh(x: number, y: number, z: number): THREE.Mesh {
+  const P: number[] = [], I: number[] = [], N = 14; // position = (stråle 0/1 eller 2 för skenet, längs, tvärs)
+  for (let b = 0; b < 2; b++) for (let i = 0; i <= N; i++) { const k = P.length / 3; P.push(b, i / N, -1, b, i / N, 1); if (i < N) I.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+  const k = P.length / 3; P.push(2, -1, -1, 2, -1, 1, 2, 1, 1, 2, 1, -1); I.push(k, k + 1, k + 2, k, k + 2, k + 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I);
+  const mat = new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uO: { value: new THREE.Vector3(x, y, z) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `uniform float uTime,uNight,uRain; uniform vec3 uO; varying vec3 vB; varying float vK;
+      void main(){ float a=uTime*.45+(position.x<1.5?position.x*3.14159:0.); vec3 d=vec3(sin(a),-.02,cos(a)), c=normalize(cameraPosition-uO), p; vB=position;
+        if(position.x<1.5){ float l=.6+position.y*position.y*190.; vec3 q=uO+d*l, v=normalize(cameraPosition-q); float al=abs(dot(d,v)); vec3 s=cross(d,v); s/=max(length(s),.02); p=q+s*position.z*(.32+l*.062); vK=(.45+1.5*pow(max(dot(d,c),0.),6.))*(1.-smoothstep(.985,.999,al))*(1.+uRain*.8); }
+        else { float f=pow(abs(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(c.x,0.,c.z)))),90.); float r=.8+f*7.5; p=uO+c*2.2+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.y+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*position.z)*r; vK=.35+f*2.2; }
+        gl_Position=uNight<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    fragmentShader: /* glsl */ `precision highp float; uniform float uNight; varying vec3 vB; varying float vK;
+      void main(){ float k; if(vB.x<1.5){ float s=1.-vB.z*vB.z; k=s*s*pow(1.-vB.y,1.7)*.30; } else { float r=length(vB.yz); k=max(0.,1.-r); k=k*k*k*.9+max(0.,1.-abs(vB.z)*9.)*pow(max(0.,1.-abs(vB.y)),3.)*.5; }
+        gl_FragColor=vec4(vec3(1.,.90,.68)*k*vK*uNight,1.); }` });
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 58; return m;
+}

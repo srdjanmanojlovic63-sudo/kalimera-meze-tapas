@@ -61,6 +61,8 @@ export interface Chunk { key: string; x: number; z: number; geo: Geo; win: WinGe
 export class CityBuilder {
   /** Pipornas mynningar i världen, för röken. */
   chimneys: { x: number; y: number; z: number; s: number }[] = [];
+  /** Brunnslock i gatan, där det ryker på natten. */
+  brunnar: { x: number; z: number }[] = [];
   chunks = new Map<string, Chunk>();
   /** Takhöjd per 2 m-ruta: används av ljusbakning, regn och karta. */
   constructor(public m: MapData, public signs: SignAtlas) {}
@@ -537,7 +539,10 @@ export class CityBuilder {
       if (i > 0 && i < 4) for (const [z, k] of [[z0 - 1.9, 1], [z1 + 1.9, -1]] as const) { for (let x = xs[i]![0] + 0.5; x < xs[i]![1] - 0.3; x += 0.95) line(x + 0.2, z, 0.5, 2.4); line(k > 0 ? (xs[i]![0] + s.x) / 2 : (xs[i]![1] + s.x) / 2, z + k * 1.9, s.w / 2 - 0.5, 0.34); } } });
     STREETS_H.forEach((s, j) => { for (let i = 0; i < 4; i++) { const x0 = xs[i]![1] + 4.4, x1 = xs[i + 1]![0] - 4.4; for (let x = x0; x < x1 - 1; x += 4.5) line(x + 1, s.z, 2, 0.12); if (j < 3) for (const [x, k] of [[x0 - 1.9, 1], [x1 + 1.9, -1]] as const) { for (let z = zs[j]![0] + 0.5; z < zs[j]![1] - 0.3; z += 0.95) line(x, z + 0.2, 2.4, 0.5); line(x + k * 1.9, k > 0 ? (zs[j]![1] + s.z) / 2 : (zs[j]![0] + s.z) / 2, 0.34, s.w / 2 - 0.5); } } });
     // Brunnslock
-    const r = new Rng(5); for (let i = 0; i < 34; i++) { const v = r.chance(0.5); const x = v ? r.pick(STREETS_V).x + r.pick([-2.2, 2.2]) : r.range(-120, 120), z = v ? r.range(20, 190) : r.pick(STREETS_H).z + r.pick([-2.2, 2.2]); const g = this.chunk(x, z).geo; g.m({ c: 0x3f4347, l: 'metal', r: 0.55, m: true, f: FL_GROUND | 16 }); g.cyl(0.42, 0.42, 0.012, 18, { x, y: 0.002, z, cap: 'top' }); g.m({ c: 0x2a2d30, l: 'mesh', r: 0.6 }); g.cyl(0.33, 0.33, 0.004, 14, { x, y: 0.014, z, cap: 'top' }); }
+    const lock = this.signs.draw('brunnslock', 192, 192, (c) => { const T = Math.PI * 2, C = 96, ring = (q: number, w: number, k: string) => { c.beginPath(); c.arc(C, C, q, 0, T); c.lineWidth = w; c.strokeStyle = k; c.stroke(); }; c.beginPath(); c.arc(C, C, 94, 0, T); c.fillStyle = '#3b4044'; c.fill(); ring(91, 5, '#6d7478'); ring(62, 4, '#646b6f'); c.fillStyle = '#5b6266'; for (let q = 0; q < 5; q++) for (let k = 0; k < 6 + q * 6; k++) { if (q < 2) continue; const a = (k / (6 + q * 6)) * T, d = 12 + q * 11; c.beginPath(); c.arc(C + Math.sin(a) * d, C + Math.cos(a) * d, 3.2, 0, T); c.fill(); }
+      c.fillStyle = '#8b9296'; c.font = '700 19px "Barlow Condensed"'; c.textAlign = 'center'; c.textBaseline = 'middle'; const t = 'NORRHAMN · VATTEN & AVLOPP · 1924 · '; for (let k = 0; k < t.length; k++) { c.save(); c.translate(C, C); c.rotate((k / t.length) * T); c.fillText(t[k]!, 0, -76); c.restore(); }
+      c.strokeStyle = '#8b9296'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(C, C - 19, 5, 0, T); c.moveTo(C, C - 14); c.lineTo(C, C + 20); c.moveTo(C - 10, C - 6); c.lineTo(C + 10, C - 6); c.moveTo(C - 19, C + 6); c.quadraticCurveTo(C - 14, C + 21, C, C + 21); c.quadraticCurveTo(C + 14, C + 21, C + 19, C + 6); c.stroke(); c.fillStyle = '#15181a'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(C + s * 47, C, 4, 7, 0, 0, T); c.fill(); } });
+    const r = new Rng(5); for (let i = 0; i < 34; i++) { const v = r.chance(0.5); const x = v ? r.pick(STREETS_V).x + r.pick([-2.2, 2.2]) : r.range(-120, 120), z = v ? r.range(20, 190) : r.pick(STREETS_H).z + r.pick([-2.2, 2.2]); const ch = this.chunk(x, z), g = ch.geo; this.brunnar.push({ x, z }); g.m({ c: 0x4a4f53, l: 'metal', r: 0.55, m: true, f: FL_GROUND | 16 }); g.cyl(0.45, 0.45, 0.012, 20, { x, y: 0.002, z, cap: 'top' }); g.push().t(x, 0.016, z).ry(i * 1.7).rx(-Math.PI / 2); ch.sig.add(g.M, 0.84, 0.84, lock, 0, 0, true); g.pop(); }
     // Parkeringsrutor
     for (let z = 86; z < 101; z += 4.5) line(-73, z, 5.4, 0.12); for (let z = 86.5; z < 124; z += 3.2) for (const x of [97, 113]) { const g = this.chunk(x, z).geo; g.m({ c: 0xe9e6dc, l: 'paint', f: FL_NOWET }); g.quad([x - 2.4, CURB + 0.01, z + 0.05], [x + 2.4, CURB + 0.01, z + 0.05], [x + 2.4, CURB + 0.01, z - 0.05], [x - 2.4, CURB + 0.01, z - 0.05]); }
   }

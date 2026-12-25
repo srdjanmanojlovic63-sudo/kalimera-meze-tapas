@@ -74,7 +74,12 @@ void main(){
   if(pud>.01){ float t=uTime*1.; vec2 rp=vec2(0.);
     if(uRain>.05&&dist<38.){ for(int i=0;i<2;i++){ vec2 c=vP.xz*(1.6+float(i)*.9)+float(i)*3.7; vec2 id=floor(c); float h=hash12(id); float tt=fract(t*1.1+h); vec2 q=fract(c)-.5-(vec2(hash12(id+3.),hash12(id+7.))-.5)*.5; float r=length(q); float wv=sin((r-tt*.5)*46.)*smoothstep(.09,.0,abs(r-tt*.5))*(1.-tt); rp+=q/max(r,.01)*wv; } }
     N=normalize(mix(N,vec3(rp.x*.18*uRain,1.,rp.y*.18*uRain),pud*.9)); }
-  vec3 a=toLin(vC.rgb*uTint.rgb*(paint?uPaint:vec3(1.)))*ta.rgb*1.25; if(uCarB.z>0.){ float sn=texture(uNoise,vP.xz*.9+vP.y*.7).r; float bk=sat(uCarB.z*1.6-.5+sn*.5); a=mix(a,vec3(.018,.016,.015),bk); if(paint&&bk>.5) ro=.9; }
+  bool water=(fl&40)==40; float foam=0.;
+  if(water){ float t=uTime;
+    if(Ng.y>.6){ vec2 q=vP.xz, w=(texture(uNoise,q*.31+vec2(t*.031,-t*.022)).rg-.5)+(texture(uNoise,q*.83+vec2(-t*.07,t*.055)).gb-.5)*.6; N=normalize(vec3(w.x*.34,1.,w.y*.34)); // yta: krusningar och ljusnät
+      float d=texture(uNoise,q*.42+vec2(t*.026,t*.017)+w*.05).r-texture(uNoise,q*.37-vec2(t*.021,-t*.029)).g; foam=smoothstep(.06,.0,abs(d))*.55*smoothstep(.12,.55,vC.g)*(1.-smoothstep(18.,60.,dist)); }
+    else { float k=texture(uNoise,vec2(vUv.x*1.3+floor(vP.x*3.)*.13+floor(vP.z*3.)*.29,vUv.y*.42-t*.85)).r; if(k<.44) discard; foam=smoothstep(.5,.72,k); } } // stråle: bryts upp och rinner
+  vec3 a=toLin(vC.rgb*uTint.rgb*(paint?uPaint:vec3(1.)))*ta.rgb*1.25; if(water) a=mix(a,vec3(.62,.84,.88),foam*.7); if(uCarB.z>0.){ float sn=texture(uNoise,vP.xz*.9+vP.y*.7).r; float bk=sat(uCarB.z*1.6-.5+sn*.5); a=mix(a,vec3(.018,.016,.015),bk); if(paint&&bk>.5) ro=.9; }
   float mv=texture(uNoise,vP.xz*.017+vP.y*vec2(.021,.013)).r, mv2=texture(uNoise,vP.xz*.0047+.21).g;
   a*=.80+.28*mv+.14*mv2;
   float rr=clamp(ro*tn.b*1.25,.04,1.);
@@ -84,7 +89,7 @@ void main(){
   Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
   float g=(fl&1)!=0?uNight:1.; if((fl&2)!=0){ float k=floor(uTime*9.+vP.x*3.1+vP.z*1.7); g*=.72+.28*step(.22,hash12(vec2(k,3.)))*(.9+.1*sin(uTime*60.)); }
   s.e=(mdl?a*1.6:toLin(vC.rgb))*em*g;
-  if(em>.05){ s.a*=.35; if((fl&1)!=0&&ro<.12) s.a=mix(vec3(.012,.02,.027),s.a,uNight); } // glasrutor: mörka på dagen, tända på natten
+  if(em>.05&&!water){ s.a*=.35; if((fl&1)!=0&&ro<.12) s.a=mix(vec3(.012,.02,.027),s.a,uNight); } // glasrutor: mörka på dagen, tända på natten
   float skyv; vec3 c=shade(s,vP,V,skyv);
   if(ground&&uReflOn>.5&&uPass<.5&&up>.5&&vP.y<.6&&vP.y>-.4){
     vec4 q=uReflM*vec4(vP,1.); vec2 ruv=q.xy/q.w; float rl=clamp(rr*6.5,0.,5.);

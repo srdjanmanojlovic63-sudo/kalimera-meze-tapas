@@ -57,7 +57,7 @@ export class World {
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
     for (const c of this.m.cars) { const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw); this.addCar(c.k, x, z, c.yaw, c.c ?? this.rng.int(0, 9), !!c.lock); }
-    for (const l of this.m.loot) { const c = this.addCont('loot', l.x, l.y, l.z, l.r, 10, CIV); c.lk = l.k; c.t = 0; this.fillLoot(c); }
+    for (const l of this.m.loot) { const c = this.addCont('loot', l.x, l.y, l.z, l.r, 10, CIV); c.lk = l.k; c.t = 0; if (l.nb) c.nb = true; this.fillLoot(c); }
     for (let i = 0; i < 60; i++) this.stepRate(); initNpcs(this);
   }
   id(): number { return this.nid++; }

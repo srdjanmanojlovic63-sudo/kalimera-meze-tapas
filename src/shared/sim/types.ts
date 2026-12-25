@@ -31,7 +31,7 @@ export interface Actor {
 export interface NpcState { home: { x: number; y: number; z: number; yaw: number }; shell: number; path: number; pi: number; dir: number; mood: number; t: number; fx: number; fz: number; tgt: number; robbed: number; talk: number; hold: number }
 
 export type ContK = 'bag' | 'loot' | 'trunk' | 'dep' | 'evid' | 'stash';
-export interface Cont { id: number; k: ContK; x: number; y: number; z: number; yaw: number; s: Slot[]; lk?: string; t: number; ref?: number; team: Team; /** beslagsväska */ ev?: boolean }
+export interface Cont { id: number; k: ContK; x: number; y: number; z: number; yaw: number; s: Slot[]; lk?: string; t: number; ref?: number; team: Team; /** beslagsväska */ ev?: boolean; /** bottar letar inte här */ nb?: boolean }
 
 export interface Plant { g: string; gr: number; w: number; hp: number; x: boolean; f: number }
 export interface DepS extends Dep {
