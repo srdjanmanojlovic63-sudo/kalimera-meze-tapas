@@ -9,7 +9,7 @@ import { WorldView } from './world.ts';
 import { LightVolume } from './lightvol.ts';
 import { ShadowPass } from './shadow.ts';
 import { PostFX } from './post.ts';
-import { setEnvironment } from './env.ts';
+import { GRADE, setEnvironment } from './env.ts';
 import { Fixtures } from './fixtures.ts';
 import { Byten } from './byten.ts';
 import { glassMaterial } from './materials.ts';
@@ -33,6 +33,8 @@ export class Gfx {
   scale = 1; dynamic = true; private ft = 16; private rRT: THREE.WebGLRenderTarget | null = null; private rCam = new THREE.PerspectiveCamera(); private cssW = 1; private cssH = 1; private tq = 0;
   /** Objekt som döljs i speglingen (t.ex. HUD-hjälpare). */
   noReflect: THREE.Object3D[] = [];
+  /** Satt när kameran är nere i en tunnel: bara de här sakerna ritas, i mörker och utan väder. */
+  under: Set<THREE.Object3D> | null = null; private tomt: THREE.Data3DTexture | null = null;
 
   constructor(public canvas: HTMLCanvasElement, public m: MapData, quality: Quality = 'high') {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, depth: false });
@@ -89,10 +91,16 @@ export class Gfx {
     const old = G.uRefl.value; G.uRefl.value = null; const ro = G.uReflOn.value; G.uReflOn.value = 0; this.r.setRenderTarget(this.rRT); this.r.clear(true, true, false); this.r.render(this.scene, v); G.uRefl.value = old; G.uReflOn.value = ro;
     for (const o of hide) o.visible = true; this.world.detail(0); G.uPass.value = 0; G.uClipY.value = -9999;
   }
+  /** Under jord finns varken sol, himmel eller stadens lampor. Bara det egna ljuset och ett svagt, varmt mörker med damm i luften. */
+  private morker(): () => void {
+    if (!this.tomt) { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, 1); t.needsUpdate = true; this.tomt = t; } const n = G.uVolN.value, a = G.uVolA.value, mi = G.uVolMin.value.clone(), iv = G.uVolInv.value.clone(), p = this.cam.position; G.uVolN.value = G.uVolA.value = this.tomt; G.uVolMin.value.set(p.x - 200, p.y - 200, p.z - 200); G.uVolInv.value.setScalar(1 / 400);
+    G.uSunCol.value.set(0, 0, 0); G.uSky.value.set(0.026, 0.034, 0.05); G.uHor.value.set(0.026, 0.031, 0.043); G.uGnd.value.set(0.024, 0.023, 0.027); G.uZen.value.set(0.02, 0.015, 0.012); G.uHaze.value.set(0.03, 0.022, 0.016); G.uFogCol.value.set(0.007, 0.0085, 0.012); G.uFogSun.value.set(0, 0, 0); G.uFog.value.set(0.02, 0.0001, 0, 0); G.uHal.value.w = 0; G.uNight.value = 1; G.uWet.value = G.uRain.value = G.uCloud.value = G.uMoln.value = G.uAurora.value = 0; G.uShOn.value = 0; G.uReflOn.value = 0; GRADE.exposure.value = 1.15; GRADE.sat.value = 1; GRADE.tint.value.set(1.03, 1, 0.96);
+    const gomda = this.scene.children.filter((o) => o.visible && !this.under!.has(o)); for (const o of gomda) o.visible = false; return () => { for (const o of gomda) o.visible = true; G.uShOn.value = 1; G.uVolN.value = n; G.uVolA.value = a; G.uVolMin.value.copy(mi); G.uVolInv.value.copy(iv); };
+  }
   render(dt: number): void {
     this.time += dt; G.uTime.value = this.time; setEnvironment(this.hour, this.rain, this.wet, this.cloud); this.cam.updateMatrixWorld(true); G.uCamP.value.copy(this.cam.position); this.cam.getWorldDirection(G.uCamF.value); this.pickLights(); this.world.rain.visible = this.rain > 0.02;
-    this.r.info.reset(); this.world.update(this.cam.position); this.byten.update(dt, this.cam.position, this.world.lodDist); this.world.critters.update(dt, this.cam.position, this.hour); this.scene.updateMatrixWorld(); this.shadow.render(this.scene, this.cam); this.reflect();
-    this.r.setRenderTarget(this.post.hdr); this.r.clear(true, true, false); G.uMs.value = this.post.opt.msaa > 0 ? 1 : 0; this.r.render(this.scene, this.cam); G.uMs.value = 0; this.post.render(this.cam);
+    this.r.info.reset(); this.world.update(this.cam.position); this.byten.update(dt, this.cam.position, this.world.lodDist); this.world.critters.update(dt, this.cam.position, this.hour); this.scene.updateMatrixWorld(); const upp = this.under ? this.morker() : null; if (!upp) { this.shadow.render(this.scene, this.cam); this.reflect(); }
+    this.r.setRenderTarget(this.post.hdr); this.r.clear(true, true, false); G.uMs.value = this.post.opt.msaa > 0 ? 1 : 0; this.r.render(this.scene, this.cam); G.uMs.value = 0; this.post.render(this.cam); upp?.();
     if (this.dynamic && dt > 0) { this.ft += (Math.min(dt, 0.1) * 1000 - this.ft) * 0.04; if (this.ft > 22 && this.scale > 0.55) { this.scale = Math.max(0.55, this.scale - 0.06); this.ft = 17; this.fit(); } else if (this.ft < 12.5 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.04); this.ft = 15; this.fit(); } }
   }
 }

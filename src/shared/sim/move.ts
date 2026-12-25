@@ -1,6 +1,7 @@
 /** Rörelse till fots. Exakt samma kod körs på servern och i klientens prediktion. */
 import { clamp, damp, fwdX, fwdZ } from '../math.ts';
 import { F_MOVE, toLocal, type CollisionWorld, type Shape } from '../world/collide.ts';
+import { GANG_B, SCHAKT, type Gang } from '../world/gang.ts';
 import { WATER_Y } from '../world/map.ts';
 
 export const TICK = 1 / 30;
@@ -18,10 +19,12 @@ export interface MoveState {
   land: number; // hårdaste landningen sedan sist (för fallskada)
   /** Stege: 0 fri, 1 på stegen, 2 kom ner i hålet med W nere (då betyder W nedåt tills man släpper), −1 nyss avkliven (W räknas inte förrän man släpper eller vänder sig bort) */
   lad: number;
+  /** Nere i en grävd gång: numret på gången, annars 0. I gången betyder lad = 2 att man är på väg ner genom schaktet. */
+  tn: number;
 }
-export const newMove = (x: number, y: number, z: number): MoveState => ({ x, y, z, vx: 0, vy: 0, vz: 0, gr: true, cr: 0, st: 1, sw: false, sp: false, mt: 0, tx: 0, ty: 0, tz: 0, jl: false, land: 0, lad: 0 });
+export const newMove = (x: number, y: number, z: number): MoveState => ({ x, y, z, vx: 0, vy: 0, vz: 0, gr: true, cr: 0, st: 1, sw: false, sp: false, mt: 0, tx: 0, ty: 0, tz: 0, jl: false, land: 0, lad: 0, tn: 0 });
 
-export interface MoveMod { speed: number; down: boolean; frozen: boolean; noSprint: boolean; own: number; /** sitter: kroppen flyttar sig inte alls */ sit?: boolean; /** kan klättra på stegar */ lad?: boolean }
+export interface MoveMod { speed: number; down: boolean; frozen: boolean; noSprint: boolean; own: number; /** sitter: kroppen flyttar sig inte alls */ sit?: boolean; /** kan klättra på stegar */ lad?: boolean; /** tunnelluckor som är reglade för en: 1 den första, 2 den andra */ las?: number }
 export const MOD0: MoveMod = { speed: 1, down: false, frozen: false, noSprint: false, own: 0 };
 
 export const R = 0.32, STEP = 0.5, STAND = 1.8, CROUCH = 1.2, GRAV = 17, JUMP = 5.9;
@@ -62,6 +65,26 @@ function greppa(m: MoveState, i: Input, col: CollisionWorld, mz: number): void {
   if (m.vy > -0.4 || m.vx * m.vx + m.vz * m.vz > 25 || m.y > s.y1 + 0.05 || m.y < s.y0 + 0.3 || lz < (m.y > s.y1 - 0.9 ? -1.1 : -0.75)) return; m.lad = mz > 0.3 && m.y > s.y1 - 0.6 ? 2 : 1; m.vy = 0;
 }
 
+// ---------- Grävda gångar ----------
+/** Så här långt under luckan har man fötterna när man kliver ut. Då har man redan kunnat titta sig omkring med huvudet uppe. */
+const UTKLIV = 1.05;
+/** Så långt kommer man om luckan är reglad: huvudet slår i. */
+export const REGLAD = 1.92;
+/** På stegen i schaktet. Samma känsla som på andra stegar, men väggarna är gångens egna. Falskt = man släppte taget nere på golvet. */
+function schakt(m: MoveState, i: Input, g: Gang, mod: MoveMod, dt: number, mz: number): boolean {
+  const s = g.langs(m.x, m.z), A = s < g.L / 2, k = A ? 0 : g.L, dot = (fwdX(i.yaw) * g.ux + fwdZ(i.yaw) * g.uz) * (A ? -1 : 1), y1 = g.lucka(s), fl = g.golv(k); m.st = clamp(m.st + dt / 11, 0, 1); m.sp = false; m.land = 0; m.vx = m.vz = 0; m.gr = false; m.cr = damp(m.cr, 0, 14, dt); m.x = damp(m.x, g.px(k, 0), 10, dt); m.z = damp(m.z, g.pz(k, 0), 10, dt);
+  const v = mod.down || mod.frozen ? -GLID_V : m.lad === 2 ? -GLID_V * 0.72 : i.b & B_CROUCH ? -GLID_V : mz > 0.3 ? (dot > -0.2 ? UPP_V : -NER_V) : mz < -0.3 ? -NER_V : 0; const y = m.y + v * dt;
+  if (y <= fl) { m.y = fl; m.vy = 0; m.gr = true; m.lad = mz > 0.3 && dot > 0 ? -1 : 0; return true; }
+  if (v > 0 && (mod.las ?? 0) & (A ? 1 : 2) && y > y1 - REGLAD) { m.vy = 0; m.y = Math.max(m.y, y1 - REGLAD); return true; }
+  if (v > 0 && y > y1 - UTKLIV) { m.tn = 0; m.lad = 0; m.mt = 0.3; m.tx = g.px(k, 0); m.ty = y1 + 0.01; m.tz = g.pz(k, 0); m.vy = 0; return true; }
+  m.vy = v; m.y = y; return true;
+}
+/** Golvet och väggarna där nere: man följer golvet och hålls kvar inom det som är grävt. */
+function gangSteg(m: MoveState, g: Gang, dt: number): void {
+  m.x += m.vx * dt; m.z += m.vz * dt; let s = g.langs(m.x, m.z), u = g.sida(m.x, m.z); const [lo, hi] = g.oppen(s), W = GANG_B - R; const a = clamp(s, lo + R * 0.9, Math.max(lo + R * 0.9, hi - R)), b = clamp(u, -W, W);
+  if (a !== s) { const d = m.vx * g.ux + m.vz * g.uz; m.vx -= g.ux * d; m.vz -= g.uz * d; s = a; } if (b !== u) { const d = m.vz * g.ux - m.vx * g.uz; m.vx += g.uz * d; m.vz -= g.ux * d; u = b; } m.x = g.px(s, u); m.z = g.pz(s, u); m.y = g.golv(s); m.vy = 0; m.gr = true; m.sw = false; m.land = 0;
+}
+
 export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveMod = MOD0, dt = TICK): void {
   if (mod.sit) { m.vx = m.vy = m.vz = 0; m.gr = true; m.sp = false; m.mt = 0; m.jl = (i.b & B_JUMP) !== 0; return; }
   if (m.mt > 0) { // klättrar
@@ -71,13 +94,17 @@ export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveM
   }
   const jump = (i.b & B_JUMP) !== 0, fresh = jump && !m.jl; m.jl = jump;
   let mx = clamp(i.mx, -1, 1), mz = clamp(i.mz, -1, 1); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } if (mod.frozen) mx = mz = 0;
-  if (mod.lad && col.stegar.length) {
+  const G = m.tn ? col.gangar.find((q) => q.id === m.tn) : undefined; if (m.tn && !G) { m.vx = m.vy = m.vz = 0; return; } /* gången har inte hunnit fram än */
+  if (G) {
+    const s = G.langs(m.x, m.z), dot = (fwdX(i.yaw) * G.ux + fwdZ(i.yaw) * G.uz) * (s < G.L / 2 ? -1 : 1); if (m.lad < 0 && !(mz > 0.3 && dot > 0.2)) m.lad = 0; if (m.lad < 0) mz = 0;
+    if (m.lad === 0 && mz > 0.3 && dot > 0.6 && !mod.down && G.schakt(s) < SCHAKT && Math.abs(G.sida(m.x, m.z)) < SCHAKT) m.lad = 1; if (m.lad > 0 && schakt(m, i, G, mod, dt, mz)) return;
+  } else if (mod.lad && col.stegar.length) {
     if (m.lad < 0) { const q = mz > 0.3 ? narStege(col, m.x, m.y, m.z, 1.7) : null; if (q && fwdX(i.yaw) * q.s.s + fwdZ(i.yaw) * q.s.c > 0.2) mz = 0; else if (m.gr) m.lad = 0; /* har man släppt taget faller man ända ner */ }
     if (m.lad === 0 && !mod.down && !m.sw) greppa(m, i, col, mz); if (m.lad > 0 && klattra(m, i, col, mod, dt, mz, fresh)) return;
   } else m.lad = 0;
   // Huk: res dig bara om det finns plats
   let want = (i.b & B_CROUCH) !== 0 && !m.sw ? 1 : 0; if (mod.down) want = 1;
-  if (want === 0 && m.cr > 0.01 && col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own) < m.y + STAND) want = 1;
+  if (!G && want === 0 && m.cr > 0.01 && col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own) < m.y + STAND) want = 1;
   m.cr = Math.abs(want - m.cr) < 0.01 ? want : damp(m.cr, want, 14, dt);
   const moving = Math.hypot(mx, mz) > 0.1, fwd = mz > 0.3;
   const sprint = (i.b & B_SPRINT) !== 0 && fwd && moving && !mod.noSprint && !mod.down && want === 0 && !(i.b & B_AIM) && m.st > 0.02 && !m.sw && (m.sp || m.st > 0.18);
@@ -86,6 +113,7 @@ export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveM
   const water = WATER_Y - 1.15; const fx = fwdX(i.yaw), fz = fwdZ(i.yaw); let wx = (fx * mz - fz * mx) * sp, wz = (fz * mz + fx * mx) * sp;
   if (m.sw) { wx *= 0.55; wz *= 0.55; }
   const acc = m.gr || m.sw ? (moving ? 13 : 11) : 2.2; m.vx = damp(m.vx, wx, acc, dt); m.vz = damp(m.vz, wz, acc, dt);
+  if (G) { gangSteg(m, G, dt); return; }
   // Hopp eller klättra över kant
   if (fresh && !mod.down && !mod.frozen) {
     const reach = m.sw ? 3.4 : 1.75; const px = m.x + fx * 0.75, pz = m.z + fz * 0.75; const g = col.ground(px, pz, 0.16, m.y + reach, mod.own); const h = g.y - m.y;

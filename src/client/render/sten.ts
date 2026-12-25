@@ -17,7 +17,7 @@ function ico(d: number): { p: THREE.Vector3[]; t: number[] } {
 }
 
 /** En kropp runt c. d = indelning (20·(d+1)² trianglar), b = kanternas skärpa (stor = vass), mossa 0–1 (0,5 = som marken). bort(y) får vara sann där kroppen ligger under jord. */
-function kropp(g: Geo, c: V3, P: Plan[], d: number, b: number, col: number, mossa: number, ry = 0): void {
+export function kropp(g: Geo, c: V3, P: Plan[], d: number, b: number, col: number, mossa: number, ry = 0): void {
   const { p, t } = ico(d), cs = Math.cos(ry), sn = Math.sin(ry), e = P.map(() => 0), id: number[] = []; g.m({ c: col, l: 'berg', r: mossa });
   const F = (v: THREE.Vector3, R: number) => { let m = -1e9; P.forEach((q, i) => { e[i] = (v.x * q[0] + v.y * q[1] + v.z * q[2]) * R - q[3]; if (e[i]! > m) m = e[i]!; }); let s = 0; for (const x of e) s += Math.exp(b * (x - m)); return m + Math.log(s) / b; };
   for (const v of p) {
@@ -27,7 +27,7 @@ function kropp(g: Geo, c: V3, P: Plan[], d: number, b: number, col: number, moss
   for (let i = 0; i < t.length; i += 3) g.tri(id[t[i]!]!, id[t[i + 1]!]!, id[t[i + 2]!]!);
 }
 /** Runt block: plan åt alla håll på en ellipsoid. */
-function rund(r: Rng, h: V3, n: number, lo = 0.8, hi = 0.99): Plan[] {
+export function rund(r: Rng, h: V3, n: number, lo = 0.8, hi = 0.99): Plan[] {
   const P: Plan[] = [], o = r.range(0, 6); for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - y * y), a = i * 2.39996 + o; const v = new THREE.Vector3(Math.cos(a) * q + r.range(-0.22, 0.22), y + r.range(-0.18, 0.18), Math.sin(a) * q + r.range(-0.22, 0.22)).normalize(); P.push([v.x, v.y, v.z, Math.sqrt((v.x * h[0]) ** 2 + (v.y * h[1]) ** 2 + (v.z * h[2]) ** 2) * r.range(lo, hi)]); } return P;
 }
 /** Kantigt block: sex sidor som lutar lite och några avslagna hörn. ner = hur mycket längre ner det fortsätter (i backen). */

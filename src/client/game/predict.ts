@@ -5,6 +5,7 @@ import { DEPLOY } from '../../shared/data/build.ts';
 import { groundKindAt } from '../../shared/world/map.ts';
 import { stepCar, type CarBody, type CarImpact } from '../../shared/sim/drive.ts';
 import { B_AIM, B_FIRE, B_RELOAD, newMove, noInput, stepMove, TICK, type Input, type MoveMod, type MoveState } from '../../shared/sim/move.ts';
+import { Gang } from '../../shared/world/gang.ts';
 import type { MeRow } from '../../shared/net/proto.ts';
 import type { Sync } from './sync.ts';
 
@@ -17,15 +18,18 @@ export class Predict {
   /** Fart som gått åt till det vi kört omkull, per steg: omspelningen måste räkna likadant fast saken redan är borta. */ private bet: { s: number; f: number }[] = []; private nu = 0;
   constructor(private s: Sync) {}
 
-  private mod(): MoveMod { const m = this.s.me!.mod; return { speed: m[0], down: !!m[1], frozen: !!m[2], noSprint: !!m[3] || this.rel > 0, own: 0, sit: !!m[4], lad: true }; }
+  private mod(): MoveMod { const m = this.s.me!.mod; return { speed: m[0], down: !!m[1], frozen: !!m[2], noSprint: !!m[3] || this.rel > 0, own: 0, sit: !!m[4], lad: true, las: this.s.me!.tn?.[9] ?? 0 }; }
+  /** Gången man är nere i. Servern skickar luckornas lägen och hur långt den är grävd, resten räknas ut här. */
+  gang: Gang | null = null;
+  private underjord(t: number[] | undefined): void { const c = this.s.col; if (!t) { if (this.gang) { this.gang = null; c.gangar = []; } return; } let g = this.gang; if (!g || g.id !== t[0] || g.ax !== t[1] || g.az !== t[3] || g.bx !== t[4] || g.bz !== t[6]) { g = new Gang(t[0]!, [t[1]!, t[2]!, t[3]!], [t[4]!, t[5]!, t[6]!], (x, z) => c.height(x, z)); this.gang = g; c.gangar = [g]; } g.da = t[7]!; g.db = t[8]!; }
   private grip(c: CarBody): number { const k = groundKindAt(this.s.m, c.x, c.z); const g = k === 'asphalt' || k === 'walk' || k === 'concrete' ? 1 : k === 'cobble' ? 0.93 : k === 'dirt' || k === 'gravel' ? 0.82 : 0.68; return g * (1 - this.s.W.wet * 0.16); }
   /** Något löst flög iväg i steget som räknas just nu. */
   tapp(f: number): void { this.bet.push({ s: this.nu, f }); }
   private kor(c: CarBody, i: Input, om: boolean): CarImpact | null { let f = 1; if (om) for (const b of this.bet) if (b.s === i.s) f *= b.f; this.nu = i.s; const h = stepCar(c, i.mx, i.mz, i.b, this.s.col, TICK, this.grip(c)); c.vx *= f; c.vz *= f; return h; }
   /** Svar från servern: ta serverns läge och spela om allt den inte hunnit se. */
   ack(me: MeRow): void {
-    this.pend = this.pend.filter((i) => i.s > me.s); this.shots = this.shots.filter((q) => q > me.s); if (this.bet.length) this.bet = this.bet.filter((b) => b.s > me.s); const m = me.m, v = this.mv, ox = v.x, oy = v.y, oz = v.z; const was = this.alive; this.alive = true;
-    v.x = m[0]!; v.y = m[1]!; v.z = m[2]!; v.vx = m[3]!; v.vy = m[4]!; v.vz = m[5]!; v.gr = !!m[6]; v.cr = m[7]!; v.st = m[8]!; v.sw = !!m[9]; v.sp = !!m[10]; v.mt = m[11]!; v.tx = m[12]!; v.ty = m[13]!; v.tz = m[14]!; v.jl = !!m[15]; v.lad = m[16] ?? 0;
+    this.pend = this.pend.filter((i) => i.s > me.s); this.shots = this.shots.filter((q) => q > me.s); if (this.bet.length) this.bet = this.bet.filter((b) => b.s > me.s); const m = me.m, v = this.mv, ox = v.x, oy = v.y, oz = v.z, tn = v.tn; const was = this.alive; this.alive = true; this.underjord(me.tn);
+    v.x = m[0]!; v.y = m[1]!; v.z = m[2]!; v.vx = m[3]!; v.vy = m[4]!; v.vz = m[5]!; v.gr = !!m[6]; v.cr = m[7]!; v.st = m[8]!; v.sw = !!m[9]; v.sp = !!m[10]; v.mt = m[11]!; v.tx = m[12]!; v.ty = m[13]!; v.tz = m[14]!; v.jl = !!m[15]; v.lad = m[16] ?? 0; v.tn = m[17] ?? 0;
     if (me.s >= this.relSeq) this.rel = me.rel > 0.02 ? me.rel : this.rel > 0.12 ? 0 : this.rel; if (me.s >= this.selSeq) this.sel = me.sel;
     if (me.car && me.seat === 0 && me.c) {
       const info = this.s.cinfo.get(me.car), r = this.s.cars.get(me.car); if (info && r) { const c = me.c, o = this.car, fresh = !o || o.id !== me.car; const b: CarBody = o && !fresh ? o : { id: me.car, k: info.k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, yr: 0, steer: 0, gr: true, flat: false, hp: 1, thr: 0 }; const bx = b.x, by = b.y, bz = b.z, bw = b.yaw; b.x = c[0]!; b.y = c[1]!; b.z = c[2]!; b.yaw = c[3]!; b.vx = c[4]!; b.vy = c[5]!; b.vz = c[6]!; b.yr = c[7]!; b.steer = c[8]!; b.gr = !!c[9]; b.pitch = c[10]!; b.roll = c[11]!; b.hp = r.hp > 0 ? 100 : 0; b.flat = (r.fl & 16) !== 0;
@@ -33,7 +37,7 @@ export class Predict {
       return;
     }
     if (this.car) { this.car = null; this.px = v.x; this.py = v.y; this.pz = v.z; this.ex = this.ey = this.ez = 0; } if (me.car) { this.px = v.x; this.py = v.y; this.pz = v.z; return; }
-    const mod = this.mod(); for (const i of this.pend) stepMove(v, i, this.s.col, mod); v.land = 0; if (!was) { this.px = v.x; this.py = v.y; this.pz = v.z; this.ex = this.ey = this.ez = 0; } else this.fix(ox - v.x, oy - v.y, oz - v.z, 0);
+    const mod = this.mod(); for (const i of this.pend) stepMove(v, i, this.s.col, mod); v.land = 0; if (!was || v.tn !== tn) { /* ner i eller upp ur en tunnel: ingen mjuk övergång */ this.px = v.x; this.py = v.y; this.pz = v.z; this.ex = this.ey = this.ez = 0; } else this.fix(ox - v.x, oy - v.y, oz - v.z, 0);
   }
   private fix(dx: number, dy: number, dz: number, dw: number): void { const l = Math.hypot(dx, dy, dz); if (l > 3.5) { this.ex = this.ey = this.ez = this.eyaw = 0; this.px = this.mv.x; this.py = this.mv.y; this.pz = this.mv.z; if (this.car) { this.pc.x = this.car.x; this.pc.y = this.car.y; this.pc.z = this.car.z; this.pc.yaw = this.car.yaw; } return; } if (l < 1e-5 && Math.abs(dw) < 1e-6) return; this.ex += dx; this.ey += dy; this.ez += dz; this.eyaw += dw; this.px -= dx; this.py -= dy; this.pz -= dz; this.pc.x -= dx; this.pc.y -= dy; this.pc.z -= dz; this.pc.yaw -= dw; }
 

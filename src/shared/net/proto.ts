@@ -2,7 +2,7 @@
 import type { Look } from '../data/look.ts';
 import type { ContK, Team } from '../sim/types.ts';
 
-export const PROTO = 8;
+export const PROTO = 9;
 /** Flaggor för en gestalt. */
 export const AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072, stege: 262144 };
 export const CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
@@ -22,11 +22,11 @@ export interface ActorInfo { id: number; kind: string; team: Team; name: string;
 export interface CarInfo { id: number; k: string; col: number; team: Team; seats: number[]; cont: number }
 export interface PieceInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; g: number; hp: number; st: number; h?: number; team: Team }
 export interface PlantInfo { g: string; gr: number; w: number; hp: number; f: number }
-export interface DepInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: Team; on: boolean; own: number; txt?: string; v?: number; pid?: number; p: number; pl?: (PlantInfo | null)[]; wtr?: number; chg?: number; cn?: number[]; heat?: number; coin?: number; n?: Record<string, number>; job?: number; net?: [number, number] }
+export interface DepInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: Team; on: boolean; own: number; txt?: string; v?: number; pid?: number; p: number; pl?: (PlantInfo | null)[]; wtr?: number; chg?: number; cn?: number[]; heat?: number; coin?: number; n?: Record<string, number>; job?: number; net?: [number, number]; /** tunnellucka: luckan i andra änden och hela meter grävda härifrån (bara för det egna laget) */ lk?: number; dug?: number }
 export interface ContInfo { id: number; k: ContK; x: number; y: number; z: number; yaw: number; lk?: string; full: boolean; ev?: boolean }
 export type SlotRow = 0 | [string, number, (number | null)?, string?];
 export interface Hint { k: string; id: number; label: string; dur: number; x: number; y: number; z: number; bad?: boolean; sub?: string }
-export interface MeRow { s: number; m: number[]; mod: [number, number, number, number, number]; hp: number; arm: number; st: number; stT: number; stun: number; flash: number; act: [string, string, number, number] | 0; rel: number; w: number; wt: number; car: number; seat: number; sel: number; c?: number[]; food: number; prot: number; bl: number }
+export interface MeRow { s: number; m: number[]; mod: [number, number, number, number, number]; hp: number; arm: number; st: number; stT: number; stun: number; flash: number; act: [string, string, number, number] | 0; rel: number; w: number; wt: number; car: number; seat: number; sel: number; c?: number[]; food: number; prot: number; bl: number; /** gången man är nere i: nummer, båda luckorna (x y z), grävt från var ände, reglade luckor */ tn?: number[] }
 export interface TeamRow { id: number; name: string; hp: number; st: number; w: number; x: number; z: number; car: number; bot: boolean }
 export interface VillageInfo { rep: number; dem: Record<string, number>; warn: number; order: { k: string; n: number; bonus: number; t: number } | null; stock?: Record<string, number> }
 export interface BaseInfo { id: number; x: number; z: number; r: number; ev: number; state: string; t: number; src: Record<string, number>; smell?: number; pow?: number; hot?: number }

@@ -21,6 +21,7 @@ import { stepAct } from './uses.ts';
 import { honk, stepBase, type Net } from './base.ts';
 import { stepEcon } from './econ.ts';
 import { addEv, stepPolice } from './police.ts';
+import { gangKoll, gangLas, stepTunnlar } from './tunnel.ts';
 import { FOLK, initNpcs, stepNpc } from './npc.ts';
 import { stepBot } from './bot.ts';
 import { stepTraffic, type AutoDrive } from './traffic.ts';
@@ -133,8 +134,8 @@ export class World {
   dropCont(id: number): void { if (!this.conts.delete(id)) return; this.mark('C', id); for (const a of this.actors.values()) if (a.open === id) a.open = 0; }
   /** Lägger en väska på marken med innehållet. */
   dropBag(items: Slot[], x: number, y: number, z: number, team: number, ev = false): Cont | null {
-    const l = items.filter((s): s is NonNullable<Slot> => !!s); if (!l.length) return null; const g = this.col.ground(x, z, 0.2, y + 0.6); for (const c of this.conts.values()) if (c.k === 'bag' && !c.ev === !ev && Math.hypot(c.x - x, c.z - z) < 1.1 && Math.abs(c.y - g.y) < 0.6 && nItems(c.s) + l.length <= c.s.length) { for (const i of l) { const f = c.s.indexOf(null); c.s[f] = i; } c.t = this.t + 300; this.mark('C', c.id); return c; }
-    const c = this.addCont('bag', x, Math.max(g.y, WATER_Y), z, this.rng.next() * 6.28, Math.max(12, l.length), team); l.forEach((i, k) => (c.s[k] = i)); c.t = this.t + 300; c.ev = ev; return c;
+    const l = items.filter((s): s is NonNullable<Slot> => !!s); if (!l.length) return null; const gg = this.col.gangVid(x, y + 0.5, z), g = gg ? { y: gg.golv(gg.langs(x, z)) } : this.col.ground(x, z, 0.2, y + 0.6); for (const c of this.conts.values()) if (c.k === 'bag' && !c.ev === !ev && Math.hypot(c.x - x, c.z - z) < 1.1 && Math.abs(c.y - g.y) < 0.6 && nItems(c.s) + l.length <= c.s.length) { for (const i of l) { const f = c.s.indexOf(null); c.s[f] = i; } c.t = this.t + 300; this.mark('C', c.id); return c; }
+    const c = this.addCont('bag', x, Math.max(g.y, WATER_Y), z, this.rng.next() * 6.28, Math.max(12, l.length), team); l.forEach((i, k) => (c.s[k] = i)); c.t = this.t + 300; c.ev = ev; if (gg) c.nb = true; return c;
   }
   giveOrDrop(a: Actor, k: string, n: number, d?: number, m?: string): void { const left = give(a, k, n, d, m); this.emit({ e: 'got', to: a.id, k, n: n - left }); if (left > 0) { this.dropBag([mk(k, left, d, m)], a.mv.x + fwdX(a.yaw) * 0.6, a.mv.y, a.mv.z + fwdZ(a.yaw) * 0.6, a.team); this.toast(a, 'Fullt! Resten ligger på marken.', 'bad'); } }
   fillLoot(c: Cont): void {
@@ -205,14 +206,14 @@ export class World {
   dold(a: Actor, c: Actor): boolean { return this.smalter(a) && a.seenT > 2 && dist2(a.mv.x, a.mv.z, c.mv.x, c.mv.z) > 9; }
 
   // ---------- Input ----------
-  modOf(a: Actor): MoveMod { const st = a.st !== OK && a.st !== DOWN; return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== 'heal' ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, 'gold') > 1, own: 0, lad: !a.bot || !!a.kl }; }
+  modOf(a: Actor): MoveMod { const st = a.st !== OK && a.st !== DOWN; return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== 'heal' ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, 'gold') > 1, own: 0, lad: !a.bot || !!a.kl, las: a.mv.tn ? gangLas(this, a) : 0 }; }
   applyInput(a: Actor, i: Input): void {
     a.seq = i.s; a.pb = a.b; a.b = i.b | 0; a.yaw = wrapAngle(+i.yaw || 0); a.pitch = clamp(+i.pitch || 0, -1.55, 1.55); a.ay = wrapAngle(+i.ay || 0); a.ap = clamp(+i.ap || 0, -1.57, 1.57); const ror = Math.abs(i.mx) + Math.abs(i.mz) > 0.1; if (a.sits) { /* går man fram till bänken med W nere ska man inte studsa upp igen */ if (!ror && !(i.b & UPP)) a.sits.still = true; else if (a.sits.still || this.t - a.sits.t > 0.8) this.res(a); if (a.sits) a.yaw = a.sits.yaw; } else if (a.emote && (ror || i.b & ~B_CROUCH)) a.emote = 0;
     if (a.car) {
       const c = this.cars.get(a.car); if (!c) { a.car = 0; return; } if (a.seat === 0 && a.st === OK) { const gr = this.gripAt(c.x, c.z); const h = stepCar(c, a.stun > 0 ? 0 : i.mx, a.stun > 0 ? 0 : i.mz, i.b, this.col, TICK, gr); c.seq = i.s; c.idle = 0; const hn = (i.b & 1024) !== 0; if (hn && !c.horn) honk(this, a, c.x, c.z); c.horn = hn; if (h) this.crash(c, h.v, h.x, h.z, a); this.carHits(c, a); }
       const p = seatPos(c, a.seat); a.mv.x = p.x; a.mv.y = c.y; a.mv.z = p.z; a.mv.vx = c.vx; a.mv.vz = c.vz; a.mv.vy = 0;
     } else { stepMove(a.mv, i, this.col, a.kind === 'pl' ? this.modOf(a) : MOD0); if (a.mv.land > 0) { const v = a.mv.land; a.mv.land = 0; if (v > 12.5) this.hurt(a, (v - 12.5) * 11, null, 'fall', { raw: true }); this.snd('land', a.mv.x, a.mv.y, a.mv.z, 14, clamp(v / 14, 0.3, 1), a.id); } }
-    const v = Math.hypot(a.mv.vx, a.mv.vz); a.noise = Math.max(a.noise, a.car ? 45 : a.mv.lad > 0 && a.mv.vy ? 9 : v > 5 ? 22 : v > 2.6 ? 13 : v > 0.5 ? 4 : 0); stepWeapon(this, a, i);
+    const v = Math.hypot(a.mv.vx, a.mv.vz); a.noise = Math.max(a.noise, a.car ? 45 : a.mv.lad > 0 && a.mv.vy ? 9 : (v > 5 ? 22 : v > 2.6 ? 13 : v > 0.5 ? 4 : 0) * (a.mv.tn ? 0.35 : 1)); stepWeapon(this, a, i);
   }
   gripAt(x: number, z: number): number { const k = groundKindAt(this.m, x, z); const g = k === 'asphalt' || k === 'walk' || k === 'concrete' ? 1 : k === 'cobble' ? 0.93 : k === 'dirt' || k === 'gravel' ? 0.82 : 0.68; return g * (1 - this.wet * 0.16); }
   crash(c: Car, v: number, x: number, z: number, by: Actor | null): void { if (v < 3.5) return; if (this.t - c.hit < 0.25 && v < 8) return; c.hit = this.t; this.snd('crash', x, c.y + 0.6, z, 80, clamp(v / 18, 0.3, 1)); this.fx('sparks', x, c.y + 0.6, z, 60); this.hurtCar(c, v * v * 0.55, by); if (v > 11) for (const s of c.seats) { const a = this.actors.get(s); if (a) this.hurt(a, (v - 11) * 3.2, null, 'crash'); } }
@@ -250,9 +251,9 @@ export class World {
     for (const a of this.actors.values()) {
       if (a.gone) { stepNpc(this, a, dt); continue; } this.vitals(a, dt); if (a.kind !== 'pl') { stepNpc(this, a, dt); continue; }
       if (a.bot) { this.applyInput(a, stepBot(this, a, dt)); } else { let n = 0; a.idle += dt; while (a.q.length && n < 4) { const i = a.q.shift()!; this.applyInput(a, i); a.idle = 0; n++; if (a.q.length <= 1) break; } if (a.idle > 0.4) { const i = noInput(); i.s = a.seq; i.yaw = a.yaw; i.pitch = a.pitch; i.ay = a.ay; i.ap = a.ap; i.b = a.b & B_CROUCH; this.applyInput(a, i); } }
-      stepAct(this, a, dt); this.stepCraft(a, dt); a.hist.push(this.t, a.mv.x, a.mv.y, a.mv.z, a.mv.cr); if (a.hist.length > 90) a.hist.splice(0, 5);
+      if (a.mv.tn || a.tn) gangKoll(this, a); stepAct(this, a, dt); this.stepCraft(a, dt); a.hist.push(this.t, a.mv.x, a.mv.y, a.mv.z, a.mv.cr); if (a.hist.length > 90) a.hist.splice(0, 5);
     }
-    this.stepCars(dt); stepTraffic(this); stepThrown(this, dt); stepFires(this, dt); stepBase(this, dt); stepEcon(this, dt); stepPolice(this, dt);
+    this.stepCars(dt); stepTraffic(this); stepThrown(this, dt); stepFires(this, dt); stepBase(this, dt); if (S % 6 === 0 && this.col.gangar.length) stepTunnlar(this); stepEcon(this, dt); stepPolice(this, dt);
     if (S % 30 === 7) this.second(); if (this.sig.length) { const l = this.sig; this.sig = []; for (const g of l) signals(this, g); }
     if (!this.match.over && this.match.mode === 'match') { const p = this.match.pts; const w = p[1] >= this.match.target ? 1 : p[2] >= this.match.target ? 2 : this.day > this.match.days ? (p[1] >= p[2] ? 1 : 2) : 0; if (w) { this.match.over = w; this.match.overT = 0; this.emit({ e: 'over', w, p: [p[1], p[2]] }); } }
   }
@@ -260,7 +261,7 @@ export class World {
   private vitals(a: Actor, dt: number): void {
     a.hurtT += dt; a.protect = Math.max(0, a.protect - dt); a.stun = Math.max(0, a.stun - dt); a.flash = Math.max(0, a.flash - dt); a.food = Math.max(0, a.food - dt); a.noise = Math.max(0, a.noise - 60 * dt); a.emT = Math.max(0, a.emT - dt); if (a.emote && a.emT <= 0) a.emote = 0; if (a.kind !== 'pl') return; const mk2 = a.inv[S_MASK]?.k === 'mask' && a.team === CRIME; if (a.mask !== mk2) { a.mask = mk2; this.mark('A', a.id); } const v = a.inv[S_VEST]; a.arm = v ? (v.d ?? (v.k === 'vest2' ? 100 : 50)) : 0;
     if (a.sits && (a.emote !== SITTER || a.st !== OK || a.stun > 0 || a.hands || a.car || (a.sits.id < 0 && !this.deps.has(urEgetId(a.sits.id)[0])))) this.res(a); if (a.st === OK && a.hurtT > 9 && a.hp < 60) a.hp = Math.min(60, a.hp + 2.2 * dt); if (a.sits && a.hurtT > 5) { a.hp = Math.min(100, a.hp + 3 * dt); a.mv.st = Math.min(1, a.mv.st + dt * 0.2); } if (a.st === DOWN) { a.stT -= dt; if (a.stT <= 0) this.kill(a, this.actors.get(a.lastHit) ?? null, 'bleed'); } else if (a.st === DEAD) { a.stT -= dt; if (a.stT <= 0 && !this.match.over) this.respawn(a); } else if (a.st === JAIL) { a.stT -= dt; if (a.stT <= 0) this.release(a, false); }
-    if (a.wanted > 0) { a.seenT += dt; if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1) * (this.smalter(a) ? 1.8 : 1); if (a.wantT <= 0) { const got = a.team === CRIME && a.st === OK && a.wanted >= 2 && a.hunt > 3 && this.once('undan' + a.id, 120); a.wanted = 0; a.hunt = 0; if (got) this.score(CRIME, AWAY, 'Skakade av sig polisen'); this.toast(a, got ? `Du skakade av dig polisen. +${AWAY} poäng` : 'Du är inte längre efterlyst', 'good'); } } else a.hunt = 0; if (a.mv.y < -7) { a.mv.y = 2; }
+    if (a.wanted > 0) { a.seenT += dt; if (a.seenT > 6) a.wantT -= dt * (a.seenT > 25 ? 1.6 : 1) * (this.smalter(a) ? 1.8 : 1); if (a.wantT <= 0) { const got = a.team === CRIME && a.st === OK && a.wanted >= 2 && a.hunt > 3 && this.once('undan' + a.id, 120); a.wanted = 0; a.hunt = 0; if (got) this.score(CRIME, AWAY, 'Skakade av sig polisen'); this.toast(a, got ? `Du skakade av dig polisen. +${AWAY} poäng` : 'Du är inte längre efterlyst', 'good'); } } else a.hunt = 0; if (a.mv.y < -7 && !a.mv.tn) { a.mv.y = 2; }
   }
   respawn(a: Actor): void {
     const base = a.team === COP ? this.m.spawns.police : this.m.spawns.crime; let s = base[a.slot % base.length]!; const bed = a.bed ? this.deps.get(a.bed) : null; if (bed && bed.team === a.team) s = { x: bed.x, y: bed.y + 0.1, z: bed.z, yaw: bed.yaw }; else a.bed = 0;

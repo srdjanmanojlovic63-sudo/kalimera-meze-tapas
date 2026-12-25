@@ -1,13 +1,14 @@
 /** Placeringsregler, kollisionsformer och stabilitet för spelarbyggda hus. Körs både på servern och i klientens förhandsvisning. */
 import { APO, APO3, DEPLOY, FLOOR_T, GRADES, PIECES, S, WALL_H, WALL_T, type DepDef, type PieceKind } from '../data/build.ts';
-import { boxShape, CollisionWorld, F_GLASS, F_LADDER, F_MOVE, F_SHOT, F_SOLID, rampShape, separated, triShape, type Shape } from '../world/collide.ts';
+import { boxShape, CollisionWorld, F_GLASS, F_LADDER, F_MOVE, F_NOBUILD, F_SHOT, F_SOLID, rampShape, separated, triShape, type Shape } from '../world/collide.ts';
+import { Gang, GANG_MAX, GANG_MIN } from '../world/gang.ts';
 import { CITY, groundHeight } from '../world/map.ts';
 import type { MapData } from '../world/types.ts';
 import { segDist, wrapAngle } from '../math.ts';
 
 export interface Piece { id: number; k: PieceKind; x: number; y: number; z: number; yaw: number; g: number; hp: number; st: number; b: number; /** ramp: fallhöjd, tak: vilka sidor som är stängda (se roofMask) */ h?: number }
-export interface Dep { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: number; own: number; /** öppen/på */ on?: boolean; txt?: string; v?: number; pid?: number }
-export interface Spot { x: number; y: number; z: number; yaw: number; ok: boolean; why?: string; h?: number; pid?: number }
+export interface Dep { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: number; own: number; /** öppen/på */ on?: boolean; txt?: string; v?: number; pid?: number; /** tunnellucka: luckan i andra änden */ lk?: number }
+export interface Spot { x: number; y: number; z: number; yaw: number; ok: boolean; why?: string; h?: number; pid?: number; /** vad som händer om man ställer den här */ info?: string }
 export interface Edge { x: number; z: number; y: number; yaw: number }
 
 /** Hur högt ett sluttande tak stiger över en ruta. */
@@ -77,7 +78,7 @@ export function roofMask(p: Piece, all: Iterable<Piece>): number {
   return m;
 }
 export function depShapes(d: Dep, def: DepDef = DEPLOY[d.k]!): Shape[] {
-  if (!def.solid && def.at !== 'door') return []; if (def.link) return linkShapes(d, def); if (def.use === 'door' && d.on) return [];
+  if (d.k === 'tunnel') return [boxShape(d.x, d.z, d.y + 0.02, d.y + 1.9, 0.5, 0.5, d.yaw, F_NOBUILD, 'wood', d.id)]; /* stoppar ingen, men inget får byggas ovanpå */ if (!def.solid && def.at !== 'door') return []; if (def.link) return linkShapes(d, def); if (def.use === 'door' && d.on) return [];
   const f = def.mat === 'glass' ? F_MOVE | F_SHOT | F_GLASS : def.at === 'win' ? F_MOVE | (d.k === 'shut' ? F_SHOT | 4 : 0) : F_SOLID; const y0 = def.at === 'ceil' ? d.y - def.h : def.at === 'wall' ? d.y - def.h / 2 : d.y;
   return [boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === 'glass' ? 'glass' : def.mat) ?? 'wood', d.id)];
 }
@@ -158,11 +159,11 @@ function checkFound(s: Spot, k: PieceKind, c: BuildCtx, nearby: Piece[]): void {
   const cs = Math.cos(s.yaw), sn = Math.sin(s.yaw); let lo = 1e9, hi = -1e9; for (const [a, b] of corners(k === 'ftri')) { const h = c.col.height(s.x + a * cs + b * sn, s.z - a * sn + b * cs); lo = Math.min(lo, h); hi = Math.max(hi, h); }
   if (lo < 0.05) { s.ok = false; s.why = 'För nära vattnet'; return; } if (hi > s.y - 0.02) { s.ok = false; s.why = 'Marken sticker upp'; return; } if (s.y - lo > 2.3) { s.ok = false; s.why = 'För brant mark'; return; }
   const z = zoneOk(c.m, s.x, s.z); if (z) { s.ok = false; s.why = z; return; }
-  const own = new Set(nearby.map((p) => p.id)); const r = k === 'ftri' ? 0.95 : 1.42; const o = c.col.overlapBox(s.x, s.z, s.y - 0.4, s.y + 0.6, r, r, s.yaw, F_MOVE, (q) => !own.has(q.own)); if (o) { s.ok = false; s.why = 'Något är i vägen'; return; }
+  const own = new Set(nearby.map((p) => p.id)); const r = k === 'ftri' ? 0.95 : 1.42; const o = c.col.overlapBox(s.x, s.z, s.y - 0.4, s.y + 0.6, r, r, s.yaw, F_MOVE | F_NOBUILD, (q) => !own.has(q.own)); if (o) { s.ok = false; s.why = 'Något är i vägen'; return; }
   if (nearby.some((q) => (q.k === 'fsq' || q.k === 'ftri') && Math.hypot(q.x - s.x, q.z - s.z) < (k === 'ftri' && q.k === 'ftri' ? 1.6 : k === 'ftri' || q.k === 'ftri' ? 2.2 : 2.9))) { s.ok = false; s.why = 'Krockar med en annan grund'; }
 }
 function blocked(s: Spot, k: PieceKind, c: BuildCtx): void {
-  if (!s.ok) return; const pc = new Set<number>(); for (const p of c.pieces) pc.add(p.id); const w = isWall(k); const o = w ? c.col.overlapBox(s.x, s.z, s.y + 0.15, s.y + (k === 'half' || k === 'racke' ? 1 : 2.8), 1.35, 0.06, s.yaw, F_MOVE, (q) => !pc.has(q.own)) : k === 'stairs' ? c.col.overlapBox(s.x, s.z, s.y + 0.3, s.y + 2.4, 1.2, 1.2, s.yaw, F_MOVE, (q) => !pc.has(q.own)) : k === 'ramp' ? c.col.overlapBox(s.x, s.z, s.y - 0.1, s.y + 1.2, 1.3, 1.3, s.yaw, F_MOVE, (q) => !pc.has(q.own)) : c.col.overlapBox(s.x, s.z, s.y - 0.18, s.y + (isRoof(k) ? 1.4 : 0.1), isTri(k) ? 0.8 : 1.3, isTri(k) ? 0.8 : 1.3, s.yaw, F_MOVE, (q) => !pc.has(q.own) && !(q.own >= 1e6));
+  if (!s.ok) return; const pc = new Set<number>(); for (const p of c.pieces) pc.add(p.id); const w = isWall(k); const o = w ? c.col.overlapBox(s.x, s.z, s.y + 0.15, s.y + (k === 'half' || k === 'racke' ? 1 : 2.8), 1.35, 0.06, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : k === 'stairs' ? c.col.overlapBox(s.x, s.z, s.y + 0.3, s.y + 2.4, 1.2, 1.2, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : k === 'ramp' ? c.col.overlapBox(s.x, s.z, s.y - 0.1, s.y + 1.2, 1.3, 1.3, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : c.col.overlapBox(s.x, s.z, s.y - 0.18, s.y + (isRoof(k) ? 1.4 : 0.1), isTri(k) ? 0.8 : 1.3, isTri(k) ? 0.8 : 1.3, s.yaw, F_MOVE, (q) => !pc.has(q.own) && !(q.own >= 1e6));
   if (o) { s.ok = false; s.why = 'Något är i vägen'; return; }
   if (k === 'lucka') { const [x, z] = ut(s, 0, 0.95); if (c.col.overlapBox(x, z, s.y - 2.6, s.y - 0.4, 0.28, 0.3, s.yaw, F_MOVE)) { s.ok = false; s.why = 'Stegen får inte plats under hålet'; } }
 }
@@ -192,7 +193,7 @@ export function checkLink(k: string, c: BuildCtx, x: number, z: number, yaw: num
   const def = DEPLOY[k]!, gate = !!def.use, hw = def.w / 2, cs = Math.cos(yaw), sn = Math.sin(yaw), l = [-1, -0.5, 0, 0.5, 1].map((t) => c.col.height(x + cs * hw * t, z - sn * hw * t)), lo = Math.min(...l), /* mätt från högsta punkten, så att muren aldrig blir låg nog att klättra över */ y = Math.max(...l) - 0.03, s: Spot = { x, y, z, yaw, ok: true }; const bad = (w: string) => { s.ok = false; s.why ??= w; };
   const ds = [...c.deps]; if (!ds.some((d) => d.k === 'cupboard' && Math.hypot(d.x - x, d.z - z) < YARD)) bad(ds.some((d) => d.k === 'cupboard') ? 'För långt från byggskåpet' : 'Ställ ut ett byggskåp först'); if (lo < 0.05) bad('För nära vattnet'); if (y - lo > (gate ? 0.5 : 1.9)) bad(gate ? 'En grind behöver plan mark' : 'För brant mark'); const zo = zoneOk(c.m, x, z); if (zo) bad(zo);
   const walls = new Set<number>(), me = linkEnds({ k, x, z, yaw }); for (const d of ds) { const e = DEPLOY[d.k]; if (!e?.link) continue; walls.add(d.id); const r = Math.hypot(d.x - x, d.z - z); if (r > (def.w + e.w) / 2 + 0.2) continue; if (r < 1.3 && Math.abs(Math.sin(d.yaw - yaw)) < 0.5) bad('Där står redan en mur'); /* inget får stå tvärs genom en grindöppning */ if ((gate || e.use) && crossing(me, linkEnds(d), gate, !!e.use)) bad('Muren hamnar i grindens öppning'); }
-  if (c.col.overlapBox(x, z, y + 0.35, y + def.h - 0.3, hw - 0.1, def.dp / 2, yaw, F_MOVE, (q) => !walls.has(q.own))) bad('Något är i vägen'); return s;
+  if (c.col.overlapBox(x, z, y + 0.35, y + def.h - 0.3, hw - 0.1, def.dp / 2, yaw, F_MOVE | F_NOBUILD, (q) => !walls.has(q.own))) bad('Något är i vägen'); return s;
 }
 /** Korsar två murar varandra mitt i? ga/gb = den delen är en grind. */
 function crossing(a: [number, number][], b: [number, number][], ga: boolean, gb: boolean): boolean {
@@ -207,6 +208,22 @@ function linkSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: number, dx
   const B = best as { e: [number, number]; s: number; d: Dep } | null; if (!B) return hit.shape && hit.shape.own > 0 && ds.some((d) => d.id === hit.shape!.own) ? null : checkLink(k, c, hit.x, hit.z, /* framsidan utåt, bort från den som bygger */ snapYaw(Math.atan2(dx, dz) + rot, null));
   const ux = (hit.x - B.e[0]) * B.s, uz = (hit.z - B.e[1]) * B.s, st = Math.PI / 12; let t = Math.round(wrapAngle(Math.atan2(-uz, ux) - B.d.yaw) / st) * st; if (Math.hypot(ux, uz) < 0.25 || Math.abs(t) > 2.2) t = 0; const yaw = B.d.yaw + t; return checkLink(k, c, B.e[0] + Math.cos(yaw) * hw * B.s, B.e[1] - Math.sin(yaw) * hw * B.s, yaw + (odd(rot) ? Math.PI : 0));
 }
+// ---------- Tunnlar ----------
+/** Närmaste ensamma tunnellucka: den som en ny lucka blir hopkopplad med. */
+export function gangPar(c: Pick<BuildCtx, 'deps'>, x: number, z: number, skip = 0): { d: Dep; l: number } | null { let b: Dep | null = null, bl = 90; for (const d of c.deps) { if (d.k !== 'tunnel' || d.lk || d.id === skip) continue; const l = Math.hypot(d.x - x, d.z - z); if (l < bl) { bl = l; b = d; } } return b && { d: b, l: bl }; }
+type P3 = { x: number; y: number; z: number };
+/** Går det att gräva mellan två luckor? Svarar med hindret, annars null. */
+export function gangNej(c: BuildCtx, a: P3, b: P3): string | null {
+  const l = Math.hypot(a.x - b.x, a.z - b.z); if (l < GANG_MIN) return `Minst ${GANG_MIN} meter från den första luckan`; if (l > GANG_MAX) return `${Math.round(l)} meter till den första luckan. Högst ${GANG_MAX}.`;
+  const g = new Gang(0, [a.x, a.y, a.z], [b.x, b.y, b.z], (x, z) => c.col.height(x, z)); for (let s = 0; s <= g.L; s += 1.5) if (c.col.height(g.px(s, 0), g.pz(s, 0)) < 0.05) return 'Det går inte att gräva under vatten'; if (Math.max(a.y - g.golv(0), b.y - g.golv(g.L)) > 8.5) return 'För stor höjdskillnad';
+  const m = new Map<number, Dep>(); for (const d of c.deps) if (d.k === 'tunnel' && d.lk) m.set(d.id, d); for (const d of m.values()) { const e = m.get(d.lk!); if (e && d.id < e.id && strecken(a, b, d, e) < 2.6) return 'Krockar med en annan tunnel'; } return null;
+}
+/** Kortaste avståndet mellan två sträckor sedda uppifrån. */
+function strecken(a: P3, b: P3, p: P3, q: P3): number {
+  const si = (u: P3, v: P3, w: P3) => Math.sign((v.x - u.x) * (w.z - u.z) - (v.z - u.z) * (w.x - u.x)); if (si(a, b, p) !== si(a, b, q) && si(p, q, a) !== si(p, q, b)) return 0;
+  const d = (o: P3, u: P3, v: P3) => segDist(o.x, o.z, u.x, u.z, v.x, v.z).d; return Math.min(d(a, p, q), d(b, p, q), d(p, a, b), d(q, a, b));
+}
+
 /** Placering av föremål: golv, vägg, tak, dörrkarm eller mark. */
 export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rot: number, reach = 5, /** exakt vridning (servern kontrollerar spelarens val) */ want?: number): Spot | null {
   const def = DEPLOY[k]; if (!def) return null; if (def.link) return linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach); const face = Math.atan2(-dx, -dz); // vänd mot spelaren
@@ -226,11 +243,13 @@ export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: 
     s.yaw = hit.ny >= 0.7 ? snapYaw(face + rot, hit.shape) : s.yaw;
     if (def.at === 'floor' && !indoor && hit.shape) bad('Bygg en grund först'); if (def.at === 'ground' && hit.shape) bad('Måste grävas ner i mark');
   }
+  const tun = k === 'tunnel'; if (tun) { let g = !hit.shape; if (indoor) for (const p of c.pieces) if (p.id === hit.shape!.own && (p.k === 'fsq' || p.k === 'ftri')) g = true; if (!g) bad('Måste ligga på marken eller på en grund'); else if (!hit.shape) { if (hit.ny < 0.88) bad('För brant mark'); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) s.y = Math.max(s.y, c.col.height(s.x + u * 0.45, s.z + v * 0.45) - 0.03); } }
   if (want !== undefined && (def.at === 'ceil' || (def.at !== 'wall' && hit.ny >= 0.7))) s.yaw = want;
   if (!indoor) { const z = zoneOk(c.m, s.x, s.z); if (z && !def.cop) bad(z); if (def.at === 'floor' && !hit.shape && !['box1', 'bedroll', 'wb1', 'planter', 'cupboard', 'dryer'].includes(k)) bad('Bygg en grund först'); }
-  const y0 = def.at === 'ceil' ? s.y - def.h : def.at === 'wall' ? s.y - def.h / 2 : s.y; const o = c.col.overlapBox(s.x, s.z, y0 + 0.06, y0 + Math.max(0.12, def.h - 0.05), def.w / 2 - 0.04, Math.max(0.02, def.dp / 2 - 0.04), s.yaw, F_MOVE); if (o && def.at !== 'wall') bad('Något är i vägen');
+  const y0 = def.at === 'ceil' ? s.y - def.h : def.at === 'wall' ? s.y - def.h / 2 : s.y; const o = c.col.overlapBox(s.x, s.z, y0 + 0.06, y0 + (tun ? 1.85 : Math.max(0.12, def.h - 0.05)), def.w / 2 - 0.04, Math.max(0.02, def.dp / 2 - 0.04), s.yaw, /* mattan får gömma en lucka */ k === 'rug' ? F_MOVE : F_MOVE | F_NOBUILD); if (o && def.at !== 'wall') bad('Något är i vägen');
   if (def.solid) for (const d of c.deps) { const e = DEPLOY[d.k]!; if (e.solid || Math.abs(d.y - s.y) > 0.3 || e.at !== def.at) continue; void e; }
   if (k === 'tap' && !c.m.poles.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 16)) bad('Ingen elstolpe inom 16 meter');
+  if (tun && s.ok) { const q = gangPar(c, s.x, s.z), n = q && gangNej(c, q.d, s); if (n) bad(n); else s.info = q ? `Kopplas ihop med luckan ${Math.round(q.l)} meter bort` : `Första luckan. Sätt nästa ${GANG_MIN} till ${GANG_MAX} meter bort.`; }
   if (def.dp > 0.5 && def.at === 'floor' && k === 'cupboard') { /* skåpets regler kontrolleras av servern */ }
   return s;
 }

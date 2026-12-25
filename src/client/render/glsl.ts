@@ -15,6 +15,8 @@ export const G = {
   uRain: u(0),
   uPass: u(0),           // 0 huvudbild, 1 spegling
   uClipY: u(-9999),
+  /** En öppen lucka: mitten (x, z), golvets höjd och halva sidan, samt vridningen (cos, sin). Golv och mark skärs bort där. */
+  uHal: u(new THREE.Vector4(0, 0, 0, 0)), uHalV: u(new THREE.Vector2(1, 0)),
   uLow: u(0),
   uSunDir: u(new THREE.Vector3(0.4, 0.8, 0.3)),
   uSunCol: u(new THREE.Vector3(3, 2.8, 2.4)),
@@ -67,11 +69,12 @@ precision highp float; precision highp int; precision highp sampler3D; precision
 #define PI 3.14159265
 uniform float uTime, uNight, uWet, uRain, uPass, uClipY, uLow, uCloud, uShPx, uShOn, uReflOn, uAurora, uMoln;
 uniform vec3 uSunDir, uSunCol, uSky, uHor, uGnd, uZen, uHaze, uFogCol, uFogSun, uVolMin, uVolInv, uCamF, uCamP;
-uniform vec4 uFog, uShS, uShT;
+uniform vec4 uFog, uShS, uShT, uHal; uniform vec2 uHalV;
 uniform sampler3D uVolN, uVolA;
 uniform sampler2D uNoise;
 float sat(float x){ return clamp(x,0.,1.); }
 vec3 sat3(vec3 x){ return clamp(x,0.,1.); }
+bool ihal(vec3 p){ if(uHal.w<=0.) return false; vec2 q=p.xz-uHal.xy; q=abs(vec2(q.x*uHalV.x-q.y*uHalV.y,q.x*uHalV.y+q.y*uHalV.x)); return max(q.x,q.y)<uHal.w&&p.y<uHal.z+.06&&p.y>uHal.z-3.2; }
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 toLin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }

@@ -4,6 +4,7 @@
  * Enkelt, snabbt och helt deterministiskt – perfekt för stad, hus och spelarbyggen.
  */
 import { clamp } from '../math.ts';
+import type { Gang } from './gang.ts';
 
 export const SK_BOX = 0, SK_CYL = 1, SK_TRI = 2;
 
@@ -52,6 +53,7 @@ export interface RayHit {
   x: number; y: number; z: number;
   nx: number; ny: number; nz: number;
   shape: Shape | null; // null = terräng
+  /** Träffen är inne i en grävd gång. front = jorden längst in, där man gräver */ gang?: Gang; front?: boolean;
 }
 
 const CELL = 4;
@@ -94,6 +96,8 @@ export class CollisionWorld {
   dynamic: Shape[] = [];
   /** Stegar. De ligger utanför rutnätet, så inget annat märker av dem. */
   stegar: Shape[] = [];
+  /** Grävda gångar under marken. Den som är där nere ser, skjuter och går bara i sin egen gång. */
+  gangar: Gang[] = [];
   /** Lösa saker, efter nummer i kartans lista över rekvisita. */
   losa = new Map<number, LosForm>();
   /** Anropas när en bil kör omkull något löst. broms = så stor del av farten som är kvar efteråt. */
@@ -317,8 +321,12 @@ export class CollisionWorld {
 
   private rayN = { x: 0, y: 0, z: 0 };
 
+  /** Gången som en punkt under marken ligger i. */
+  gangVid(x: number, y: number, z: number): Gang | null { for (const g of this.gangar) if (g.inne(x, y, z)) return g; return null; }
+
   /** Närmaste träff längs strålen (riktningen ska vara normerad). */
   raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number, mask = F_SHOT, ignoreOwn = 0, filter?: (s: Shape) => boolean): RayHit | null {
+    if (this.gangar.length) { const g = this.gangVid(ox, oy, oz); if (g) { const h = g.strale(ox, oy, oz, dx, dy, dz, max); return h && { t: h.t, x: ox + dx * h.t, y: oy + dy * h.t, z: oz + dz * h.t, nx: h.nx, ny: h.ny, nz: h.nz, shape: null, gang: g, front: h.front }; } }
     let best = max, bs: Shape | null = null, found = false, bnx = 0, bny = 0, bnz = 0;
     const st = ++this.stamp;
     const n = this.rayN;

@@ -37,12 +37,12 @@ ${GLSL_COMMON}
 ${GLSL_LIGHT}
 uniform sampler2DArray uAlb, uNrm, uMdl, uMdn; uniform float uTile[44];
 uniform sampler2D uRefl; uniform mat4 uReflM;
-uniform vec4 uTint, uPol[2]; uniform float uGhost, uHit; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
+uniform vec4 uTint, uPol[2]; uniform float uGhost, uHit, uEj; uniform vec3 uPaint; uniform vec4 uCarA, uCarB;
 varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM;
 ${BERG_GLSL}
 ${MARK_GLSL}
 void main(){
-  if(vP.y<uClipY) discard;
+  if(vP.y<uClipY||(uEj<.5&&ihal(vP))) discard;
   int lay=int(vM.x+.5), fl=int(vM.w+.5);
   float em=vM.y/255.; em=em*em*10.;
   float ro=vM.z/255.; bool paint=(fl&64)!=0;
@@ -113,7 +113,7 @@ void main(){
 
 export function worldMaterial(o: { cutout?: boolean; double?: boolean; tint?: boolean; decal?: boolean } = {}): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: uni({ uTint: { value: new THREE.Vector4(1, 1, 1, 1) }, uGhost: { value: 0 }, uHit: { value: 0 }, uPaint: { value: new THREE.Vector3(1, 1, 1) }, uCarA: { value: new THREE.Vector4() }, uCarB: { value: new THREE.Vector4() } }),
+    uniforms: uni({ uTint: { value: new THREE.Vector4(1, 1, 1, 1) }, uGhost: { value: 0 }, uHit: { value: 0 }, /* 1 = skärs inte bort av en öppen lucka */ uEj: { value: 0 }, uPaint: { value: new THREE.Vector3(1, 1, 1) }, uCarA: { value: new THREE.Vector4() }, uCarB: { value: new THREE.Vector4() } }),
     vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG,
     defines: o.cutout ? { CUTOUT: 1 } : {},
     side: o.double || o.cutout ? THREE.DoubleSide : THREE.FrontSide,

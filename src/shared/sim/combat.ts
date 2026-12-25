@@ -12,6 +12,7 @@ import { count, held, heldK, take } from './inv.ts';
 import type { World } from './world.ts';
 import { hurtDep, hurtPiece, waterCan } from './base.ts';
 import { startHeal } from './uses.ts';
+import { grav } from './tunnel.ts';
 
 export const MATS: SurfaceMat[] = ['stone', 'wood', 'metal', 'glass', 'dirt', 'grass', 'flesh', 'cloth', 'water', 'sand'];
 
@@ -31,7 +32,7 @@ export function rayActor(w: World, a: Actor, ox: number, oy: number, oz: number,
   const H = bodyH(cr); const hd = raySphere(ox, oy, oz, d, x + fwdX(a.yaw) * 0.04, y + H - 0.15, z + fwdZ(a.yaw) * 0.04, 0.155); const to = rayCyl(ox, oy, oz, d, x, y + H * 0.45, y + H - 0.3, z, 0.27), lg = rayCyl(ox, oy, oz, d, x, y, y + H * 0.45, z, 0.21); let t = -1, head = false; if (to >= 0) t = to; if (lg >= 0 && (t < 0 || lg < t)) t = lg; if (hd >= 0 && (t < 0 || hd < t + 0.05)) { t = hd; head = true; } return { t, head };
 }
 
-export function matAt(w: World, h: RayHit): SurfaceMat { return h.shape ? h.shape.mat : h.y < WATER_Y ? 'water' : GROUND_SOUND[groundKindAt(w.m, h.x, h.z)]; }
+export function matAt(w: World, h: RayHit): SurfaceMat { return h.shape ? h.shape.mat : h.gang ? 'dirt' : h.y < WATER_Y ? 'water' : GROUND_SOUND[groundKindAt(w.m, h.x, h.z)]; }
 
 function shoot(w: World, a: Actor, k: string, g: GunDef, i: Input): void {
   const e = w.eye(a), rt = clamp(i.rt || w.t, w.t - 0.4, w.t); const sp = gunSpread(g, a.ads, Math.hypot(a.mv.vx, a.mv.vz), a.mv.cr, !a.mv.gr && !a.car, a.spread); const out: number[] = []; const ig = a.car; const taken = new Map<Actor, { d: number; h: boolean; dx: number; dz: number }>();
@@ -73,7 +74,7 @@ export function stepWeapon(w: World, a: Actor, i: Input): void {
     it.d = (it.d ?? 0) - 1; a.cool = 60 / g.rpm; shoot(w, a, k, g, i); if (a.protect > 0) a.protect = 0; return;
   }
   a.rel = 0; const cat = ITEMS[k]?.cat; if (cat === 'med') { if (fresh) startHeal(w, a, k); return; }
-  if (cat === 'throw') { if (fresh && a.cool <= 0 && it) { a.cool = 0.9; throwIt(w, a, k, i); it.n--; if (it.n <= 0) a.inv[a.sel] = null; } return; }
+  if (cat === 'throw') { if (a.mv.tn) { if (fresh) w.toast(a, 'För trångt för att kasta', 'bad'); return; } if (fresh && a.cool <= 0 && it) { a.cool = 0.9; throwIt(w, a, k, i); it.n--; if (it.n <= 0) a.inv[a.sel] = null; } return; }
   if (k === 'can') { if (fire && a.cool <= 0) { a.cool = 0.12; waterCan(w, a, it!); } return; }
   if (k === 'plan' || k === 'wire' || k === 'scanner' || DEPLOY[k] || k === 'pickset' || k === 'drill' || k === 'radio' || k === 'cuffs') return;
   if (a.car) return; const m = MELEE[k] ?? MELEE['']!; if (fire && a.cool <= 0 && a.swing <= 0) { a.cool = m.rate; a.swing = m.rate * 0.42; a.swingK = k; w.emit({ e: 'anim', a: a.id, k: 'swing', x: a.mv.x, z: a.mv.z, r: 80, not: a.bot ? undefined : a.id }); a.noise = Math.max(a.noise, 14); }
@@ -86,6 +87,7 @@ function meleeHit(w: World, a: Actor, i: Input): void {
   const k = heldK(a) === a.swingK ? a.swingK : ''; const m = MELEE[k] ?? MELEE['']!; const e = w.eye(a); dirFrom(i.ay, i.ap, D); const h = w.col.raycast(e.x, e.y, e.z, D.x, D.y, D.z, m.reach + 0.35, F_SHOT); let tw = h ? h.t : m.reach + 0.35, best: Actor | null = null, bh = false;
   for (const b of w.actors.values()) { if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL || (a.team !== CIV && b.team === a.team)) continue; const dx = b.mv.x - a.mv.x, dz = b.mv.z - a.mv.z, d = Math.hypot(dx, dz); if (d > m.reach + 0.25 || Math.abs(b.mv.y - a.mv.y) > 1.4) continue; const an = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - i.ay)); if (an > (d < 0.9 ? 1.1 : 0.55) || d - 0.3 > tw) continue; if (!best || d < tw) { best = b; tw = Math.max(0, d - 0.3); bh = Math.abs(e.y + D.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22; } }
   if (best) { const back = Math.abs(wrapAngle(best.yaw - a.yaw)) < 0.9; w.hurt(best, m.dmg * (bh ? 1.35 : 1) * (k === 'knife' && back ? 2.4 : 1), a, k || 'fist', { head: bh, dx: D.x, dz: D.z }); if (m.stun) best.stun = Math.max(best.stun, m.stun); w.snd('hit_' + m.snd, best.mv.x, best.mv.y + 1.2, best.mv.z, 24); w.fx('blood', best.mv.x, best.mv.y + 1.2, best.mv.z, 40, { dx: D.x, dz: D.z }); return; }
+  if (h?.gang) { if (h.front) { grav(w, a, h, k); return; } w.snd('hit_dirt', h.x, h.y, h.z, 14); w.fx('jord', h.x, h.y, h.z, 24, { dx: h.nx, dz: h.nz }); return; } if (a.mv.tn) { w.snd('whoosh', a.mv.x, a.mv.y + 1.2, a.mv.z, 10, 1, a.bot ? undefined : a.id); return; }
   // Skrothögar är inte solida: kolla dem först
   for (const s of w.m.scraps) { const nd = w.scraps.get(s.id); if (nd && nd.left <= 0) continue; const px = e.x + D.x * Math.min(tw, 1.9), pz = e.z + D.z * Math.min(tw, 1.9); if (Math.hypot(s.x - px, s.z - pz) > 1.05 && Math.hypot(s.x - a.mv.x, s.z - a.mv.z) > 1) continue; if (Math.abs(s.y - a.mv.y) > 1.5) continue; const n = nd ?? { left: SCRAP_AMT, t: 0 }; const amt = Math.min(n.left, m.metal ? Math.round(m.metal * 0.9) + 6 : 5); n.left -= amt; w.scraps.set(s.id, n); w.giveOrDrop(a, 'metal', amt); if (w.rng.chance(0.4)) w.giveOrDrop(a, 'tech', w.rng.int(1, 2)); w.snd('hit_metal', s.x, s.y + 0.4, s.z, 30); w.fx('chips', s.x, s.y + 0.4, s.z, 40, { m: 2 }); if (n.left <= 0) { n.t = w.t + 260; } w.mark('k', s.id); return; }
   if (!h) { w.snd('whoosh', a.mv.x, a.mv.y + 1.2, a.mv.z, 10, 1, a.bot ? undefined : a.id); return; } const mt = matAt(w, h), own = h.shape?.own ?? 0; const hx = h.x + h.nx * 0.05, hz = h.z + h.nz * 0.05;

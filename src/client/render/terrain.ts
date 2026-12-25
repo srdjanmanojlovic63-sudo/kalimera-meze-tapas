@@ -26,7 +26,7 @@ export function terrainMeshes(m: MapData): THREE.Mesh[] {
       varying vec3 vP; varying vec3 vN;
       ${BERG_GLSL}
       void main(){
-        if(vP.y<uClipY) discard;
+        if(vP.y<uClipY||ihal(vP)) discard;
         vec3 Ng=normalize(vN), V=normalize(cameraPosition-vP); float dist=distance(cameraPosition,vP);
         vec2 dx=dFdx(vP.xz), dy=dFdy(vP.xz);
         vec2 jit=(texture(uNoise,vP.xz*.071).rg-.5)*2.2+(texture(uNoise,vP.xz*.31).gb-.5)*.7;
