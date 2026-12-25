@@ -4128,7 +4128,7 @@ function randomLook(seed, plain = false) {
 }
 
 // src/shared/net/proto.ts
-var PROTO = 6;
+var PROTO = 7;
 var AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072 };
 var CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
 
@@ -4425,6 +4425,7 @@ var F_MOVE = 1;
 var F_SHOT = 2;
 var F_SIGHT = 4;
 var F_GLASS = 8;
+var F_LOS = 64;
 var F_SOLID = F_MOVE | F_SHOT | F_SIGHT;
 var CELL = 4;
 var GRID = 176;
@@ -4464,6 +4465,10 @@ var CollisionWorld = class {
   shapes = /* @__PURE__ */ new Map();
   /** Rörliga hinder (fordon). Testas linjärt. */
   dynamic = [];
+  /** Lösa saker, efter nummer i kartans lista över rekvisita. */
+  losa = /* @__PURE__ */ new Map();
+  /** Anropas när en bil kör omkull något löst. broms = så stor del av farten som är kvar efteråt. */
+  onLos = null;
   ci(v) {
     return clamp(Math.floor((v + HALF) / CELL), 0, GRID - 1);
   }
@@ -7311,10 +7316,10 @@ var MapBuilder = class {
       const a = (H4(x + S3, z) - H4(x - S3, z)) / (2 * S3), b = (H4(x, z + S3) - H4(x, z - S3)) / (2 * S3);
       return [a, b, Math.sqrt(a * a + b * b)];
     };
-    const K = [], nara = (x, z, R2) => K.some((q) => dist2(q[0], q[1], x, z) < R2 * q[2]);
+    const K = [], nara2 = (x, z, R2) => K.some((q) => dist2(q[0], q[1], x, z) < R2 * q[2]);
     for (let gz = -292; gz < 200; gz += 5) for (let gx = -292; gx < 294; gx += 5) {
       const x = gx + r.range(-2, 2), z = gz + r.range(-2, 2), k = r.next(), [a, b, l] = luta(x, z), s = r.range(0.72, 1.3) * (l > 1.7 ? 1.25 : 1);
-      if (l < 0.92 || l > 6 || k > 0.75 || H4(x, z) < 0.6 || !free(x, z, 3 * s) || nara(x, z, 6.2)) continue;
+      if (l < 0.92 || l > 6 || k > 0.75 || H4(x, z) < 0.6 || !free(x, z, 3 * s) || nara2(x, z, 6.2)) continue;
       put("klippa", x, z, Math.atan2(-a, -b) + r.range(-0.22, 0.22), { s, h: clamp((Math.atan(l) - 0.88) * 0.8, -0.12, 0.42) });
       K.push([x, z, s]);
     }
@@ -7323,12 +7328,12 @@ var MapBuilder = class {
       const x = r.range(-288, 288), z = r.range(-280, 170), [a, b, l] = luta(x, z), s = r.range(0.32, 0.95);
       if (l > 0.75 || l < 0.04 || H4(x, z) < 0.5) continue;
       const u = Math.max(...[3.5, 6, 9].map((q) => luta(x + a / l * q, z + b / l * q)[2]));
-      if (u < 0.9 || !free(x, z, 1.5) || this.nearVillage(x, z, 2) || nara(x, z, 3.4) || m.trees.some((t) => dist2(t.x, t.z, x, z) < 1.7) || m.rocks.some((q) => dist2(q.x, q.z, x, z) < 3.2)) continue;
+      if (u < 0.9 || !free(x, z, 1.5) || this.nearVillage(x, z, 2) || nara2(x, z, 3.4) || m.trees.some((t) => dist2(t.x, t.z, x, z) < 1.7) || m.rocks.some((q) => dist2(q.x, q.z, x, z) < 3.2)) continue;
       put("boulder", x, z, 0, { s });
       ras++;
     }
     m.trees = m.trees.filter((t) => {
-      if (nara(t.x, t.z, 2.4)) return false;
+      if (nara2(t.x, t.z, 2.4)) return false;
       const l = luta(t.x, t.z)[2];
       if (l > 1.55) return false;
       t.y -= Math.max(0, l - 0.2) * 0.36 * t.s;
@@ -7347,7 +7352,7 @@ var MapBuilder = class {
     let n3 = 0;
     for (let i = 0; i < 6e3 && n3 < 46; i++) {
       const x = r.range(-275, 275), z = r.range(-250, 150), L = r.range(3.6, 6.2), stubbe = n3 % 3 === 2, [a, b, l] = luta(x, z);
-      if (fbm2(x * 0.012, z * 0.012, 3, 41) < 0.05 || l > 0.32 || H4(x, z) < 0.6 || !free(x, z, 3) || this.nearVillage(x, z, 4) || nara(x, z, 6) || F.some((q) => dist2(q[0], q[1], x, z) < 26)) continue;
+      if (fbm2(x * 0.012, z * 0.012, 3, 41) < 0.05 || l > 0.32 || H4(x, z) < 0.6 || !free(x, z, 3) || this.nearVillage(x, z, 4) || nara2(x, z, 6) || F.some((q) => dist2(q[0], q[1], x, z) < 26)) continue;
       const yaw = l > 0.06 ? Math.atan2(b, -a) : r.range(0, TAU), sx = Math.sin(yaw), sz = Math.cos(yaw);
       let ok = true;
       for (let q = -1; q <= 1; q += 0.5) if (!tomt(x + sx * q * L * 0.5, z + sz * q * L * 0.5, 1.5)) ok = false;
@@ -7534,11 +7539,60 @@ var Transports = class {
   }
 };
 
+// src/shared/data/losa.ts
+var LATT = 0.04;
+var LOSA = {
+  // Lätt: far iväg och märks knappt
+  cone: { m: 4e-3, v: LATT, k: "plast", t: [0.2, 0.2, 0.65] },
+  gnome: { m: 4e-3, v: LATT, k: "lera", t: [0.14, 0.14, 0.6] },
+  mower: { m: 0.015, v: LATT, k: "burk", t: [0.28, 0.34, 0.4] },
+  trashbags: { m: 0.01, v: LATT, k: "mjuk" },
+  fishbox: { m: 0.012, v: LATT, k: "plast" },
+  pallet: { m: 0.015, v: LATT, k: "tra" },
+  buoys: { m: 0.015, v: LATT, k: "plast" },
+  nethill: { m: 0.03, v: LATT, k: "mjuk" },
+  lounger: { m: 0.012, v: LATT, k: "tra" },
+  deckchairs: { m: 0.012, v: LATT, k: "tra" },
+  trashcan: { m: 0.02, v: LATT, k: "burk" },
+  barrier: { m: 0.02, v: LATT, k: "burk" },
+  grill: { m: 0.02, v: LATT, k: "burk" },
+  wheelbarrow: { m: 0.02, v: LATT, k: "burk" },
+  scarecrow: { m: 0.015, v: LATT, k: "tra" },
+  newsbox: { m: 0.03, v: LATT, k: "burk" },
+  scooters: { m: 0.03, v: LATT, k: "burk" },
+  lobster: { m: 0.03, v: LATT, k: "tra" },
+  tires: { m: 0.04, v: LATT, k: "mjuk" },
+  barrel: { m: 0.04, v: LATT, k: "burk" },
+  crate: { m: 0.04, v: LATT, k: "tra" },
+  fishstack: { m: 0.04, v: LATT, k: "plast" },
+  kayaks: { m: 0.05, v: 1.5, k: "plast" },
+  beehives: { m: 0.05, v: 1.5, k: "tra" },
+  // Fast i marken: kräver fart
+  parkmeter: { m: 0.035, v: 3, k: "stal" },
+  vagvisare: { m: 0.04, v: 3, k: "stal" },
+  ortsskylt: { m: 0.05, v: 3, k: "stal" },
+  postbox: { m: 0.045, v: 2, k: "burk" },
+  mailboxes: { m: 0.05, v: 2.5, k: "tra" },
+  milkstand: { m: 0.05, v: 2, k: "tra" },
+  picket: { m: 0.05, v: 2, k: "tra" },
+  infoboard: { m: 0.06, v: 3, k: "tra" },
+  roundpole: { m: 0.07, v: 2, k: "tra" },
+  // Tungt: går att köra omkull, men det känns
+  bikerack: { m: 0.07, v: 3, k: "stal" },
+  bikerow: { m: 0.09, v: 3, k: "stal" },
+  hydrant: { m: 0.1, v: 5, k: "stal" },
+  planter: { m: 0.1, v: 2.5, k: "tra" },
+  hay: { m: 0.12, v: 1.5, k: "mjuk" },
+  cabledrum: { m: 0.13, v: 2, k: "tra" }
+};
+var losBroms = (m, two) => 1 - Math.min(0.6, m * (two ? 6 : 1));
+
 // src/shared/world/solid.ts
 var OWN_DOOR = 1e6;
 var OWN_PANE = 11e5;
 var OWN_TREE = 12e5;
 var OWN_ROCK = 13e5;
+var OWN_LOS = 14e5;
 function buildSolid(m) {
   const col = new CollisionWorld((x, z) => groundHeight(m, x, z));
   for (const b of m.buildings) {
@@ -7572,11 +7626,24 @@ function buildSolid(m) {
       if (p < L - 0.01) part(p, L, 0, w2.h);
     }
   }
-  for (const p of m.props) {
+  for (const [i, p] of m.props.entries()) {
     const q = PROP_COL[p.t];
     if (!q) continue;
     const list2 = typeof q === "function" ? q(p) : q;
     const c = Math.cos(p.r), n3 = Math.sin(p.r);
+    const L = LOSA[p.t];
+    if (L) {
+      const own3 = OWN_LOS + i, s = [];
+      for (const k of list2) {
+        const wx = p.x + k[1] * c + k[2] * n3, wz = p.z - k[1] * n3 + k[2] * c;
+        if (k[0] === "b") s.push(boxShape(wx, wz, p.y + k[3], p.y + k[4], k[5], k[6], p.r, (k[8] ?? F_SOLID) | F_LOS, k[7], own3));
+        else if (k[0] === "c") s.push(cylShape(wx, wz, p.y + k[3], p.y + k[4], k[5], (k[7] ?? F_SOLID) | F_LOS, k[6], own3));
+      }
+      if (!s.length && L.t) s.push(boxShape(p.x, p.z, p.y, p.y + L.t[2], L.t[0], L.t[1], p.r, F_LOS, "metal", own3));
+      for (const f of s) col.add(f);
+      if (s.length) col.losa.set(i, { m: L.m, v: L.v, s });
+      continue;
+    }
     for (const k of list2) {
       const wx = p.x + k[1] * c + k[2] * n3, wz = p.z - k[1] * n3 + k[2] * c;
       if (k[0] === "b") {
@@ -7827,6 +7894,20 @@ function carShape(c) {
   return boxShape(c.x, c.z, c.y + 0.18, c.y + d.h, d.hw, d.hl, c.yaw, F_MOVE | F_SHOT, "metal", c.id);
 }
 var carSpeed = (c) => c.vx * fwdX(c.yaw) + c.vz * fwdZ(c.yaw);
+var nara = [];
+var losa = [];
+function losaNara(col, c, r) {
+  losa.length = 0;
+  if (!col.losa.size) return losa;
+  for (const s of col.query(c.x - r, c.z - r, c.x + r, c.z + r, nara)) if (s.f & F_LOS) losa.push(s);
+  return losa;
+}
+function nuddar(c, s, hw, hl) {
+  const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+  if (s.k !== SK_CYL) return satOverlap(c.x, c.z, hw, hl, cs, sn, s);
+  const dx = s.x - c.x, dz = s.z - c.z, qx = Math.max(Math.abs(dx * cs - dz * sn) - hw, 0), qz = Math.max(Math.abs(dx * sn + dz * cs) - hl, 0);
+  return qx * qx + qz * qz < s.hx * s.hx;
+}
 function stepCar(c, mx, mz, b, col, dt, grip = 1) {
   const d = CARS[c.k];
   const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), rx = -fz, rz = fx;
@@ -7866,10 +7947,21 @@ function stepCar(c, mx, mz, b, col, dt, grip = 1) {
   let hit = null;
   const v = Math.hypot(c.vx, c.vz), steps = Math.max(1, Math.ceil(v * dt / 0.35)), sd = dt / steps;
   const cs = carCircles(c.k);
+  const los = v > 0.03 ? losaNara(col, c, d.hl + 0.8 + v * dt) : null;
   for (let k = 0; k < steps; k++) {
     c.x += c.vx * sd;
     c.z += c.vz * sd;
     const ax2 = fwdX(c.yaw), az2 = fwdZ(c.yaw);
+    if (los?.length) for (const s of los) {
+      if (!col.shapes.has(s.id) || s.y1 < c.y + 0.06 || s.y0 > c.y + d.h * 0.85) continue;
+      const i = s.own - OWN_LOS, q = col.losa.get(i);
+      if (c.vx * c.vx + c.vz * c.vz < q.v * q.v || !nuddar(c, s, d.hw * 0.98, d.hl * 0.99)) continue;
+      const f = losBroms(q.m, d.two);
+      for (const e of q.s) col.remove(e);
+      col.onLos?.(i, c, f);
+      c.vx *= f;
+      c.vz *= f;
+    }
     for (const o2 of cs) {
       pt.x = c.x + ax2 * o2;
       pt.z = c.z + az2 * o2;
@@ -9658,8 +9750,8 @@ var WalkGrid = class {
     const l = this.near(x, z), hi = sea ? WATER_Y + 2.6 : t + 2.4, lo = sea ? WATER_Y + 2.2 : t + 1;
     for (const q of l) {
       const top = col.topAt(q, x, z);
-      if (top > y && top < hi && col.overlapXZ(q, x, z, 0.08) && q.own < 1e6) {
-        if (top <= lo || q.own > 0) y = Math.max(y, top);
+      if (top > y && top < hi && col.overlapXZ(q, x, z, 0.08) && (q.own < 1e6 || q.own >= OWN_LOS)) {
+        if (top <= lo || q.own > 0 && q.own < 1e6) y = Math.max(y, top);
       }
     }
     this.h[k] = y;
@@ -12194,7 +12286,7 @@ function meleeHit(w2, a, i) {
     }
     return;
   }
-  if (own3 >= OWN_ROCK && (m.stone || m.metal)) {
+  if (own3 >= OWN_ROCK && own3 < OWN_LOS && (m.stone || m.metal)) {
     const id = own3 - OWN_ROCK, r = w2.m.rocks.find((q) => q.id === id);
     const n3 = w2.rocks.get(id) ?? { left: Math.round(ROCK_AMT * (r?.s ?? 1)), t: 0 };
     const amt = Math.min(n3.left, r?.k === "metal" ? m.metal : m.stone);
@@ -12251,7 +12343,7 @@ function stepThrown(w2, dt) {
           o2.z = h.z + h.nz * 0.07;
           if (o2.k === "molotov") boom = true;
           else if (o2.k === "charge") {
-            o2.stuck = h.shape?.own || -1;
+            o2.stuck = h.shape && !(h.shape.f & F_LOS) && h.shape.own || -1;
             o2.t = 6;
             w2.snd("stick", o2.x, o2.y, o2.z, 20);
             const by2 = w2.actors.get(o2.own);
@@ -12330,6 +12422,11 @@ function explode(w2, x, y, z, by, pow, stuck = 0) {
     const d = Math.max(0, Math.hypot(s.x - x, s.z - z) - Math.min(s.hx, s.hz) * 0.7);
     if (d > 3 || s.y0 > y + 2.6 || s.y1 < y - 1.6) continue;
     seen.add(s.own);
+    if (s.f & F_LOS) {
+      const i = s.own - OWN_LOS, l = Math.hypot(s.x - x, s.z - z) || 1, v = 11 * pow * (1 - d / 5) / (1 + 7 * w2.col.losa.get(i).m);
+      w2.falla(i, (s.x - x) / l * v, v * 0.65, (s.z - z) / l * v, null);
+      continue;
+    }
     hitOwn(w2, s.own, 240 * pow * (1 - d / 3.4), "boom", by, x, y, z);
   }
   for (const d of [...w2.deps.values()]) if (!seen.has(d.id) && Math.hypot(d.x - x, d.y - y, d.z - z) < 2.8) hurtDep(w2, d.id, 240 * pow, "boom", by);
@@ -13027,12 +13124,16 @@ var Pilot = class {
   D;
   n = 0;
   /** Samlar allt som bilen kan krocka med i närheten. */
-  sense(R2, skip = 0) {
+  sense(R2, skip = 0, genom = 0) {
     const { w: w2, c, D: D6, cs } = this, col = w2.col;
     const deck = c.y - col.height(c.x, c.z) > 0.6;
     const S3 = [], tight = /* @__PURE__ */ new Set();
     for (const s of col.query(c.x - R2, c.z - R2, c.x + R2, c.z + R2, tmp)) {
       if (!(s.f & F_MOVE) || s.own === c.id || w2.cars.has(s.own)) continue;
+      if (genom && s.f & F_LOS) {
+        const q = col.losa.get(s.own - OWN_LOS);
+        if (q.m <= 0.06 && genom > q.v + 1.5) continue;
+      }
       const nx = clamp(s.x, c.x - R2, c.x + R2), nz = clamp(s.z, c.z - R2, c.z + R2), y = deck ? c.y : col.height(nx, nz);
       if (s.y1 + Math.abs(s.slope) < Math.min(y, c.y) + 0.3) continue;
       S3.push(s);
@@ -13262,7 +13363,7 @@ function* driveTo(b, x, z, r, o2) {
       let top = Math.min(D6.top * 0.94, o2.fast ? out ? 25 : 18.5 : out ? 17 : 12.5);
       if (sight) top = ch.car ? Math.min(D6.top, Math.hypot(ch.mv.vx, ch.mv.vz) + 3 + cd * 0.35) : Math.min(20, cd * 0.9);
       else top = T.limit(s, top);
-      pl.sense(9 + Math.min(26, sp * 1.5), sight ? ch.car || ch.id : 0);
+      pl.sense(9 + Math.min(26, sp * 1.5), sight ? ch.car || ch.id : 0, (o2.fast || ch) && !D6.two ? sp : 0);
       const f = { x: c.x, z: c.z, yaw: c.yaw, v, st: c.steer, s }, n3 = 12;
       const back = wrapAngle(yawTo(c.x, c.z, ...aimAt(T, s + 4)) - c.yaw);
       man = false;
@@ -16411,6 +16512,7 @@ var DAY_LEN = 720;
 var JAIL_T = 45;
 var DOWN_T = 30;
 var RESPAWN_T = 10;
+var LIGGER = 150;
 var UPP = B_JUMP | B_AIM | B_FIRE | B_RELOAD;
 var NN = { x: 0, z: 0 };
 var AWAY = 4;
@@ -16478,6 +16580,8 @@ var World = class {
   dirty = /* @__PURE__ */ new Set();
   feed = [];
   onCmd = null;
+  /** Lösa saker som ligger omkull: nummer i kartans rekvisita → när de får resas igen. */
+  valt = /* @__PURE__ */ new Map();
   /** Elnäten som finns just nu */
   nets = /* @__PURE__ */ new Map();
   /** Senaste markeringarna på kartan, så att även bottar kan höra dem. */
@@ -16499,6 +16603,7 @@ var World = class {
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 }));
     this.ext = this.m.extracts.map(() => ({ st: "idle", t: 0, by: 0, sum: 0 }));
     this.trans = new Transports(this.m, this.col);
+    this.col.onLos = (i, c) => this.falla(i, c.vx, 0, c.vz, this.cars.get(c.id) ?? null);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
     for (const c of this.m.cars) {
       const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw);
@@ -16545,7 +16650,7 @@ var World = class {
   }
   // ---------- Aktörer ----------
   addActor(kind, team, name, look, x, y, z, yaw) {
-    const a = { id: this.id(), kind, team, name, look, bot: kind !== "pl", slot: 0, key: "", mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: "", draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, nyk: null, lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
+    const a = { id: this.id(), kind, team, name, look, bot: kind !== "pl", slot: 0, key: "", mv: newMove(x, y, z), yaw, pitch: 0, ay: yaw, ap: 0, b: 0, pb: 0, hp: 100, arm: 0, st: OK, stT: 0, stun: 0, flash: 0, bleed: 0, hurtT: 99, inv: Array.from({ length: INV }, () => null), sel: -1, cool: 0, rel: 0, spread: 0, swing: 0, swingK: "", draw: 0, ads: 0, q: [], seq: 0, idle: 0, hist: [], act: null, car: 0, seat: 0, wanted: 0, wantT: 0, seenT: 99, hunt: 0, mask: false, hands: false, cuffs: 0, craft: [], open: 0, bed: 0, stats: { down: 0, deaths: 0, arr: 0, earn: 0, seized: 0, built: 0, heist: 0 }, emote: 0, emT: 0, sits: null, maskT: -9, nyk: null, vard: [], lamp: false, lastHit: 0, lastHitT: -99, noise: 0, protect: 0, fx: 0, npc: null, ai: null, gone: false, speedM: 1, food: 0 };
     this.actors.set(a.id, a);
     this.mark("A", a.id);
     return a;
@@ -17155,6 +17260,56 @@ var World = class {
       if (a) this.hurt(a, (v - 11) * 3.2, null, "crash");
     }
   }
+  /** Något löst har blivit påkört eller bortsprängt: hindret är borta och alla i närheten får se det flyga. */
+  falla(i, vx, vy, vz, c) {
+    const q = this.col.losa.get(i);
+    if (!q || this.valt.has(i)) return;
+    const p = this.m.props[i], r = (n3) => Math.round(n3 * 100) / 100;
+    for (const s of q.s) this.col.remove(s);
+    this.valt.set(i, this.t + LIGGER);
+    this.grid.dirty(p.x, p.z, Math.max(2, (p.w ?? 1) / 2 + 1));
+    this.mark("l", i);
+    this.emit({ e: "valt", i, x: p.x, y: p.y, z: p.z, vx: r(vx), vy: r(vy), vz: r(vz), c: c?.id ?? 0, r: 140 });
+    if (!c) return;
+    const v2 = vx * vx + vz * vz;
+    c.t = this.t;
+    if (v2 > 16) this.hurtCar(c, v2 * q.m * (CARS[c.k].two ? 1.6 : 0.8), null);
+    const a = this.actors.get(c.seats[0]);
+    if (!a || a.team !== CRIME || v2 < 25) return;
+    a.vard = a.vard.filter((t) => this.t - t < 12);
+    a.vard.push(this.t);
+    if (a.vard.length >= 3 && a.wanted < 1) {
+      a.vard = [];
+      this.crime(a, 1, "v\xE5rdsl\xF6s k\xF6rning");
+    }
+  }
+  /** Reser det som ligger omkull, när ingen är i närheten och ser det. */
+  resLosa() {
+    for (const [i, t] of this.valt) {
+      if (this.t < t) continue;
+      const p = this.m.props[i], q = this.col.losa.get(i);
+      if (this.actorNear(p.x, p.z, 48) || this.upptaget(q)) {
+        this.valt.set(i, this.t + 10);
+        continue;
+      }
+      this.valt.delete(i);
+      for (const s of q.s) this.col.add(s);
+      this.grid.dirty(p.x, p.z, Math.max(2, (p.w ?? 1) / 2 + 1));
+      this.mark("l", i);
+    }
+  }
+  /** Står det en bil, en byggdel eller en möbel där saken hör hemma? */
+  upptaget(q) {
+    return q.s.some((s) => !!this.col.overlapBox(s.x, s.z, s.y0 + 0.05, s.y1, s.hx + 0.12, s.hz + 0.12, Math.atan2(s.s, s.c), F_MOVE, (o2) => o2.own > 0 && o2.own < 1e6));
+  }
+  /** Efter inläsning: det som spelaren har byggt över ska inte stå kvar inne i huset. */
+  gomLosa() {
+    if (!this.pieces.size && !this.deps.size) return;
+    for (const [i, q] of this.col.losa) if (!this.valt.has(i) && this.upptaget(q)) {
+      for (const s of q.s) this.col.remove(s);
+      this.valt.set(i, this.t + LIGGER);
+    }
+  }
   /** Påkörda gående, dörrar och andra bilar. */
   carHits(c, by) {
     const v = Math.hypot(c.vx, c.vz);
@@ -17590,6 +17745,7 @@ var World = class {
         this.mark(k, id);
       }
     };
+    if (this.valt.size) this.resLosa();
     back(this.trees, "t", this.sol.trees);
     back(this.rocks, "r", this.sol.rocks);
     back(this.scraps, "k", null);
@@ -17693,6 +17849,7 @@ function loadWorld(w2, d) {
     a.bed = p.bed;
     Object.assign(a.stats, p.stats);
   }
+  w2.gomLosa();
   w2.baseDirty = w2.stabDirty = true;
   return true;
 }
@@ -17985,6 +18142,8 @@ var Room = class {
         return (w2.rocks.get(id)?.left ?? 1) <= 0 ? 1 : 0;
       case "k":
         return (w2.scraps.get(id)?.left ?? 1) <= 0 ? 1 : 0;
+      case "l":
+        return w2.valt.has(id) ? 1 : 0;
       case "h": {
         const h = w2.heists[id];
         return h ? { st: h.st, amt: h.amt, ...w2.m.heists[id].k === "evidence" ? { n: w2.evStock } : {} } : null;
@@ -18074,6 +18233,7 @@ var Room = class {
         if (p) D6.push(["g", i, 1]);
       });
       for (const [k, m] of [["t", w2.trees], ["r", w2.rocks], ["k", w2.scraps]]) for (const [id, q] of m) if (q.left <= 0) D6.push([k, id, 1]);
+      for (const i of w2.valt.keys()) D6.push(["l", i, 1]);
       w2.heists.forEach((_, i) => D6.push(["h", i, this.misc("h", i)]));
     }
     const A = [], xA = [];
@@ -18159,7 +18319,7 @@ var Room = class {
         const q = w2.conts.get(id);
         if (!q || q.k === "trunk") drop("C", id);
         else if (c.ent.has(key) || this.near(c, q.x, q.z) < 90) send("C", id, this.contInfo(q));
-      } else if ("dgtrkh".includes(k)) {
+      } else if ("dgtrkhl".includes(k)) {
         const v = this.misc(k, id);
         if (v !== void 0) D6.push([k, id, v]);
       }
