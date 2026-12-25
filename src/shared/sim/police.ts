@@ -24,7 +24,7 @@ export function baseHot(w: World, b: Base): number { let v = 0; for (const d of 
 export function depHot(d: DepS): number { let v = DEPLOY[d.k]!.hot ?? 0; if (d.k === 'planter' && !d.pl?.some((p) => p)) v = 0; if (d.pl) for (const p of d.pl) if (p) v += 250 + 1100 * p.gr; if (d.s) for (const s of d.s) if (s) v += (s.k === 'gpu' ? 1500 : (ITEMS[s.k]?.hot ?? 0)) * s.n; return v; }
 
 function startRaid(w: World, b: Base): void { b.state = 'raid'; b.t = RAID_T; b.seized = 0; b.hot = baseHot(w, b); w.team(COP, 'RAZZIA! Ni har fem minuter. Ta beslagen till polishuset.', 'cop', 'Insatsledaren'); w.team(CRIME, 'RAZZIA! Polisen har rätt att bryta sig in i ert hus!', 'bad', 'Kontakten'); w.emit({ e: 'raid', x: b.x, y: b.y, z: b.z, id: b.id }); w.mark('b', b.id); }
-function endRaid(w: World, b: Base, why: string): void { b.state = 'cool'; b.t = 0; b.imm = w.t + 360; b.ev = 0; b.src = {}; const p = b.seized; if (p >= 5) w.score(COP, 10, 'Lyckad razzia'); w.team(COP, `Razzian är över. ${why} ${p} poäng i beslag.`, 'cop', 'Insatsledaren'); w.team(CRIME, `Razzian är över. Ni är skyddade i sex minuter.`, 'good', 'Kontakten'); w.emit({ e: 'raidend', p }); w.mark('b', b.id); }
+function endRaid(w: World, b: Base, why: string): void { b.state = 'cool'; b.t = 0; b.imm = w.t + 360; b.ev = 0; b.src = {}; const p = b.seized; if (p >= 5) w.score(COP, 8, 'Lyckad razzia'); w.team(COP, `Razzian är över. ${why} ${p} poäng i beslag.`, 'cop', 'Insatsledaren'); w.team(CRIME, `Razzian är över. Ni är skyddade i sex minuter.`, 'good', 'Kontakten'); w.emit({ e: 'raidend', p }); w.mark('b', b.id); }
 export const seizeCap = (b: Base) => Math.max(10, Math.ceil((b.hot / 1000) * 0.42));
 
 export function seize(w: World, a: Actor, d: DepS): void {

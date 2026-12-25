@@ -48,6 +48,8 @@ export const G = {
   uMdn: u<THREE.Texture | null>(null),   // deras normal (xy), råhet (z) och metall (w)
   uSew: u<THREE.Texture | null>(null),   // plaggens veck, sömmar och fickor: lutning (xy), dal/rygg (z), tråd (w)
   uTile: u<number[]>([]),
+  /** 1 medan bilden ritas med flera prov per punkt: hårstrån tonas då ut i stället för att klippas. */
+  uMs: u(0),
   uDLn: u(0),
   uDLp: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
   uDLc: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
@@ -79,6 +81,8 @@ uniform vec4 uDLp[${MAX_DL}], uDLc[${MAX_DL}], uDLd[${MAX_DL}];
 
 struct Surf { vec3 a; vec3 n; vec3 ng; float r; float m; float ao; vec3 e; float sss; float rim; float spec; };
 
+/* Hud (1) och hår (.6): skuggan tas en bit närmare solen och suddas mer, så att ansiktet inte skuggar sig självt i klumpar. Sätts av figurernas material. */
+float gSk=0.;
 float shadowAt(vec3 P, vec3 N){
   if(uShOn<.5) return 1.;
   float vz = dot(P-uCamP,uCamF);
@@ -92,12 +96,13 @@ float shadowAt(vec3 P, vec3 N){
   if(vz>uShS.w) return 1.;
   float tx = i==0?uShT.x:i==1?uShT.y:i==2?uShT.z:uShT.w;
   float sl = 1.-sat(dot(N,uSunDir));
-  vec4 q = uShM[i]*vec4(P+N*tx*(1.1+2.2*sl)+uSunDir*tx*.6,1.);
+  vec4 q = uShM[i]*vec4(P+N*tx*(1.1+2.2*sl)+uSunDir*(tx*.6+gSk*.070),1.);
   if(q.x<.003||q.x>.997||q.y<.003||q.y>.997||q.z>1.) return 1.;
   vec2 uv = q.xy*.5+vec2(float(i&1),float(i>>1))*.5;
   float s=0.;
   if(uLow>.5||uPass>.5){ s=texture(uShadow,vec3(uv,q.z)); }
-  else { for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) s+=texture(uShadow,vec3(uv+vec2(x,y)*uShPx*1.15,q.z)); s/=9.; }
+  else if(gSk>.9){ for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++) s+=float((3-abs(x))*(3-abs(y)))*texture(uShadow,vec3(uv+vec2(x,y)*uShPx*2.,q.z)); s/=81.; }
+  else { for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) s+=texture(uShadow,vec3(uv+vec2(x,y)*uShPx*(1.15+gSk*1.1),q.z)); s/=9.; }
   return mix(s,1.,smoothstep(uShS.w*.85,uShS.w,vz));
 }
 float cloudShadow(vec3 P){
@@ -125,7 +130,7 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 L=uSunDir;
   float nl=dot(s.n,L), gl=dot(s.ng,L);
   // Ytor som solen bara stryker längs får inget solljus: där blir skuggans kant till strimmor
-  float sh = gl>-.15 ? shadowAt(P,s.ng)*(s.sss>.01?1.:smoothstep(0.,.11,gl)) : 0.;
+  float sh = gl>-.30 ? shadowAt(P,s.ng)*(s.sss>.01?smoothstep(-.30,-.02,gl):smoothstep(0.,.11,gl)) : 0.;
   if(uCloud>.01) sh*=cloudShadow(P);
   // Mjuk toon-ramp: bred, ren ljuszon och tydlig skuggkant
   float w=.10+.35*s.sss;
@@ -152,7 +157,7 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 dif=amb+lampL*s.ao+uSunCol*direct;
   // Varm terminator (ger hudton och målad känsla)
   float term=smoothstep(-.25,.12,nl)*(1.-smoothstep(.12,.55,nl))*sh;
-  dif+=uSunCol*term*vec3(.34,.10,.04)*(.25+s.sss*1.3);
+  dif+=uSunCol*term*(gSk>.9?vec3(.21,.080,.045):gSk>.1?vec3(.115,.085,.055):vec3(.34,.10,.04))*(.25+s.sss*1.3); // hår får ingen blodröd skuggkant
   vec3 F0=mix(vec3(.045),s.a,s.m);
   float nv0=dot(s.n,V), nv=sat(nv0);
   // Kantljus som bara får plats på en bråkdel av en bildpunkt blir prickar: tona bort det där

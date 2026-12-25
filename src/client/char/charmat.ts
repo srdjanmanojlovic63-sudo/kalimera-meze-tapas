@@ -17,11 +17,24 @@ void main(){
 const FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
-uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[40]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK; uniform vec3 uGlow;
+uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[40]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK,uMs; uniform vec3 uGlow;
 varying vec3 vP; varying vec3 vN; varying vec4 vUv; varying vec4 vC; flat varying vec4 vM; varying float vF; varying vec2 vS; flat varying vec2 vL;
+// Hårets kanter: slingor som delar sig i strån, stubb som punkter, bryn och fransar
+float sk1(float d){ return clamp(d/max(fwidth(d),1e-4)+.5,0.,1.); }
+float haralfa(vec2 uv, float n, int m){
+  float t=vS.y;
+  if(m==1){ float e=1.-abs(vS.x*2.-1.), n2=clamp((texture(uAlb,vec3(uv.x*.83+.31,uv.y*.05,35.)).a-.30)*2.5,0.,1.); return sk1(e-n*mix(.08,.70,t*t))*sk1((1.-t)*4.6-n2)*sk1(t*16.+.30-n2); }
+  if(m==2){ // korta strån, slumpvis utlagda; på håll bara en mjuk ton
+    float d=vS.x; vec2 p=vUv.xy*vec2(880.,400.), b=floor(p-.5); float w=max(fwidth(p.x),fwidth(p.y)), a=0.;
+    for(int k=0;k<4;k++){ vec2 i=b+vec2(k&1,k>>1); float h=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453), g=fract(h*57.31); a=max(a,step(fract(h*91.7),d)*sk1(.68*sqrt(max(0.,1.-t*(.70+.55*g)))-length(p-i-vec2(h,g)))); }
+    return mix(a,clamp(1.02-t*.85+(ign(gl_FragCoord.xy)-.5)*.24*step(.02,t),0.,1.)*d,smoothstep(.45,1.1,w)); }
+  if(m==5) return sk1(n-mix(.10,.62,t));
+  if(m==3){ float e=1.-abs(vS.x*2.-1.); return clamp(min(e*1.5,min(t*7.,(1.-t)*4.))*1.5-n*.75,0.,.94); }
+  float x=vS.x*30., c=abs(fract(x)-.5), w=.50*(1.-t*.94), fw=fwidth(x); return mix(clamp((w-c)/max(fw,1e-4)+.5,0.,1.),2.*w,smoothstep(.35,.9,fw));
+}
 void main(){
   if(vP.y<uClipY) discard;
-  int lay=int(vM.x+.5), fl=int(vM.w+.5); float em=vM.y/255.; em=em*em*10.; float ro=vM.z/255.;
+  int fl=int(vM.w+.5), lay=(fl&1)!=0?37:int(vM.x+.5); float em=vM.y/255.; em=em*em*10.; float ro=vM.z/255.;
   bool skin=(fl&1)!=0, hair=(fl&2)!=0, eye=(fl&4)!=0, cloth=(fl&8)!=0, metal=(fl&16)!=0, lash=(fl&64)!=0;
   vec2 uv=vUv.xy*uTile[lay]*(cloth?(lay==20?3.6:lay==32?1.7:lay==33?2.1:lay==34?1.5:lay==30?6.5:1.6):1.); vec4 ta=texture(uAlb,vec3(uv,float(lay))), tn=texture(uNrm,vec3(uv,float(lay)));
   vec3 Ng=normalize(vN), V=normalize(cameraPosition-vP); if(!gl_FrontFacing&&dot(Ng,V)<-.24) Ng=-Ng; vec3 N=Ng; // baksidor precis i konturen behåller sin normal, annars blir kanten prickig
@@ -37,17 +50,20 @@ void main(){
   else if(vF>.01){ vec2 e=vec2(.007,0.); 
     #define FH(q) (textureLod(uNoise,(q)*vec2(.55,1.7)+.13,4.).r*.65+textureLod(uNoise,mat2(.86,.5,-.5,.86)*(q)*vec2(.8,2.3)+.37,3.6).g*.45)
     float h0=FH(vUv.xy); vec2 g=vec2(FH(vUv.xy+e.xy)-h0,FH(vUv.xy+e.yx)-h0)/e.x; nt-=clamp(g*.055,-.55,.55)*vF; a*=mix(1.,.84+.32*h0,vF*.8); }
+  float al=1.; int hm=vL.x<.5?int(vL.y+.5):0; bool luden=hair&&(hm==2||hm==5||hm==6); if(hm>0&&hm<6&&(hair||lash)){ al=haralfa(uv,clamp((ta.a-.30)*2.5,0.,1.),hm); if(uMs<.5){ if(al<.5) discard; al=1.; } else if(al<.06) discard; }
   if(!eye) N=normalize(T*nt.x+B*nt.y+Ng*max(.4,sqrt(max(1.-dot(nt,nt),0.)))-sn);
   Surf s; s.ng=Ng; s.n=N; s.m=metal?1.:0.; s.r=clamp(ro*mix(1.,tn.b*1.25,skin||eye?0.:1.),.05,1.); s.ao=vC.a*mix(1.,tn.a,cloth?.5:.15)*mix(.45,1.,min(cv,1.)); s.sss=skin?(1.-aA*.8)*mix(.38,1.,smoothstep(.12,.55,vC.g)):hair?.35:cloth?.12:0.; s.rim=skin?.55:.6; s.spec=skin?.75:hair?.35:cloth?.55:1.; s.e=toLin(vC.rgb)*em;
   s.r=mix(s.r,s.r*.55,uWetK); a*=mix(1.,skin?.94:.68,uWetK*(metal||eye?0.:1.));
   if(eye){ float r=length(vUv.xy); float an=atan(vUv.y,vUv.x); float st=texture(uNoise,vec2(an*1.27,r*.35)).r; float ir=1.-smoothstep(.555,.595,r); float pu=1.-smoothstep(.235,.265,r);
-    vec3 ic=toLin(vC.rgb)*(.55+.95*st)*(.55+1.05*smoothstep(-.45,.45,-vUv.y+.1)); ic=mix(ic,ic*1.9,smoothstep(.45,.27,r)*.55); ic*=1.-.72*smoothstep(.42,.58,r); vec3 sc=vec3(.80,.77,.74)*(1.-.30*smoothstep(.55,1.,r)); sc=mix(sc,vec3(.72,.42,.36),smoothstep(.75,1.05,r)*.5); a=mix(sc,ic,ir); a=mix(a,vec3(.006),pu*ir); float sh=smoothstep(.62,.12,vUv.y); a*=mix(.42,1.,sh); s.r=.09; s.sss=.6; s.ao=mix(.7,1.,sh); s.rim=0.; s.spec=.9; }
+    vec3 ic=toLin(vC.rgb)*(.55+.95*st)*(.55+1.05*smoothstep(-.45,.45,-vUv.y+.1)); ic=mix(ic,ic*1.9,smoothstep(.45,.27,r)*.55); ic*=1.-.72*smoothstep(.42,.58,r); vec3 sc=vec3(.80,.77,.74)*(1.-.30*smoothstep(.55,1.,r)); sc=mix(sc,vec3(.72,.42,.36),smoothstep(.75,1.05,r)*.5); a=mix(sc,ic,ir); a=mix(a,vec3(.006),pu*ir); float sh=smoothstep(.62,.12,vUv.y); a*=mix(.42,1.,sh)*vC.a; s.r=.09; s.sss=.6; s.ao=mix(.7,1.,sh); s.rim=0.; s.spec=.9; }
   if(lash){ s.spec=.2; s.rim=.1; }
-  s.a=a; float sk; vec3 c=shade(s,vP,V,sk);
+  if(hair&&!gl_FrontFacing) s.ao*=.55; // insidan av hängande hår
+  gSk=skin||eye||lash?1.:hair?.6:0.; s.a=a; float sk; vec3 c=shade(s,vP,V,sk);
   vec3 vp=(vP+Ng*.85-uVolMin)*uVolInv; vec3 lamp=texture(uVolA,vp).rgb+texture(uVolN,vp).rgb*uNight; if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))) lamp=vec3(0.);
   float nv=sat(dot(N,V));
   if(hair){ // Kajiya-Kay: två förskjutna strimmor längs hårstråna
-    vec3 tg=normalize(B+Ng*(ta.r-.5)*.5); vec3 H1=normalize(uSunDir+V), H2=normalize(vec3(0.,1.,0.)+V*.9); float a1=sqrt(max(0.,1.-pow(dot(tg,H1),2.))), a2=sqrt(max(0.,1.-pow(dot(tg,H2),2.))); float sh=shadowAt(vP,Ng); vec3 hc2=mix(a*2.2,vec3(.5),.25);
+    vec3 tg=luden?normalize(Ng*1.15+B*.35+T*(ta.r-.5)*.5):normalize(B+Ng*(ta.r-.5)*.5); // stubb och krull står rakt ut
+    vec3 H1=normalize(uSunDir+V), H2=normalize(vec3(0.,1.,0.)+V*.9); float a1=sqrt(max(0.,1.-pow(dot(tg,H1),2.))), a2=sqrt(max(0.,1.-pow(dot(tg,H2),2.))); float sh=shadowAt(vP,Ng); vec3 hc2=mix(a*2.2,vec3(.5),.25);
     c+=(uSunCol*sh*pow(a1,48.)*.30*step(0.,dot(Ng,uSunDir)+.2)+(uSky*sk+lamp*1.1)*pow(a2,26.)*.55)*hc2*vC.a;
     for(int i=0;i<uDLn;i++){ vec3 d=uDLp[i].xyz-vP; float dd=length(d); if(dd>uDLp[i].w) continue; vec3 H3=normalize(d/dd+V); float a3=sqrt(max(0.,1.-pow(dot(tg,H3),2.))); float at=1.-dd*dd/(uDLp[i].w*uDLp[i].w); c+=uDLc[i].rgb*at*at/(1.+dd*dd*.18)*pow(a3,40.)*.3*hc2*sat(dot(Ng,d/dd)+.3); } }
   if(cloth&&!metal){ c+=a*(ambientAt(N)*sk+lamp*.7)*pow(1.-nv,2.2)*.55*(ro>.6?1.:0.); }
@@ -55,6 +71,6 @@ void main(){
   c+=uGlow*(.15+pow(1.-nv,2.))*.8;
   if(uHit>.001) c=mix(c,vec3(2.4,.25,.2),uHit*.5);
   if(uGhost>.001){ if(ign(gl_FragCoord.xy)<uGhost) discard; }
-  gl_FragColor=vec4(max(fogged(c,vP,cameraPosition),0.),1.);
+  gl_FragColor=vec4(max(fogged(c,vP,cameraPosition),0.),al);
 }`;
-export function charMaterial(atlas: THREE.Texture): THREE.ShaderMaterial { return new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uAtlas: { value: atlas }, uHit: { value: 0 }, uGhost: { value: 0 }, uWetK: { value: 0 }, uGlow: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }); }
+export function charMaterial(atlas: THREE.Texture): THREE.ShaderMaterial { return new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uAtlas: { value: atlas }, uHit: { value: 0 }, uGhost: { value: 0 }, uWetK: { value: 0 }, uGlow: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true }); }

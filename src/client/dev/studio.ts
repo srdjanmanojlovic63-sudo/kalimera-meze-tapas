@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   w.shot = async (s: Shot): Promise<string> => {
     if (!s.keep) { holder.clear(); await KINDS[s.k]!(ctx, s.o ?? {}); } const W = s.w ?? 900, H = s.h ?? 900; cv.width = W; cv.height = H; r.setViewport(0, 0, W, H); post.setSize(W, H); cam.aspect = W / H; cam.fov = s.fov ?? 30; cam.updateProjectionMatrix(); cam.position.set(...(s.p ?? [0.9, 1.6, 2.6])); cam.lookAt(...(s.t ?? [0, 1, 0])); cam.updateMatrixWorld(true); setEnvironment(s.hour ?? 16.2, 0, 0, 0.1); if (s.night) G.uNight.value = 1; G.uTime.value = 3;
     const L: [number, number, number, number, number, number, number][] = [[-2.6, 2.6, -1.6, 9, 1.0, 2.2, 5.0], [2.8, 2.2, -1.8, 9, 5.0, 1.4, 2.6], [1.8, 2.4, 3.4, 9, 2.2, 2.0, 1.8]]; const nl = s.lights ?? 3; G.uDLn.value = nl; L.slice(0, nl).forEach((q, i) => { G.uDLp.value[i]!.set(q[0], q[1], q[2], q[3]); G.uDLc.value[i]!.set(q[4], q[5], q[6], 0); G.uDLd.value[i]!.set(0, 0, 0, -2); }); G.uSunDir.value.set(0.55, 0.62, 0.56).normalize(); G.uSunCol.value.multiplyScalar(0.62); G.uSky.value.multiplyScalar(0.8); G.uHor.value.multiplyScalar(0.7); G.uCamP.value.copy(cam.position); cam.getWorldDirection(G.uCamF.value);
-    scene.updateMatrixWorld(true); shadow.render(scene, cam); r.setRenderTarget(post.hdr); r.clear(true, true, false); r.render(scene, cam); post.render(cam); return cv.toDataURL('image/jpeg', 0.93);
+    scene.updateMatrixWorld(true); shadow.render(scene, cam); r.setRenderTarget(post.hdr); r.clear(true, true, false); G.uMs.value = post.opt.msaa > 0 ? 1 : 0; r.render(scene, cam); G.uMs.value = 0; post.render(cam); return cv.toDataURL('image/jpeg', 0.93);
   };
   w.ready = true;
 }

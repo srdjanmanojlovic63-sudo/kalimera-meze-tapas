@@ -9,7 +9,7 @@ import { mdl } from '../models/pack.ts';
 export const LAYERS = [
   'flat', 'plaster', 'brick', 'concrete', 'asphalt', 'paving', 'cobble', 'planks', 'grain', 'metal', 'corr', 'tiles', 'seam', 'grass', 'forest', 'dirt',
   'gravel', 'sand', 'rock', 'field', 'fabric', 'ceramic', 'checker', 'marble', 'carpet', 'bark', 'rust', 'parquet', 'paint', 'mesh', 'leather', 'rubber',
-  'denim', 'knit', 'rib', 'hair', 'scale',
+  'denim', 'knit', 'rib', 'hair', 'scale', 'hud', 'krull',
 ] as const;
 export type Layer = (typeof LAYERS)[number];
 export const L: Record<Layer, number> = Object.fromEntries(LAYERS.map((n, i) => [n, i])) as Record<Layer, number>;

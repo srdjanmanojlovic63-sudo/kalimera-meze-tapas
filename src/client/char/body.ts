@@ -12,11 +12,11 @@ export const B = { root: 0, spine: 1, chest: 2, neck: 3, head: 4, jaw: 5, brow: 
 export const NB = 53;
 export const PARENT = [-1, 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 2, 11, 12, 13, 14, 2, 16, 17, 18, 19, 0, 21, 22, 23, 0, 25, 26, 27, 15, 29, 15, 31, 15, 33, 15, 35, 15, 37, 20, 39, 20, 41, 20, 43, 20, 45, 20, 47, 0, 0, 0, 0];
 
-export const smin = (a: number, b: number, k: number): number => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+export const smin = (a: number, b: number, k: number): number => { const e = a - b; if (e >= k) return b; if (e <= -k) return a; const h = k - (e < 0 ? -e : e); return (e < 0 ? a : b) - (h * h * 0.25) / k; };
 export const smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
-export function ell(x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): number { x -= cx; y -= cy; z -= cz; const k0 = Math.sqrt((x / rx) ** 2 + (y / ry) ** 2 + (z / rz) ** 2), k1 = Math.sqrt((x / (rx * rx)) ** 2 + (y / (ry * ry)) ** 2 + (z / (rz * rz)) ** 2); return k1 < 1e-6 ? -Math.min(rx, ry, rz) : (k0 * (k0 - 1)) / k1; }
+export function ell(x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): number { x -= cx; y -= cy; z -= cz; x /= rx; y /= ry; z /= rz; const k0 = Math.sqrt(x * x + y * y + z * z); x /= rx; y /= ry; z /= rz; const k1 = Math.sqrt(x * x + y * y + z * z); return k1 < 1e-6 ? -Math.min(rx, ry, rz) : (k0 * (k0 - 1)) / k1; }
 /** Rundad kon mellan två punkter (enkel variant). */
-export function cone(x: number, y: number, z: number, ax: number, ay: number, az: number, ra: number, bx: number, by: number, bz: number, rb: number): number { const dx = bx - ax, dy = by - ay, dz = bz - az; const t = sat(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz)); return Math.hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - (ra + (rb - ra) * t); }
+export function cone(x: number, y: number, z: number, ax: number, ay: number, az: number, ra: number, bx: number, by: number, bz: number, rb: number): number { const dx = bx - ax, dy = by - ay, dz = bz - az; x -= ax; y -= ay; z -= az; const t = sat((x * dx + y * dy + z * dz) / (dx * dx + dy * dy + dz * dz)); x -= dx * t; y -= dy * t; z -= dz * t; return Math.sqrt(x * x + y * y + z * z) - (ra + (rb - ra) * t); } /* hypot är tio gånger långsammare */
 
 /** Tabell med mjuk interpolation, förberäknad för snabb uppslagning. */
 class Tab {
@@ -25,6 +25,8 @@ class Tab {
     this.a = rows[0]![0]!; this.b = rows[rows.length - 1]![0]!; this.k = rows[0]!.length - 1; this.d = new Float32Array((this.n + 1) * this.k);
     for (let i = 0; i <= this.n; i++) { const t = this.a + ((this.b - this.a) * i) / this.n; let j = 0; while (j < rows.length - 2 && rows[j + 1]![0]! < t) j++; const p1 = rows[j]!, p2 = rows[j + 1]!, p0 = rows[Math.max(0, j - 1)]!, p3 = rows[Math.min(rows.length - 1, j + 2)]!; const h = p2[0]! - p1[0]!, u = (t - p1[0]!) / h; for (let c = 1; c <= this.k; c++) { const m1 = (p2[c]! - p0[c]!) / Math.max(1e-6, p2[0]! - p0[0]!) * h, m2 = (p3[c]! - p1[c]!) / Math.max(1e-6, p3[0]! - p1[0]!) * h; const u2 = u * u, u3 = u2 * u; this.d[i * this.k + c - 1] = (2 * u3 - 3 * u2 + 1) * p1[c]! + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[c]! + (u3 - u2) * m2; } }
   }
+  /** Alla kolumner på en gång: [bredd, fram, bak, mitt, exponent]. */
+  rad(t: number, o: number[]): void { const f = clamp((t - this.a) / (this.b - this.a), 0, 1) * this.n, i = Math.min(this.n - 1, Math.floor(f)), u = f - i, w = 1 - u, d = this.d, p = i * this.k, q = p + this.k; for (let c = 0; c < this.k; c++) o[c] = d[p + c]! * w + d[q + c]! * u; }
   get(t: number, c: number): number { const f = clamp((t - this.a) / (this.b - this.a), 0, 1) * this.n, i = Math.min(this.n - 1, Math.floor(f)), u = f - i; return this.d[i * this.k + c]! * (1 - u) + this.d[(i + 1) * this.k + c]! * u; }
 }
 
@@ -54,7 +56,7 @@ export class Body {
     this.yc = v(1.33, 1.255); this.yn = v(1.475, 1.398); this.hc = [0, v(1.655, 1.568), 0.004]; this.neckR = [v(0.0605, 0.0475) + 0.006 * m * v(1, 0.4) + 0.006 * wp, v(0.0560, 0.0440) + 0.005 * m * v(1, 0.3) + 0.008 * wp]; this.glute = v(0.078, 0.088) + 0.008 * hip + 0.012 * wp; this.belly = wp; this.trap = v(0.043, 0.030) + 0.010 * mp * v(1, 0.5); this.breast = s * (0.054 + 0.006 * wp - 0.004 * wn); this.crotch = v(0.862, 0.822); this.waist = v(1.015, 0.985);
     const J: V3[] = Array.from({ length: NB }, () => [0, 0, 0]); const set = (i: number, p: V3) => { J[i] = p; }; const hc = this.hc;
     set(B.root, [0, v(0.945, 0.9), -0.005]); set(B.spine, [0, v(1.04, 0.985), -0.012]); set(B.chest, [0, v(1.19, 1.12), -0.016]); set(B.neck, [0, v(1.475, 1.395), -0.026]); set(B.head, [0, v(1.572, 1.484), -0.010]); set(B.jaw, [0, hc[1] - 0.025, hc[2] + 0.004]); set(B.brow, [0, hc[1] + 0.02, hc[2] + 0.07]);
-    this.eye = { x: v(0.0325, 0.0318) * (1 + 0.09 * (L.face[8] ?? 0)), y: 0, z: v(0.0722, 0.0700), r: v(0.0160, 0.0168) * (1 + 0.09 * (L.face[6] ?? 0)) };
+    const er = v(0.0188, 0.0196) * (1 + 0.09 * (L.face[6] ?? 0)); this.eye = { x: v(0.0330, 0.0326) * (1 + 0.09 * (L.face[8] ?? 0)), y: 0, z: v(0.0806, 0.0802) - er, r: er };
     for (const [i, sg] of [[B.eyeL, 1], [B.eyeR, -1], [B.lidL, 1], [B.lidR, -1]] as const) set(i, [this.eye.x * sg, hc[1], hc[2] + this.eye.z]);
     for (const sg of [1, -1]) { const o = sg > 0 ? 0 : 5, l = sg > 0 ? 0 : 4; const mx = (p: V3): V3 => [p[0] * sg, p[1], p[2]]; set(B.clavL + o, [0.028 * sg, sy + 0.012, -0.006]); set(B.armL + o, mx(this.S)); set(B.foreL + o, mx(this.E)); const mid: V3 = [lerp(this.E[0], this.W[0], 0.5), lerp(this.E[1], this.W[1], 0.5), -0.018]; set(B.twL + o, mx(mid)); set(B.handL + o, mx(this.W)); set(B.thighL + l, mx(this.H)); set(sg > 0 ? B.hemL : B.hemR, mx(this.H)); set(sg > 0 ? B.hemLb : B.hemRb, mx(this.H)); set(B.shinL + l, mx(this.K)); set(B.footL + l, mx(this.A)); set(B.toeL + l, [this.A[0] * sg + 0.006 * sg, 0.026, this.A[2] + v(0.135, 0.120)]); }
     this.J = J; this.hand = v(1.0, 0.89) * (1 + 0.03 * m); for (const sg of [1, -1]) for (let f = 0; f < 5; f++) for (let q = 0; q < 2; q++) J[(sg > 0 ? B.f0L : B.f0R) + f * 2 + q] = this.fromHand(sg, ...this.fingerJoint(f, q));
@@ -68,16 +70,17 @@ export class Body {
   fingerTip(f: number): V3 { if (f === 0) return [0.092, 0.072, -0.011]; const j = this.fingerJoint(f, 1), l = [0, 0.040, 0.044, 0.041, 0.034][f]!; const sp = [0, 0.05, 0.01, -0.03, -0.075][f]!; return [j[0] + l, j[1] + l * sp * 1.5, -0.002]; }
 
   // ---------- Implicit yta ----------
-  torsoF(ax: number, y: number, z: number): number { const T = this.torso; const hw = T.get(y, 0), n = T.get(y, 4), dz = z - T.get(y, 3), dp = dz > 0 ? T.get(y, 1) : T.get(y, 2); let q = Math.pow(Math.pow(ax / hw, n) + Math.pow(Math.abs(dz) / dp, n), 1 / n); const u = (this.crotch + 0.080 - y) / 0.090; if (u > 0) q = Math.hypot(q, u); /* rundad undersida precis vid grenen */ let d = (q - 1) * Math.min(hw, dp); if (y > T.b) d = Math.max(d, y - T.b) + (y - T.b) * 0.5; return d; }
+  torsoF(ax: number, y: number, z: number): number { const T = this.torso; T.rad(y, RAD); const hw = RAD[0]!, n = RAD[4]!, dz = z - RAD[3]!, dp = dz > 0 ? RAD[1]! : RAD[2]!; let q = Math.pow(Math.pow(ax / hw, n) + Math.pow(Math.abs(dz) / dp, n), 1 / n); const u = (this.crotch + 0.080 - y) / 0.090; if (u > 0) q = Math.sqrt(q * q + u * u); /* rundad undersida precis vid grenen */ let d = (q - 1) * Math.min(hw, dp); if (y > T.b) d = Math.max(d, y - T.b) + (y - T.b) * 0.5; return d; }
   armT(x: number, y: number, z: number): number { const l = (x - this.S[0]) * this.dir[0] + (y - this.S[1]) * this.dir[1] + (z - this.S[2]) * this.dir[2]; return l < this.sE ? (0.5 * l) / this.sE : 0.5 + (0.5 * (l - this.sE)) / (this.lenA - this.sE); }
-  armF(x: number, y: number, z: number): number { const t = this.armT(x, y, z); const px = x - this.S[0], py = y - this.S[1], pu = px * this.out[0] + py * this.out[1], pf = z - this.S[2]; const ru = this.arm.get(t, pu > 0 ? 0 : 1), rf = this.arm.get(t, pf > 0 ? 2 : 3); let d = (Math.hypot(pu / ru, pf / rf) - 1) * Math.min(ru, rf); if (t < -0.05) d += (-0.05 - t) * 0.40; return d; }
+  armF(x: number, y: number, z: number): number { const t = this.armT(x, y, z); const px = x - this.S[0], py = y - this.S[1], pu = px * this.out[0] + py * this.out[1], pf = z - this.S[2]; const ru = this.arm.get(t, pu > 0 ? 0 : 1), rf = this.arm.get(t, pf > 0 ? 2 : 3); const a = pu / ru, c = pf / rf; let d = (Math.sqrt(a * a + c * c) - 1) * Math.min(ru, rf); if (t < -0.05) d += (-0.05 - t) * 0.40; return d; }
   /** Benets mittlinje vid höjd y → [x, z, t] */
   legC(y: number, o: V3): V3 { const { H, K, A } = this; const t = y > K[1] ? 0.5 * ((H[1] - y) / (H[1] - K[1])) : 0.5 + 0.5 * ((K[1] - y) / (K[1] - A[1])); const u = t < 0.5 ? smoothish(t * 2) : smoothish((t - 0.5) * 2); const P = t < 0.5 ? H : K, Q = t < 0.5 ? K : A; o[0] = lerp(P[0], Q[0], u); o[1] = lerp(P[2], Q[2], u) + (t > 0.5 ? -0.010 * Math.sin(Math.min(1, (t - 0.5) * 2) * Math.PI) : 0); o[2] = t; return o; }
-  legF(ax: number, y: number, z: number): number { const c = this.legC(y, LC); const t = c[2], pu = ax - c[0], pf = z - c[1]; let ru = this.leg.get(t, pu > 0 ? 0 : 1), rf = this.leg.get(t, pf > 0 ? 2 : 3); if (t < 0.04) { const u = (0.04 - t) / 0.24; if (u >= 1) return 0.05 + (u - 1) * 0.1 + Math.hypot(pu, pf) * 0.2; const k = Math.sqrt(1 - u * u); ru *= k; rf *= k; } return (Math.hypot(pu / ru, pf / rf) - 1) * Math.min(ru, rf); }
+  legF(ax: number, y: number, z: number): number { const c = this.legC(y, LC); const t = c[2], pu = ax - c[0], pf = z - c[1]; let ru = this.leg.get(t, pu > 0 ? 0 : 1), rf = this.leg.get(t, pf > 0 ? 2 : 3); if (t < 0.04) { const u = (0.04 - t) / 0.24; if (u >= 1) return 0.05 + (u - 1) * 0.1 + Math.hypot(pu, pf) * 0.2; const k = Math.sqrt(1 - u * u); ru *= k; rf *= k; } const a = pu / ru, b = pf / rf; return (Math.sqrt(a * a + b * b) - 1) * Math.min(ru, rf); }
   /** Avstånd till kroppens yta (utan huvud). */
   F(x: number, y: number, z: number): number {
-    const ax = Math.abs(x), s = this.s, sy = this.S[1]; let d = this.torsoF(ax, y, z);
-    if (y > sy - 0.22) { d = smin(d, cone(ax, y, z, 0, sy + 0.01, -0.026, this.neckR[0], 0, this.hc[1] - 0.05, -0.008, this.neckR[1]), 0.045); d = smin(d, cone(ax, y, z, 0.026, sy + 0.075, -0.034, this.trap * 0.72, this.S[0] - 0.032, sy + 0.006, -0.024, this.trap * 0.8), 0.045); }
+    const ax = Math.abs(x), s = this.s, sy = this.S[1]; let d: number;
+    if (y > sy - 0.22) { const h = cone(ax, y, z, 0, sy + 0.01, -0.026, this.neckR[0], 0, this.hc[1] - 0.05, -0.008, this.neckR[1]); d = (y - this.torso.b) * 1.4 > h + 0.045 ? h : smin(this.torsoF(ax, y, z), h, 0.045); /* ovanför bålen styr bara halsen */ d = smin(d, cone(ax, y, z, 0.026, sy + 0.075, -0.034, this.trap * 0.72, this.S[0] - 0.032, sy + 0.006, -0.024, this.trap * 0.8), 0.045); } else d = this.torsoF(ax, y, z);
+    if (y > sy + 0.12 && d < 0.06) return d;
     if (ax > this.S[0] - 0.16 && y > this.E[1] - 0.6) d = smin(d, this.armF(ax, y, z), 0.05);
     if (y < this.H[1] + 0.16) d = smin(d, this.legF(ax, y, z), 0.035);
     if (this.breast > 0) { const by = sy - 0.105; d = smin(d, ell(ax, y, z, 0.066, by, 0.052, this.breast * 1.08, this.breast, this.breast * 0.98), 0.035); } else if (y > sy - 0.25) { const m = this.m * 0.5 + 0.5; d = smin(d, ell(ax, y, z, 0.072, sy - 0.092, 0.058, 0.076, 0.050, 0.036 + 0.014 * m), 0.030); }
@@ -87,7 +90,7 @@ export class Body {
   /** Går längs strålen från insidan tills ytan (+ease) nås. */
   march(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rmax: number, ease: number, f: (x: number, y: number, z: number) => number = this.f): number { let r = 0.012, d = f(ox + dx * r, oy + dy * r, oz + dz * r) - ease; if (d > 0) return r; let p = r, pd = d; for (let i = 0; i < 26; i++) { p = r; pd = d; r += Math.max(0.0035, -d * 0.85); if (r >= rmax) return rmax; d = f(ox + dx * r, oy + dy * r, oz + dz * r) - ease; if (d >= 0) break; } if (d < 0) return r; for (let i = 0; i < 4; i++) { const q = p + ((r - p) * -pd) / (d - pd || 1e-9); const e = f(ox + dx * q, oy + dy * q, oz + dz * q) - ease; if (e < 0) { p = q; pd = e; } else { r = q; d = e; } if (Math.abs(e) < 2e-5) return q; } return p + ((r - p) * -pd) / (d - pd || 1e-9); }
   private f = (x: number, y: number, z: number) => this.F(x, y, z);
-  grad(p: ArrayLike<number>, n: V3, f: (x: number, y: number, z: number) => number = this.f, e = 0.003): V3 { const x = p[0]!, y = p[1]!, z = p[2]!; n[0] = f(x + e, y, z) - f(x - e, y, z); n[1] = f(x, y + e, z) - f(x, y - e, z); n[2] = f(x, y, z + e) - f(x, y, z - e); const l = Math.hypot(n[0], n[1], n[2]) || 1; n[0] /= l; n[1] /= l; n[2] /= l; return n; }
+  grad(p: ArrayLike<number>, n: V3, f: (x: number, y: number, z: number) => number = this.f, e = 0.003): V3 { const x = p[0]!, y = p[1]!, z = p[2]!; n[0] = f(x + e, y, z) - f(x - e, y, z); n[1] = f(x, y + e, z) - f(x, y - e, z); n[2] = f(x, y, z + e) - f(x, y, z - e); const l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1; n[0] /= l; n[1] /= l; n[2] /= l; return n; }
 
   // ---------- Strålgångar ----------
   /** Bålens stråle för v: 0 vid grenen, 1 vid bröstet, 1→2 solfjäder upp mot halsen. */
@@ -117,4 +120,4 @@ export class Body {
   }
 }
 const smoothish = (t: number) => { t = clamp(t, -0.4, 1.4); return t; };
-const LC: V3 = [0, 0, 0], RO: V3 = [0, 0, 0], RD: V3 = [0, 0, 0];
+const RAD = [0, 0, 0, 0, 0], LC: V3 = [0, 0, 0], RO: V3 = [0, 0, 0], RD: V3 = [0, 0, 0];

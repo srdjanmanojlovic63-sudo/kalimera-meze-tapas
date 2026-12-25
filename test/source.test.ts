@@ -9,7 +9,7 @@ describe('källkoden', () => {
   it('har ingen kod gömd bakom //', () => {
     const bad: string[] = [];
     for (const f of files('src')) readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
-      const t = l.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, "''").replace(/\/(?:\\.|\[[^\]]*\]|[^/\\\n*])+\/[gimsuy]*(?=[.,;)])/g, 'R'), m = /(?<!:)\/\/(.*)$/.exec(t);
+      const t = l.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, "''").replace(/\/(?:\\.|\[[^\]]*\]|[^/\\\n*[])+\/[gimsuy]*(?=[.,;)])/g, 'R'), m = /(?<!:)\/\/(.*)$/.exec(t);
       if (m && /[;{}]\s*$|\b(?:const|let|if|for|return|this)\b.*[;({=]|=>|\);/.test(m[1]!)) bad.push(`${f}:${i + 1} //${m[1]!.slice(0, 80)}`);
     });
     expect(bad).toEqual([]);

@@ -45,8 +45,8 @@ Ett ställe kan ge rånpoäng högst en gång var femte minut.
 | Kriminella | | Polisen | |
 |---|---|---|---|
 | 1 000 kr ut ur stan | +1 | 1 000 kr i beslag inlämnat | +1 |
-| 3 000 kr sålt i byarna | +1 | Gripande | +6 |
-| Rån: mack eller närlivs / lagret / guldsmed eller klubb / bank | +3 / +5 / +6 / +10 | Lyckad razzia | +10 |
+| 3 000 kr sålt i byarna | +1 | Gripande | +5 |
+| Rån: mack eller närlivs / lagret / guldsmed eller klubb / bank | +3 / +5 / +6 / +10 | Lyckad razzia | +8 |
 | Bankens valv | +5 | Utryckning avklarad | +1 |
 | Skakat av sig polisen efter en riktig jakt | +3 | Värdetransporten framme | +2 |
 | Beslag stulet ur polishuset | polisen tappar poäng | | |
