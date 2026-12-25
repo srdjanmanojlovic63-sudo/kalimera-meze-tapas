@@ -9,12 +9,14 @@ import { fitSite } from './blueprint.ts';
 import { requestWarrant } from './police.ts';
 import type { World } from './world.ts';
 
+/** Så länge (s) vilar en lugn bot mellan två uppgifter. Strid, flykt och razzior väntar inte. */
+const LUGN = [8, 20] as const;
 export function brain(w: World, a: Actor): Bot { let b = a.ai as Bot | null; if (!(b instanceof Bot) || b.w !== w || b.a !== a) { b = new Bot(w, a); a.ai = b; } if (!w.onChat) w.onChat = (p, txt) => hear(w, p, txt); return b; }
 export function stepBot(w: World, a: Actor, dt: number): Input {
   void dt; const b = brain(w, a); b.begin(); if (a.st !== OK) { if (b.task) b.quit(); b.foe = 0; b.vis = false; return b.end(); } if (w.match.over || a.stun > 0) return b.end(); const crime = a.team === CRIME;
   if ((w.tick + a.id) % 6 === 0) { if (crime) crimeScan(b); else copScan(b); if (crime && a.mask && b.name !== 'rånar' && !b.vis && w.t - (b.mem.masked ?? -99) > 6) b.mask(false); }
-  if (!b.task || (w.tick + a.id) % 9 === 0) { const min = b.task ? b.pr + 1 : 0; let n: Want | null = null; if (b.order && min < 81) n = follow(b); n ??= (crime ? crimePlan : copPlan)(b, min); if (n && n.pr >= min && (!b.task || n.n !== b.name)) { if (n.pr <= 88 || n.n !== b.name) b.start(n.n, n.pr, n.g(), Math.max(n.pr, n.hold ?? 0)); } }
-  if (b.task) { try { const r = b.task.next(); if (r.done) { b.trace(`${r.value ? '✓' : '✗'} ${b.name} (${(w.t - b.since).toFixed(0)} s)`); const f = r.value ? 0 : 1; b.task = null; b.pr = 0; if (f && w.t - b.since < 0.5) b.start('väntar', 1, b.idle(0.8)); else b.name = ''; } } catch (e) { b.trace('FEL ' + String((e as Error)?.stack ?? e)); if (w.botLog) throw e; b.quit(); } } return b.end();
+  if (!b.task || (w.tick + a.id) % 9 === 0) { const lugn = w.t < b.rest ? 64 : 0, min = Math.max(lugn, b.task ? b.pr + 1 : 0); let n: Want | null = null; if (b.order && min < 81) n = follow(b); n ??= (crime ? crimePlan : copPlan)(b, min); if (n && n.pr >= min && (!b.task || n.n !== b.name)) { if (n.pr <= 88 || n.n !== b.name) b.start(n.n, n.pr, n.g(), Math.max(n.pr, n.hold ?? 0)); } if (!b.task && lugn) b.start('tar en paus', 1, b.idle(b.rest - w.t)); }
+  if (b.task) { try { const r = b.task.next(); if (r.done) { b.trace(`${r.value ? '✓' : '✗'} ${b.name} (${(w.t - b.since).toFixed(0)} s)`); const f = r.value ? 0 : 1; if (b.skill < 1 && b.pr > 1 && b.pr < 64 && w.t - b.since > 6) b.rest = w.t + b.rnd(LUGN[0], LUGN[1]); /* de lugna motståndarna har inte bråttom */ b.task = null; b.pr = 0; if (f && w.t - b.since < 0.5) b.start('väntar', 1, b.idle(0.8)); else b.name = ''; } } catch (e) { b.trace('FEL ' + String((e as Error)?.stack ?? e)); if (w.botLog) throw e; b.quit(); } } return b.end();
 }
 
 // ---------- Order från lagkamrater ----------

@@ -38,8 +38,15 @@ Båda lagen kör alltså last genom kartan, och det är där mötena uppstår.
 
 **Fritt läge** har inget slut och sparas.
 
-Poängen är avstämda med åtta botmatcher per nivå. Slutresultat i snitt (kriminella–polisen): lugnt 102–92, normalt 93–100, tufft 96–106.
-På normal nivå vann lagen fyra matcher var.
+Poängen är avstämda med 72 hela botmatcher. På normal nivå blev snittet 92–102 (kriminella–polisen) och lagen vann tolv var av 24.
+Svårighetsgraden gäller bara motståndarna, medspelarna är alltid normalbra. Så ofta vann laget som spelaren är med i:
+
+| | Som kriminell | Som polis |
+|---|---|---|
+| Lugnt | 9 av 12 | 10 av 12 |
+| Tufft | 4 av 12 | 3 av 12 |
+
+På lugnt vilar motståndarna en stund mellan sina uppgifter. Strid, flykt och razzior väntar de inte med.
 Ett ställe kan ge rånpoäng högst en gång var femte minut.
 
 | Kriminella | | Polisen | |
@@ -92,8 +99,8 @@ de 5 minuter på sig. Det finns ett tak för hur mycket som får beslagtas, och 
 
 **Order.** Håll Z för att be en medspelare följa, vakta, samla material eller bygga vidare. Bottar lyder.
 
-**Figuren.** Kön, kroppsbyggnad, ansikte, hud, hår, skägg, smink, ärr, tatueringar på 16 ställen (även egen text), kläder,
-smycken, rånarmask och polisuniform.
+**Figuren.** Kön, kroppsbyggnad, tolv reglage för ansiktet, tolv hudtoner, 18 frisyrer, skägg, smink, ärr, tatueringar på 16 ställen
+(även egen text), kläder med sömmar, fickor och veck, smycken, rånarmask och polisuniform.
 
 ## 5. Teknik
 

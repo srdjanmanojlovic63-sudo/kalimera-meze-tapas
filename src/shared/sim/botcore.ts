@@ -53,7 +53,7 @@ export class Bot {
   order: Order | null = null; bad = new Map<string, number>(); mem: Record<string, number> = {};
   private ly: number; private lp = 0; private lr = 0; private wx = 0; private wz = 0; private wr = false; private nx = 0; private ny = 0; private tired = false; private shotT = 0; private burst = 0; private sayT = -99; private strafe = 1; private strafeT = 0; private path: [number, number][] | null = null; private pi = 0;
   constructor(public w: World, public a: Actor) { this.ly = a.yaw; this.born = w.t; }
-  /** Fast nivå för tester, annars −1. */ lv = -1;
+  /** Fast nivå för tester, annars −1. */ lv = -1; /** Vilar fram till den här tiden. */ rest = 0;
   /** Svårighetsgraden gäller motståndarna. Den som spelar ihop med en människa är alltid normalbra. */
   get skill(): number { if (this.lv >= 0) return this.lv; if (this.w.t > this.skT) { this.skT = this.w.t + 1; this.sk = this.w.players(this.a.team).some((p) => !p.bot) ? 1 : this.w.skill; } return this.sk; }
   private sk = 1; private skT = -1;
