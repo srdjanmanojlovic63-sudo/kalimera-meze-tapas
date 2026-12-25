@@ -5136,7 +5136,103 @@ var B = (x, z, y0, y1, hx, hz, m, f) => ["b", x, z, y0, y1, hx, hz, m, f];
 var C2 = (x, z, y0, y1, r, m, f) => ["c", x, z, y0, y1, r, m, f];
 var MESH = F_MOVE;
 var LOW = F_MOVE | F_SHOT;
+var M2 = (x, z, y0, y1, hx, hz, f) => [B(x, z, y0, y1, hx, hz, "metal", f), B(-x, z, y0, y1, hx, hz, "metal", f)];
+var FERRY = [
+  B(0, -4, -2, 1.62, 3.42, 11, "metal"),
+  B(0, 8.5, -2, 1.62, 3.1, 1.5, "metal"),
+  B(0, 11, -2, 1.62, 2.45, 1, "metal"),
+  B(0, 12.8, -2, 1.62, 1.75, 0.8, "metal"),
+  B(0, 14.1, -2, 1.62, 0.95, 0.5, "metal"),
+  B(3.66, -4, -2, 1.15, 0.26, 11, "metal"),
+  B(4.25, -8.1, 1.1, 1.66, 1.2, 0.58, "metal"),
+  B(3.32, -11.9, 1.62, 2.74, 0.05, 3, "metal", MESH),
+  B(3.32, -1.05, 1.62, 2.74, 0.05, 6.3, "metal", MESH),
+  B(-3.32, -4.85, 1.62, 2.74, 0.05, 10.1, "metal", MESH),
+  B(0, -14.92, 1.62, 2.74, 3.3, 0.05, "metal", MESH),
+  ...M2(3.25, 6.7, 1.62, 2.9, 0.08, 1.5),
+  ...M2(2.94, 9.1, 1.62, 3.1, 0.08, 1),
+  ...M2(2.4, 11, 1.62, 3.2, 0.12, 1),
+  ...M2(1.75, 12.7, 1.62, 3.3, 0.12, 0.8),
+  B(0, 13.6, 1.62, 3.5, 1.7, 0.1, "metal"),
+  B(0, 0.3, 1.62, 4.1, 2.44, 6.5, "metal"),
+  B(0, 7.7, 1.62, 4.1, 2, 0.9, "metal"),
+  B(0, 8.75, 1.62, 4.1, 1.3, 0.26, "metal"),
+  B(0, -0.6, 4.1, 4.25, 3.36, 8.6, "wood"),
+  B(0, 8.7, 4.1, 4.25, 2.4, 0.8, "wood"),
+  ["r", -2.2, -11.1, 1.62, 4.25, 0.46, 1.9, 0, "metal"],
+  ...M2(3.25, -1.25, 4.25, 5.27, 0.05, 7.75, MESH),
+  B(0.8, -9.05, 4.25, 5.27, 2.45, 0.05, "metal", MESH),
+  B(-2.98, -9.05, 4.25, 5.27, 0.27, 0.05, "metal", MESH),
+  B(0, 9.02, 4.25, 5.27, 1.7, 0.05, "metal", MESH),
+  ...M2(3.05, 7.1, 4.25, 5.27, 0.05, 0.7, MESH),
+  ...M2(2.3, 8.3, 4.25, 5.27, 0.6, 0.3, MESH),
+  B(0, 2.5, 4.25, 6.7, 1.9, 3.1, "metal"),
+  B(0, 6.1, 4.25, 6.7, 1.1, 0.5, "metal"),
+  B(0, -4.2, 4.25, 5.35, 0.95, 1.8, "metal"),
+  B(0, -4.3, 5.35, 8.4, 0.74, 1.1, "metal"),
+  ...M2(1.25, -1.15, 4.25, 5.4, 0.18, 0.18, LOW),
+  ...M2(2.95, 3, 4.25, 4.7, 0.25, 1, LOW),
+  B(0.9, -7.3, 4.25, 4.7, 0.95, 0.25, "wood", LOW),
+  B(2.95, -11.4, 1.62, 2.07, 0.25, 0.95, "wood", LOW),
+  B(0.2, -14.45, 1.62, 2.07, 0.95, 0.25, "wood", LOW),
+  B(0, 11, 1.62, 2.35, 0.85, 0.35, "metal"),
+  B(0, 9.75, 1.62, 1.94, 0.65, 0.55, "wood"),
+  ...M2(2.6, -14.1, 1.62, 1.95, 0.3, 0.12, LOW),
+  ...M2(1.5, 11.9, 1.62, 1.95, 0.3, 0.12, LOW)
+];
+var LASTRUM = [[-2.48, -6.2, 3], [0, -6.2, 2], [2.48, -6.2, 3], [-2.48, 0.2, 2], [0, 0.2, 3], [2.48, 0.2, 1], [-2.48, 6.6, 1], [0, 6.6, 2], [2.48, 6.6, 2], [-1.24, 14.3, 1], [1.24, 14.3, 2]];
+var FREIGHT = [
+  B(0, -5, -2, 2.15, 4.75, 17, "metal"),
+  B(0, 13.5, -2, 2.15, 4.3, 1.5, "metal"),
+  B(0, 16.25, -2, 2.15, 3.7, 1.25, "metal"),
+  B(0, 18.5, -2, 2.15, 2.9, 1, "metal"),
+  B(0, 20.2, -2, 2.15, 1.9, 0.7, "metal"),
+  B(5, -5, -2, 1.15, 0.24, 17, "metal"),
+  ["r", 6.2, -11.5, 1.5, 2.15, 0.6, 1.7, -Math.PI / 2, "metal"],
+  B(4.62, -17.07, 2.15, 3.3, 0.05, 4.88, "metal", MESH),
+  B(4.74, 0.62, 2.15, 3.3, 0.05, 11.43, "metal", MESH),
+  B(-4.7, -5, 2.15, 3.3, 0.05, 17, "metal", MESH),
+  B(0, -21.9, 2.15, 3.3, 4.5, 0.05, "metal", MESH),
+  ...M2(4.36, 13.25, 2.15, 3.7, 0.1, 1.3),
+  ...M2(3.86, 15.75, 2.15, 3.9, 0.1, 1.25),
+  ...M2(3.16, 18, 2.15, 4.2, 0.1, 1.05),
+  ...M2(2.3, 19.8, 2.15, 4.4, 0.1, 0.8),
+  B(0, 20.6, 2.15, 4.6, 2.2, 0.1, "metal"),
+  B(0, -17.1, 2.15, 5, 3.7, 3.5, "metal"),
+  B(0, -17.25, 5, 7.75, 3.3, 2.95, "metal"),
+  B(0, -16.2, 7.75, 10.26, 3.1, 2.3, "metal"),
+  B(0, -19.5, 7.6, 11.2, 0.9, 0.8, "metal"),
+  ...LASTRUM.map(([x, z, n3]) => B(x, z, 2.15, 2.5 + n3 * 2.6, 1.23, 3.03, "metal")),
+  C2(0, 10.8, 2.15, 12, 0.72, "metal"),
+  B(0, 17.8, 2.15, 2.9, 1.2, 0.35, "metal"),
+  C2(0, 19.95, 2.15, 7.5, 0.16, "metal", LOW),
+  ...M2(2.3, 16.9, 2.15, 2.5, 0.3, 0.12, LOW)
+];
+var GANTRY = [
+  ...[-6.5, 6.5].flatMap((z) => [...M2(7, z, 0, 15, 0.45, 0.45), ...M2(7, z, 0, 1.3, 1.45, 0.32)]),
+  B(-7.68, -6.5, 2.6, 5, 0.2, 1.1, "metal"),
+  ["r", -3.24, 6.35, 0, 1.85, 0.47, 1.163, Math.PI / 2, "metal"],
+  ["r", -0.91, 6.35, 1.85, 3.7, 0.47, 1.163, Math.PI / 2, "metal"],
+  B(0.65, 6.35, 3.5, 3.7, 0.43, 0.5, "metal"),
+  C2(0.65, 6.35, 0, 3.5, 0.13, "metal"),
+  ["r", 3.375, 6.35, 3.7, 7.4, 0.47, 2.33, Math.PI / 2, "metal"],
+  ...[5.86, 6.84].flatMap((z) => [0, 1, 2, 3].flatMap((i) => [B(-3.82 + i * 1.163, z, 0.925 * i, 0.925 * i + 1.9, 0.58, 0.035, "metal", MESH), B(1.63 + i * 1.163, z, 3.7 + 0.925 * i, 3.7 + 0.925 * i + 1.9, 0.59, 0.035, "metal", MESH)])),
+  B(6.1, 5.9, 7.2, 7.4, 0.42, 1, "metal"),
+  B(7, 0, 6.5, 7.4, 0.7, 6.05, "metal"),
+  B(8.45, -3.5, 7.2, 7.4, 0.76, 1.5, "metal"),
+  B(-7, 0, 6.5, 7.34, 0.4, 6.05, "metal"),
+  B(5.69, 5.4, 7.4, 8.45, 0.04, 0.45, "metal", MESH),
+  B(6.02, 4.94, 7.4, 8.45, 0.34, 0.04, "metal", MESH),
+  B(6.32, -0.55, 7.4, 8.45, 0.04, 5.5, "metal", MESH),
+  B(6.1, 6.88, 7.4, 8.45, 0.45, 0.04, "metal", MESH),
+  B(7.69, 2, 7.4, 8.45, 0.04, 4, "metal", MESH),
+  B(7.69, -5.5, 7.4, 8.45, 0.04, 0.5, "metal", MESH),
+  B(8.45, -1.97, 7.4, 8.45, 0.76, 0.04, "metal", MESH),
+  B(8.45, -5.03, 7.4, 8.45, 0.76, 0.04, "metal", MESH),
+  B(9.18, -3.5, 7.4, 8.45, 0.04, 1.5, "metal", MESH)
+];
 var PROP_COL = {
+  freighter: FREIGHT,
   airpump: [B(0, 0, 0, 1.4, 0.25, 0.2, "metal")],
   antenna: [C2(0, 0, 0, 9, 0.1, "metal", LOW)],
   atm: [B(0, 0, 0, 1.7, 0.4, 0.3, "metal")],
@@ -5163,7 +5259,7 @@ var PROP_COL = {
   canopy: (p) => {
     const w2 = p.w ?? 12, d = p.d ?? 7, h = p.h ?? 5;
     const o2 = [B(0, 0, h, h + 0.7, w2 / 2, d / 2, "metal")];
-    for (const x of [-w2 / 2 + 2.6, w2 / 2 - 2.6]) o2.push(C2(x, 0, 0, h, 0.22, "metal"));
+    for (const x of [-w2 * 0.3125, w2 * 0.3125]) o2.push(C2(x, 0, 0, h, 0.24, "metal"), B(x, 0.2, 0, 0.17, 0.72, 3.3, "stone"), B(x, 1.15, 0, 1, 0.21, 0.21, "metal", LOW), B(x, -2.95, 0, 0.94, 0.44, 0.05, "metal", MESH), B(x, 3.35, 0, 0.94, 0.44, 0.05, "metal", MESH));
     return o2;
   },
   carlift: [B(-1.5, 0, 0, 2.7, 0.15, 0.18, "metal"), B(1.5, 0, 0, 2.7, 0.15, 0.18, "metal")],
@@ -5189,7 +5285,7 @@ var PROP_COL = {
   evcrate: [B(0, 0, 0, 0.7, 0.6, 0.4, "metal", LOW)],
   evshelf: (p) => [B(0, 0, 0, 2.1, (p.w ?? 3) / 2, 0.28, "metal")],
   fence: (p) => [B(0, 0, 0, p.h ?? 2, (p.w ?? 6) / 2, 0.05, "metal", MESH)],
-  ferry: [B(0, 0, -2, 1.6, 3.3, 14.5, "metal"), B(0, 1, 1.6, 8, 2.8, 9, "metal")],
+  ferry: FERRY,
   firestairs: [],
   fishboat: [B(0, 0, -1, 0.8, 1.2, 3.3, "wood"), B(0, -0.9, 0.8, 2.6, 0.8, 0.9, "wood")],
   fishbox: [B(0, 0, 0, 0.41, 0.4, 0.25, "wood", LOW)],
@@ -5203,7 +5299,7 @@ var PROP_COL = {
     const w2 = (p.w ?? 16) / 2;
     return [B(-w2, 0, 0, 7.4, 0.35, 0.35, "metal"), B(w2, 0, 0, 7.4, 0.35, 0.35, "metal")];
   },
-  gantrycrane: [B(-7, -7, 0, 13, 0.65, 0.65, "metal"), B(7, -7, 0, 13, 0.65, 0.65, "metal"), B(-7, 6, 0, 13, 0.65, 0.65, "metal"), B(7, 6, 0, 13, 0.65, 0.65, "metal")],
+  gantrycrane: GANTRY,
   goldrack: [B(0, 0, 0, 1.2, 0.81, 0.3, "metal")],
   graffiti: [],
   ac: [],
@@ -5217,11 +5313,11 @@ var PROP_COL = {
   lamp_park: [C2(0, 0, 0, 3.6, 0.1, "metal", LOW)],
   lamp_village: [C2(0, 0, 0, 4.2, 0.1, "wood", LOW)],
   laundry: [C2(-1.5, 0, 0, 1.9, 0.07, "wood", LOW), C2(1.5, 0, 0, 1.9, 0.07, "wood", LOW)],
-  lighthouse: [C2(0, 0, 0, 1.2, 5.9, "stone"), C2(0, 0, 1, 20, 2.6, "stone")],
+  lighthouse: [C2(0, 0, -3, 1.2, 5.2, "stone"), C2(0, 0, -3, 0.55, 6.1, "stone"), C2(-6.6, 1.2, -3, 1.05, 4.1, "stone"), C2(-6.6, 1.2, -3, 0.45, 4.7, "stone"), C2(5.6, -3.6, -3, 0.38, 1.6, "stone"), C2(3.4, 5.6, -3, 0.52, 1.9, "stone"), C2(0, 0, 1, 16.3, 2.45, "stone"), B(0, 2.72, 1, 1.38, 0.85, 0.65, "stone"), B(0, 2.6, 1, 1.75, 0.75, 0.42, "stone"), B(-6.4, 1.1, 0.9, 1.3, 2.5, 1.95, "stone"), B(-6.4, 1.1, 1.3, 4.2, 2.35, 1.8, "wood"), B(-4.2, -5.7, 0.3, 0.51, 0.75, 2.2, "wood")],
   lockers: (p) => [B(0, 0, 0, 1.95, (p.w ?? 2) / 2, 0.26, "metal")],
   loco: [B(0, 0, 0.24, 4, 1.47, 6.1, "metal")],
   logs: [B(0, 0, 0, 1.2, 1.5, 3, "wood")],
-  magnetcrane: [B(0, -0.3, 0, 3, 1.4, 1.9, "metal")],
+  magnetcrane: [B(0, -0.4, 0, 2.7, 1.55, 2.3, "metal"), B(0, -2.5, 0.9, 2.6, 1.3, 0.5, "metal")],
   mailboxes: [B(0, 0, 0, 1.4, 1, 0.18, "metal")],
   mast: [C2(0, 0, 0, 9.8, 0.24, "metal", LOW)],
   maypole: [C2(0, 0, 0, 8, 0.14, "wood", LOW)],
@@ -5270,7 +5366,7 @@ var PROP_COL = {
   shelf: (p) => [B(0, 0, 0, 1.75, (p.w ?? 3) / 2, 0.33, "metal")],
   shieldrack: [B(0, 0, 0, 1.4, 0.85, 0.12, "metal")],
   skerry: [C2(-1, 1, -4, -0.2, 6.4, "stone"), C2(-1, 1, -1, 0.9, 4, "stone")],
-  smallcrane: [C2(0, 0, 0, 4.4, 0.4, "metal")],
+  smallcrane: [C2(0, 0, 0, 0.36, 0.66, "stone"), C2(0, 0, 0, 4.4, 0.34, "metal")],
   speaker: [B(0, 0, 0, 1.9, 0.4, 0.3, "wood")],
   stairs: (p) => [["r", 0, 0, 0, p.h, p.w / 2, p.d / 2, 0, "metal"], B(-p.w / 2, 0, 0, 0, 0.03, 0.03, "metal", 0)],
   statue: [C2(0, 0, 0, 2, 1.1, "stone"), C2(0, 0, 2, 6, 0.5, "stone")],
@@ -5370,8 +5466,7 @@ var PROP_COL = {
   trailerboat: [B(0, -0.2, 0, 1.7, 0.95, 2.3, "wood"), B(0, 2.9, 0, 0.6, 0.3, 0.8, "metal", LOW)],
   lobster: [B(-0.05, 0.1, 0, 0.6, 0.85, 0.45, "wood", LOW)],
   anchor: [C2(0, 0, 0, 0.5, 1.05, "stone", LOW), B(0, 0.1, 0.5, 2.8, 0.2, 0.2, "metal", LOW)],
-  reachstacker: [B(0, -0.2, 0, 1.6, 1.45, 2.7, "metal"), B(-0.3, -0.5, 1.5, 3.15, 0.6, 0.75, "metal"), B(0.62, 3.95, 3.9, 4.6, 3.1, 1, "metal")],
-  freighter: [B(0, -3, -4, 3.2, 4.35, 19, "metal"), B(0, 17, -4, 3.4, 1.9, 2.6, "metal"), B(0, -17, 3, 10.8, 3.7, 3.2, "metal"), B(0, -3.7, 3, 7.8, 3.7, 9.4, "metal")],
+  reachstacker: [B(0, -0.35, 0, 1.7, 1.5, 2.7, "metal"), B(-0.42, -0.42, 1.5, 3.4, 0.6, 0.8, "metal"), B(0.62, 3.34, 3.4, 4.9, 3.1, 1.25, "metal")],
   stall: [B(0, 0.14, 0, 0.9, 1.3, 0.62, "wood", LOW), B(0, 0.05, 2.25, 2.62, 1.45, 0.95, "cloth", 0)],
   parasol: [C2(0, 0, 0, 0.75, 0.42, "stone", LOW)],
   flowerbed: (p) => [C2(0, 0, 0, 0.42, (p.w ?? 3) / 2, "stone", LOW)],
@@ -5547,7 +5642,7 @@ var boxOf = (p, pad = 0) => {
   const [ox, oz, hx, hz] = foot(p), c = Math.cos(p.r), n3 = Math.sin(p.r);
   return new Box(p.x + ox * c + oz * n3, p.z - ox * n3 + oz * c, Math.max(0.03, hx + pad), Math.max(0.03, hz + pad), p.r);
 };
-var FLAT = /* @__PURE__ */ new Set(["rails", "runway", "manhole", "graffiti", "puddle", "walllamp", "ac", "treebox", "pier", "skerry", "rwlight"]);
+var FLAT = /* @__PURE__ */ new Set(["rails", "runway", "graffiti", "puddle", "walllamp", "ac", "treebox", "pier", "skerry", "rwlight"]);
 var MISS = [];
 function dress(m, S3) {
   const Y = new Yard();
@@ -5684,7 +5779,6 @@ function dress(m, S3) {
   }
   function containerhamnen() {
     all([["reachstacker", 79.4, 181.6, H2], ["cabledrum", 70.4, 153.6, 0, { v: 0.2 }], ["cabledrum", 70.4, 156, 0, { v: 0.9 }], ["cabledrum", 70.4, 163.6, 0.1, { v: 0.3 }], ["pipestack", 100, 183.8, 0], ["pipestack", 104.6, 184, 0.1], ["palletstack", 108.6, 178, 0.1], ["palletstack", 117.6, 165, 0.3], ["palletstack", 88.6, 184.6, 0], ["tarp", 92, 184, 0.1], ["tarp", 116.6, 152, 1.6], ["trailerboat", 70.6, 183, 0]]);
-    nail("freighter", 62, 208.4, H2, { y: S3.water });
     for (const x of [47, 62, 77]) m.lights.push({ x, y: 7.5, z: 204, c: 16767392, i: 1, r: 14, k: "street" });
   }
   function bjorkby() {
@@ -6641,8 +6735,10 @@ var MapBuilder = class {
       put(86.4, 166, HP, 1);
       put(108, 153, HP, 1);
       put(103, 179.6, 0.15, 1);
-      this.prop("gantrycrane", 93.5, 194, 0);
-      this.light(93.5, 13, 194, 16769712, 1.8, 24, "street");
+      this.prop("gantrycrane", 75.5, 194, 0);
+      this.light(75.5, 13, 194, 16769712, 1.8, 24, "street");
+      this.light(75.5, 13.6, 202, 16769712, 1.3, 17, "street");
+      this.m.loot.push({ x: 84.1, y: 7.4, z: 190.2, r: -HP, k: "tech" });
       this.light(85, 9, 153, 16758896, 1.3, 18, "street");
       this.light(103, 9, 166, 16758896, 1.3, 18, "street");
       this.prop("mast", 86.4, 153.4, 0);
@@ -6671,10 +6767,14 @@ var MapBuilder = class {
     this.prop("fishboat", -99.5, 215, 0, { y: WATER_Y, c: 3829660 });
     this.prop("fishboat", -88.5, 226, Math.PI, { y: WATER_Y, c: 12075823 });
     this.prop("rowboat", -88.3, 209, 0.1, { y: WATER_Y });
-    this.prop("ferry", 20, 219, HP, { y: WATER_Y });
-    this.light(8, 6, 212, 16773328, 1.4, 16, "always");
-    this.light(32, 6, 212, 16773328, 1.4, 16, "always");
-    this.sign(18, 5.7, 216.36, Math.PI, 9, 0.72, "M/S NORRSKEN", "flat", 2183290);
+    this.prop("ferry", 20, 205.9, HP, { y: WATER_Y });
+    this.prop("freighter", 62, 207.3, HP, { y: WATER_Y });
+    this.m.loot.push({ x: 72.5, y: WATER_Y + 2.15, z: 209.8, r: 0, k: "weapon" });
+    this.light(11, 2.4, 205.9, 16768168, 0.62, 9, "street");
+    this.light(24, 2.4, 202.8, 16768168, 0.55, 9, "street");
+    this.light(31, 5.6, 205.9, 16770748, 0.6, 12, "street");
+    this.light(13, 5, 205.9, 16768168, 0.45, 9, "street");
+    this.m.loot.push({ x: 13, y: WATER_Y + 1.62, z: 208, r: -HP, k: "crate" }, { x: 18.5, y: WATER_Y + 4.25, z: 205.9, r: 0, k: "tool" });
     this.m.cars.push({ x: 50, z: 190.6, yaw: HP, k: "sedan" }, { x: -52, z: 190.6, yaw: HP, k: "wagon" });
   }
   /** Lyktstolpar, bänkar, papperskorgar, parkerade bilar längs trottoarerna. */
@@ -6853,6 +6953,8 @@ var MapBuilder = class {
       const [kx, kz] = this.clear(x + 21, z - 0.8, 4.9, 11.6, 0);
       this.bld(kx, kz + 2.8, 9, 17, 1, "church", { y0: this.H(kx, kz + 2.8), gh: 6, h: 6, ridge: "z", roof: "gable", roofTint: 3356735 });
       this.prop("steeple", kx, kz - 8.6, 0);
+      this.light(kx, this.H(kx, kz - 8.6) + 2.6, kz - 12, 16763018, 0.9, 9);
+      this.light(kx, this.H(kx, kz - 8.6) + 17.6, kz - 8.6, 16763018, 0.7, 7);
       house(x - 13, z - 15, 1.2, "falu", 9, 6.6);
       house(x + 14, z + 21, Math.PI - 0.2, "falu", 9, 6.6);
       house(x - 14, z + 20, 1.9, "falu", 8, 6.4);
@@ -7011,7 +7113,10 @@ var MapBuilder = class {
     this.prop("radiotower", -34, -132, 0);
     this.light(-34, this.H(-34, -132) + 30, -132, 16719904, 1.4, 10, "red");
     this.prop("lighthouse", 176, 236, 0, { y: WATER_Y + 0.6 });
-    this.light(176, 24, 236, 16773312, 2, 24, "always");
+    this.light(176, 17.4, 236, 16773312, 1.6, 18, "always");
+    this.light(169.7, 2.6, 239.6, 16763018, 0.8, 8);
+    this.light(171.8, 1.4, 230.6, 16763018, 0.5, 7);
+    this.m.loot.push({ x: 170.2, y: WATER_Y + 1.62, z: 233.6, r: 0.4, k: "weapon", nb: true });
     for (const [x, z, s] of [[176, 238, 1.6], [168, 244, 1], [-150, 236, 1.4], [-160, 244, 0.9], [240, 210, 2], [-246, 214, 2]]) this.prop("skerry", x, z, r.range(0, 6), { s, y: WATER_Y - 0.4 });
   }
   roadDist(x, z) {
@@ -13758,7 +13863,9 @@ function lootSpot(b, kinds) {
   const { w: w2 } = b;
   let o2 = null, bs = 1e9;
   for (const c of w2.conts.values()) {
-    if (c.k !== "loot" || !kinds.includes(c.lk ?? "crate") || b.shunned("l" + c.id)) continue;
+    if (c.k !== "loot" || c.nb || !kinds.includes(c.lk ?? "crate") || b.shunned("l" + c.id)) continue;
+    const q = w2.grid.idx(c.x, c.z);
+    if (q < 0 || (w2.grid.cell(q), c.y > w2.grid.h[q] + 1.4)) continue;
     const d = b.dist(c.x, c.z);
     if (d < 45 && !nItems(c.s) || (b.mind.claims.get("l" + c.id)?.t ?? 0) > w2.t) continue;
     const s = d + (c.lk === "tech" || c.lk === "weapon" ? -25 : 0);
@@ -15651,6 +15758,7 @@ var World = class {
       const c = this.addCont("loot", l.x, l.y, l.z, l.r, 10, CIV);
       c.lk = l.k;
       c.t = 0;
+      if (l.nb) c.nb = true;
       this.fillLoot(c);
     }
     for (let i = 0; i < 60; i++) this.stepRate();
