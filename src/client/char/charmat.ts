@@ -56,14 +56,14 @@ void main(){
   s.r=mix(s.r,s.r*.55,uWetK); a*=mix(1.,skin?.94:.68,uWetK*(metal||eye?0.:1.));
   if(eye){ float r=length(vUv.xy); float an=atan(vUv.y,vUv.x); float st=texture(uNoise,vec2(an*1.27,r*.35)).r; float fw=max(length(dFdx(vUv.xy)),length(dFdy(vUv.xy))), ly=smoothstep(.02,.17,fw), sk0=.02+fw*.75; /* ly: ögat är så litet i bilden att pupillen och kanten flyter ihop med färgen */ float ir=1.-smoothstep(.575-sk0,.575+sk0,r); float pu=1.-smoothstep(.25-sk0,.25+sk0,r);
     vec3 ic=toLin(vC.rgb)*(.55+.95*st)*(.55+1.05*smoothstep(-.45,.45,-vUv.y+.1)); ic=mix(ic,ic*1.9,smoothstep(.45,.27,r)*.55); ic*=1.-.72*smoothstep(.42,.58,r); vec3 sc=vec3(.80,.77,.74)*(1.-.30*smoothstep(.55,1.,r)); sc=mix(sc,vec3(.72,.42,.36),smoothstep(.75,1.05,r)*.5); a=mix(sc,ic,ir); a=mix(a,vec3(.006),pu*ir); a*=mix(vec3(1.),mix(vec3(.64),vec3(.40),ir),ly); float sh=smoothstep(.62,.12,vUv.y); a*=mix(.42,1.,sh)*vC.a; s.r=.09; s.sss=.6; s.ao=mix(.7,1.,sh); s.rim=0.; s.spec=.9; }
-  if(lash){ s.spec=.2; s.rim=.1; }
-  if(hair&&!gl_FrontFacing) s.ao*=.55; // insidan av hängande hår
+  if(lash){ s.spec=.2; s.rim=.1; } if(hm==3){ s.spec=.12; s.rim=.10; s.sss=0.; s.r=.9; } // brynen ska aldrig blänka ljusare än huden
+  if(hair&&!gl_FrontFacing) s.ao=s.ao*.60+.16; // insidan av hängande hår
   gLk=uLampK; gSk=skin||eye||lash?1.:hair?.6:0.; s.a=a; float sk; vec3 c=shade(s,vP,V,sk);
   vec3 vp=(vP+Ng*.85-uVolMin)*uVolInv; vec3 lamp=(texture(uVolA,vp).rgb+texture(uVolN,vp).rgb*uNight)*gLk; if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))) lamp=vec3(0.);
   float nv=sat(dot(N,V));
   if(hair){ // Kajiya-Kay: två förskjutna strimmor längs hårstråna
     vec3 tg=luden?normalize(Ng*1.15+B*.35+T*(ta.r-.5)*.5):normalize(B+Ng*(ta.r-.5)*.5); // stubb och krull står rakt ut
-    vec3 H1=normalize(uSunDir+V), H2=normalize(vec3(0.,1.,0.)+V*.9); float a1=sqrt(max(0.,1.-pow(dot(tg,H1),2.))), a2=sqrt(max(0.,1.-pow(dot(tg,H2),2.))); float sh=shadowAt(vP,Ng); vec3 hc2=mix(a*2.2,vec3(.5),.25);
+    vec3 H1=normalize(uSunDir+V), H2=normalize(vec3(0.,1.,0.)+V*.9); float a1=sqrt(max(0.,1.-pow(dot(tg,H1),2.))), a2=sqrt(max(0.,1.-pow(dot(tg,H2),2.))); float sh=shadowAt(vP,Ng); vec3 hc2=mix(a*2.2,vec3(.5),.25)*(hm==3?.22:1.);
     c+=(uSunCol*sh*pow(a1,48.)*.30*step(0.,dot(Ng,uSunDir)+.2)+(uSky*sk+lamp*1.1)*pow(a2,26.)*.55)*hc2*vC.a;
     for(int i=0;i<uDLn;i++){ vec3 d=uDLp[i].xyz-vP; float dd=length(d); if(dd>uDLp[i].w) continue; vec3 H3=normalize(d/dd+V); float a3=sqrt(max(0.,1.-pow(dot(tg,H3),2.))); float at=1.-dd*dd/(uDLp[i].w*uDLp[i].w); c+=uDLc[i].rgb*at*at/(1.+dd*dd*.18)*pow(a3,40.)*.3*hc2*sat(dot(Ng,d/dd)+.3); } }
   if(cloth&&!metal){ c+=a*(ambientAt(N)*sk+lamp*.7)*pow(1.-nv,2.2)*.55*(ro>.6?1.:0.); }

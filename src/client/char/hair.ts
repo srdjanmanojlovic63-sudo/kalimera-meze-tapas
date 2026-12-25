@@ -138,7 +138,7 @@ export class Hair {
     if (k === 3) { // Sidbena
       const pt = 33, rot = (u: number) => D(lerp(pt, 150, u * u), lerp(36, 74, Math.sin(Math.min(1, u * 1.2) * PI * 0.5)));
       if (hat) { for (const sd of [-1, 1]) { const { G, kant } = under(8, (u) => this.under(sd * lerp(66, 184, u), sd * lerp(66, 184, u), lerp(-4, -24, u), 7, 0.0055)); this.svep(G, { m: 8, th: 0.0065, kant, nv: 9, len: [0.86, 1.06] }); } return; }
-      this.svep(kurvor(9, (u) => this.arc(rot(u), D(lerp(60, 172, u), lerp(4, -20, u)), nr, (t) => 0.0045 + 0.010 * Math.pow(Math.sin(Math.min(1, t * 1.15 + 0.06) * PI * 0.62), 0.8) * (1 - 0.6 * t), 0.05)), { m: 9, th: 0.0085, len: [0.86, 1.04] });
+      this.svep(kurvor(9, (u) => this.arc(rot(u), D(lerp(60, 172, u), lerp(4, -20, u)), nr, (t) => lerp(0.0016, 0.0045, smooth(0, 0.24, u)) + 0.010 * lerp(0.18, 1, smooth(0, 0.30, u)) /* främre kanten ligger mot huvudet, annars ser man in under håret */ * Math.pow(Math.sin(Math.min(1, t * 1.15 + 0.06) * PI * 0.62), 0.8) * (1 - 0.6 * t), 0.05)), { m: 9, th: 0.0085, len: [0.86, 1.04], inre: 0.0035 });
       this.svep(kurvor(13, (u) => this.arc(rot(u), D(lerp(-36, -172, u), lerp(15, -20, u)), nr + 1, (t) => 0.0055 + 0.027 * (1 - u * 0.5) * lerp(0.45, 1, smooth(0, 0.18, u)) * Math.pow(Math.sin(Math.min(1, t * 1.15 + 0.06) * PI * 0.62), 0.8) * (1 - 0.55 * t), -0.18)), { m: 15, th: 0.0105, len: [0.84, 1.05], loss: 0.3, inre: 0.005 }); return;
     }
     if (k === 4 || k === 6) { // Bakåtslick och hockeyfrilla
