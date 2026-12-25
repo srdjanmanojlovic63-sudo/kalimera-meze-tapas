@@ -10,4 +10,8 @@ export const CARS: Record<string, CarDef> = {
   police: C('Polisbil', 0.92, 2.42, 1.5, 40, 9.2, 18, 750, [...FR, ...RE], 24, { cop: true }), policevan: C('Piket', 1, 2.6, 2.35, 33, 7, 15, 1100, [[-0.45, 0.85, -1.2], [0.45, 0.85, -1.2], [-0.5, 0.75, 0.3], [0.5, 0.75, 0.3]], 48, { cop: true, wr: 0.36 }),
   armored: C('Värdetransport', 1.12, 3.05, 2.75, 22, 4, 12, 2600, [[-0.5, 1.1, -1.7], [0.5, 1.1, -1.7]], 0, { wr: 0.42 }),
 };
-export const CAR_COLS = [0x2b2f36, 0xc9ccd0, 0x8a1f26, 0x1f3b63, 0xe8e4d8, 0x4c5a4a, 0xb8742c, 0x5a3b6e, 0x2f7a7a, 0xd8b23a];
+/** Lackfärger. En bil bär numret, inte själva färgen. */
+export const CAR_COLS = [0x2b2f36, 0xc9ccd0, 0xb3262e, 0x24508c, 0xeee6d2, 0x5d7a52, 0xd9772b, 0x6d4590, 0x2a9088, 0xe6bb35, 0x7fb2d6, 0x6e1f33, 0x9fd0b4, 0x8b5a3a];
+/** Färger som passar biltypen: sportbilar är granna, skåpbilar ljusa och EPA-traktorer rostiga. */
+const PASSAR: Record<string, readonly number[]> = { sport: [2, 6, 7, 8, 9, 0], van: [1, 4, 4, 3, 10, 6], pickup: [2, 5, 13, 3, 1, 10], epa: [2, 13, 10, 12, 6], moped: [2, 8, 9, 12, 3] };
+export function carCol(k: string, r: { int(a: number, b: number): number }): number { const p = PASSAR[k]; return p ? p[r.int(0, p.length - 1)]! : r.int(0, CAR_COLS.length - 1); }

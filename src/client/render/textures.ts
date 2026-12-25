@@ -6,7 +6,7 @@ import { G } from './glsl.ts';
 /** Meter per texturupprepning för varje lager. */
 const TILE: Record<string, number> = {
   flat: 4, plaster: 4, brick: 2, concrete: 4, asphalt: 5, paving: 2.4, cobble: 1.8, planks: 1.6, grain: 1.5, metal: 2, corr: 1.6, tiles: 1.8, seam: 2, grass: 4, forest: 5, dirt: 4,
-  gravel: 1.3, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8, denim: 0.16, knit: 0.12, rib: 0.1, hair: 0.12, scale: 0.4, hud: 0.07, krull: 0.1, blad: 1, berg: 6, mossa: 1.6,
+  gravel: 1.3, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8, denim: 0.16, knit: 0.12, rib: 0.1, hair: 0.12, scale: 0.4, hud: 0.07, krull: 0.1, blad: 1, berg: 6, mossa: 1.6, pals: 0.5,
 };
 
 const FRAG = /* glsl */ `
@@ -30,6 +30,9 @@ float strokes(vec2 uv,float f,float an){ vec2 w=vec2(fb(uv,4.,3),fb(uv+.37,4.,3)
 
 // Huggna plan: varje cell är en sned, lätt skålad fasett och den lägsta vinner, så att åsarna emellan blir skarpa som i bruten sten. x=höjd, y=avstånd till nästa fasett, z=cell-id
 vec3 hugg(vec2 uv,float f,float s){ vec2 p=uv*f,i=floor(p),fr=fract(p); float a=9.,b=9.,id=0.; vec2 ga=vec2(0.),gb=vec2(0.); for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ vec2 g=vec2(x,y); vec2 c=mod(i+g,vec2(f)); vec2 r=fr-g-h2(c+3.1), l=(h2(c+11.3)-.5)*s; float v=h1(c+5.9)*.42+dot(r,l)+dot(r,r)*.5; if(v<a){b=a;gb=ga;a=v;ga=l+r;id=h1(c+9.7);} else if(v<b){ b=v; gb=l+r; } } return vec3(a,(b-a)/max(length(gb-ga),.12),id); }
+
+// Päls: korta tofsar som ligger som takpannor med spetsen överst. x = hur långt ut mot spetsen, y = tofsens slumptal, z = avstånd från mitten
+vec3 pls(vec2 uv,vec2 f,float L){ vec2 p=uv*f,i=floor(p),fr=fract(p); vec3 b=vec3(-1.,.5,1.); for(int y=-3;y<=0;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 c=mod(i+g,f); vec2 r=fr-g-h2(c+2.3)*vec2(1.,.9); float t=r.y/(L*(.7+.6*h1(c+4.7))); if(t<0.||t>1.)continue; r.x-=r.y*(h1(c+7.1)-.5)*.5; float w=.60*(1.-t*t*t)*(.75+.5*h1(c+9.9)), d=abs(r.x)/max(w,.001); if(d>1.)continue; float v=t+.2*h1(c+1.3); if(v>b.x)b=vec3(v,h1(c+5.5),d); } return b; }
 
 // Små korkskruvar tätt intill varandra (krulligt hår)
 float krl(vec2 uv,float f){ vec2 p=uv*f,i=floor(p),fr=fract(p); float m=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 c=mod(i+g,vec2(f)); vec2 r=fr-g-.5-(h2(c+3.1)-.5)*.8; float d=length(r); float a=atan(r.y,r.x)*(h1(c)>.5?1.:-1.); float s=.5+.5*cos(a+d*14.+h1(c+2.)*6.283); m=max(m,smoothstep(.85,.1,d)*(.30+.70*s)*(.7+.3*h1(c+5.))); } return m; }
@@ -87,6 +90,9 @@ M layer(vec2 uv){
   else if(uL==41){ // mossa: täta kuddar med små stjärnor
     vec3 w=wo(uv+(vec2(mid,fb(uv+.4,12.,4))-.5)*.05,7.,1.), t=wo(uv,46.,1.); float d=1.-smoothstep(.0,.75,w.x), st=smoothstep(.62,.12,t.x);
     m.a=vec3(.62+.34*d+.26*st*(.6+.8*(t.z-.5))+.10*(big-.5))*mix(vec3(.92,1.,.86),vec3(1.10,1.02,.80),t.z*.6+w.z*.4); m.h=.10+.55*d+.28*st; m.r=1.; }
+  else if(uL==42){ // päls: tofsar i två storlekar, ljusa spetsar och mörka rötter
+    vec3 p=pls(uv+(vec2(fb(uv,3.,3),fb(uv+.4,3.,3))-.5)*.05,vec2(13.,8.),2.1); float t=clamp(p.x,0.,1.), st=fb2(uv+p.y,vec2(60.,7.),2);
+    m.a=vec3(.60+.46*t*(1.-.35*p.z*p.z)+.24*(p.y-.5)+.16*(st-.5)+.10*(big-.5)); m.h=.12+.62*t*(1.-.45*p.z*p.z)+.14*(st-.5); m.r=1.; }
   else { m.a=vec3(.92+.12*(mid-.5)); m.h=.5+.1*fine; m.r=1.; }
   return m;
 }

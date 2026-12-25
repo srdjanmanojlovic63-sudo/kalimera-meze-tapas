@@ -1,7 +1,7 @@
 /** Alla fordon: modell, strålkastare, blåljus, damm, däckrök och eld. */
 import * as THREE from 'three';
 import { clamp, fwdX, fwdZ } from '../../shared/math.ts';
-import { CARS } from '../../shared/data/cars.ts';
+import { CARS, CAR_COLS } from '../../shared/data/cars.ts';
 import { groundKindAt, WATER_Y } from '../../shared/world/map.ts';
 import { CF } from '../../shared/net/proto.ts';
 import { CarMesh, carLights } from '../models/vehicles.ts';
@@ -20,7 +20,7 @@ export class Cars {
   update(dt: number, own: number): void {
     this.t += dt; const cp = this.g.cam.position; let built = 0;
     for (const v of this.list.values()) {
-      const c = v.c, i = c.info; if (!i) continue; v.d = Math.hypot(c.x - cp.x, c.z - cp.z); const key = i.k + i.col; if (v.m && v.key !== key) { v.m.dispose(); v.m = null; } if (!v.m) { if (v.d > 220 || (built && v.d > 25)) continue; built++; v.key = key; v.m = new CarMesh(i.k, i.col, c.id); v.m.group.rotation.order = 'YXZ'; this.g.scene.add(v.m.group); }
+      const c = v.c, i = c.info; if (!i) continue; v.d = Math.hypot(c.x - cp.x, c.z - cp.z); const key = i.k + i.col; if (v.m && v.key !== key) { v.m.dispose(); v.m = null; } if (!v.m) { if (v.d > 220 || (built && v.d > 25)) continue; built++; v.key = key; v.m = new CarMesh(i.k, CAR_COLS[i.col] ?? 0xc9ccd0, c.id); v.m.group.rotation.order = 'YXZ'; this.g.scene.add(v.m.group); }
       const m = v.m, fx = fwdX(c.yaw), fz = fwdZ(c.yaw), vf = c.vx * fx + c.vz * fz, vs = c.vx * -fz + c.vz * fx; v.vf = vf; v.slip = vs; const eng = (c.fl & CF.engine) !== 0; m.group.position.set(c.x, c.y, c.z); E.set(c.pitch, c.yaw, c.roll); m.group.quaternion.setFromEuler(E); m.group.visible = v.d < 240; const ld = this.g.world.lodDist; m.level(v.d < ld * 0.26 ? 0 : v.d < ld * 0.75 ? 1 : 2);
       m.update(dt, { v: vf, steer: c.steer, yr: -c.yr, lights: (c.fl & CF.lights) !== 0, brake: (c.fl & CF.brake) !== 0 && vf > -0.5, siren: (c.fl & CF.siren) !== 0, burn: c.hp <= 0 ? 1 : c.hp < 40 ? 0.35 : 0, taxi: i.seats.some((q) => q) ? false : true, flat: (c.fl & CF.flat) !== 0, air: (c.fl & CF.air) !== 0, on: eng }); m.group.updateMatrixWorld(true); this.effects(v, dt, own === c.id);
     }

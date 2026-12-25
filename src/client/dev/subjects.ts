@@ -10,7 +10,7 @@ import { makeSkeleton } from '../char/skeleton.ts';
 import { bildtextur, type Part } from '../char/figure.ts';
 import { Character } from '../char/character.ts';
 import { CarMesh } from '../models/vehicles.ts';
-import { PROP, propGeo, transportGeo } from '../models/loot.ts';
+import { ElkMesh, PROP, propGeo, transportGeo } from '../models/loot.ts';
 import { pieceGeo } from '../models/build.ts';
 import { depGeo, grenGeo, plantGeo } from '../models/deps.ts';
 import { depthMaterial, foliageMaterial, ghostMaterial, signMaterial, windowMaterial, worldMaterial } from '../render/materials.ts';
@@ -55,6 +55,8 @@ export const KINDS: Record<string, Kind> = {
   },
   /** Träd och sten. o.list = [{k,v,lv,x,z,ry,sc}], k 0 gran, 1 tall, 2 björk, 3 lind, 4 buske, 10 block, 11 sten, 12 malm, 13 klippa, 14 färsk stubbe */
   trad(c, o) { const L = o.list as any[], tex = leafTexture(), fm = foliageMaterial(tex), fd = depthMaterial(true); fd.uniforms.uLeaf!.value = tex; L.forEach((e, i) => { const t0 = performance.now(), lv = e.lv ?? o.lv ?? 0, g = e.k === 14 ? huggStubbe(e.v ?? 0) : e.k === 10 ? blockForm(e.v ?? 0, lv) : e.k === 13 ? klippForm(e.v ?? 0, lv) : e.k > 10 ? brytForm(e.k === 12, e.v ?? 0, lv) : e.k === 4 ? bushGeometry(e.v ?? 0) : treeGeometry(e.k, e.v ?? 0, lv), m = new THREE.InstancedMesh(g, e.k >= 10 ? c.wm : fm, 1); g.computeBoundingBox(); console.log('träd', e.k, e.v ?? 0, 'nivå', e.lv ?? o.lv ?? 0, g.index!.count / 3, 'trianglar', g.boundingBox!.max.toArray().map((q) => q.toFixed(1)).join(' '), Math.round(performance.now() - t0), 'ms'); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(e.ry ?? 0).scale(new THREE.Vector3().setScalar(e.sc ?? 1)).setPosition(e.x ?? (i - (L.length - 1) / 2) * (o.gap ?? 7), e.y ?? 0, e.z ?? 0)); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.frustumCulled = false; m.userData.depth = e.k >= 10 ? c.dm : fd; c.holder.add(m); }); },
+  /** Älgar på rad. o.list = [{ry, v (m/s), sim (sekunder), x, dead}] */
+  alg(c, o) { const L = (o.list ?? [o]) as any[]; L.forEach((e, i) => { const m = new ElkMesh(c.wm, c.dm); for (let q = 0; q < (e.sim ?? 1) * 60; q++) m.update(1 / 60, e.v ?? 0, !!e.dead); m.group.position.x = e.x ?? (i - (L.length - 1) / 2) * (o.gap ?? 3.4); m.group.rotation.y = e.ry ?? 0; c.holder.add(m.group); }); },
   /** Flykttransporter. o.k = boat | train | plane */
   trans(c, o) { const g = new THREE.Group(), m = new THREE.Mesh(transportGeo(o.k), c.wm); m.userData.depth = c.dm; g.add(m); if (o.k === 'plane') { const p = new THREE.Mesh(propGeo(), c.wm); p.position.set(...PROP); p.rotation.z = 0.4; m.add(p); } g.rotation.y = o.ry ?? 0; g.position.y = o.y ?? 0; c.holder.add(g); console.log('mått', o.k, transportGeo(o.k).index!.count / 3, 'trianglar'); },
   /** Fordon. o.list = [{k,c,ry,v,steer,lights,siren,who}] */

@@ -9,7 +9,7 @@ import type { MapData } from '../world/types.ts';
 import { DEFAULT_LOOK, randomLook, type Look } from '../data/look.ts';
 import { DEMAND, GUNS, ITEMS, RECIPES, COP_CRAFT } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
-import { CARS } from '../data/cars.ts';
+import { CARS, carCol } from '../data/cars.ts';
 import { bodyH, eyeH, MOD0, newMove, stepMove, TICK, B_CROUCH, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
 import { carCircles, carShape, carSpeed, seatPos, stepCar } from './drive.ts';
 import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK, S_VEST, type Actor, type ActorKind, type Alarm, type Base, type Call, type Car, type Cont, type ContK, type DepS, type DoorS, type Ev, type Extract, type Fire, type HeistS, type MatchState, type PieceS, type Slot, type Smoke, type Team, type Thrown, type Tone, type VillageS } from './types.ts';
@@ -19,7 +19,7 @@ import { stepAct } from './uses.ts';
 import { honk, stepBase, type Net } from './base.ts';
 import { stepEcon } from './econ.ts';
 import { addEv, stepPolice } from './police.ts';
-import { initNpcs, stepNpc } from './npc.ts';
+import { FOLK, initNpcs, stepNpc } from './npc.ts';
 import { stepBot } from './bot.ts';
 import { stepTraffic, type AutoDrive } from './traffic.ts';
 import { roadEdge, WalkGrid } from './nav.ts';
@@ -56,7 +56,7 @@ export class World {
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' && d.lock !== 'staff', hp: d.look === 'vault' ? 2000 : d.look === 'steel' || d.look === 'bars' ? 500 : 160, t: 0, amt: 0 })); this.panes = new Float64Array(this.m.panes.length);
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
     this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
-    for (const c of this.m.cars) { const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw); this.addCar(c.k, x, z, c.yaw, c.c ?? this.rng.int(0, 9), !!c.lock); }
+    for (const c of this.m.cars) { const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw); this.addCar(c.k, x, z, c.yaw, c.c ?? carCol(c.k, this.rng), !!c.lock); }
     for (const l of this.m.loot) { const c = this.addCont('loot', l.x, l.y, l.z, l.r, 10, CIV); c.lk = l.k; c.t = 0; if (l.nb) c.nb = true; this.fillLoot(c); }
     for (let i = 0; i < 60; i++) this.stepRate(); initNpcs(this);
   }
@@ -165,7 +165,7 @@ export class World {
   /** Sant första gången, sedan tyst i t sekunder. Håller radion läsbar. */
   private once(k: string, t: number): boolean { if ((this.told.get(k) ?? -1) > this.t) return false; this.told.set(k, this.t + t); return true; }
   crime(a: Actor, lvl: number, what: string): void {
-    if (a.team !== CRIME) return; let seen = false, cop = false; for (const b of this.actors.values()) { if (b === a || b.st !== OK || b.gone || b.team === CRIME) continue; if (b.kind === 'buyer' || b.kind === 'dealer') continue; if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : 32) && this.sees(b, a, 70)) { seen = true; if (b.team === COP && b.kind === 'pl') cop = true; } }
+    if (a.team !== CRIME) return; let seen = false, cop = false; for (const b of this.actors.values()) { if (b === a || b.st !== OK || b.gone || b.team === CRIME) continue; if (b.kind === 'buyer' || b.kind === 'dealer') continue; if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : FOLK.has(b.key) ? 12 : 32) && this.sees(b, a, 70)) { seen = true; if (b.team === COP && b.kind === 'pl') cop = true; } }
     if (!seen) return; /* masken gör att vittnen inte vet vem det var, bara en polis på plats kan peka ut en */ const lv = a.mask && !cop ? Math.max(0, lvl - 3) : lvl; if (lv > 0) { const was = a.wanted; a.wanted = Math.min(5, Math.max(a.wanted, lv) + (a.wanted >= lv && was < 5 ? 0.5 : 0)); a.wantT = 70 + 40 * a.wanted; a.seenT = 0; if (Math.floor(a.wanted) > Math.floor(was)) { this.toast(a, `Efterlyst för ${what}`, 'bad'); if (this.once('w' + a.id + what, 30)) this.team(COP, `Efterlyst: ${a.name}, ${what}`, 'cop'); } } else if (a.mask && this.once('m' + a.id + what, 40)) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}`, 'cop');
   }
   /** Närmaste platsnamn i ord. */

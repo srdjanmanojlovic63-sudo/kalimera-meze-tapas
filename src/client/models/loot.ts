@@ -5,6 +5,7 @@ import { Rng } from '../../shared/rng.ts';
 import { Geo, shade, type Layer, type MatOpt } from '../render/geo.ts';
 import { racerbat } from '../render/props_skepp.ts';
 import { STORT, propeller } from '../render/props_stort.ts';
+import { algGeo } from './alg.ts';
 import type { Prop } from '../../shared/world/types.ts';
 
 const HP = Math.PI / 2, TAU = Math.PI * 2;
@@ -67,20 +68,12 @@ export function scrapGeo(v: number): THREE.BufferGeometry {
 }
 
 // ---------- Älgen ----------
-function elkGeo(part: 'body' | 'head' | 'leg' | 'shin'): THREE.BufferGeometry {
-  const g = new Geo(), F = 0x5c4432, D = 0x3b2c22, L = 0xa8937c; g.m({ c: F, l: 'hair', r: 0.95 });
-  if (part === 'body') { g.push().t(0, 1.42, -0.95).rx(HP); g.lathe([[0.001, -0.03], [0.22, 0.02], [0.33, 0.18], [0.37, 0.5], [0.39, 0.95], [0.43, 1.4], [0.41, 1.72], [0.28, 1.95], [0.001, 2.05]], 18); g.pop(); g.m({ c: shade(F, 0.85), l: 'hair', r: 0.95 }); g.sphere(0.36, 14, { y: 1.68, z: 0.52, sx: 0.72, sy: 0.8, sz: 1.25 }); g.push().t(0, 1.52, 0.85).rx(0.72); g.lathe([[0.27, 0], [0.24, 0.3], [0.19, 0.62], [0.17, 0.8]], 14); g.pop(); g.m({ c: D, l: 'hair' }); g.sphere(0.06, 8, { y: 1.5, z: -1.02, sy: 1.8 }); }
-  else if (part === 'head') { g.push().rx(HP + 0.32); g.lathe([[0.001, -0.16], [0.13, -0.1], [0.155, 0.05], [0.125, 0.3], [0.115, 0.5], [0.13, 0.64], [0.1, 0.74], [0.001, 0.77]], 14); g.pop(); g.m({ c: D, l: 'hair' }); g.sphere(0.115, 12, { y: -0.24, z: 0.66, sx: 0.95, sy: 0.85, sz: 0.8 }); g.push().t(0, -0.3, 0.2).rx(0.2); g.sphere(0.07, 8, { sy: 2.4, sx: 0.5 }); g.pop(); for (const s of [-1, 1]) { g.m({ c: F, l: 'hair' }); g.push().t(s * 0.13, 0.12, -0.06).rz(-s * 1.0).rx(0.2); g.sphere(0.06, 8, { y: 0.12, sy: 2.4, sz: 0.5 }); g.pop(); g.m({ c: 0x0c0a08, r: 0.1 }); g.sphere(0.022, 8, { x: s * 0.125, y: 0.03, z: 0.16 }); g.m({ c: 0x15100c, r: 0.4 }); g.sphere(0.02, 6, { x: s * 0.05, y: -0.22, z: 0.75 }); // Horn
-      g.m({ c: L, l: 'bark', r: 0.7 }); g.push().t(s * 0.07, 0.14, -0.02).rz(-s * 1.05); g.cyl(0.032, 0.03, 0.3, 8); g.pop(); g.push().t(s * 0.34, 0.3, -0.04).rz(-s * 0.75).ry(s > 0 ? 0 : 0); for (let i = 0; i < 6; i++) { const a = -0.5 + i * 0.32; g.push().rx(a); g.cyl(0.05, 0.012, 0.46 - Math.abs(i - 2.5) * 0.05, 6, { y: 0.02 }); g.pop(); } g.sphere(0.17, 10, { y: 0.1, sx: 0.28, sy: 0.9, sz: 1.25 }); g.pop(); } }
-  else if (part === 'leg') { g.push().t(0, -0.74, 0); g.lathe([[0.055, 0], [0.075, 0.2], [0.12, 0.5], [0.15, 0.78]], 10); g.pop(); } else { g.m({ c: L, l: 'hair', r: 0.95 }); g.push().t(0, -0.7, 0); g.lathe([[0.05, 0.08], [0.04, 0.22], [0.042, 0.5], [0.058, 0.72]], 9); g.pop(); g.m({ c: 0x1a1612, r: 0.5 }); g.box(0.1, 0.09, 0.15, 0.02, { y: -0.7, z: 0.02 }); }
-  return g.build();
-}
 let ELK: Record<string, THREE.BufferGeometry> | null = null;
 export class ElkMesh {
   group = new THREE.Group(); private in = new THREE.Group(); private head = new THREE.Group(); private legs: { a: THREE.Group; b: THREE.Group; p: number; f: boolean }[] = []; private ph = 0; private sp = 0; private t = Math.random() * 9; private fall = 0; private graze = 0;
   constructor(wm: THREE.Material, dm: THREE.Material) {
-    ELK ??= { body: elkGeo('body'), head: elkGeo('head'), leg: elkGeo('leg'), shin: elkGeo('shin') }; const me = (k: string) => { const m = new THREE.Mesh(ELK![k]!, wm); m.userData.depth = dm; return m; }; this.group.add(this.in); this.in.add(me('body')); this.head.position.set(0, 2.08, 1.36); this.head.add(me('head')); this.in.add(this.head);
-    for (const [x, z, p] of [[0.2, 0.62, 0], [-0.2, 0.62, 0.5], [0.2, -0.74, 0.5], [-0.2, -0.74, 0]] as const) { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, 1.36, z); b.position.y = -0.7; a.add(me('leg'), b); b.add(me('shin')); this.in.add(a); this.legs.push({ a, b, p, f: z > 0 }); }
+    ELK ??= Object.fromEntries((['body', 'head', 'legF', 'shinF', 'legB', 'shinB'] as const).map((k) => [k, algGeo(k)])); const me = (k: string) => { const m = new THREE.Mesh(ELK![k]!, wm); m.userData.depth = dm; return m; }; this.group.add(this.in); this.in.add(me('body')); this.head.position.set(0, 1.98, 1.36); this.head.add(me('head')); this.in.add(this.head);
+    for (const [x, z, p] of [[0.2, 0.62, 0], [-0.2, 0.62, 0.5], [0.2, -0.74, 0.5], [-0.2, -0.74, 0]] as const) { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, 1.36, z); b.position.y = -0.7; const fb = z > 0 ? 'F' : 'B'; a.add(me('leg' + fb), b); b.add(me('shin' + fb)); this.in.add(a); this.legs.push({ a, b, p, f: z > 0 }); }
   }
   update(dt: number, v: number, dead: boolean): void {
     this.t += dt; this.sp = damp(this.sp, v, 6, dt); const s = this.sp; this.ph = (this.ph + dt * (0.35 + s * 0.42) * (s > 0.15 ? 1 : 0)) % 1; const w = clamp(s / 1.2, 0, 1), run = clamp((s - 2.5) / 3, 0, 1); this.graze = damp(this.graze, s < 0.2 && Math.sin(this.t * 0.21) > 0.2 ? 1 : 0, 1.5, dt); this.fall = damp(this.fall, dead ? 1 : 0, 4, dt);

@@ -1,4 +1,5 @@
 /** Polisbottarna: patrullerar, rycker ut, spanar mot hus, jagar, griper och gör razzia. */
+import { FOLK } from './npc.ts';
 import { dist2 } from '../math.ts';
 import { ARMORY } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
@@ -85,7 +86,7 @@ function* respond(b: Bot, p: { x: number; y: number; z: number; r: number; t: nu
 }
 function* job(b: Bot, id: number): Gen { const { w } = b, c = w.calls.find((q) => q.id === id); if (!c) return false; b.claim('job' + id, 90); const s = w.grid.spot(c.x, c.z, 4); if (!(yield* b.travel(s?.[0] ?? c.x, s?.[1] ?? c.z, 2.6))) { b.shun('job' + id, 200); return false; } const ok = yield* b.act('job', id, () => b.lookAt(c.x, c.y + 1.2, c.z)); if (!ok) b.shun('job' + id, 60); return ok; }
 function* patrol(b: Bot): Gen {
-  const { w, a } = b, M = b.mind, r = w.rng; const talk = [...w.actors.values()].filter((q) => (q.kind === 'ped' || q.kind === 'buyer') && !q.gone && q.st === OK && q.npc && q.npc.talk < w.t && b.dist(q.mv.x, q.mv.z) < 24)[0]; if (talk && r.chance(0.55) && !a.car) { if (yield* b.use('ask', talk.id, talk.mv.x, talk.mv.y + 1.3, talk.mv.z, 2.3, { t: 12 })) return true; }
+  const { w, a } = b, M = b.mind, r = w.rng; const talk = [...w.actors.values()].filter((q) => (q.kind === 'ped' || q.kind === 'buyer') && !FOLK.has(q.key) && !q.gone && q.st === OK && q.npc && q.npc.talk < w.t && b.dist(q.mv.x, q.mv.z) < 24)[0]; if (talk && r.chance(0.55) && !a.car) { if (yield* b.use('ask', talk.id, talk.mv.x, talk.mv.y + 1.3, talk.mv.z, 2.3, { t: 12 })) return true; }
   const roll = r.next(); let x: number, z: number, rad = 5; if (roll < 0.4) { const n = r.pick(w.m.nav.filter((q) => inCity(q.x, q.z))); x = n.x; z = n.z; rad = 9; } else if (roll < 0.65) { const v = r.pick(w.m.villages); x = v.buyer.x; z = v.buyer.z; } else { const l = w.m.clearings.map((c, i) => ({ c, i })).filter((q) => (M.been.get(q.i) ?? -1e9) < w.t - 420); const q = l.length ? r.pick(l) : null; if (!q) return false; M.been.set(q.i, w.t); x = q.c.x; z = q.c.z; rad = 16; }
   const s = w.grid.spot(x, z, 6); if (!(yield* b.travel(s?.[0] ?? x, s?.[1] ?? z, rad))) return false; yield* b.idle(r.range(2, 5)); return true;
 }

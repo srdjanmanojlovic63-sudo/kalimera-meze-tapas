@@ -1,6 +1,6 @@
 /** Civila bilar som kör runt i stan, och värdetransporten. */
 import { dist2, fwdX, fwdZ, wrapAngle } from '../math.ts';
-import { CARS } from '../data/cars.ts';
+import { CARS, carCol } from '../data/cars.ts';
 import { TICK } from './move.ts';
 import { stepCar } from './drive.ts';
 import { nearestNode, roadPath, steerCar } from './nav.ts';
@@ -12,7 +12,7 @@ export interface AutoDrive { car: number; path: number[]; i: number; spd: number
 function lane(w: World, a: number, b: number, t: number, off = 2.3): [number, number] { const p = w.m.nav[a]!, q = w.m.nav[b]!, dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; const k = Math.min(1, t / l); return [p.x + dx * k - (dz / l) * off, p.z + dz * k + (dx / l) * off]; }
 const inCity = (w: World, n: number) => { const q = w.m.nav[n]!; return Math.abs(q.x) < 128 && q.z > 10 && q.z < 200; };
 export function spawnTraffic(w: World, near = false): void {
-  const nodes = w.m.nav.filter((n) => inCity(w, n.id) && n.links.length > 1); for (let q = 0; q < 12; q++) { const n = w.rng.pick(nodes), l = w.rng.pick(n.links); if (!inCity(w, l)) continue; const [x, z] = lane(w, n.id, l, 6); if (!near && w.players().some((p) => dist2(p.mv.x, p.mv.z, x, z) < 70)) continue; if ([...w.cars.values()].some((c) => dist2(c.x, c.z, x, z) < 9)) continue; const o = w.m.nav[l]!; const c = w.addCar(w.rng.pick(['sedan', 'hatch', 'wagon', 'taxi', 'van', 'hatch', 'pickup']), x, z, Math.atan2(-(o.x - n.x), -(o.z - n.z)), w.rng.int(0, 9)); c.ev = true; c.engine = true; c.t = w.t; w.auto.push({ car: c.id, path: [n.id, l], i: 1, spd: 9 + w.rng.next() * 3, k: 'civ', wait: 0, stuck: 0, honk: 0 }); return; }
+  const nodes = w.m.nav.filter((n) => inCity(w, n.id) && n.links.length > 1); for (let q = 0; q < 12; q++) { const n = w.rng.pick(nodes), l = w.rng.pick(n.links); if (!inCity(w, l)) continue; const [x, z] = lane(w, n.id, l, 6); if (!near && w.players().some((p) => dist2(p.mv.x, p.mv.z, x, z) < 70)) continue; if ([...w.cars.values()].some((c) => dist2(c.x, c.z, x, z) < 9)) continue; const o = w.m.nav[l]!; const k = w.rng.pick(['sedan', 'hatch', 'wagon', 'taxi', 'van', 'hatch', 'pickup']), c = w.addCar(k, x, z, Math.atan2(-(o.x - n.x), -(o.z - n.z)), carCol(k, w.rng)); c.ev = true; c.engine = true; c.t = w.t; w.auto.push({ car: c.id, path: [n.id, l], i: 1, spd: 9 + w.rng.next() * 3, k: 'civ', wait: 0, stuck: 0, honk: 0 }); return; }
 }
 export function spawnVan(w: World): void { const a = nearestNode(w.m, w.rng.chance(0.5) ? -125 : 125, 14), mid = nearestNode(w.m, 32, 106), e = nearestNode(w.m, w.rng.chance(0.5) ? -62 : 62, 194); const p = roadPath(w.m, a, mid), q = roadPath(w.m, mid, e); if (p.length < 2) return; const path = [...p, ...q.slice(1)]; const [x, z] = lane(w, path[0]!, path[1]!, 3); const o = w.m.nav[path[1]!]!; const c = w.addCar('armored', x, z, Math.atan2(-(o.x - x), -(o.z - z)), 0, true); c.ev = true; c.engine = true; c.t = w.t; w.auto.push({ car: c.id, path, i: 1, spd: 8.5, k: 'van', wait: 0, stuck: 0, honk: 0 }); w.van = { car: c.id, t: 0, st: 1 }; w.mark('w', 0); }
 

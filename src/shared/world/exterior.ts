@@ -73,7 +73,7 @@ export function dress(m: MapData, S: Site): void {
   /** Någon som står här och säljer. */
   const seller = (p: Prop | null, lx: number, lz: number) => { if (!p) return; const c = Math.cos(p.r), n = Math.sin(p.r); m.npcs.push({ x: p.x + lx * c + lz * n, y: p.y, z: p.z - lx * n + lz * c, yaw: p.r + U, k: 'seller', shell: -1, key: p.txt ?? p.t } satisfies NpcSpot); };
 
-  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar();
+  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar(); folk();
 
   function torget(): void {
     // Två rader stånd mot söder med ryggen mot gatan, serveringar runt fontänen
@@ -124,5 +124,23 @@ export function dress(m: MapData, S: Site): void {
       const a = r.pts[i]!, b = r.pts[i + 1]!, R = v.r + 4, da = Math.hypot(a.x - v.x, a.z - v.z), db = Math.hypot(b.x - v.x, b.z - v.z); if (da > R === db > R) continue; const s = da > R ? 1 : -1, L = Math.hypot(b.x - a.x, b.z - a.z), hx = (s * (b.x - a.x)) / L, hz = (s * (b.z - a.z)) / L; put('ortsskylt', b.x - hz * (r.w / 2 + 1.5), b.z + hx * (r.w / 2 + 1.5), Math.atan2(-hx, -hz), { txt: v.name.toUpperCase() }, 0.1, 3);
     }
     all([['vagvisare', -2.6, -63.6, 0, { txt: 'TALLMO|<BJÖRKBY|ÖSTERVIK' }], ['vagvisare', -96.6, -106.4, H, { txt: 'BJÖRKBY|<STRANDNÄS' }], ['vagvisare', 97, -96.4, -H, { txt: 'ÖSTERVIK|SÅGEN' }], ['vagvisare', 70.2, -201.6, U, { txt: '<FLYGFÄLT|STATION' }], ['vagvisare', -154.4, -116.8, H, { txt: 'STRANDNÄS|STATION' }], ['vagvisare', 206.4, -66.6, -H, { txt: '<FLYGFÄLT|HAMN' }]]);
+  }
+  /** Folk: gäster på bänkar och serveringar, några som står och pratar och några som strosar. Ställs ut sist så att inget annat flyttas. */
+  function folk(): void {
+    let h = 0; const slump = () => hash2(++h, 4711), ny = (x: number, y: number, z: number, yaw: number, key: string) => { m.npcs.push({ x, y, z, yaw, k: 'ped', shell: -1, key }); };
+    /* lx, lz = sitsens plats på möbeln, dx, dz = hållet man tittar åt */
+    const sitt = (p: Prop, lx: number, lz: number, dx: number, dz: number) => { const c = Math.cos(p.r), n = Math.sin(p.r); ny(p.x + lx * c + lz * n, p.y, p.z - lx * n + lz * c, Math.atan2(-(dx * c + dz * n), dx * n - dz * c), 'sitt'); };
+    const runtom = (p: Prop, a: number, r: number) => sitt(p, Math.sin(a) * r, Math.cos(a) * r, -Math.sin(a), -Math.cos(a));
+    for (const p of m.props) {
+      if (p.t === 'bench') { if (slump() < 0.42) { const s = slump() < 0.5 ? 0.42 : -0.42; sitt(p, s, 0, 0, 1); if (slump() < 0.35) sitt(p, -s, 0, 0, 1); } }
+      else if (p.t === 'parasol') { for (let i = 0; i < 4; i++) if (slump() < 0.55) runtom(p, i * H + 0.5 + p.v, 0.78); }
+      else if (p.t === 'cafetable') { for (const a of [0.4, 2.6, 4.6]) if (slump() < 0.5) runtom(p, a, 0.72); }
+      else if (p.t === 'picnic') { for (const s of [1, -1]) for (const x of [-0.45, 0.45]) if (slump() < 0.4) sitt(p, x, s * 0.72, 0, -s); }
+      else if (p.t === 'longtable') { const w = (p.w ?? 5) / 2; for (const s of [1, -1]) for (let x = 0.6 - w; x < w - 0.3; x += 0.85) if (slump() < 0.22) sitt(p, x, s * 0.86, 0, -s); }
+    }
+    for (const [x, z] of [[17, 112], [37.6, 109.4], [29.4, 104], [46.5, 112.6], [14.4, 62], [30, 45], [47, 115.4], [9.6, 121], [-172, -109.4], [-163, -104], [62, -189], [208.6, -57], [-207, 92], [-96, 198], [18, 197.6]] as const) for (let q = 0; q < 14; q++) {
+      const cx = x + Math.sin(q * 2.4) * q * 0.35, cz = z + Math.cos(q * 2.4) * q * 0.35, b = new Box(cx, cz, 0.95, 0.95, 0); if (!Y.free(b) || S.height(cx, cz) < 0) continue; Y.add(b); const a = slump() * U * 2; for (const s of [0.46, -0.46]) ny(cx + Math.sin(a) * s, S.height(cx, cz), cz + Math.cos(a) * s, Math.atan2(Math.sin(a) * s, Math.cos(a) * s), 'prat'); break;
+    }
+    for (const [x, z, n] of [[32, 107, 4], [31, 44, 3], [-168, -108, 3], [62, -192, 2], [206, -58, 2], [-210, 90, 2], [-88, 198, 2], [16, 197, 2]] as const) for (let i = 0, q = 0; i < n && q < 40; q++) { const cx = x + Math.sin(q * 2.4) * q * 0.4, cz = z + Math.cos(q * 2.4) * q * 0.4, b = new Box(cx, cz, 0.5, 0.5, 0); if (!Y.free(b) || S.height(cx, cz) < 0) continue; Y.add(b); i++; ny(cx, S.height(cx, cz), cz, slump() * 6, 'runt'); }
   }
 }

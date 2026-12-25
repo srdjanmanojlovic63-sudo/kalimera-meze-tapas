@@ -1,6 +1,7 @@
 /** Invånarna: gående, kassörer, vakter, dansare. Enkla men levande. */
 import { clamp, dampAngle, dist2, fwdX, fwdZ, wrapAngle, yawTo } from '../math.ts';
 import { randomLook, type Look } from '../data/look.ts';
+import { PRATAR, SITTER } from '../data/emotes.ts';
 import { MOD0, newMove, noInput, stepMove, TICK, B_SPRINT } from './move.ts';
 import { CIV, CRIME, DEAD, GUARD, OK, type Actor, type ActorKind, type NpcState, type Team } from './types.ts';
 import { mk } from './inv.ts';
@@ -15,8 +16,10 @@ function dress(k: ActorKind, l: Look, key = ''): void {
 }
 /** Klädsel i stånden: tröja, färg, mönster, jacka, färg, huvudbonad, färg, skor. */
 const SELL: Record<string, number[]> = { frukt: [5, 6, 2, 7, 10, 8, 16, 2], blom: [9, 14, 0, 0, 0, 4, 15, 0], ost: [5, 1, 0, 7, 11, 8, 0, 4], fisk: [6, 3, 1, 7, 8, 1, 3, 6], honung: [6, 9, 0, 0, 0, 4, 15, 2], stick: [6, 7, 1, 0, 0, 6, 6, 5], icecart: [9, 1, 1, 0, 0, 2, 14, 0] };
+/** Folk med en egen plats: sitter, står och pratar eller strosar runt i närheten. */
+export const FOLK = new Set(['sitt', 'prat', 'runt']);
 export function initNpcs(w: World): void {
-  for (const s of w.m.npcs) { const l = randomLook(w.rng.int(1, 1e6), true); dress(s.k, l, s.key); const a = w.addActor(s.k, s.k === 'guard' ? GUARD : CIV, s.k === 'guard' ? 'Vakt' : s.k === 'dealer' ? 'Rostig' : w.rng.pick(l.sex ? WOMEN : MEN), l, s.x, s.y, s.z, s.yaw); a.npc = st(s.x, s.y, s.z, s.yaw, s.shell); a.key = s.key; if (s.k === 'dancer') { a.emote = 1; a.emT = 1e9; } if (s.k === 'guard') { a.inv[0] = mk(s.key === 'lager' ? 'smg' : 'pistol', 1, 999); a.sel = -1; } }
+  for (const s of w.m.npcs) { const l = randomLook(w.rng.int(1, 1e6), true); dress(s.k, l, s.key); const a = w.addActor(s.k, s.k === 'guard' ? GUARD : CIV, s.k === 'guard' ? 'Vakt' : s.k === 'dealer' ? 'Rostig' : w.rng.pick(l.sex ? WOMEN : MEN), l, s.x, s.y, s.z, s.yaw); a.npc = st(s.x, s.y, s.z, s.yaw, s.shell); a.key = s.key; if (s.k === 'ped' && s.key !== 'runt') { a.emote = s.key === 'sitt' ? SITTER : PRATAR; a.emT = 1e9; } if (s.k === 'dancer') { a.emote = 1; a.emT = 1e9; } if (s.k === 'guard') { a.inv[0] = mk(s.key === 'lager' ? 'smg' : 'pistol', 1, 999); a.sel = -1; } }
   w.m.peds.forEach((p, i) => { for (let q = 0; q < (i < 4 ? 2 : 1); q++) { const l = randomLook(w.rng.int(1, 1e6), true); const k = w.rng.int(0, p.pts.length - 1), a0 = p.pts[k]!, b0 = p.pts[(k + 1) % p.pts.length]!, t = w.rng.next(); const x = a0.x + (b0.x - a0.x) * t, z = a0.z + (b0.z - a0.z) * t; const a = w.addActor('ped', CIV, w.rng.pick(l.sex ? WOMEN : MEN), l, x, w.col.ground(x, z, 0.3, w.col.height(x, z) + 0.6).y, z, 0); a.npc = st(x, a.mv.y, z, 0, -1); a.npc.path = i; a.npc.pi = k; a.npc.dir = w.rng.sign(); if (a.npc.dir < 0) a.npc.pi = (k + 1) % p.pts.length; } });
 }
 const I = noInput();
@@ -25,12 +28,13 @@ function walk(w: World, a: Actor, x: number, z: number, run: boolean, turn = tru
 export function panic(w: World, a: Actor, x: number, z: number, t = 8): void { const n = a.npc; if (!n || a.st !== OK || a.kind === 'guard' || a.kind === 'dealer' || a.kind === 'buyer' || a.kind === 'desk') return; if (a.kind === 'clerk' || a.kind === 'bartender') { n.mood = 1; n.t = Math.max(n.t, 10); return; } n.mood = 2; n.t = Math.max(n.t, t); n.fx = x; n.fz = z; if (a.kind === 'dancer') { a.emote = 0; a.emT = 0; } if (w.rng.chance(0.5)) w.snd('scream' + (a.look.sex ? 'f' : 'm'), a.mv.x, a.mv.y + 1.5, a.mv.z, 45, 0.8); }
 
 export function stepNpc(w: World, a: Actor, dt: number): void {
-  const n = a.npc; if (!n) return; if (a.st === DEAD) { a.stT -= dt; if (!a.gone && a.stT <= 0) { if (a.key === 'flyer' || a.key === 'call' || a.key === 'vakt') { w.removeActor(a); return; } a.gone = true; a.stT = 90; w.mark('A', a.id); } else if (a.gone && a.stT <= 0 && !w.actorNear(n.home.x, n.home.z, 24)) { a.gone = false; a.st = OK; a.hp = 100; a.mv = newMove(n.home.x, n.home.y, n.home.z); a.yaw = n.home.yaw; n.mood = 0; n.tgt = 0; if (a.kind === 'guard') a.sel = -1; if (a.kind === 'dancer') { a.emote = 1; a.emT = 1e9; } w.mark('A', a.id); } return; } if (a.gone) return;
+  const n = a.npc; if (!n) return; const folk = FOLK.has(a.key); if (a.st === DEAD) { a.emote = 0; a.stT -= dt; if (!a.gone && a.stT <= 0) { if (a.key === 'flyer' || a.key === 'call' || a.key === 'vakt') { w.removeActor(a); return; } a.gone = true; a.stT = 90; w.mark('A', a.id); } else if (a.gone && a.stT <= 0 && !w.actorNear(n.home.x, n.home.z, 24)) { a.gone = false; a.st = OK; a.hp = 100; a.mv = newMove(n.home.x, n.home.y, n.home.z); a.yaw = n.home.yaw; n.mood = 0; n.tgt = 0; if (a.kind === 'guard') a.sel = -1; if (a.kind === 'dancer') { a.emote = 1; a.emT = 1e9; } w.mark('A', a.id); } return; } if (folk && w.tick % 60 === a.id % 60) hemgang(w, a, n); if (a.gone) return;
   const near = w.tick % 10 === a.id % 10 ? w.actorNear(a.mv.x, a.mv.z, 130) : a.fx > 0; if (w.tick % 10 === a.id % 10) a.fx = near ? 1 : 0; if (a.stun > 0) { a.hands = false; return; } if (n.hold > 0) { n.hold -= dt; a.hands = true; if (n.hold <= 0) a.hands = false; return; }
   if (a.kind === 'guard') { guard(w, a, n, dt); return; }
   if (a.kind === 'elk') { if (n.mood === 2) { n.t -= dt; const dx = a.mv.x - n.fx, dz = a.mv.z - n.fz, l = Math.hypot(dx, dz) || 1; walk(w, a, a.mv.x + (dx / l) * 5, a.mv.z + (dz / l) * 5, true); if (n.t <= 0) n.mood = 0; } return; }
   if (a.kind === 'clerk' || a.kind === 'bartender') { if (w.tick % 8 === a.id % 8) { let thr: Actor | null = null; for (const p of w.players(CRIME)) if (p.st === OK && (w.armed(p) || (p.act && p.act.k.startsWith('h'))) && dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 8 && w.sees(a, p, 9)) thr = p; if (thr) { if (n.mood !== 1) { n.mood = 1; n.robbed = w.t; w.snd('gasp', a.mv.x, a.mv.y + 1.5, a.mv.z, 15); w.crime(thr, 1, 'hot med vapen'); } n.t = 6; a.yaw = yawTo(a.mv.x, a.mv.z, thr.mv.x, thr.mv.z); if (n.shell > 0 && w.t - n.robbed > 2.5) startAlarm(w, n.shell, thr, 'rån'); } } if (n.mood === 1) { a.hands = true; n.t -= dt; if (n.t <= 0) { n.mood = 0; a.hands = false; a.yaw = n.home.yaw; } } return; }
   if (n.mood === 2) { n.t -= dt; const dx = a.mv.x - n.fx, dz = a.mv.z - n.fz, l = Math.hypot(dx, dz) || 1; const j = Math.sin(w.t * 1.3 + a.id) * 0.5; const vx = dx / l + (dz / l) * j, vz = dz / l - (dx / l) * j; if (near) walk(w, a, a.mv.x + vx * 6, a.mv.z + vz * 6, true); if (n.t <= 0) { n.mood = 0; if (a.key === 'flyer') { w.removeActor(a); } if (a.kind === 'dancer') { a.mv = newMove(n.home.x, n.home.y, n.home.z); a.emote = 1; a.emT = 1e9; } } return; }
+  if (folk) { plats(w, a, n, dt, near); return; }
   if (a.kind === 'seller') { // tillbaka till ståndet efter skrämseln
     const d = dist2(a.mv.x, a.mv.z, n.home.x, n.home.z); if (d > 0.5) { n.t += dt; if (!near || d < 1.3 || n.t > 30) { a.mv = newMove(n.home.x, n.home.y, n.home.z); n.t = 0; } else follow(w, a, n.home.x, n.home.z, false); } else { n.t = 0; a.yaw = dampAngle(a.yaw, n.home.yaw, 4, dt); a.mv.vx = a.mv.vz = 0; } return;
   }
@@ -38,6 +42,22 @@ export function stepNpc(w: World, a: Actor, dt: number): void {
     // Väj för bilar och folk
     let sx = 0; for (const b of w.actors.values()) if (b !== a && !b.gone && !b.car && Math.abs(b.mv.x - a.mv.x) < 1.6 && Math.abs(b.mv.z - a.mv.z) < 1.6) sx = 0.9; const d = walk(w, a, tx - fwdZ(a.yaw) * sx, tz + fwdX(a.yaw) * sx, false); if (d < 1.1) { n.pi = (n.pi + n.dir + P.length) % P.length; if (w.rng.chance(0.12)) n.t = 2 + w.rng.next() * 5; } if (Math.hypot(a.mv.vx, a.mv.vz) < 0.3) { n.robbed += 0; n.fx += dt; if (n.fx > 2.5) { n.fx = 0; n.dir = -n.dir; n.pi = (n.pi - n.dir + P.length) % P.length; if (w.rng.chance(0.4)) { a.mv.x += (tx - a.mv.x) * 0.08; a.mv.z += (tz - a.mv.z) * 0.08; } } } else n.fx = 0; return; }
   if (a.kind === 'dealer' || a.kind === 'buyer' || a.kind === 'desk') { if (w.tick % 5 === 0) { let b: Actor | null = null, bd = 6; for (const p of w.players()) { const d = dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z); if (d < bd) { bd = d; b = p; } } a.yaw = dampAngle(a.yaw, b ? yawTo(a.mv.x, a.mv.z, b.mv.x, b.mv.z) : n.home.yaw, 5, dt * 5); } }
+}
+
+/** På natten, och i regn för den som sitter ute, går folk hem. Det sker bara när ingen spelare är nära nog att se det. */
+function hemgang(w: World, a: Actor, n: NpcState): void {
+  const hem = w.hour > 23.4 || w.hour < 6.6 || (a.key === 'sitt' && w.rain > 0.4); if (hem === a.gone || n.mood) return; for (const p of w.players()) if (!p.bot && dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 120) return;
+  a.gone = hem; if (!hem) { a.mv = newMove(n.home.x, n.home.y, n.home.z); a.yaw = n.home.yaw; } w.mark('A', a.id);
+}
+/** Sitter, står och pratar eller strosar. Skräms de iväg letar de sig tillbaka när det lugnat sig. */
+function plats(w: World, a: Actor, n: NpcState, dt: number, near: boolean): void {
+  if (a.key !== 'runt') { const d = dist2(a.mv.x, a.mv.z, n.home.x, n.home.z); if (d > 0.3) { a.emote = 0; n.t += dt; if (!near || d < 1.25 || n.t > 30) { a.mv = newMove(n.home.x, n.home.y, n.home.z); n.t = 0; } else follow(w, a, n.home.x, n.home.z, false); } else { n.t = 0; a.yaw = n.home.yaw; a.mv.vx = a.mv.vz = 0; a.emote = a.key === 'sitt' ? SITTER : PRATAR; a.emT = 1e9; } return; }
+  if (!near) { a.mv.vx = a.mv.vz = 0; return; } if (n.t > 0) { n.t -= dt; a.mv.vx = a.mv.vz = 0; return; }
+  const ai = (a.ai ??= { p: [], i: 0, t: 0 }) as { p: [number, number][]; i: number; t: number }; const q = ai.p[ai.i];
+  if (!q || ai.t <= 0) { // ny runda
+    ai.p = []; ai.i = 0; ai.t = 24; const v = w.rng.next() * 6.283, r = 3 + w.rng.next() * 13, s = w.grid.spot(n.home.x + Math.sin(v) * r, n.home.z + Math.cos(v) * r, 1.5); a.mv.vx = a.mv.vz = 0; n.t = 0.3; if (!s || Math.abs(w.col.height(s[0], s[1]) - n.home.y) > 2.5) return; const g = w.grid.path(a.mv.x, a.mv.z, s[0], s[1], 1200, 40); if (g && g.length < 40) ai.p = g; return;
+  }
+  ai.t -= dt; if (walk(w, a, q[0], q[1], false) < 0.6 && ++ai.i >= ai.p.length) { ai.p = []; n.t = 1.5 + w.rng.next() * 8; }
 }
 
 function guard(w: World, a: Actor, n: NpcState, dt: number): void {

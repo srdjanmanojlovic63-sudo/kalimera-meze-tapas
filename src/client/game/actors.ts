@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, wrapAngle } from '../../shared/math.ts';
 import { CARS } from '../../shared/data/cars.ts';
 import { GUNS, MELEE } from '../../shared/data/items.ts';
-import { EMOTES } from '../../shared/data/emotes.ts';
+import { EMOTES, PRATAR, SITTER } from '../../shared/data/emotes.ts';
 import { AF } from '../../shared/net/proto.ts';
 import { atelje } from '../char/atelje.ts';
 import { Character, type Bar } from '../char/character.ts';
@@ -66,9 +66,9 @@ export class Actors {
     }
     if (v.seat >= 0) { v.seat = -1; c.group.rotation.set(0, c.group.rotation.y, 0); }
     c.group.position.set(x, y, z); if (!go) return; const D = (P.dt = Math.min(v.acc, 0.3)); v.acc = 0; const vx = o ? o.vx : a.vx, vz = o ? o.vz : a.vz, sp = Math.hypot(vx, vz); P.seat = 0; P.recl = 0; P.steer = 0; P.vx = vx; P.vz = vz; P.vy = o ? o.vy : v.vy; const gun = !!GUNS[kk]; const facing = pl ? (gun || v.ready > 0 ? (o ? o.ay : a.ay) : o ? o.yaw : a.yaw) : a.yaw; P.yaw = facing; P.pitch = pl || a.info.kind === 'guard' ? (o ? (gun ? o.ap : o.pitch * 0.7) : a.ap) : 0; P.gr = o ? o.gr : !(fl & AF.air); P.cr = o ? o.cr : a.cr; P.sprint = o ? o.sprint : !!(fl & AF.sprint) || (!pl && sp > 4); P.swim = o ? o.swim : !!(fl & AF.swim); P.climb = v.climb;
-    P.ads = v.ads; P.ready = (gun || !!MELEE[kk] || kk === '') && v.ready > 0; P.swing = o ? o.swing : a.swing; P.swingK = o ? o.swingK : a.swingK; P.reload = o ? o.reload : a.reload; P.draw = v.draw; P.thr = a.thr; P.st = a.st === 1 ? 1 : a.st === 2 ? 2 : 0; P.stun = !!(fl & AF.stun); P.hands = !!(fl & AF.hands); P.cuffs = false; P.act = a.act === 'heal' ? 'heal' : KNEEL.has(a.act) ? 'kneel' : a.act && (WORK.has(a.act) || pl) ? 'work' : ''; P.emote = a.em ? EMOTES[a.em]?.[0] ?? '' : '';
+    P.ads = v.ads; P.ready = (gun || !!MELEE[kk] || kk === '') && v.ready > 0; P.swing = o ? o.swing : a.swing; P.swingK = o ? o.swingK : a.swingK; P.reload = o ? o.reload : a.reload; P.draw = v.draw; P.thr = a.thr; P.st = a.st === 1 ? 1 : a.st === 2 ? 2 : 0; P.stun = !!(fl & AF.stun); P.hands = !!(fl & AF.hands); P.cuffs = false; P.act = a.act === 'heal' ? 'heal' : KNEEL.has(a.act) ? 'kneel' : a.act && (WORK.has(a.act) || pl) ? 'work' : ''; P.emote = a.em === SITTER ? 'bank' : a.em ? EMOTES[a.em]?.[0] ?? '' : '';
     // Civila tittar på dig och pratar när du är nära
-    P.lookX = P.lookY = 0; P.talk = false; P.phone = false; if (!pl && me && a.st === 0) { const mx = o ? 0 : (this.own?.x ?? me.x) - x, mz = o ? 0 : (this.own?.z ?? me.z) - z, d = Math.hypot(mx, mz); if (d < 6 && d > 0.3 && sp < 2) { const ly = wrapAngle(Math.atan2(-mx, -mz) - a.yaw); v.look = damp(v.look, Math.abs(ly) < 1.5 ? clamp(ly, -1, 1) : 0, 5, D); } else v.look = damp(v.look, 0, 3, D); P.lookX = v.look; if (d < 3.4 && a.info.kind !== 'ped' && a.info.kind !== 'dancer') P.talk = Math.sin(this.t * 0.9 + a.id) > -0.2; if (a.info.kind === 'ped' && a.id % 6 === 1 && sp < 1.8 && a.mood === 0) P.phone = true; }
+    P.lookX = P.lookY = 0; P.talk = false; P.phone = false; if (!pl && me && a.st === 0) { const mx = o ? 0 : (this.own?.x ?? me.x) - x, mz = o ? 0 : (this.own?.z ?? me.z) - z, d = Math.hypot(mx, mz); if (d < 6 && d > 0.3 && sp < 2) { const ly = wrapAngle(Math.atan2(-mx, -mz) - a.yaw); v.look = damp(v.look, Math.abs(ly) < 1.5 ? clamp(ly, -1, 1) : 0, 5, D); } else v.look = damp(v.look, 0, 3, D); P.lookX = v.look; if (d < 3.4 && a.info.kind !== 'ped' && a.info.kind !== 'dancer') P.talk = Math.sin(this.t * 0.9 + a.id) > -0.2; if (a.info.kind === 'ped' && a.id % 6 === 1 && sp < 1.8 && a.mood === 0 && a.em !== PRATAR) P.phone = true; if (a.em === PRATAR || (a.em === SITTER && a.id % 3)) P.talk = Math.sin(this.t * 0.7 + (a.id & 1) * Math.PI) > (a.em === PRATAR ? 0.05 : 0.6); /* den ena pratar medan den andra lyssnar */ }
     const ph0 = c.rig.stepPhase; c.animate(); c.group.updateMatrixWorld(true); if (P.gr && !P.st && sp > 0.8 && v.d < 38) { const q0 = Math.floor(ph0 * 2), q1 = Math.floor(c.rig.stepPhase * 2); if (q0 !== q1) this.onStep(v, sp > 3.2); } this.mat(v, a);
   }
   own: OwnState | null = null;
