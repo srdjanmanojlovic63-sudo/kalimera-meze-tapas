@@ -47,12 +47,12 @@ void main(){
   if(mdl){ // färdig modell: egen bild i stället för världens lager
     vec3 q=vec3(vUv,float(lay-64)); ta=texture(uMdl,q); vec4 mr=texture(uMdn,q); em*=ta.a; ta=vec4(toLin(ta.rgb)*.8,1.); tn=vec4(mr.x,1.-mr.y,mr.z*.8,1.); metal=mr.w;
   } else { uv*=uTile[lay]; ta=texture(uAlb,vec3(uv,float(lay))); tn=texture(uNrm,vec3(uv,float(lay))); }
-  if(lay==28&&ta.a<.45) discard;
+  if((lay==28||lay==39)&&ta.a<.45) discard;
   #ifdef CUTOUT
     if(lay==29&&ta.a<.4) discard;
   #endif
   vec3 Ng=normalize(vN);
-  if(!gl_FrontFacing) Ng=-Ng;
+  if(!gl_FrontFacing&&(fl&4)==0) Ng=-Ng; // flaggor och strån lyses lika från båda håll
   vec3 N=Ng;
   vec2 nt=(tn.xy*2.-1.);
   bool ground=(fl&8)!=0;
@@ -86,7 +86,7 @@ void main(){
   a*=mix(1.,.52,wet*smoothstep(.35,.85,ro)*(1.-metal));
   rr=mix(rr,mix(.42,.30,up),wet*.75); rr=mix(rr,.05,pud);
   float ao=vC.a*mix(1.,tn.a,.55);
-  Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
+  Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=lay==39?.45:0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
   float g=(fl&1)!=0?uNight:1.; if((fl&2)!=0){ float k=floor(uTime*9.+vP.x*3.1+vP.z*1.7); g*=.72+.28*step(.22,hash12(vec2(k,3.)))*(.9+.1*sin(uTime*60.)); }
   s.e=(mdl?a*1.6:toLin(vC.rgb))*em*g;
   if(em>.05&&!water){ s.a*=.35; if((fl&1)!=0&&ro<.12) s.a=mix(vec3(.012,.02,.027),s.a,uNight); } // glasrutor: mörka på dagen, tända på natten

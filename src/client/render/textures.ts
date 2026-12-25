@@ -6,7 +6,7 @@ import { G } from './glsl.ts';
 /** Meter per texturupprepning för varje lager. */
 const TILE: Record<string, number> = {
   flat: 4, plaster: 4, brick: 2, concrete: 4, asphalt: 5, paving: 2.4, cobble: 1.8, planks: 1.6, grain: 1.5, metal: 2, corr: 1.6, tiles: 1.8, seam: 2, grass: 4, forest: 5, dirt: 4,
-  gravel: 1.3, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8, denim: 0.16, knit: 0.12, rib: 0.1, hair: 0.12, scale: 0.4, hud: 0.07, krull: 0.1,
+  gravel: 1.3, sand: 4, rock: 5, field: 4, fabric: 0.5, ceramic: 1.2, checker: 1.6, marble: 3, carpet: 2, bark: 1, rust: 2, parquet: 1.6, paint: 3, mesh: 0.4, leather: 0.6, rubber: 0.8, denim: 0.16, knit: 0.12, rib: 0.1, hair: 0.12, scale: 0.4, hud: 0.07, krull: 0.1, blad: 1,
 };
 
 const FRAG = /* glsl */ `
@@ -41,7 +41,7 @@ M layer(vec2 uv){
     bc*=.92+.2*(strokes(uv+r1,16.,1.6)-.5)+.1*fine; m.a=mix(vec3(.62,.60,.58)*(.9+.2*fine),bc,b); m.h=mix(.2,.62+.2*(r1-.5)+.12*(mid-.5),b)+.05*fine; m.r=mix(1.,.92,b); }
   else if(uL==3){ m.a=vec3(.92+.2*(big-.5)+.12*(strokes(uv,8.,2.)-.5)); float pit=smoothstep(.11,.04,wo(uv,22.,1.).x)*step(.72,h1(floor(uv*22.))); vec2 s=abs(fract(uv*2.)-.5); float seam=smoothstep(.492,.4985,max(s.x,s.y)); float st=fb2(uv,vec2(24.,2.),3); m.a*=1.-.14*smoothstep(.5,.8,st)*smoothstep(.4,.7,big); m.a*=1.-seam*.35-pit*.2; m.h=.55-seam*.35-pit*.25+.08*(mid-.5)+.05*fine; }
   else if(uL==4){ float g=fb(uv,140.,2); float agg=wo(uv,90.,1.).x; vec3 w=wo(uv+(vec2(mid,fb(uv+.5,12.,4))-.5)*.05,5.,1.); float ck=smoothstep(.022,.0,w.y-w.x)*smoothstep(.54,.68,big); float patchy=smoothstep(.52,.56,fb(uv+.77,3.,2)); m.a=vec3(.84+.3*(g-.5)+.16*(big-.5)-.1*patchy); m.a*=mix(vec3(1.),vec3(.98,.99,1.05),big); m.a*=1.-ck*.27; m.h=.55+.25*(.5-agg)+.1*(g-.5)-ck*.28-patchy*.05; m.r=.95; }
-  else if(uL==5){ vec2 g=vec2(4.); vec2 p=uv*g; p.x+=mod(floor(p.y),2.)*.5; vec2 id=mod(floor(p),g); vec2 f=fract(p)-.5; float d=rbox(f,vec2(.485),.05); float b=smoothstep(.0,-.022,d); float r1=h1(id+2.); vec3 c=vec3(.9+.22*(r1-.5)+.14*(strokes(uv+r1,12.,1.)-.5)); float ch=smoothstep(.06,.0,abs(fb(uv+r1,8.,3)-.5))*step(.86,r1); m.a=mix(vec3(.42),c*(1.-ch*.3),b); m.h=mix(.1,.6+.14*(r1-.5)-ch*.2,b)+.05*fine; m.r=mix(1.,.9,b); }
+  else if(uL==5){ vec2 g=vec2(4.); vec2 p=uv*g; p.x+=mod(floor(p.y),2.)*.5; vec2 id=mod(floor(p),g); vec2 f=fract(p)-.5; float d=rbox(f,vec2(.485),.05); float b=smoothstep(.0,-.022,d); float r1=h1(id+2.); vec3 c=vec3(.9+.22*(r1-.5)+.14*(strokes(uv+r1,12.,1.)-.5)); float an=r1*47.,ch=0.; if(r1>.74){ vec2 dr=vec2(cos(an),sin(an)); float al=dot(f,vec2(-dr.y,dr.x)); ch=smoothstep(.017,.004,abs(dot(f,dr)+.16*sin(r1*91.)+(fb(uv+r1,14.,3)-.5)*.3))*smoothstep(.2,-.14,al); } m.a=mix(vec3(.42),c*(1.-ch*.34),b); m.h=mix(.1,.6+.14*(r1-.5)-ch*.24,b)+.05*fine; m.r=mix(1.,.9,b); }
   else if(uL==6){ vec2 g=vec2(9.,10.); vec2 p=uv*g; p.x+=mod(floor(p.y),2.)*.5; vec2 id=mod(floor(p),g); vec2 jt=(h2(id+1.)-.5)*.12; vec2 f=fract(p)-.5-jt; float d=rbox(f,vec2(.43,.42)-.05*h1(id+7.),.2); float dome=smoothstep(.02,-.3,d); float b=smoothstep(.02,-.04,d); float r1=h1(id+5.); m.a=mix(vec3(.36,.35,.33),vec3(.88+.36*(r1-.5))*mix(vec3(1.),vec3(1.06,.97,.92),step(.7,r1))*(.92+.18*mid),b); m.h=mix(.05,.35+.5*dome+.1*(r1-.5),b)+.04*fine; m.r=mix(1.,.82,b); }
   else if(uL==7){ float n=8.; float x=uv.x*n; float id=mod(floor(x),n); float f=fract(x); float r1=h1(vec2(id,3.)); float bat=smoothstep(.17,.13,abs(f-.5+.0)); float edge=smoothstep(.02,.0,min(f,1.-f)); float gr=fb2(uv+vec2(r1,r1*3.),vec2(48.,3.),4); float cut=step(.988,fract(uv.y+r1)); m.a=vec3(.9+.2*(r1-.5)+.26*(gr-.5)); m.a*=1.-.10*(1.-bat)-edge*.4-cut*.35; m.h=.38+.34*bat+.12*(gr-.5)-edge*.3-cut*.3; m.r=.95; }
   else if(uL==8){ float w=fb(uv,3.,3); float gr=fb2(uv+vec2(w*.06,0.),vec2(30.,2.),4); float ring=.5+.5*sin((uv.x*14.+w*5.)*2.*PI); m.a=vec3(.88+.22*(gr-.5)+.10*(ring-.5)); vec3 k=wo(uv,3.,1.); m.a*=1.-.35*smoothstep(.12,.03,k.x)*step(.55,k.z); m.h=.5+.2*(gr-.5)+.08*ring; m.r=.92; }
@@ -74,6 +74,9 @@ M layer(vec2 uv){
   else if(uL==36){ vec2 g=vec2(7.,8.); vec2 p=uv*g; p.x+=mod(floor(p.y),2.)*.5; vec2 f=fract(p)-vec2(.5,.0); float d=length(f*vec2(1.,.8)); float e=smoothstep(.62,.5,d); m.a=vec3(.8+.25*e); m.h=.3+.5*e*(1.-f.y); m.r=.9; }
   else if(uL==37){ vec3 w=wo(uv,44.,.95); float por=smoothstep(.26,.06,w.x)*step(.35,w.z), ry=smoothstep(.0,.30,w.y-w.x); m.a=mix(vec3(.985,.945,.925),vec3(.955,.965,.97),smoothstep(.3,.7,mid))*(1.+.05*(big-.5))*(1.-.05*por)*(.975+.025*ry); m.h=.5+.22*ry-.30*por; m.r=1.; }
   else if(uL==38){ float k=krl(uv,13.); m.a=vec3(.42+.85*k); m.h=k; m.r=1.; }
+  else if(uL==39){ // tandat småblad: u tvärs över, v från fästet till spetsen. Höjden är också blankettens kant (bara i färgbilden)
+    float s=abs(uv.x-.5)*2., v=uv.y*10., f=fract(v-s*.6), d=.10+.13*sin(uv.y*PI), in1=smoothstep(.03,-.03,s-(1.-d*(1.-f))); float q=v-.6-2.4*(s-1.), ve=smoothstep(.13,.02,abs(fract(q+.5)-.5))*smoothstep(1.,.7,s), mr=smoothstep(.10,.03,s);
+    m.a=mix(vec3(.90,.98,.86)*(.94+.2*(mid-.5)),vec3(1.16,1.2,.98),max(ve*.55,mr*.9))*(1.-.16*smoothstep(.75,1.,s)); m.h=uMode<.5?in1*.95:.42+.32*(1.-ve)*smoothstep(.0,.25,s)-.3*mr; m.r=.95; }
   else { m.a=vec3(.92+.12*(mid-.5)); m.h=.5+.1*fine; m.r=1.; }
   return m;
 }
@@ -82,7 +85,7 @@ void main(){
   if(uMode<.5){ o=vec4(clamp(m.a*.8,0.,1.),clamp(m.h,0.,1.)); return; }
   float e=1./uPx;
   float hx=layer(vUv+vec2(e,0.)).h-layer(vUv-vec2(e,0.)).h, hy=layer(vUv+vec2(0.,e)).h-layer(vUv-vec2(0.,e)).h;
-  float k=uPx/512.*(uL==28||uL==29?0.:2.6);
+  float k=uPx/512.*(uL==28||uL==29?0.:uL==39?1.4:2.6);
   vec3 n=normalize(vec3(-hx*k,-hy*k,1.));
   o=vec4(n.xy*.5+.5,clamp(m.r*.8,0.,1.),clamp(.45+.7*m.h,0.,1.));
 }`;

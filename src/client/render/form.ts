@@ -1,5 +1,6 @@
 /** Byggklossar för stora modeller: mjuka skal, hjul, fönster, räcken och stegar. */
-import { FL_NIGHT, shade, type Geo } from './geo.ts';
+import type { Rng } from '../../shared/rng.ts';
+import { FL_NIGHT, mixc, shade, type Geo, type MatOpt } from './geo.ts';
 
 export const HP = Math.PI / 2, TAU = Math.PI * 2;
 export const lack = (g: Geo, c: number, r = 0.36) => g.m({ c, l: 'metal', r });
@@ -88,3 +89,69 @@ export function fack(g: Geo, a: number[], b: number[], w: number, h: number, n: 
 /** Varningsränder: gula och svarta fält runt en stolpe med tvärsnittet w × d. */
 export function rander(g: Geo, x: number, y: number, z: number, w: number, d: number, n = 5, h = 0.22): void { for (let i = 0; i < n; i++) { lack(g, i % 2 ? 0x1b1d1f : 0xf2c230, 0.5); g.box(w + 0.02, h, d + 0.02, 0, { x, y: y + i * h, z, skip: i ? 'bt' : 'b' }); } }
 export { shade };
+
+// ---------------------------------------------------------------- mjuka former för möbler och maskiner
+export interface Lage { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number }
+const lage = (g: Geo, o: Lage, dy = 0) => { g.push().t(o.x ?? 0, (o.y ?? 0) + dy, o.z ?? 0); if (o.ry) g.ry(o.ry); if (o.rx) g.rx(o.rx); if (o.rz) g.rz(o.rz); };
+const nrm = (a: number[]): number[] => { const l = Math.sqrt(a[0]! * a[0]! + a[1]! * a[1]! + a[2]! * a[2]!) || 1; return [a[0]! / l, a[1]! / l, a[2]! / l]; };
+const farg = (g: Geo, c: number) => { g.cr = (c >> 16) & 255; g.cg = (c >> 8) & 255; g.cb = c & 255; };
+/** Sex sidor: normal, u och v med u × v = normalen. */
+const SIDOR = [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]] as const;
+/** Låda med helt runda, mjuka kanter. Origo mitt i botten. r = kantradie, n = hur fint kanten delas, topp och sida = hur mycket ytorna buktar ut (m rutor), ao = mörkare nertill. */
+export function rund(g: Geo, w: number, h: number, d: number, r: number, o: Lage & { n?: number; m?: number; topp?: number; sida?: number; ao?: number; skip?: string } = {}): void {
+  const H = [w / 2, h / 2, d / 2], R = Math.min(r, H[0]! * 0.98, H[1]! * 0.98, H[2]! * 0.98), ca = g.ca; lage(g, o, h / 2); const lv = g.lod ? g.level(w, h, d) : 7;
+  const rita = (n: number, m: number) => SIDOR.forEach(([N, U, V], q) => {
+    if (o.skip?.includes('ewtbsn'[q]!)) return; const dim = (a: readonly number[]) => Math.abs(a[0]!) * H[0]! + Math.abs(a[1]!) * H[1]! + Math.abs(a[2]!) * H[2]!, hn = dim(N), iu = dim(U) - R, iv = dim(V) - R, bk = q === 2 ? o.topp ?? 0 : q === 3 ? 0 : o.sida ?? 0, k = bk ? m : 1;
+    const ax = (I: number): [number, number, number][] => { const L: [number, number, number][] = []; for (let i = n; i > 0; i--) L.push([-I, -Math.tan((i / n) * HP * 0.5), -(i / n) * HP * 0.5]); for (let i = 0; i <= k; i++) L.push([-I + (2 * I * i) / k, 0, 0]); for (let i = 1; i <= n; i++) L.push([I, Math.tan((i / n) * HP * 0.5), (i / n) * HP * 0.5]); return L; };
+    const A = ax(iu), B = ax(iv), id: number[][] = []; for (const [u, au, fu] of A) { const row: number[] = []; for (const [v, av, fv] of B) { const D = nrm([0, 1, 2].map((e) => N[e]! + U[e]! * au + V[e]! * av)); let b = 0, bu = 0, bv = 0; if (bk && !au && !av && iu > 1e-4 && iv > 1e-4) { const s = u / iu, t = v / iv, p = 1 - s * s, z = 1 - t * t; b = bk * p * p * z * z; bu = (-4 * bk * s * p * z * z) / iu; bv = (-4 * bk * t * z * p * p) / iv; } const P = [0, 1, 2].map((e) => U[e]! * u + V[e]! * v + N[e]! * (hn - R + b) + D[e]! * R), M = b || bu || bv ? [0, 1, 2].map((e) => N[e]! - U[e]! * bu - V[e]! * bv) : D; if (o.ao) g.ca = Math.round(ca * (1 - o.ao * Math.max(0, 0.5 - P[1]! / h) ** 1.5)); row.push(g.vert(P[0]!, P[1]!, P[2]!, M[0]!, M[1]!, M[2]!, u + fu * R, v + fv * R)); } id.push(row); }
+    for (let i = 1; i < id.length; i++) for (let j = 1; j < B.length; j++) { const a = id[i - 1]![j - 1]!, b = id[i]![j - 1]!, c = id[i]![j]!, e = id[i - 1]![j]!; g.tri(a, b, c); g.tri(a, c, e); }
+  });
+  g.only(lv & 1, () => rita(o.n ?? 2, o.m ?? 5)); if (g.lod) g.only(lv & 6, () => rita(1, 2)); g.ca = ca; g.pop();
+}
+/** Kropp med rundad rektangel som tvärsnitt, som en svarvad form fast fyrkantig. P = [utbuktning från måttet, höjd, färg] nerifrån och upp. Kanten blir skarp där profilen svänger tvärt. */
+export function rskal(g: Geo, w: number, d: number, R: number, P: (readonly [number, number, number?])[], o: Lage & { n?: number; caps?: string } = {}): void {
+  lage(g, o); const caps = o.caps ?? 'bt', dir = P.slice(1).map((p, i) => { const e = p[0] - P[i]![0], y = p[1] - P[i]![1], l = Math.sqrt(e * e + y * y) || 1; return [y / l, -e / l] as const; });
+  const rita = (n: number) => {
+    const pt = (e: number): number[][] => { const q = Math.max(0, R + e), f = Math.min(0, R + e), L: number[][] = []; for (let c = 0; c < 4; c++) { const sx = c === 0 || c === 3 ? 1 : -1, sz = c < 2 ? 1 : -1, cx = sx * (w / 2 - R + f), cz = sz * (d / 2 - R + f); for (let i = 0; i <= n; i++) { const a = c * HP + (i / n) * HP; L.push([cx + Math.cos(a) * q, cz + Math.sin(a) * q, Math.cos(a), Math.sin(a)]); } } return L; };
+    const ref = pt(0), U = [0]; for (let i = 1; i <= ref.length; i++) { const a = ref[i % ref.length]!, b = ref[i - 1]!; U.push(U[i - 1]! + Math.sqrt((a[0]! - b[0]!) ** 2 + (a[1]! - b[1]!) ** 2)); }
+    let v = 0; const rad = (k: number, ny: readonly number[]): number[] => { const p = P[k]!, L = pt(p[0]); if (p[2] !== undefined) farg(g, p[2]); return Array.from({ length: L.length + 1 }, (_, i) => { const q = L[i % L.length]!; return g.vert(q[0]!, p[1], q[1]!, q[2]! * ny[0]!, ny[1]!, q[3]! * ny[0]!, -U[i]!, v); }); };
+    const mitt = (k: number): readonly number[] => { const a = dir[k - 1], b = dir[k]; return !a ? b! : !b ? a : [a[0] + b[0], a[1] + b[1]]; }, skarp = (k: number) => { const a = dir[k - 1], b = dir[k]; return !!a && !!b && a[0] * b[0] + a[1] * b[1] < 0.72; };
+    let lo = rad(0, dir[0]!); for (let k = 0; k < dir.length; k++) { const p = P[k]!, q = P[k + 1]!; v += Math.sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2); const hi = rad(k + 1, skarp(k + 1) ? dir[k]! : mitt(k + 1)); for (let i = 1; i < lo.length; i++) { g.tri(lo[i - 1]!, hi[i]!, lo[i]!); g.tri(lo[i - 1]!, hi[i - 1]!, hi[i]!); } lo = skarp(k + 1) ? rad(k + 1, dir[k + 1]!) : hi; }
+    for (const [k, s, c] of [[0, -1, 'b'], [P.length - 1, 1, 't']] as const) { if (!caps.includes(c)) continue; const p = P[k]!, L = pt(p[0]); if (p[2] !== undefined) farg(g, p[2]); const o0 = g.vert(0, p[1], 0, 0, s, 0, 0, 0), I = L.map((q) => g.vert(q[0]!, p[1], q[1]!, 0, s, 0, q[0]!, q[1]!)); for (let i = 0; i < I.length; i++) { const a = I[i]!, b = I[(i + 1) % I.length]!; if (s > 0) g.tri(o0, b, a); else g.tri(o0, a, b); } }
+  };
+  g.only(1, () => rita(o.n ?? 4)); if (g.lod) g.only(6, () => rita(1)); g.pop();
+}
+/** Yta av punkter f(u, v), u och v går 0–1. Framsidan är åt det håll u × v pekar. Texturen läggs i meter. ao = mörkning, col = färg per punkt. */
+export function yta(g: Geo, nu: number, nv: number, f: (u: number, v: number) => number[], o: { wrap?: boolean; col?: (u: number, v: number) => number; ao?: (u: number, v: number) => number; both?: boolean } = {}): void {
+  const P: number[][][] = [], ca = g.ca; for (let i = 0; i <= nu; i++) { P.push([]); for (let j = 0; j <= nv; j++) P[i]!.push(f(i / nu, j / nv)); } const dist = (a: number[], b: number[]) => Math.sqrt((a[0]! - b[0]!) ** 2 + (a[1]! - b[1]!) ** 2 + (a[2]! - b[2]!) ** 2), U = [0], V = [0], jm = nv >> 1, im = nu >> 1;
+  for (let i = 1; i <= nu; i++) U.push(U[i - 1]! + dist(P[i]![jm]!, P[i - 1]![jm]!)); for (let j = 1; j <= nv; j++) V.push(V[j - 1]! + dist(P[im]![j]!, P[im]![j - 1]!)); const sidor = o.both ? [1, -1] : [1];
+  for (const s of sidor) {
+    const id = P.map((row, i) => row.map((p, j) => { const a = o.wrap && i === 0 ? P[nu - 1]![j]! : P[Math.max(0, i - 1)]![j]!, b = o.wrap && i === nu ? P[1]![j]! : P[Math.min(nu, i + 1)]![j]!, c = row[Math.max(0, j - 1)]!, d = row[Math.min(nv, j + 1)]!, u = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], v = [d[0]! - c[0]!, d[1]! - c[1]!, d[2]! - c[2]!], n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!]; if (Math.abs(n[0]!) + Math.abs(n[1]!) + Math.abs(n[2]!) < 1e-12) n[1] = 1; if (o.col) farg(g, o.col(i / nu, j / nv)); if (o.ao) g.ca = Math.round(ca * Math.max(0, Math.min(1, o.ao(i / nu, j / nv)))); return g.vert(p[0]!, p[1]!, p[2]!, n[0]! * s, n[1]! * s, n[2]! * s, U[i]!, V[j]!); }));
+    const nat = (di: number, dj: number) => { for (let i = 0; i + di <= nu; i += di) for (let j = 0; j + dj <= nv; j += dj) { const a = id[i]![j]!, b = id[i + di]![j]!, c = id[i + di]![j + dj]!, d = id[i]![j + dj]!; if (s > 0) { g.tri(a, b, c); g.tri(a, c, d); } else { g.tri(a, c, b); g.tri(a, d, c); } } }, gles = (n: number) => (n % 3 === 0 && n > 5 ? 3 : n % 2 === 0 && n > 3 ? 2 : 1);
+    g.only(1, () => nat(1, 1)); if (g.lod) g.only(6, () => nat(gles(nu), gles(nv)));
+  }
+  g.ca = ca;
+}
+/** Kudde: mjukt stoppad, hörnen sticker ut lite och en söm löper runt. Origo mitt i. nyp = hur mycket kanterna dras in mellan hörnen. */
+export function kudde(g: Geo, w: number, h: number, d: number, o: Lage & { nyp?: number; n?: number; som?: number; skrynk?: number } = {}): void {
+  lage(g, o); const nyp = o.nyp ?? 0.07, n = o.n ?? 12, sk = o.skrynk ?? 0.05, q = (t: number) => Math.sin((t * 2 - 1) * HP), pl = (s: number, t: number): [number, number] => [(w / 2) * s * (1 - nyp * (1 - t * t)), (d / 2) * t * (1 - nyp * (1 - s * s))];
+  for (const e of [1, -1]) yta(g, n, n, (u, v) => { const s = q(u), t = -q(v) * e, [x, z] = pl(s, t), b = Math.sqrt(Math.max(0, (1 - s ** 4) * (1 - t ** 4))), kr = 1 - sk * (Math.sin(s * 9 + t * 4) * Math.sin(t * 7 - s * 3) * (1 - b) * 2 + 0.6 * Math.sin(s * 5 - 1) * Math.sin(t * 6 + 2)); return [x, e * (h / 2) * b ** 0.62 * kr, z]; });
+  if (o.som !== undefined) { const L: number[][] = []; for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { const a = -1 + (i / 6) * 2, [s, t] = k === 0 ? [a, -1] : k === 1 ? [1, a] : k === 2 ? [-a, 1] : [-1, -a], [x, z] = pl(s!, t!); L.push([x, 0, z]); } farg(g, o.som); g.only(3, () => { g.tube(L, Math.min(0.008, h * 0.07), 5, true); }); }
+  g.pop();
+}
+/** Mjuk kurva genom punkterna (Catmull–Rom), k bitar mellan varje par. */
+export function kurva(P: number[][], k = 4): number[][] { const L: number[][] = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)]!, b = P[i]!, c = P[i + 1]!, d = P[Math.min(P.length - 1, i + 2)]!; for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; L.push([0, 1, 2].map((e) => 0.5 * (2 * b[e]! + (c[e]! - a[e]!) * t + (2 * a[e]! - 5 * b[e]! + 4 * c[e]! - d[e]!) * t2 + (3 * b[e]! - a[e]! - 3 * c[e]! + d[e]!) * t3))); } } L.push([...P[P.length - 1]!]); return L; }
+/** Sladd eller slang längs en mjuk kurva. */
+export const sladd = (g: Geo, c: number, P: number[][], r = 0.008, o: { k?: number; seg?: number; l?: MatOpt['l']; ro?: number } = {}): void => { g.m({ c, r: o.ro ?? 0.6, l: o.l ?? 'rubber' }); g.tube(kurva(P, o.k ?? 4), r, o.seg ?? 6); };
+/** Cirkel av punkter kring y-axeln. */
+export const cirkel = (r: number, n: number, y = 0): number[][] => Array.from({ length: n }, (_, i) => [Math.sin((i / n) * TAU) * r, y, Math.cos((i / n) * TAU) * r]);
+/** Kör f med lokala y-axeln vriden utåt mot +z, för runda saker som sitter på en framsida. */
+export const fram = (g: Geo, x: number, y: number, z: number, f: () => void, ry = 0): void => { g.push().t(x, y, z); if (ry) g.ry(ry); g.rx(HP); f(); g.pop(); };
+/** Trä med egen bit av ådringen. k = hur mycket färgen får skilja mellan bitarna. */
+export const tra = (g: Geo, r: Rng, c: number, k = 0.06, ro = 0.85) => g.m({ c: shade(mixc(c, 0x8d8068, r.next() ** 2 * k * 3), r.range(1 - k, 1 + k)), l: 'grain', r: ro, uo: r.range(0, 9), vo: r.range(0, 9) });
+/** Bräda längs x med ådringen längs längden. Mitten i (x, y, z), h uppåt och d på djupet. */
+export const brada = (g: Geo, r: Rng, c: number, L: number, h: number, d: number, x: number, y: number, z: number, o: { bev?: number; rz?: number; ry?: number; rx?: number; k?: number } = {}) => { tra(g, r, c, o.k); g.push().t(x, y, z); if (o.ry) g.ry(o.ry); if (o.rx) g.rx(o.rx); g.rz(HP + (o.rz ?? 0)); g.box(h, L, d, o.bev ?? 0.008, { c: true }); g.pop(); };
+/** Bräda längs z. */
+export const bradaz = (g: Geo, r: Rng, c: number, w: number, h: number, L: number, x: number, y: number, z: number, o: { bev?: number; k?: number } = {}) => { tra(g, r, c, o.k); g.push().t(x, y, z).rx(HP); g.box(w, L, h, o.bev ?? 0.008, { c: true }); g.pop(); };
+/** Skruvar eller nitar med fronten mot +z. */
+export const skruv = (g: Geo, P: number[][], z: number, r = 0.008, c = 0xaab2b8) => g.only(1, () => { g.m({ c, m: true, r: 0.35 }); for (const [x, y] of P as [number, number][]) fram(g, x, y, z, () => { g.cyl(r, r * 0.75, r * 0.7, 6, { cap: 'top' }); }); });

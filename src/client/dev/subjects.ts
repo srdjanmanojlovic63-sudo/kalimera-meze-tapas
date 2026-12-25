@@ -12,7 +12,7 @@ import { Character } from '../char/character.ts';
 import { CarMesh } from '../models/vehicles.ts';
 import { PROP, propGeo, transportGeo } from '../models/loot.ts';
 import { pieceGeo } from '../models/build.ts';
-import { depGeo, plantGeo } from '../models/deps.ts';
+import { depGeo, grenGeo, plantGeo } from '../models/deps.ts';
 import { depthMaterial, foliageMaterial, ghostMaterial, signMaterial, windowMaterial, worldMaterial } from '../render/materials.ts';
 import { Geo } from '../render/geo.ts';
 import { SigGeo, WinGeo } from '../render/city.ts';
@@ -38,7 +38,7 @@ export const KINDS: Record<string, Kind> = {
   /** Byggdelar. o.list = [{k,g,x,y,z,ry}] */
   piece(c, o) { for (const e of o.list as any[]) { const m = new c.THREE.Mesh(pieceGeo(e.k as PieceKind, e.g, e.k === 'roof' ? e.h ?? 0 : 0), c.wm); m.userData.depth = c.dm; m.position.set(e.x ?? 0, e.y ?? 0, e.z ?? 0); m.rotation.y = e.ry ?? 0; if (e.h && e.k !== 'roof') m.scale.y = e.h; c.holder.add(m); } },
   /** Inredning. o.list = [[namn,på,v]] radvis */
-  dep(c, o) { const L = o.list as [string, number?, number?][], cols = o.cols ?? 6, sx = o.sx ?? 2.1, sz = o.sz ?? 2.2; const dbl = worldMaterial({ double: true }); L.forEach(([k, on, v], i) => { const col = i % cols, row = Math.floor(i / cols); const g = k.startsWith('plant:') ? plantGeo(+k.slice(6), v ?? 0) : depGeo(k, on !== 0, v ?? 0); const m = new c.THREE.Mesh(g, k.startsWith('plant:') ? dbl : c.wm); m.userData.depth = c.dm; const y = ['growlamp', 'sprinkler', 'filter', 'lampc', 'disco', 'bud'].includes(k) ? 1.1 : ['ac', 'neon', 'cam', 'alarm', 'poster'].includes(k) ? 0.75 : 0; m.position.set((col - (cols - 1) / 2) * sx, y, row * sz); m.rotation.y = o.ry ?? 0.35; c.holder.add(m); }); },
+  dep(c, o) { const L = o.list as [string, number?, number?][], cols = o.cols ?? 6, sx = o.sx ?? 2.1, sz = o.sz ?? 2.2; const dbl = worldMaterial({ double: true }); L.forEach(([k, on, v], i) => { const col = i % cols, row = Math.floor(i / cols); const g0 = k.startsWith('plant:') ? plantGeo(+k.slice(6), v ?? 0) : k === 'gren' ? grenGeo(v ?? 0) : depGeo(k, on !== 0, v ?? 0), g = (g0.userData.lv as typeof g0[])[o.lv ?? 0]!; console.log('mått', k, (g0.userData.lv as typeof g0[]).map((q) => q.index!.count / 3).join('/')); const m = new c.THREE.Mesh(g, k.startsWith('plant:') || k === 'gren' ? dbl : c.wm); m.userData.depth = c.dm; const y = ['growlamp', 'sprinkler', 'filter', 'lampc', 'disco', 'gren'].includes(k) ? 1.1 : ['ac', 'neon', 'cam', 'alarm', 'poster'].includes(k) ? 0.75 : 0; m.position.set((col - (cols - 1) / 2) * sx, y, row * sz); m.rotation.y = o.ry ?? 0.35; c.holder.add(m); }); },
   /** Färdiga modeller. o.list = [{n,ry,x,y,z,c,r,e,lv,col}], lv = detaljnivå 0–2, col = rekvisita vars kollisionslådor visas genomskinligt */
   model(c, o) {
     const L = o.list as any[], gap = o.gap ?? 3; const gm = ghostMaterial(); gm.uniforms.uTint!.value.set(0.2, 0.9, 1, 1);
