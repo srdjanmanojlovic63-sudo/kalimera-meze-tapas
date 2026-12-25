@@ -83,6 +83,8 @@ struct Surf { vec3 a; vec3 n; vec3 ng; float r; float m; float ao; vec3 e; float
 
 /* Hud (1) och hår (.6): skuggan tas en bit närmare solen och suddas mer, så att ansiktet inte skuggar sig självt i klumpar. Sätts av figurernas material. */
 float gSk=0.;
+/* Hur mycket av platsens bakade lampor som når ytan (1 = allt). Menyns figur får mindre av skyltens sken, så att strålkastarna får forma ansiktet. */
+float gLk=1.;
 float shadowAt(vec3 P, vec3 N){
   if(uShOn<.5) return 1.;
   float vz = dot(P-uCamP,uCamF);
@@ -141,10 +143,10 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec4 va=texture(uVolA,vp), vn=texture(uVolN,vp);
   if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))){ va=vec4(0.); vn=vec4(0.,0.,0.,1.); }
   skyv=vn.a;
-  vec3 lampL=(va.rgb+vn.rgb*uNight);
+  vec3 lampL=(va.rgb+vn.rgb*uNight)*gLk;
   // Riktningskänsla för de bakade lamporna: jämför ljuset framför och bakom normalen
   vec3 vp2=(P+s.n*2.1-uVolMin)*uVolInv;
-  vec3 l2=texture(uVolA,vp2).rgb+texture(uVolN,vp2).rgb*uNight;
+  vec3 l2=(texture(uVolA,vp2).rgb+texture(uVolN,vp2).rgb*uNight)*gLk;
   lampL=mix(lampL,l2,.45)*(.62+.38*sat(s.n.y*.5+.75));
   // Hud i neonljus: behåll hudtonen i stället för att bli knallröd
   #ifdef LEAF
@@ -187,7 +189,7 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 F=F0+(max(vec3(1.-s.r),F0)-F0)*fr;
   // Omgivningsspegling: himmel + bakade lampor i speglingsriktningen
   vec3 vr=(P+R*2.6-uVolMin)*uVolInv;
-  vec3 env=mix(ambientAt(R),skyCol(R),1.-s.r)*mix(.08,1.,skyv)+(texture(uVolA,vr).rgb+texture(uVolN,vr).rgb*uNight)*.8;
+  vec3 env=mix(ambientAt(R),skyCol(R),1.-s.r)*mix(.08,1.,skyv)+(texture(uVolA,vr).rgb+texture(uVolN,vr).rgb*uNight)*.8*gLk;
   vec3 c=s.a*(1.-s.m*.85)*dif + (spec+env*F*(1.-s.r*.65))*s.spec*mix(.4,1.,s.ao);
   // Rim: separerar figurer från bakgrunden
   float rim=pow(1.-nv,3.)*sat(s.n.y*.6+.6)*thin;

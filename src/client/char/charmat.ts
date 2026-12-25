@@ -17,7 +17,7 @@ void main(){
 const FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
-uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[40]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK,uMs; uniform vec3 uGlow;
+uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[40]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK,uMs,uLampK; uniform vec3 uGlow;
 varying vec3 vP; varying vec3 vN; varying vec4 vUv; varying vec4 vC; flat varying vec4 vM; varying float vF; varying vec2 vS; flat varying vec2 vL;
 // Hårets kanter: slingor som delar sig i strån, stubb som punkter, bryn och fransar
 float sk1(float d){ return clamp(d/max(fwidth(d),1e-4)+.5,0.,1.); }
@@ -58,8 +58,8 @@ void main(){
     vec3 ic=toLin(vC.rgb)*(.55+.95*st)*(.55+1.05*smoothstep(-.45,.45,-vUv.y+.1)); ic=mix(ic,ic*1.9,smoothstep(.45,.27,r)*.55); ic*=1.-.72*smoothstep(.42,.58,r); vec3 sc=vec3(.80,.77,.74)*(1.-.30*smoothstep(.55,1.,r)); sc=mix(sc,vec3(.72,.42,.36),smoothstep(.75,1.05,r)*.5); a=mix(sc,ic,ir); a=mix(a,vec3(.006),pu*ir); float sh=smoothstep(.62,.12,vUv.y); a*=mix(.42,1.,sh)*vC.a; s.r=.09; s.sss=.6; s.ao=mix(.7,1.,sh); s.rim=0.; s.spec=.9; }
   if(lash){ s.spec=.2; s.rim=.1; }
   if(hair&&!gl_FrontFacing) s.ao*=.55; // insidan av hängande hår
-  gSk=skin||eye||lash?1.:hair?.6:0.; s.a=a; float sk; vec3 c=shade(s,vP,V,sk);
-  vec3 vp=(vP+Ng*.85-uVolMin)*uVolInv; vec3 lamp=texture(uVolA,vp).rgb+texture(uVolN,vp).rgb*uNight; if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))) lamp=vec3(0.);
+  gLk=uLampK; gSk=skin||eye||lash?1.:hair?.6:0.; s.a=a; float sk; vec3 c=shade(s,vP,V,sk);
+  vec3 vp=(vP+Ng*.85-uVolMin)*uVolInv; vec3 lamp=(texture(uVolA,vp).rgb+texture(uVolN,vp).rgb*uNight)*gLk; if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))) lamp=vec3(0.);
   float nv=sat(dot(N,V));
   if(hair){ // Kajiya-Kay: två förskjutna strimmor längs hårstråna
     vec3 tg=luden?normalize(Ng*1.15+B*.35+T*(ta.r-.5)*.5):normalize(B+Ng*(ta.r-.5)*.5); // stubb och krull står rakt ut
@@ -73,4 +73,4 @@ void main(){
   if(uGhost>.001){ if(ign(gl_FragCoord.xy)<uGhost) discard; }
   gl_FragColor=vec4(max(fogged(c,vP,cameraPosition),0.),al);
 }`;
-export function charMaterial(atlas: THREE.Texture): THREE.ShaderMaterial { return new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uAtlas: { value: atlas }, uHit: { value: 0 }, uGhost: { value: 0 }, uWetK: { value: 0 }, uGlow: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true }); }
+export function charMaterial(atlas: THREE.Texture): THREE.ShaderMaterial { return new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uAtlas: { value: atlas }, uHit: { value: 0 }, uGhost: { value: 0 }, uWetK: { value: 0 }, uLampK: { value: 1 }, uGlow: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true }); }
