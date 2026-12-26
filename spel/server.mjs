@@ -4395,6 +4395,7 @@ var defs = [
   D("disco", "Discokula", 0.5, 0.6, 0.5, 40, "ceil", "inredning", 1, { metal: 30, tech: 4 }, "G\xF6r vilket k\xF6k som helst till en klubb.", { pw: -1, light: { c: 16739024, i: 0.8, r: 7, y: -0.5 }, solid: false, mat: "glass", el: true })
 ];
 var DEPLOY = Object.fromEntries(defs.map((d) => [d.k, d]));
+var LAGER = /* @__PURE__ */ new Set(["cupboard", "box1", "box2"]);
 for (const d of defs) {
   DEPLOY_NAME[d.k] = d.n;
   const it = { k: d.k, n: d.n, cat: d.tab === "odling" ? "farm" : d.tab === "teknik" ? "tech" : "build", stack: d.stack ?? (d.tab === "inredning" ? 3 : 5), d: d.d, hot: d.hot };
@@ -5039,7 +5040,7 @@ var ROOMS = {
       ["punchbag", -0.2, 0.7, 0, { h: 4 }],
       ["dart", 6.34, -3.4, -H, { y: 1.75 }]
     ],
-    glow: [[5, 2.7, 3.9, 16727951, 0.75, 5.5], [3, 3.4, 0.8, 16756832, 0.5, 6]]
+    glow: [[5, 2.7, 3.9, 16727951, 0.75, 5.5], [3, 3.4, 0.8, 16764822, 0.4, 6]]
   },
   mack: {
     items: [
@@ -6500,7 +6501,7 @@ var MapBuilder = class {
         inTint: 10196100,
         floor: "concrete",
         roofed: true,
-        lights: [[0, 0.5, 16760944, 0.95]]
+        lights: [[0, 0.5, 16768178, 0.8]]
       });
       sh.P("counter", 0, -0.6, 0, { w: 5 });
       sh.P("gunrack", -1.5, -3.2, 0);
@@ -7079,7 +7080,7 @@ var MapBuilder = class {
         inTint: 13215864,
         floor: "wood",
         roofed: true,
-        lights: [[0, 0.4, 16763018, 1]]
+        lights: [[0, 0.4, 16769212, 0.86]]
       });
       sh.P("counter", -1.2, -1, 0, { w: 4.6 });
       sh.P("shelf", -1.4, -3.1, 0, { w: 4.4, txt: "tr\xE4" });
@@ -7219,7 +7220,7 @@ var MapBuilder = class {
         inTint: 9208436,
         floor: "concrete",
         roofed: true,
-        lights: [[-2, 0.5, 16758888, 1.3], [4, -2, 16758888, 0.8]]
+        lights: [[-2, 0.5, 16768178, 1], [4, -2, 16766630, 0.66]]
       });
       g.P("bed", 5.4, -3.6, HP);
       g.P("carlift", -3, 0.5, 0);
@@ -9014,6 +9015,27 @@ function strecken(a, b, p, q) {
   const d = (o2, u, v) => segDist(o2.x, o2.z, u.x, u.z, v.x, v.z).d;
   return Math.min(d(a, p, q), d(b, p, q), d(p, a, b), d(q, a, b));
 }
+function rakYaw(y, s, tri) {
+  const b = s ? Math.atan2(s.s, s.c) : 0, H4 = tri ? Math.PI / 3 : Math.PI / 2;
+  return b + Math.round(wrapAngle(y - b) / H4) * H4;
+}
+function kanter(c, p) {
+  const alla = [...c.pieces];
+  return edges(p).filter((e) => alla.some((q) => isWall(q.k) && near(q, e, 0.4)) || !alla.some((q) => q !== p && isCell(q.k) && Math.abs(q.y - p.y) < 0.3 && Math.hypot(q.x - p.x, q.z - p.z) < 3.3 && edges(q).some((f) => near(f, e, 0.3))));
+}
+function innanfor(K, s, p, w2, dp) {
+  const D6 = (isTri(p.k) ? APO3 : APO) - WALL_T / 2 - 0.015, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+  for (let i = 0; i < 2; i++) for (const e of K) {
+    const nx = Math.sin(e.yaw), nz = Math.cos(e.yaw), t = (s.x - p.x) * nx + (s.z - p.z) * nz + (Math.abs(nx * cs - nz * sn) * w2 + Math.abs(nx * sn + nz * cs) * dp) / 2 - D6;
+    if (t > 0) {
+      s.x -= nx * t;
+      s.z -= nz * t;
+    }
+  }
+}
+var GLID = [];
+for (let u = -15; u <= 15; u++) for (let v = -4; v <= 4; v++) GLID.push([u * 0.06, v * 0.12]);
+GLID.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
   const def = DEPLOY[k];
   if (!def) return null;
@@ -9055,14 +9077,29 @@ function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
     }
     return best;
   }
-  const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE);
+  let hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE), mot = null;
   if (!hit) return null;
+  const eget = (h) => !!h?.shape && h.shape.own > 0 && h.shape.own < 1e6;
+  if (def.at === "floor" && Math.abs(hit.ny) < 0.3 && !PAVAGG.has(k) && eget(hit)) {
+    const n3 = c.col.raycast(hit.x + hit.nx * 0.12, hit.y, hit.z + hit.nz * 0.12, 0, -1, 0, 3.2, F_MOVE);
+    if (n3 && n3.ny > 0.7 && eget(n3)) {
+      mot = Math.atan2(hit.nx, hit.nz);
+      hit = n3;
+    }
+  }
   const s = { x: hit.x, y: hit.y, z: hit.z, yaw: face + rot, ok: true };
   const bad = (w2) => {
     s.ok = false;
     s.why ??= w2;
   };
-  const indoor = hit.shape !== null && hit.shape.own > 0 && hit.shape.own < 1e6;
+  const indoor = eget(hit);
+  let cell = null;
+  if (indoor) {
+    for (const p of c.pieces) if (p.id === hit.shape.own && isCell(p.k)) {
+      cell = p;
+      break;
+    }
+  }
   if (indoor) {
     for (const d of c.deps) if (d.id === hit.shape.own && DEPLOY[d.k]?.at === "lucka") {
       bad("Inte p\xE5 en lucka");
@@ -9087,7 +9124,7 @@ function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
         s.y -= def.h / 2;
       } else bad("M\xE5ste st\xE5 p\xE5 plan yta");
     }
-    s.yaw = hit.ny >= 0.7 ? snapYaw(face + rot, hit.shape) : s.yaw;
+    s.yaw = hit.ny < 0.7 ? s.yaw : cell && def.at === "floor" ? rakYaw(mot ?? face, hit.shape, isTri(cell.k)) + rot : snapYaw(face + rot, hit.shape);
     if (def.at === "floor" && !indoor && hit.shape) bad("Bygg en grund f\xF6rst");
     if (def.at === "ground" && hit.shape) bad("M\xE5ste gr\xE4vas ner i mark");
   }
@@ -9114,24 +9151,41 @@ function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
     }
   }
   if (want !== void 0 && (def.at === "ceil" || def.at !== "wall" && hit.ny >= 0.7)) s.yaw = want;
+  const pa = cell && def.at === "floor" && hit.ny >= 0.7 && !tun ? cell : null, K = pa && kanter(c, pa);
+  if (pa && K) innanfor(K, s, pa, def.w, def.dp);
   if (!indoor) {
     const z = zoneOk(c.m, s.x, s.z);
     if (z && !def.cop) bad(z);
     if (def.at === "floor" && !hit.shape && !["box1", "bedroll", "wb1", "planter", "cupboard", "dryer"].includes(k)) bad("Bygg en grund f\xF6rst");
   }
   const y0 = def.at === "ceil" ? s.y - def.h : def.at === "wall" ? s.y - def.h / 2 : s.y;
-  const o2 = c.col.overlapBox(
-    s.x,
-    s.z,
+  const trangt = (q) => !!c.col.overlapBox(
+    q.x,
+    q.z,
     y0 + 0.06,
     y0 + (tun ? 1.85 : Math.max(0.12, def.h - 0.05)),
     def.w / 2 - 0.04,
     Math.max(0.02, def.dp / 2 - 0.04),
-    s.yaw,
+    q.yaw,
     /* mattan får gömma en lucka */
     k === "rug" ? F_MOVE : F_MOVE | F_NOBUILD
   );
-  if (o2 && def.at !== "wall") bad("N\xE5got \xE4r i v\xE4gen");
+  if (def.at !== "wall" && trangt(s)) {
+    let fri = null;
+    if (s.ok && pa && K && want === void 0) for (const t of [0, isTri(pa.k) ? Math.PI / 3 : Math.PI / 2]) {
+      for (const [u, v] of GLID) {
+        const [x, z] = ut2({ x: hit.x, z: hit.z, yaw: s.yaw + t }, u, v), q = { ...s, x, z, yaw: s.yaw + t };
+        innanfor(K, q, pa, def.w, def.dp);
+        if (!trangt(q)) {
+          fri = q;
+          break;
+        }
+      }
+      if (fri) break;
+    }
+    if (fri) Object.assign(s, fri);
+    else bad("N\xE5got \xE4r i v\xE4gen");
+  }
   if (def.solid) for (const d of c.deps) {
     const e = DEPLOY[d.k];
     if (e.solid || Math.abs(d.y - s.y) > 0.3 || e.at !== def.at) continue;
@@ -9327,9 +9381,13 @@ var WAIT_T = 20;
 var HEAT = /* @__PURE__ */ new Set(["growlamp", "rig", "still", "gen", "dryer"]);
 var inBase = (b, d) => d.team === CRIME && dist2(b.x, b.z, d.x, d.z) < b.r + 6;
 var EV_CAP = { lukt: 45, v\u00E4rme: 45, el: 35, ljud: 25, syn: 55, vittnen: 35, tips: 30, gripanden: 36, krypto: 30 };
+function takt(w2) {
+  const c = w2.players(COP).some((p) => !p.bot), k = w2.players(CRIME).some((p) => !p.bot);
+  return c === k ? 1 : (k ? [0.6, 1, 1.2] : [1.4, 1, 0.85])[w2.skill] ?? 1;
+}
 function addEv(w2, b, n3, src) {
   if (b.imm > w2.t || b.state === "raid" || b.state === "wait" || n3 <= 0) return;
-  n3 *= clamp((w2.t - b.born - 90) / 390, 0.08, 1);
+  n3 *= clamp((w2.t - b.born - 90) / 390, 0.08, 1) * takt(w2);
   const cap = EV_CAP[src] ?? 60;
   const s = b.src[src] ?? 0;
   const q = Math.min(n3, cap - s);
@@ -9383,7 +9441,7 @@ function depHot(d) {
 function startRaid(w2, b) {
   b.state = "raid";
   b.t = RAID_T;
-  b.seized = 0;
+  b.seized = b.av = 0;
   b.hot = baseHot(w2, b);
   w2.team(COP, "RAZZIA! Ni har fem minuter. Ta beslagen till polishuset.", "cop", "Insatsledaren");
   w2.team(CRIME, "RAZZIA! Polisen har r\xE4tt att bryta sig in i ert hus!", "bad", "Kontakten");
@@ -9404,10 +9462,14 @@ function endRaid(w2, b, why) {
   w2.mark("b", b.id);
 }
 var seizeCap = (b) => Math.max(10, Math.ceil(b.hot / 1e3 * 0.42));
+function seizeKvar(w2, a, b) {
+  const tak = seizeCap(b), k = tak - b.seized;
+  return a.bot && b.t > 60 && w2.players(COP).some((q) => !q.bot && q.st === OK && dist2(q.mv.x, q.mv.z, b.x, b.z) < b.r + 45) ? Math.min(k, Math.ceil(tak / 2) - (b.av ?? 0)) : k;
+}
 function seize(w2, a, d) {
   const b = w2.bases.find((q) => q.state === "raid" && dist2(q.x, q.z, d.x, d.z) < q.r + 14);
   if (!b || a.team !== COP) return;
-  const cap = seizeCap(b) - b.seized;
+  const cap = seizeKvar(w2, a, b);
   if (cap <= 0) {
     w2.toast(a, "Ni har tagit allt som beslutet till\xE5ter", "cop");
     return;
@@ -9450,6 +9512,7 @@ function seize(w2, a, d) {
     return;
   }
   b.seized += n3;
+  if (a.bot) b.av = (b.av ?? 0) + n3;
   a.stats.seized += n3;
   w2.giveOrDrop(a, "evid", n3);
   w2.toast(a, `Beslagtog ${name}: ${n3} po\xE4ng. K\xF6r det till polishuset!`, "cop");
@@ -9583,6 +9646,7 @@ function callDone(w2, a, id) {
   w2.score(COP, 1, c.txt);
   w2.budget += 250;
   w2.toast(a, "Bra jobbat. +1 po\xE4ng, +250 i anslag", "good");
+  w2.emit({ e: "gjort", to: a.id, k: "call" });
   const b = w2.bases.filter((q) => q.hot > 0)[0];
   if (b && w2.rng.chance(0.45)) {
     addEv(w2, b, 5, "tips");
@@ -10496,6 +10560,9 @@ var plantYield = (p) => Math.max(3, Math.round((10 + gn(p, "S") * 2.2 - gn(p, "X
 function outdoors(w2, x, y, z) {
   return w2.col.ceiling(x, z, 0.2, y + 0.4) > 1e8;
 }
+var VAXT_T = 270;
+var NATT_L = 0.45;
+var GRODD = 0.35;
 function grow(w2, dt) {
   const L = [], S3 = [], T2 = [];
   for (const d of w2.deps.values()) {
@@ -10512,17 +10579,19 @@ function grow(w2, dt) {
     if (!d.pl || !d.pl.some((p) => p)) continue;
     const lamp = L.reduce((q, l) => dist2(l.x, l.z, d.x, d.z) < 4.2 && l.y - d.y > 0.4 && l.y - d.y < 5 ? Math.max(q, l.p) : q, 0);
     const out = lamp < 1 && outdoors(w2, d.x, d.y, d.z);
-    const light = Math.max(lamp, out ? w2.sun() * 0.95 : 0.06);
+    const light = Math.max(lamp, out ? clamp(w2.sun() * 1.3, NATT_L, 1) : 0.06);
     d.dose = light;
     const sp = S3.find((s) => dist2(s.x, s.z, d.x, d.z) < 4.2 && s.y > d.y && s.y - d.y < 5);
     const tank = sp ? T2.find((t) => t.wtr > 1 && Math.hypot(t.x - sp.x, t.z - sp.z) < 9) : void 0;
-    let ch = false;
+    let ch = false, mogen = false, torst = false;
     for (let i = 0; i < 4; i++) {
       const p = d.pl[i];
       if (!p) continue;
+      const g0 = p.gr, w0 = p.w;
       const T22 = gn(p, "T"), H4 = gn(p, "H");
       const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
-      p.w -= dt / 170 * (1 + 0.32 * T22) * Math.max(0.4, 1 - 0.13 * H4);
+      p.w -= dt / 240 * (1 + 0.32 * T22) * Math.max(0.4, 1 - 0.13 * H4) * /* en mogen planta dricker mindre */
+      (p.gr >= 1 ? 0.4 : 1);
       if (sp && tank && p.w < 0.75) {
         p.w += 0.05 * dt * sp.p;
         tank.wtr -= 0.22 * dt;
@@ -10530,10 +10599,13 @@ function grow(w2, dt) {
       if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
       p.w = clamp(p.w, 0, 1);
       const lt = Math.min(1, light * (1 + 0.1 * H4));
-      if (p.w < 0.03) p.hp -= dt / (70 + H4 * 15);
-      else p.hp = Math.min(1, p.hp + dt / 90);
+      if (p.w < 0.03) {
+        const h0 = p.hp;
+        p.hp -= dt / (180 + H4 * 30);
+        if (h0 >= 0.6 && p.hp < 0.6) w2.saga("vissnar" + d.team, 60, d.team, "Plantorna vissnar! Vattna dem nu.", "bad");
+      } else p.hp = Math.min(1, p.hp + dt / 90);
       if (p.gr < 1) {
-        p.gr = Math.min(1, p.gr + dt / 330 * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
+        p.gr = Math.min(1, p.gr + dt / VAXT_T * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
       } else p.hp = p.hp;
       p.f = Math.max(0, p.f - dt);
       if (!p.x && p.gr > 0.5) {
@@ -10547,9 +10619,13 @@ function grow(w2, dt) {
         w2.team(d.team, "En planta torkade ut och dog", "bad");
         continue;
       }
+      if (g0 < 1 && p.gr >= 1) mogen = true;
+      if (w0 >= 0.2 && p.w < 0.2) torst = true;
       if (Math.floor(p.gr * 40) !== old || Math.floor(p.w * 5) !== ow) ch = true;
     }
     if (ch) w2.mark("D", d.id);
+    if (mogen) w2.saga("mogen" + d.team, 40, d.team, "Sk\xF6rden \xE4r mogen", "good");
+    if (torst) w2.saga("torst" + d.team, 60, d.team, "Plantorna \xE4r t\xF6rstiga. Vattna snart.", "bad");
   }
 }
 function cross(w2, pl, i) {
@@ -10580,9 +10656,14 @@ function plantSmell(p) {
 function waterCan(w2, a, it) {
   const e = w2.eye(a), f = { x: e.x + fwdX(a.ay) * 1.4, z: e.z + fwdZ(a.ay) * 1.4 };
   const src = waterNear(w2, a);
-  let t = null, bd = 1.7;
+  let t = null, bd = 1.7, vid = 99;
   for (const d of w2.deps.values()) if (d.pl && Math.abs(d.y - a.mv.y) < 1.5) {
-    const q = dist2(d.x, d.z, f.x, f.z);
+    const n3 = dist2(d.x, d.z, a.mv.x, a.mv.z), q = Math.min(
+      dist2(d.x, d.z, f.x, f.z),
+      /* den man står i eller tätt intill går också bra */
+      n3 + 0.4
+    );
+    vid = Math.min(vid, n3);
     if (q < bd) {
       bd = q;
       t = d;
@@ -10599,6 +10680,9 @@ function waterCan(w2, a, it) {
       w2.mark("D", t.id);
       w2.fx("water", clamp(f.x, t.x - 0.6, t.x + 0.6), t.y + 0.38, clamp(f.z, t.z - 0.6, t.z + 0.6), 25);
       w2.snd("pour", t.x, t.y, t.z, 12);
+    } else {
+      a.cool = 1.4;
+      w2.toast(a, t.pl.some((p) => p) ? "Plantorna har f\xE5tt nog med vatten" : "S\xE5 ett fr\xF6 f\xF6rst", "info");
     }
     return;
   }
@@ -10619,6 +10703,9 @@ function waterCan(w2, a, it) {
   if ((it.d ?? 0) <= 0) {
     a.cool = 1.2;
     w2.toast(a, "Kannan \xE4r tom. Fyll den vid vatten, brunn, brandpost eller tank.", "bad");
+  } else if (!src) {
+    a.cool = 1.4;
+    w2.toast(a, vid < 6 ? "G\xE5 n\xE4rmare odlingsl\xE5dan" : "H\xE4r finns inget att vattna", "info");
   }
 }
 function waterNear(w2, a) {
@@ -12132,7 +12219,7 @@ function findUse(w2, a, want) {
     const back = b < -d.hl * 0.72 && Math.abs(s) < d.hw + 0.5;
     if (back && d.trunk && !d.two) {
       const own3 = c.team === CIV_ || c.team === a.team || !c.lock;
-      add(own3 ? "open" : "info", c.cont, d.n === "Pickup" || c.k === "epa" ? "Flaket" : "Bagageutrymmet", 0, c.x - fx * d.hl, c.y + 0.9, c.z - fz * d.hl, 2.6, 1.1);
+      add(own3 ? "open" : "info", c.cont, d.n === "Pickup" || c.k === "epa" ? "Flaket" : "Bagageutrymmet", 0, c.x - fx * d.hl, c.y + 0.9, c.z - fz * d.hl, 2.6, d.hw + 0.4);
       if (c.k !== "armored") continue;
     }
     if (c.k === "armored") {
@@ -12221,7 +12308,7 @@ function plantUse(w2, a, d, add) {
       else add("info", id, "Tom kruka. Beh\xF6ver fr\xF6.", 0, x, y, z, 2.6, 0.4);
       return;
     }
-    const g = `${p.g}  \xB7  ${Math.round(p.gr * 100)} %  \xB7  vatten ${Math.round(p.w * 100)} %`;
+    const g = `Vuxen till ${Math.floor(Math.min(1, p.gr) * 100)} %  \xB7  Vatten ${Math.round(p.w * 100)} %  \xB7  Gener ${p.g}`;
     if (p.gr >= 1) add("harvest", id, `Sk\xF6rda ${plantYield(p)} knoppar`, 1.1, x, y + 0.4, z, 2.8, 0.5, { sub: g });
     else if (it?.k === "soil" && p.f <= 0) add("feed", id, "Ge n\xE4ring", 0.6, x, y, z, 2.7, 0.45, { sub: g });
     else if (p.gr > 0.5 && !p.cut) add("clone", id, "Ta sticklingar", 1.4, x, y + 0.2, z, 2.7, 0.45, { sub: g });
@@ -12654,7 +12741,9 @@ function plantAct(w2, a, k, id) {
     if (s < 0) s = a.inv.findIndex((q2) => q2?.k === "seed");
     const q = a.inv[s];
     if (!q) return;
-    d.pl[i] = { g: q.m ?? w2.gene(), gr: 0, w: 0.5, hp: 1, x: false, f: 0 };
+    const G2 = a.team === CRIME && w2.groddar > 0;
+    if (G2 && w2.groddar-- === 4) w2.toast(a, "Startfr\xF6na \xE4r f\xF6rgrodda, s\xE5 f\xF6rsta sk\xF6rden g\xE5r fort", "good");
+    d.pl[i] = { g: q.m ?? w2.gene(), gr: G2 ? GRODD : 0, w: 0.6, hp: 1, x: false, f: 0 };
     q.n--;
     if (q.n <= 0) a.inv[s] = null;
     w2.snd("plant", d.x, d.y, d.z, 10);
@@ -12721,9 +12810,12 @@ function command(w2, a, c, v) {
     case "unuse":
       stopUse(a);
       break;
-    case "close":
+    case "close": {
+      const d = store(w2, a)?.d;
+      if (d && LAGER.has(d.k)) w2.mark("D", d.id);
       a.open = 0;
       break;
+    }
     case "mv": {
       if (!ok) break;
       const [A, i, B2, j, m] = [n3(0), n3(1), n3(2), n3(3), n3(4)];
@@ -13269,12 +13361,14 @@ function startReload(w2, a, g, k) {
 var TREE_WOOD = 260;
 var ROCK_AMT = 260;
 var SCRAP_AMT = 130;
+var SNETT = [0, 0.12, -0.12, 0.25, -0.25, 0.38, -0.38];
+var D22 = { x: 0, y: 0, z: 0 };
 function meleeHit(w2, a, i) {
   const k = heldK(a) === a.swingK ? a.swingK : "";
   const m = MELEE[k] ?? MELEE[""];
   const e = w2.eye(a);
   dirFrom(i.ay, i.ap, D4);
-  const h = w2.col.raycast(e.x, e.y, e.z, D4.x, D4.y, D4.z, m.reach + 0.35, F_SHOT);
+  let h = w2.col.raycast(e.x, e.y, e.z, D4.x, D4.y, D4.z, m.reach + 0.35, F_SHOT);
   let tw = h ? h.t : m.reach + 0.35, best = null, bh = false;
   for (const b of w2.actors.values()) {
     if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL || a.team !== CIV && b.team === a.team) continue;
@@ -13328,6 +13422,14 @@ function meleeHit(w2, a, i) {
     }
     w2.mark("k", s.id);
     return;
+  }
+  if (!h?.shape && (m.wood || m.stone || m.metal)) for (const o2 of SNETT) {
+    dirFrom(i.ay + o2, clamp(i.ap, -0.5, 0.35), D22);
+    const q = w2.col.raycast(e.x, e.y, e.z, D22.x, D22.y, D22.z, m.reach + 0.35, F_SHOT), own4 = q?.shape?.own ?? 0;
+    if (q && (m.wood && own4 >= OWN_TREE && own4 < OWN_ROCK || (m.stone || m.metal) && own4 >= OWN_ROCK && own4 < OWN_LOS)) {
+      h = q;
+      break;
+    }
   }
   if (!h) {
     w2.snd("whoosh", a.mv.x, a.mv.y + 1.2, a.mv.z, 10, 1, a.bot ? void 0 : a.id);
@@ -15301,12 +15403,13 @@ var Bot = class {
   off(x, z) {
     return Math.abs(wrapAngle(yawTo(this.a.mv.x, this.a.mv.z, x, z) - this.a.yaw));
   }
-  say(txt, gap = 25, tone = "info") {
+  /** amne = samma ämne sägs inte igen inom gap sekunder, även om orden är andra */
+  say(txt, gap = 25, tone = "info", amne = txt) {
     const { w: w2, a } = this;
     if (w2.t - this.sayT < 2.5 || !w2.players(a.team).some((p) => !p.bot)) return;
     const M = this.mind.said;
-    if ((M.get(txt) ?? -99) > w2.t - gap) return;
-    M.set(txt, w2.t);
+    if ((M.get(amne) ?? -99) > w2.t - gap) return;
+    M.set(amne, w2.t);
     this.sayT = w2.t;
     w2.team(a.team, txt, tone, a.name.replace(/\*$/, ""));
   }
@@ -17106,7 +17209,7 @@ function crimeScan(b) {
     if (!hit && !b.sees(q)) continue;
     if (!g) {
       b.mem.cop = w2.t;
-      b.say(`Polis vid ${w2.place(q.mv.x, q.mv.z)}`, 70, "bad");
+      b.say(`Polis vid ${w2.place(q.mv.x, q.mv.z)}`, w2.players(CRIME).some((p) => !p.bot && dist2(p.mv.x, p.mv.z, q.mv.x, q.mv.z) < 70) ? 40 : 150, "bad", "polis");
     }
     if (!g && !hot && !hit && !(q.act?.k === "cuff" && q.act.id === a.id)) continue;
     b.foes++;
@@ -17667,6 +17770,11 @@ function* raid(b, id) {
     q = B2();
     if (!q) return true;
     if (seizeCap(q) - q.seized <= 0) return true;
+    if (seizeKvar(w2, a, q) <= 0) {
+      b.say("Jag h\xE5ller vakt. Ta resten du!", 90, "cop");
+      yield* b.idle(2);
+      continue;
+    }
     let o2 = null, bs = 1e9;
     for (const d of w2.deps.values()) {
       if (d.team !== CRIME || no.has(d.id) || dist2(d.x, d.z, q.x, q.z) > q.r + 6 || !holds(d) || taken2(b, "z" + d.id)) continue;
@@ -18379,6 +18487,8 @@ var World = class {
   evStock = 0;
   washRest = 0;
   sellRest = 0;
+  /** förgrodda frön som är kvar */
+  groddar = 4;
   robbed = /* @__PURE__ */ new Map();
   told = /* @__PURE__ */ new Map();
   later = [];
@@ -18409,7 +18519,16 @@ var World = class {
     this.ext = this.m.extracts.map(() => ({ st: "idle", t: 0, by: 0, sum: 0 }));
     this.trans = new Transports(this.m, this.col);
     this.col.onLos = (i, c) => this.falla(i, c.vx, 0, c.vz, this.cars.get(c.id) ?? null);
-    this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
+    this.villages = this.m.villages.map((v) => ({
+      rep: 0,
+      dem: Object.fromEntries(Object.keys(DEMAND[v.key]).map((k) => [k, 1])),
+      warn: 0,
+      order: null,
+      /* de första beställningarna kommer när man har hunnit bygga och så */
+      orderT: 170 + this.rng.next() * 260,
+      stock: {},
+      sold: 0
+    }));
     for (const c of this.m.cars) {
       const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw);
       this.addCar(c.k, x, z, c.yaw, c.c ?? carCol(c.k, this.rng), !!c.lock);
@@ -18440,6 +18559,13 @@ var World = class {
   }
   toast(a, txt, tone = "info") {
     this.ev.push({ e: "msg", to: typeof a === "number" ? a : a.id, txt, tone });
+  }
+  sagt = /* @__PURE__ */ new Map();
+  /** Ett lagmeddelande som inte upprepas inom gap sekunder. */
+  saga(k, gap, tm, txt, tone = "info") {
+    if ((this.sagt.get(k) ?? -1e9) > this.t - gap) return;
+    this.sagt.set(k, this.t);
+    this.team(tm, txt, tone);
   }
   team(tm, txt, tone = "info", from) {
     this.ev.push({ e: "msg", tm, txt, tone, from });
@@ -19372,6 +19498,7 @@ var World = class {
     this.match.arrests++;
     this.score(COP, 4, "Gripande");
     this.budget += 400;
+    this.emit({ e: "gjort", to: by.id, k: "grip" });
     this.emit({ e: "feed", a: by.name, at: COP, b: a.name, bt: a.team, how: "cuffs", k: "arrest" });
     this.emit({ e: "spawn", to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI });
     this.toast(a, `Gripen av ${by.name}. ${n3 > 0 ? "Allt olagligt \xE4r beslagtaget." : ""}`, "bad");
@@ -19663,6 +19790,7 @@ function loadWorld(w2, d) {
     Object.assign(a.stats, p.stats);
   }
   w2.gomLosa();
+  w2.groddar = 0;
   w2.baseDirty = w2.stabDirty = true;
   return true;
 }
@@ -19927,6 +20055,11 @@ var Room = class {
       o2.n = n3;
       if (d.k === "still" || d.k === "gen") o2.job = Math.ceil(d.t);
     }
+    if (own3 && LAGER.has(d.k)) {
+      const n3 = {};
+      for (const s of d.s) if (s && ITEMS[s.k]?.cat === "res") n3[s.k] = (n3[s.k] ?? 0) + s.n;
+      o2.n = n3;
+    }
     if (d.k === "vapen") o2.sk = d.s.map((q) => q?.k ?? "");
     if (own3) {
       if (d.cn.length) o2.cn = d.cn;
@@ -20094,7 +20227,7 @@ var Room = class {
       }
       const kn = c.vinfo.get(v.id);
       if (kn === void 0 || dirty.has("V" + v.id)) {
-        const inf = { id: v.id, k: v.k, col: v.col, team: v.team, seats: v.seats, cont: v.cont };
+        const inf = { id: v.id, k: v.k, col: v.col, team: v.team, seats: v.seats, cont: v.cont, ...v.lock ? { lk: 1 } : {} };
         const s2 = JSON.stringify(inf);
         if (s2 !== kn) {
           c.vinfo.set(v.id, s2);
