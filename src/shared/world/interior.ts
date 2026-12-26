@@ -38,7 +38,7 @@ const ROOMS: Record<string, Room> = {
       // Vardagsrummet
       ['rug', 5.1, 2.9, 0, { w: 2.6, d: 1.7, txt: 'frans' }], ['lowtable', 5.1, 2.75, 0, { w: 0.9 }], ['neonw', 5, 4.84, U, { y: 2.75, w: 2.5, h: 0.6, txt: 'NATTSKIFT', c: 0xff3f8f, v: 0 }], ['bulbs', 3, 1, 0, { y: 3.95, w: 6.4 }], ['kitchen', 0.72, 4.52, U, { w: 1.5 }], ['retrofridge', 1.86, 4.5, U], ['plantable', 3.7, -0.75], ['stool', 3.1, -1.7], ['stool', 4.4, 0.2, 0, { c: 0x2f6bb0 }], ['punchbag', -0.2, 0.7, 0, { h: 4 }], ['dart', 6.34, -3.4, -H, { y: 1.75 }],
     ],
-    glow: [[5, 2.7, 3.9, 0xff3f8f, 0.75, 5.5], [3, 3.4, 0.8, 0xffb060, 0.5, 6]],
+    glow: [[5, 2.7, 3.9, 0xff3f8f, 0.75, 5.5], [3, 3.4, 0.8, 0xffcf96, 0.4, 6]],
   },
   mack: {
     items: [

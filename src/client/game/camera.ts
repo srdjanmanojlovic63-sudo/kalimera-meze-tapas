@@ -13,7 +13,7 @@ export interface CamIn { x: number; y: number; z: number; eye: number; cr: numbe
 const noTree = (s: Shape) => !(s.own >= OWN_TREE && s.own < OWN_ROCK);
 const noGlass = (s: Shape) => !(s.f & F_GLASS);
 export class GameCam {
-  yaw = 0; pitch = 0; side = 1; private sideS = 1; private dist = 2.6; private fov = 66; private idle = 9; private shY = 0; private shP = 0; shake = 0; private t = 0; private px = 0; private py = 0; private pz = 0; private first = true; baseFov = 66; private crS = 0; private bob = 0; scope = 0; near = 0; /** 0–1: nere i en tunnel ligger kameran lägre och mer mitt i gången */ private trang = 0;
+  yaw = 0; pitch = 0; side = 1; private sideS = 1; private dist = 2.6; private fov = 66; private idle = 9; private shY = 0; private shP = 0; shake = 0; private t = 0; private px = 0; private py = 0; private pz = 0; private first = true; baseFov = 66; private crS = 0; private bob = 0; private iBil = 0; private inT = 0; scope = 0; near = 0; /** 0–1: nere i en tunnel ligger kameran lägre och mer mitt i gången */ private trang = 0;
   /** Vad vi siktar på */ ax = 0; ay = 0; az = 0; aimYaw = 0; aimPitch = 0; hitActor = 0; hitDist = 200; /** hörn i vägen mellan pipan och målet */ blocked = false; bx = 0; by = 0; bz = 0; fwd = new THREE.Vector3(); private rec = 0; private recY = 0;
   constructor(private cam: THREE.PerspectiveCamera, private col: CollisionWorld, private s: Sync) {}
   look(dx: number, dy: number): void { if (dx || dy) this.idle = 0; this.yaw = wrapAngle(this.yaw - dx); this.pitch = clamp(this.pitch - dy, -1.35, 1.35); }
@@ -25,6 +25,8 @@ export class GameCam {
     this.t += dt; this.idle += dt; const c = this.cam; if (this.rec > 0) { const r = Math.min(this.rec, (0.02 + this.rec * 5) * dt); this.rec -= r; this.pitch -= r; } if (this.recY) { const r = this.recY * Math.min(1, dt * 5); this.recY -= r; this.yaw = wrapAngle(this.yaw - r); }
     this.sideS = damp(this.sideS, this.side, 9, dt); this.crS = damp(this.crS, i.cr, 12, dt); this.trang = this.first ? +!!i.under : damp(this.trang, +!!i.under, 8, dt); this.shake = Math.max(0, this.shake - dt * 2.4); const scoped = i.k === 'hunter' && i.ads > 0.82 && !i.car; this.scope = damp(this.scope, scoped ? 1 : 0, 18, dt); if (scoped) this.scope = Math.max(this.scope, 0.9);
     const drv = i.car && i.seat === 0; if (drv && this.idle > 0.9 && i.carSpeed > 2) { const back = false; void back; this.yaw = dampAngle(this.yaw, i.car!.yaw, clamp(i.carSpeed * 0.16, 0.4, 3.2), dt); this.pitch = damp(this.pitch, -0.13, 1.6, dt); }
+    if (i.car && this.iBil !== i.car.id) this.inT = 0.9; this.iBil = i.car?.id ?? 0; /* kameran lägger sig bakom bilen när man har satt sig, om man inte rör musen */
+    if (i.car && this.inT > 0) { this.inT -= dt; if (this.idle < 0.12 && this.inT < 0.6) this.inT = 0; else { this.yaw = dampAngle(this.yaw, i.car.yaw, 7, dt); this.pitch = damp(this.pitch, -0.15, 7, dt); } }
     const sx = Math.sin(this.t * 41) * this.shake * this.shake * 0.05, sy = Math.sin(this.t * 53 + 1) * this.shake * this.shake * 0.05; const yaw = this.yaw + sx, pitch = clamp(this.pitch + sy, -1.45, 1.45); const cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fy = Math.sin(pitch), fz = -Math.cos(yaw) * cp, rx = Math.cos(yaw), rz = -Math.sin(yaw); this.fwd.set(fx, fy, fz);
     let X = 0, Y = 0, Z = 0, own = 0; let fov = this.baseFov; const r = 0.17;
     if (i.car) { // bakom bilen

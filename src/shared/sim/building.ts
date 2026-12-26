@@ -136,7 +136,7 @@ export function findPieceSpot(k: PieceKind, c: BuildCtx, ox: number, oy: number,
   const edge = PIECES[k].sock === 'edge';
   // Tittar man ner på ett golv gäller kanten närmast den punkten, även om blicken passerar en annan kant på vägen dit
   const fl = edge && hit?.shape && hit.ny > 0.7 && near2.some((p) => p.id === hit.shape!.own && isCell(p.k)) ? hit : null;
-  for (const s of sockets(k, c, near2, Math.atan2(dx, dz), rot)) { const vx = s.x - ox, vy = s.y + aimY(k, s) - oy, vz = s.z - oz, t = Math.max(0.4, Math.min(ht + 1.6, vx * dx + vy * dy + vz * dz)); if (t > reach + 1) continue; let q = Math.hypot(ox + dx * t - s.x, oy + dy * t - s.y - aimY(k, s), oz + dz * t - s.z) + t * 0.03; if (fl && Math.abs(s.y - fl.y) < 0.45) q = Math.min(q, Math.hypot(fl.x - s.x, fl.z - s.z) * 0.5); if (edge && dy < -0.02) q = Math.min(q, alongEdge(s, ox, oy, oz, dx, dy, dz, ht + 0.8)); if (q < lim) cand.push({ s, q }); }
+  for (const s of sockets(k, c, near2, Math.atan2(dx, dz), rot)) { const vx = s.x - ox, vy = s.y + aimY(k, s) - oy, vz = s.z - oz, t = Math.max(0.4, Math.min(ht + 1.6, vx * dx + vy * dy + vz * dz)); if (t > reach + 1) continue; let q = Math.hypot(ox + dx * t - s.x, oy + dy * t - s.y - aimY(k, s), oz + dz * t - s.z) + t * 0.03; if (fl && Math.abs(s.y - fl.y) < 0.45) q = Math.min(q, Math.hypot(fl.x - s.x, fl.z - s.z) * 0.5); if (edge && dy < -0.02) q = Math.min(q, alongEdge(s, ox, oy, oz, dx, dy, dz, ht + 0.8)); /* taket läggs hellre över rummet än utanför väggen */ if (PIECES[k].sock === 'cell' && q < lim && !near2.some((p) => isCell(p.k) && Math.abs(p.x - s.x) < 0.5 && Math.abs(p.z - s.z) < 0.5 && s.y - p.y > 1.5 && s.y - p.y < 4)) q += 0.9; if (q < lim) cand.push({ s, q }); }
   cand.sort((a, b) => a.q - b.q); let bad: Spot | null = null; for (const { s, q } of cand.slice(0, 5)) { checkSpot(s, k, c, near2); if (s.ok) { if (bad && q > cand[0]!.q + 0.6) break; return s; } bad ??= s; }
   if (bad) return bad; if (PIECES[k].sock !== 'found' || !hit || hit.shape) return null;
   return checkSpot(freeSpot(k, c, hx, hz, Math.round((Math.atan2(-dx, -dz) + rot) / (Math.PI / 12)) * (Math.PI / 12)), k, c, near2);
@@ -224,6 +224,18 @@ function strecken(a: P3, b: P3, p: P3, q: P3): number {
   const d = (o: P3, u: P3, v: P3) => segDist(o.x, o.z, u.x, u.z, v.x, v.z).d; return Math.min(d(a, p, q), d(b, p, q), d(p, a, b), d(q, a, b));
 }
 
+/** Möbler vänder sig alltid rakt mot rummet. Vridknappen vrider vidare därifrån. */
+function rakYaw(y: number, s: Shape | null, tri: boolean): number { const b = s ? Math.atan2(s.s, s.c) : 0, H = tri ? Math.PI / 3 : Math.PI / 2; return b + Math.round(wrapAngle(y - b) / H) * H; }
+type Kant = ReturnType<typeof edges>;
+/** De av cellens kanter som har en vägg, eller där det går att bygga en. */
+function kanter(c: BuildCtx, p: Piece): Kant { const alla = [...c.pieces]; return edges(p).filter((e) => alla.some((q) => isWall(q.k) && near(q, e, 0.4)) || !alla.some((q) => q !== p && isCell(q.k) && Math.abs(q.y - p.y) < 0.3 && Math.hypot(q.x - p.x, q.z - p.z) < 3.3 && edges(q).some((f) => near(f, e, 0.3)))); }
+/** Håller möbler innanför väggarnas insida, så att det alltid går att bygga en vägg på kanten efteråt. */
+function innanfor(K: Kant, s: Spot, p: Piece, w: number, dp: number): void {
+  const D = (isTri(p.k) ? APO3 : APO) - WALL_T / 2 - 0.015, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+  for (let i = 0; i < 2; i++) for (const e of K) { const nx = Math.sin(e.yaw), nz = Math.cos(e.yaw), t = (s.x - p.x) * nx + (s.z - p.z) * nz + (Math.abs(nx * cs - nz * sn) * w + Math.abs(nx * sn + nz * cs) * dp) / 2 - D; if (t > 0) { s.x -= nx * t; s.z -= nz * t; } }
+}
+/** Steg åt sidan för en möbel som krockar med en annan, närmast först. */
+const GLID: [number, number][] = []; for (let u = -15; u <= 15; u++) for (let v = -4; v <= 4; v++) GLID.push([u * 0.06, v * 0.12]); GLID.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 /** Placering av föremål: golv, vägg, tak, dörrkarm eller mark. */
 export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, rot: number, reach = 5, /** exakt vridning (servern kontrollerar spelarens val) */ want?: number): Spot | null {
   const def = DEPLOY[k]; if (!def) return null; if (def.link) return linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach); const face = Math.atan2(-dx, -dz); // vänd mot spelaren
@@ -233,21 +245,25 @@ export function findDepSpot(k: string, c: BuildCtx, ox: number, oy: number, oz: 
   if (def.at === 'door' || def.at === 'garage' || def.at === 'win') {
     const pk = def.at; let best: Spot | null = null, bs = 1.6; for (const p of c.pieces) { if (p.k !== pk || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue; const cy = p.y + (pk === 'win' ? 1.45 : 1.1); const vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz); const q = Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z); if (q >= bs) continue; let taken = false; for (const d of c.deps) if (d.pid === p.id) { taken = true; break; } const flip = (want !== undefined ? Math.cos(want - p.yaw) < 0 : Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 !== odd(rot)) ? Math.PI : 0; bs = q; best = { x: p.x, y: p.y + (pk === 'win' ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken, why: taken ? 'Öppningen är redan fylld' : undefined, pid: p.id }; } return best;
   }
-  const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE); if (!hit) return null;
+  let hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE), mot: number | null = null; if (!hit) return null; const eget = (h: typeof hit): boolean => !!h?.shape && h.shape.own > 0 && h.shape.own < 1e6;
+  if (def.at === 'floor' && Math.abs(hit.ny) < 0.3 && !PAVAGG.has(k) && eget(hit)) { /* pekar man på väggen ställs saken på golvet nedanför, med ryggen mot väggen */ const n = c.col.raycast(hit.x + hit.nx * 0.12, hit.y, hit.z + hit.nz * 0.12, 0, -1, 0, 3.2, F_MOVE); if (n && n.ny > 0.7 && eget(n)) { mot = Math.atan2(hit.nx, hit.nz); hit = n; } }
   const s: Spot = { x: hit.x, y: hit.y, z: hit.z, yaw: face + rot, ok: true }; const bad = (w: string) => { s.ok = false; s.why ??= w; };
-  const indoor = hit.shape !== null && hit.shape.own > 0 && hit.shape.own < 1e6; if (indoor) for (const d of c.deps) if (d.id === hit.shape!.own && DEPLOY[d.k]?.at === 'lucka') { bad('Inte på en lucka'); break; }
+  const indoor = eget(hit); let cell: Piece | null = null; if (indoor) for (const p of c.pieces) if (p.id === hit.shape!.own && isCell(p.k)) { cell = p; break; } if (indoor) for (const d of c.deps) if (d.id === hit.shape!.own && DEPLOY[d.k]?.at === 'lucka') { bad('Inte på en lucka'); break; }
   if (def.at === 'wall') { if (Math.abs(hit.ny) > 0.3) bad('Måste sitta på en vägg'); s.yaw = Math.atan2(hit.nx, hit.nz); s.x += hit.nx * (def.dp / 2 + 0.01); s.z += hit.nz * (def.dp / 2 + 0.01); }
   else if (def.at === 'ceil') { if (hit.ny > -0.5) bad('Måste hänga i ett tak'); s.y -= 0.01; s.yaw = Math.round((face + rot) / (Math.PI / 4)) * (Math.PI / 4); }
   else {
     if (hit.ny < 0.7) { if (PAVAGG.has(k) && hit.ny > -0.3) { s.yaw = Math.atan2(hit.nx, hit.nz); s.x += hit.nx * (def.dp / 2 + 0.01); s.z += hit.nz * (def.dp / 2 + 0.01); s.y -= def.h / 2; } else bad('Måste stå på plan yta'); }
-    s.yaw = hit.ny >= 0.7 ? snapYaw(face + rot, hit.shape) : s.yaw;
+    s.yaw = hit.ny < 0.7 ? s.yaw : cell && def.at === 'floor' ? rakYaw(mot ?? face, hit.shape, isTri(cell.k)) + rot : snapYaw(face + rot, hit.shape);
     if (def.at === 'floor' && !indoor && hit.shape) bad('Bygg en grund först'); if (def.at === 'ground' && hit.shape) bad('Måste grävas ner i mark');
   }
   if (k === 'vapen' && s.ok) { /* hela tavlan ska ha vägg bakom sig */ const c1 = Math.cos(s.yaw), n1 = Math.sin(s.yaw); for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) { const x = s.x + u * (def.w / 2 - 0.05) * c1 + n1 * 0.1, z = s.z - u * (def.w / 2 - 0.05) * n1 + c1 * 0.1; if (!c.col.raycast(x, s.y + v * (def.h / 2 - 0.05), z, -n1, 0, -c1, 0.4, F_MOVE)) { bad('Får inte plats på väggen'); break; } } }
   const tun = k === 'tunnel'; if (tun) { let g = !hit.shape; if (indoor) for (const p of c.pieces) if (p.id === hit.shape!.own && (p.k === 'fsq' || p.k === 'ftri')) g = true; if (!g) bad('Måste ligga på marken eller på en grund'); else if (!hit.shape) { if (hit.ny < 0.88) bad('För brant mark'); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) s.y = Math.max(s.y, c.col.height(s.x + u * 0.45, s.z + v * 0.45) - 0.03); } }
-  if (want !== undefined && (def.at === 'ceil' || (def.at !== 'wall' && hit.ny >= 0.7))) s.yaw = want;
+  if (want !== undefined && (def.at === 'ceil' || (def.at !== 'wall' && hit.ny >= 0.7))) s.yaw = want; const pa = cell && def.at === 'floor' && hit.ny >= 0.7 && !tun ? cell : null, K = pa && kanter(c, pa); if (pa && K) innanfor(K, s, pa, def.w, def.dp);
   if (!indoor) { const z = zoneOk(c.m, s.x, s.z); if (z && !def.cop) bad(z); if (def.at === 'floor' && !hit.shape && !['box1', 'bedroll', 'wb1', 'planter', 'cupboard', 'dryer'].includes(k)) bad('Bygg en grund först'); }
-  const y0 = def.at === 'ceil' ? s.y - def.h : def.at === 'wall' ? s.y - def.h / 2 : s.y; const o = c.col.overlapBox(s.x, s.z, y0 + 0.06, y0 + (tun ? 1.85 : Math.max(0.12, def.h - 0.05)), def.w / 2 - 0.04, Math.max(0.02, def.dp / 2 - 0.04), s.yaw, /* mattan får gömma en lucka */ k === 'rug' ? F_MOVE : F_MOVE | F_NOBUILD); if (o && def.at !== 'wall') bad('Något är i vägen');
+  const y0 = def.at === 'ceil' ? s.y - def.h : def.at === 'wall' ? s.y - def.h / 2 : s.y; const trangt = (q: Spot) => !!c.col.overlapBox(q.x, q.z, y0 + 0.06, y0 + (tun ? 1.85 : Math.max(0.12, def.h - 0.05)), def.w / 2 - 0.04, Math.max(0.02, def.dp / 2 - 0.04), q.yaw, /* mattan får gömma en lucka */ k === 'rug' ? F_MOVE : F_MOVE | F_NOBUILD);
+  if (def.at !== 'wall' && trangt(s)) { /* är något i vägen glider möbeln åt sidan till närmaste lediga plats, och vänder sig om den måste */
+    let fri: Spot | null = null; if (s.ok && pa && K && want === undefined) for (const t of [0, isTri(pa.k) ? Math.PI / 3 : Math.PI / 2]) { for (const [u, v] of GLID) { const [x, z] = ut({ x: hit.x, z: hit.z, yaw: s.yaw + t }, u, v), q: Spot = { ...s, x, z, yaw: s.yaw + t }; innanfor(K, q, pa, def.w, def.dp); if (!trangt(q)) { fri = q; break; } } if (fri) break; } if (fri) Object.assign(s, fri); else bad('Något är i vägen');
+  }
   if (def.solid) for (const d of c.deps) { const e = DEPLOY[d.k]!; if (e.solid || Math.abs(d.y - s.y) > 0.3 || e.at !== def.at) continue; void e; }
   if (k === 'tap' && !c.m.poles.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 16)) bad('Ingen elstolpe inom 16 meter');
   if (tun && s.ok) { const q = gangPar(c, s.x, s.z), n = q && gangNej(c, q.d, s); if (n) bad(n); else s.info = q ? `Kopplas ihop med luckan ${Math.round(q.l)} meter bort` : `Första luckan. Sätt nästa ${GANG_MIN} till ${GANG_MAX} meter bort.`; }

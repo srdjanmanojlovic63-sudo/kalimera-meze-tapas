@@ -15,7 +15,7 @@ import type { Sync } from './sync.ts';
 export interface BuildUi { mode: 'piece' | 'dep' | 'hammer' | 'wire'; title: string; sub: string; bad: string; cost: [string, number, number][]; hp?: number; keys: [string, string][] }
 const NO_SPOT = 'Sikta på marken eller på något att bygga vidare på';
 export class Builder {
-  kind: PieceKind = 'fsq'; rot = 0; spot: Spot | null = null; target: { t: 'P' | 'D'; id: number } | null = null; from = 0; mode: BuildUi['mode'] | '' = ''; ui: BuildUi | null = null; private ghost: THREE.Mesh; private mat: THREE.ShaderMaterial; private hi: THREE.Mesh; private hmat: THREE.ShaderMaterial; private line: THREE.Mesh | null = null; private cool = 0; private key = ''; private slot = 0; private item = '';
+  kind: PieceKind = 'fsq'; rot = 0; spot: Spot | null = null; target: { t: 'P' | 'D'; id: number } | null = null; from = 0; mode: BuildUi['mode'] | '' = ''; ui: BuildUi | null = null; private ghost: THREE.Mesh; private mat: THREE.ShaderMaterial; private hi: THREE.Mesh; private hmat: THREE.ShaderMaterial; private line: THREE.Mesh | null = null; private cool = 0; /** knappen måste hållas nere så här länge till innan bygget upprepas */ private hall = 0; private key = ''; private slot = 0; private item = '';
   constructor(private g: Gfx, private s: Sync, private cmd: (c: string, ...a: unknown[]) => void) {
     this.mat = ghostMaterial(); this.hmat = ghostMaterial(); this.ghost = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.hi = new THREE.Mesh(this.ghost.geometry, this.hmat); for (const m of [this.ghost, this.hi]) { m.visible = false; m.frustumCulled = false; m.renderOrder = 30; m.rotation.order = 'YXZ'; g.scene.add(m); g.noReflect.push(m); }
   }
@@ -25,10 +25,11 @@ export class Builder {
   count(k: string): number { let n = 0; for (const q of this.s.inv) if (q && q[0] === k) n += q[1]; return n; }
   cost(c: Record<string, number>): [string, number, number][] { return Object.entries(c).map(([k, n]) => [k, n, this.count(k)]); }
 
-  rotate(d = 1): void { this.rot = (this.rot + (this.mode === 'piece' ? Math.PI / 2 : Math.PI / 12) * d) % (Math.PI * 2); }
+  /** Husdelar vrids ett kvarts varv, saker 45 grader (15 grader med spring nere). */
+  rotate(d = 1): void { this.rot = (this.rot + (this.mode === 'piece' ? (Math.PI / 2) * d : d > 0 ? Math.PI / 4 : Math.PI / 12)) % (Math.PI * 2); }
   /** Räknar fram spökmodellen. (ox,oy,oz) = ögat, (dx,dy,dz) = mot det man siktar på. */
   update(dt: number, k: string, slot: number, on: boolean, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number): void {
-    this.cool = Math.max(0, this.cool - dt); this.item = k; this.slot = slot; const mode = !on ? '' : k === 'plan' ? 'piece' : k === 'hammer' ? 'hammer' : k === 'wire' ? 'wire' : DEPLOY[k] ? 'dep' : ''; if (mode !== this.mode) { this.mode = mode; this.from = 0; this.spot = null; this.target = null; this.key = ''; if (mode === 'dep' || mode === 'piece') this.rot = 0; } this.ghost.visible = this.hi.visible = false; if (this.line) this.line.visible = false; this.ui = null; if (!mode) return;
+    this.cool = Math.max(0, this.cool - dt); this.hall = Math.max(0, this.hall - dt); this.item = k; this.slot = slot; const mode = !on ? '' : k === 'plan' ? 'piece' : k === 'hammer' ? 'hammer' : k === 'wire' ? 'wire' : DEPLOY[k] ? 'dep' : ''; if (mode !== this.mode) { this.mode = mode; this.from = 0; this.spot = null; this.target = null; this.key = ''; if (mode === 'dep' || mode === 'piece') this.rot = 0; } this.ghost.visible = this.hi.visible = false; if (this.line) this.line.visible = false; this.ui = null; if (!mode) return;
     if (mode === 'piece') {
       const P = PIECES[this.kind], c = pieceCost(this.kind, 0); this.spot = findPieceSpot(this.kind, this.ctxL(), ox, oy, oz, dx, dy, dz, this.rot); const cost = this.cost(c), poor = cost.some(([, n, h]) => h < n), q = this.spot; if (q) this.show('p' + this.kind, () => pieceGeo(this.kind, 0), q, q.ok && !poor, this.kind === 'ramp' ? q.h ?? 1 : 1);
       this.ui = { mode, title: P.n, sub: P.d, bad: poor ? 'För lite trä' : !q ? (P.sock === 'found' ? 'Sikta på marken' : 'Sikta på en grund, vägg eller ett golv') : q.ok ? '' : q.why ?? 'Går inte här', cost, keys: [['fire', 'Bygg'], ['aim', 'Välj del'], ['rotate', 'Rotera']] };
@@ -58,7 +59,7 @@ export class Builder {
   }
   /** Vänster musknapp. held = knappen hålls nere. */
   fire(held: boolean): boolean {
-    if (!this.mode || this.cool > 0) return !!this.mode; const q = this.spot;
+    if (!held) this.hall = 0.42; if (!this.mode || this.cool > 0 || (held && this.hall > 0)) return !!this.mode; const q = this.spot;
     if (this.mode === 'piece') { if (q?.ok) { this.cmd('place', this.kind, q.x, q.y, q.z, q.yaw); this.cool = held ? 0.24 : 0.12; } else if (!held) this.cool = 0.15; }
     else if (this.mode === 'dep') { if (held) return true; if (q?.ok) { this.cmd('dep', this.slot, q.x, q.y, q.z, q.yaw); this.cool = 0.25; const f = DEPLOY[this.item]; /* vänd bara den här, inte nästa */ if (f && (f.link || f.at === 'door')) this.rot = 0; } }
     else if (this.mode === 'hammer') { if (this.target) { this.cmd('fix', this.target.id); this.cool = 0.45; } return false; }

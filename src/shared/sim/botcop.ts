@@ -9,7 +9,7 @@ import { count, nItems } from './inv.ts';
 import { command } from './uses.ts';
 import { inCity, onRoad, type Bot, type Gen, type Want } from './botcore.ts';
 import { revive, rummage } from './botcrime.ts';
-import { requestWarrant, seizeCap } from './police.ts';
+import { requestWarrant, seizeCap, seizeKvar } from './police.ts';
 import { hitta } from './tunnel.ts';
 import { hogt, slaSig, till, uppe } from './vaning.ts';
 import { hal, jagaNere, utgang, vakta } from './botgang.ts';
@@ -74,7 +74,7 @@ const HOT = new Set(['bud', 'weed', 'pack', 'moon', 'jewel', 'gold', 'stolen', '
 export function* raid(b: Bot, id: number): Gen {
   const { w, a } = b; const B = () => w.bases.find((q) => q.id === id && q.state === 'raid'); let q = B(); if (!q) return false; const off = () => !B(); const R = onRoad(w.m, q.x, q.z), an = Math.atan2(R.x - q.x, R.z - q.z); if (b.dist(q.x, q.z) > q.r + 26 && !(yield* b.travel(q.x + Math.sin(an) * (q.r + 9), q.z + Math.cos(an) * (q.r + 9), 4, { fast: true, siren: true, stop: off }))) if (off()) return false;
   b.say('Polis! Vi går in!', 60, 'cop'); const no = new Set<number>(); for (let n = 0; n < 40; n++) {
-    q = B(); if (!q) return true; if (seizeCap(q) - q.seized <= 0) return true; let o: DepS | null = null, bs = 1e9; for (const d of w.deps.values()) { if (d.team !== CRIME || no.has(d.id) || dist2(d.x, d.z, q.x, q.z) > q.r + 6 || !holds(d) || taken(b, 'z' + d.id)) continue; const s = b.dist(d.x, d.z) + Math.abs(d.y - a.mv.y - 0.5) * 2.5 + (DEPLOY[d.k]!.at === 'ceil' ? 6 : 0); if (s < bs) { bs = s; o = d; } } if (!o) break;
+    q = B(); if (!q) return true; if (seizeCap(q) - q.seized <= 0) return true; if (seizeKvar(w, a, q) <= 0) { b.say('Jag håller vakt. Ta resten du!', 90, 'cop'); yield* b.idle(2); continue; } let o: DepS | null = null, bs = 1e9; for (const d of w.deps.values()) { if (d.team !== CRIME || no.has(d.id) || dist2(d.x, d.z, q.x, q.z) > q.r + 6 || !holds(d) || taken(b, 'z' + d.id)) continue; const s = b.dist(d.x, d.z) + Math.abs(d.y - a.mv.y - 0.5) * 2.5 + (DEPLOY[d.k]!.at === 'ceil' ? 6 : 0); if (s < bs) { bs = s; o = d; } } if (!o) break;
     b.claim('z' + o.id, 40); const f = DEPLOY[o.k]!, y = f.at === 'ceil' ? o.y - 0.1 : o.y + Math.min(1.1, f.h * 0.6); if (!(yield* (uppe(b) || hogt(w, o.x, y, o.z) ? till(b, o.x, y, o.z, 1.9, { own: o.id, bryt: true, stop: off }) : breach(b, o.x, o.z, 2.2, off)))) { b.drop('z' + o.id); if (off() || b.mem.ram === w.t) return true; no.add(o.id); continue; } if (!w.deps.has(o.id)) continue; if (!(yield* b.act('seize', o.id, () => b.lookAt(o!.x, y, o!.z)))) { no.add(o.id); if (!(yield* b.use('seize', o.id, o.x, y, o.z, 2.2, { own: o.id, t: 9 })) && off()) return true; else if (w.deps.has(o.id) && !holds(o)) no.add(o.id); } b.drop('z' + o.id);
   } yield* letaLucka(b, id); return true;
 }

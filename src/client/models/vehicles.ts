@@ -7,7 +7,7 @@ import { FL_PAINT, Geo, reindex } from '../render/geo.ts';
 import { CAST } from '../render/shadow.ts';
 import { depthMaterial, glassMaterial, signMaterial, worldMaterial } from '../render/materials.ts';
 import { buildWheel } from './hjul.ts';
-import { buildCar, lampor, lodGeo, specOf, type Built } from './kaross.ts';
+import { buildCar, lampor, specOf, type Built } from './kaross.ts';
 import { buildMoped, STYR } from './moped.ts';
 import { atl, Decals, PLATES, plateRect, type P3 } from './plat.ts';
 

@@ -64,7 +64,7 @@ export class World {
     this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' && d.lock !== 'staff', hp: d.look === 'vault' ? 2000 : d.look === 'steel' || d.look === 'bars' ? 500 : 160, t: 0, amt: 0 })); this.panes = new Float64Array(this.m.panes.length);
     this.heists = this.m.heists.map(() => ({ st: 0, cool: 0, amt: 0, by: 0 })); this.ext = this.m.extracts.map(() => ({ st: 'idle', t: 0, by: 0, sum: 0 })); this.trans = new Transports(this.m, this.col);
     this.col.onLos = (i, c) => this.falla(i, c.vx, 0, c.vz, this.cars.get(c.id) ?? null);
-    this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, orderT: 30 + this.rng.next() * 90, stock: {}, sold: 0 }));
+    this.villages = this.m.villages.map((v) => ({ rep: 0, dem: Object.fromEntries(Object.keys(DEMAND[v.key]!).map((k) => [k, 1])), warn: 0, order: null, /* de första beställningarna kommer när man har hunnit bygga och så */ orderT: 170 + this.rng.next() * 260, stock: {}, sold: 0 }));
     for (const c of this.m.cars) { const [x, z] = this.fitCar(c.k, c.x, c.z, c.yaw); this.addCar(c.k, x, z, c.yaw, c.c ?? carCol(c.k, this.rng), !!c.lock); }
     for (const l of this.m.loot) { const c = this.addCont('loot', l.x, l.y, l.z, l.r, 10, CIV); c.lk = l.k; c.t = 0; if (l.nb) c.nb = true; this.fillLoot(c); }
     for (let i = 0; i < 60; i++) this.stepRate(); initNpcs(this);
@@ -75,6 +75,9 @@ export class World {
   // ---------- Händelser ----------
   emit(e: Ev): void { (e.e[0] === '_' ? this.sig : this.ev).push(e); if (e.e === 'ping' && e.tm) { this.pings.push({ tm: e.tm, k: String(e.k), x: e.x!, y: e.y ?? 0, z: e.z!, r: e.r ?? 0, t: this.t, a: (e.a as number) ?? 0 }); if (this.pings.length > 24) this.pings.shift(); } }
   toast(a: Actor | number, txt: string, tone: Tone = 'info'): void { this.ev.push({ e: 'msg', to: typeof a === 'number' ? a : a.id, txt, tone }); }
+  private sagt = new Map<string, number>();
+  /** Ett lagmeddelande som inte upprepas inom gap sekunder. */
+  saga(k: string, gap: number, tm: number, txt: string, tone: Tone = 'info'): void { if ((this.sagt.get(k) ?? -1e9) > this.t - gap) return; this.sagt.set(k, this.t); this.team(tm, txt, tone); }
   team(tm: number, txt: string, tone: Tone = 'info', from?: string): void { this.ev.push({ e: 'msg', tm, txt, tone, from }); }
   snd(k: string, x: number, y: number, z: number, r = 30, v = 1, not?: number): void { this.ev.push({ e: 'snd', k, x, y, z, r, v, not }); }
   fx(k: string, x: number, y: number, z: number, r = 70, q?: Record<string, unknown>): void { this.ev.push({ e: 'fx', k, x, y, z, r, ...q }); }
@@ -272,7 +275,7 @@ export class World {
     if (a.car) this.leaveCar(a); let val = 0; for (const s of a.inv) if (s) val += (ITEMS[s.k]?.hot ?? 0) * s.n; const cause = a.wanted > 0 || a.mask || this.armed(a) || val >= 500 || this.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, a.mv.x, a.mv.z) < b.r + 14) || (by.lastHit === a.id && this.t - by.lastHitT < 40);
     if (!cause) { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); a.hands = false; a.stun = 0; a.act = null; a.protect = 4; this.mark('A', a.id); this.score(COP, -5, 'Felaktigt gripande'); this.toast(by, 'Fel person! Inget olagligt hittat. −5 poäng', 'bad'); this.toast(a, 'De hittade inget. Du är fri att gå.', 'good'); return; }
     const c = this.m.cells[a.slot % this.m.cells.length]!; a.inv.forEach((s, i) => { if (s && illegal(s.k)) a.inv[i] = null; }); const n = Math.min(12, Math.floor(val / 2000)); if (n > 0) this.giveOrDrop(by, 'evid', n);
-    a.st = JAIL; a.stT = JAIL_T + 5 * Math.floor(a.wanted); a.hp = 60; a.act = null; a.open = 0; a.hands = false; a.stun = 0; a.wanted = 0; a.mv = newMove(c.x + (a.slot > 1 ? 0.8 : 0), c.y, c.z); a.yaw = 0; a.craft = []; this.mark('A', a.id); by.stats.arr++; this.match.arrests++; this.score(COP, 4, 'Gripande'); this.budget += 400;
+    a.st = JAIL; a.stT = JAIL_T + 5 * Math.floor(a.wanted); a.hp = 60; a.act = null; a.open = 0; a.hands = false; a.stun = 0; a.wanted = 0; a.mv = newMove(c.x + (a.slot > 1 ? 0.8 : 0), c.y, c.z); a.yaw = 0; a.craft = []; this.mark('A', a.id); by.stats.arr++; this.match.arrests++; this.score(COP, 4, 'Gripande'); this.budget += 400; this.emit({ e: 'gjort', to: by.id, k: 'grip' });
     this.emit({ e: 'feed', a: by.name, at: COP, b: a.name, bt: a.team, how: 'cuffs', k: 'arrest' }); this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: Math.PI }); this.toast(a, `Gripen av ${by.name}. ${n > 0 ? 'Allt olagligt är beslagtaget.' : ''}`, 'bad'); for (const b of this.bases) addEv(this, b, 12, 'gripanden');
   }
   release(a: Actor, broke: boolean): void { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); if (!broke) { a.mv = newMove(-84, 0.14, 100 + a.slot * 1.4); a.yaw = -Math.PI / 2; for (const k of ['rock', 'plan', 'bandage']) if (!count(a.inv, k)) this.giveOrDrop(a, k, 1); a.protect = 5; this.emit({ e: 'spawn', to: a.id, x: a.mv.x, y: a.mv.y, z: a.mv.z, yaw: a.yaw }); this.toast(a, 'Frisläppt. Håll dig borta från stationen.', 'info'); } else { a.wanted = 2; a.wantT = 120; this.toast(a, 'Du är ute! Spring!', 'crime'); } this.mark('A', a.id); }

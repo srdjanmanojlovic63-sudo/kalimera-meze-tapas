@@ -719,7 +719,7 @@ export class MapBuilder {
       const gx = 150, gz = 52;
       const g = this.shell('gomstalle', 'gomstalle', 'Gamla verkstan', gx, gz, 0, 13, 10, 4, {
         S: [o(4, 4.2, 0, 3.2, 'garage'), o(9.6, 1.3, 0, 2.3, 'door')], E: [o(5, 2, 1.1, 2.3, 'win')], N: [o(3, 2.2, 1.4, 2.5, 'win'), o(10.4, 1.2, 0, 2.3, 'door')],
-        doors: [[-2.5, 5, 0, 4.2, 3.2, 'garage', 'none'], [3.1, 5, 0, 1.3, 2.3, 'steel', 'none'], [3.9, -5, 0, 1.2, 2.3, 'steel', 'none']], style: 'brick', tint: 0x7a4a3c, trim: 0x3a3f45, inTint: 0x8c8274, floor: 'concrete', roofed: true, lights: [[-2, 0.5, 0xffb868, 1.3], [4, -2, 0xffb868, 0.8]],
+        doors: [[-2.5, 5, 0, 4.2, 3.2, 'garage', 'none'], [3.1, 5, 0, 1.3, 2.3, 'steel', 'none'], [3.9, -5, 0, 1.2, 2.3, 'steel', 'none']], style: 'brick', tint: 0x7a4a3c, trim: 0x3a3f45, inTint: 0x8c8274, floor: 'concrete', roofed: true, lights: [[-2, 0.5, 0xffdcb2, 1.0], [4, -2, 0xffd6a6, 0.66]],
       });
       g.P('bed', 5.4, -3.6, HP); g.P('carlift', -3, 0.5, 0); g.P('toolrack', -6.2, -1, HP); g.P('tires', -5.6, -4.2, 0); g.P('couch', 5.1, 1.5, 0); g.P('tv', 5.1, 4.55, Math.PI); g.P('barrel', -5.9, 3.7); g.P('barrel', -5.2, 4.2);
       const A = (lx: number, lz: number) => { const [x, z] = g.at(lx, lz); return { x, y: g.s.y, z }; };

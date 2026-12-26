@@ -419,7 +419,7 @@ export class CityBuilder {
     const cx = { wall: ext, inn } as const;
     for (const w of s.walls) this.wall(g, s, w, cx.wall as never, cx.inn as never);
     // Klätterväxter på butikernas blinda väggar, aldrig på framsidan
-    for (const [i, w] of s.walls.entries()) { const Ln = Math.hypot(w.x1 - w.x0, w.z1 - w.z0), nx = (w.z1 - w.z0) / Ln, nz = -(w.x1 - w.x0) / Ln; if (!w.ext || Ln < 5 || nz > 0.9 || s.style === 'modern' || s.kind === 'skrot') continue; const q = new Rng(s.id * 13 + i * 7 + 3), no = w.op.map((o) => ({ a: Ln - o.b - 0.15, b: Ln - o.a + 0.15, y0: o.y0 - 0.2, y1: o.y1 + 0.25 }));
+    for (const [i, w] of s.walls.entries()) { const Ln = Math.hypot(w.x1 - w.x0, w.z1 - w.z0), nz = -(w.x1 - w.x0) / Ln; if (!w.ext || Ln < 5 || nz > 0.9 || s.style === 'modern' || s.kind === 'skrot') continue; const q = new Rng(s.id * 13 + i * 7 + 3), no = w.op.map((o) => ({ a: Ln - o.b - 0.15, b: Ln - o.a + 0.15, y0: o.y0 - 0.2, y1: o.y1 + 0.25 }));
       g.push().t(w.x1, 0, w.z1).ry(Math.atan2(-(w.z0 - w.z1), w.x0 - w.x1)).t(0, 0, w.t / 2);
       for (let x = q.range(1, 3); x < Ln - 1; x += q.range(3.5, 7)) { const p = new THREE.Vector3(x, 1, 0.7).applyMatrix4(g.M); if (this.blocked(null, p.x, p.y, p.z) || no.some((h) => h.y0 < 1.4 && x > h.a - 0.3 && x < h.b + 0.3) || !q.chance(0.6)) continue; climb(g, ch.fol, q, { x, len: Ln, no, h: s.h - 0.1, slag: q.pick([0, 0, 3, 1]), n: 4, w: 2.4 }); }
       g.pop(); }

@@ -80,7 +80,8 @@ export class Bot {
   lookAt(x: number, y: number, z: number, rate = 7): void { const e = this.w.eye(this.a); this.look(yawTo(e.x, e.z, x, z), Math.atan2(y - e.y, Math.hypot(x - e.x, z - e.z)), rate); }
   /** Hur många radianer blicken har kvar till punkten. */
   off(x: number, z: number): number { return Math.abs(wrapAngle(yawTo(this.a.mv.x, this.a.mv.z, x, z) - this.a.yaw)); }
-  say(txt: string, gap = 25, tone: 'info' | 'bad' | 'good' | 'crime' | 'cop' | 'money' = 'info'): void { const { w, a } = this; if (w.t - this.sayT < 2.5 || !w.players(a.team).some((p) => !p.bot)) return; const M = this.mind.said; if ((M.get(txt) ?? -99) > w.t - gap) return; M.set(txt, w.t); this.sayT = w.t; w.team(a.team, txt, tone, a.name.replace(/\*$/, '')); }
+  /** amne = samma ämne sägs inte igen inom gap sekunder, även om orden är andra */
+  say(txt: string, gap = 25, tone: 'info' | 'bad' | 'good' | 'crime' | 'cop' | 'money' = 'info', amne = txt): void { const { w, a } = this; if (w.t - this.sayT < 2.5 || !w.players(a.team).some((p) => !p.bot)) return; const M = this.mind.said; if ((M.get(amne) ?? -99) > w.t - gap) return; M.set(amne, w.t); this.sayT = w.t; w.team(a.team, txt, tone, a.name.replace(/\*$/, '')); }
   /** Tar en uppgift för laget så att två bottar inte gör samma sak. */
   claim(k: string, s = 20): boolean { const c = this.mind.claims, o = c.get(k); if (o && o.by !== this.a.id && o.t > this.w.t && this.w.actors.has(o.by)) return false; c.set(k, { by: this.a.id, t: this.w.t + s }); return true; }
   drop(k: string): void { const o = this.mind.claims.get(k); if (o?.by === this.a.id) this.mind.claims.delete(k); }

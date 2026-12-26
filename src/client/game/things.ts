@@ -4,7 +4,7 @@ import { clamp, damp } from '../../shared/math.ts';
 import { itemMesh, hasModel } from '../models/items.ts';
 import { lootGeo, propGeo, scrapGeo, transportGeo, PROP } from '../models/loot.ts';
 import { DROP, PUFF, RING, type FX } from '../render/fx.ts';
-import { Instancer } from '../render/structures.ts';
+import { Instancer } from '../render/instanser.ts';
 import type { DynLight, Gfx } from '../render/gfx.ts';
 import type { ContInfo, EcoInfo } from '../../shared/net/proto.ts';
 import { Transports, transportSpot, type TPos } from '../../shared/sim/transport.ts';
