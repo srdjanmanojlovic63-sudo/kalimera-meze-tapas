@@ -26,9 +26,9 @@ const RP = 175, RD = 120, RV = 230, RA = 165;
 const BOTS_C = ['Räven', 'Svarta Molly', 'Nisse Näve', 'Loket', 'Zlatko', 'Fia Falk', 'Skrotis', 'Dimma'], BOTS_P = ['Ass. Lindqvist', 'Insp. Bergman', 'Ass. Haddad', 'Insp. Nyström', 'Ass. Kovač', 'Insp. Ek'];
 
 export class Room {
-  w: World; cl = new Set<Cl>(); snapEvery: number; paused = false; empty = 0; private lastT = 0; private nameI = 0; onSave: ((d: unknown) => void) | null = null;
+  w: World; cl = new Set<Cl>(); snapEvery: number; paused = false; empty = 0; private lastT = 0; private nameI = 0; private olast = false; onSave: ((d: unknown) => void) | null = null;
   constructor(public code: string, public opt: RoomOpt, save?: unknown) {
-    this.snapEvery = opt.solo ? 1 : 2; this.w = new World({ seed: opt.seed ?? Math.floor(Math.random() * 1e6), mode: opt.mode, days: opt.days, target: opt.target }); if (save) loadWorld(this.w, save); this.w.skill = opt.skill ?? 1; this.fill();
+    this.snapEvery = opt.solo ? 1 : 2; const ny = () => new World({ seed: opt.seed ?? Math.floor(Math.random() * 1e6), mode: opt.mode, days: opt.days, target: opt.target }); this.w = ny(); if (save) try { this.olast = !loadWorld(this.w, save); } catch (e) { console.error('sparningen gick inte att läsa', e); this.w = ny(); this.olast = true; } this.w.skill = opt.skill ?? 1; this.fill();
   }
 
   // ---------- Spelare ----------
@@ -47,7 +47,7 @@ export class Room {
     }
     a.bot = false; a.ai = null; a.name = name; a.look = sanitizeLook(h.look); a.q = []; a.idle = 0; w.mark('A', a.id); w.actorIn?.(a);
     const c: Cl = { conn, a, tok, name, ping: 0, row: new Map(), info: new Map(), vrow: new Map(), vinfo: new Map(), ent: new Map(), seen: new Map(), ev: [], last: {}, n: 0, full: true, cmds: 0, chatT: 0 }; this.cl.add(c); this.empty = 0;
-    conn.send({ t: 'welcome', v: PROTO, id: a.id, room: this.code, team: a.team, opt: this.opt, tok, T: w.t }); w.team(a.team, `${name} är med i spelet`, 'info'); return c;
+    conn.send({ t: 'welcome', v: PROTO, id: a.id, room: this.code, team: a.team, opt: this.opt, tok, T: w.t }); w.team(a.team, `${name} är med i spelet`, 'info'); if (this.olast) { this.olast = false; w.toast(a, 'Den sparade världen gick inte att läsa. Du börjar i en ny.', 'bad'); } return c;
   }
   leave(c: Cl): void { if (!this.cl.delete(c)) return; const a = c.a; if (this.w.actors.has(a.id)) { a.bot = true; a.ai = null; a.q = []; this.w.team(a.team, `${c.name} lämnade. En bot tar över.`, 'info'); if (!this.opt.bots) this.w.removeActor(a); } }
   msg(c: Cl, m: ToServer): void {

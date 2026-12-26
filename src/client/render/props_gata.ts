@@ -1,6 +1,6 @@
 /** Gatans egna saker: lyktstolpe, bänk, brandpost, soptunna, tidningsställ, parkeringsautomat, brevlådor, koner, avspärrning, sopsäckar, tunnor, däck och elsparkcyklar.
  *  Det mesta går att köra omkull, så allt ska tåla att synas på nära håll, från alla håll och upp och ner. */
-import { FL_FLICK, FL_NIGHT, FL_WIND, mixc, shade, type Geo } from './geo.ts';
+import { FL_FLICK, FL_GROUND, FL_NIGHT, FL_WIND, mixc, shade, type Geo } from './geo.ts';
 import { pic } from './props_hamn.ts';
 import { metal, ring, text, wood, type PropFn } from './props_out.ts';
 import { gummi, HP, krom, kurva, lack, rskal, rund, siffror, TAU, yta } from './form.ts';
@@ -178,5 +178,11 @@ export const GATA: Record<string, PropFn> = {
     g.m({ c: 0xe2742a, l: 'fabric', r: 0.9, uv: 2.2 }); g.push().t(0, 1.735, 0.1715).box(0.04, 0.036, 0.008, 0.002, { c: true, rz: 0.78 }).pop(); g.m({ c: 0x2a2420, r: 0.8 }); g.tube(Array.from({ length: 9 }, (_, i) => { const a = -0.62 + i * 0.155; return yt(a, 1.668 + 0.045 * (a / 0.62) ** 2, 0.153 + 0.012 * (a / 0.62) ** 2); }), 0.0045, 4); g.only(1, () => { for (let i = 0; i < 6; i++) { const a = -0.5 + i * 0.2, y = 1.668 + 0.045 * (a / 0.62) ** 2; g.tube([yt(a, y - 0.014, 0.153), yt(a, y + 0.014, 0.16)], 0.0035, 4); } });
     /* halmhatt */ const O = 0xdcb65c; g.m({ c: O, l: 'rib', r: 1 }); yta(g, 22, 3, (u, v) => { const a = u * TAU, r = 0.14 + v * 0.2 * (1 + 0.05 * Math.sin(a * 7)); return [Math.sin(a) * r, 1.892 + v * v * 0.035 * Math.sin(a * 2 + 0.6) - v * 0.012, Math.cos(a) * r]; }, { wrap: true, both: true }); g.m({ c: O, l: 'rib', r: 1 }); g.lathe([[0.172, 1.885], [0.168, 1.96], [0.152, 2.03], [0.112, 2.07], [0.06, 2.062], [0.001, 2.045]], 18); g.m({ c: 0x2f5fa8, l: 'fabric', r: 0.8, uv: 2.2 }); g.lathe([[0.1735, 1.902], [0.1735, 1.94]], 18);
     /* kråkan */ c.del?.(); const kx = -0.46, ky = arm(-0.46) + 0.058; g.push().t(kx, ky, 0.0).ry(0.5); g.m({ c: 0x3a3f44, r: 0.6 }); for (const s of S2) g.tube([[s * 0.02, 0, 0.012], [s * 0.022, 0.055, 0]], 0.005, 4); g.m({ c: 0x23272e, l: 'pals', r: 0.45 }); g.push().t(0, 0.108, -0.012).rx(-0.35).sphere(0.062, 12, { sx: 0.82, sy: 0.86, sz: 1.5 }).pop(); g.sphere(0.041, 10, { y: 0.175, z: 0.066 }); g.push().t(0, 0.082, -0.09).rx(-0.3).box(0.052, 0.012, 0.12, 0.005, { c: true, z: -0.04 }).pop(); for (const s of S2) g.push().t(s * 0.05, 0.115, -0.03).rx(-0.3).rz(s * 0.16).sphere(0.05, 8, { sx: 0.24, sy: 0.72, sz: 1.6 }).pop(); g.m({ c: 0x15171a, r: 0.35 }); g.push().t(0, 0.17, 0.098).rx(HP + 0.12).cyl(0.014, 0.003, 0.056, 7).pop(); g.m({ c: 0xf4f0e4, r: 0.3 }); for (const s of S2) g.sphere(0.0075, 6, { x: s * 0.031, y: 0.185, z: 0.09 }); g.m({ c: 0x0c0d0f, r: 0.2 }); for (const s of S2) g.sphere(0.0045, 5, { x: s * 0.0355, y: 0.186, z: 0.094 }); g.pop();
+  },
+  /** Målade parkeringsrutor, öppna mot +z. Texten ligger utanför bilens nos och läses från gatan. */
+  parkruta(g, p, c) {
+    const w = p.w ?? 5.8, d = p.d ?? 5.4, n = Math.max(1, Math.round(w / 2.9)), linje = (x: number, z: number, bx: number, bz: number) => g.quad([x - bx, 0.014, z + bz], [x + bx, 0.014, z + bz], [x + bx, 0.014, z - bz], [x - bx, 0.014, z - bz], x - bx, z - bz, x + bx, z + bz);
+    g.m({ c: 0xe9e6dc, l: 'paint', r: 0.75, f: FL_GROUND }); for (let i = 0; i <= n; i++) linje(-w / 2 + (i * w) / n, 0.06, 0.06, d / 2 - 0.06); linje(0, -d / 2 + 0.06, w / 2 + 0.06, 0.06);
+    if (p.txt) for (let i = 0; i < n; i++) { g.push().t(-w / 2 + ((i + 0.5) * w) / n, 0.018, d / 2 + 0.55).rx(-HP); text(g, c, p.txt, 'flat', 2.1, 0.86, 0, 0, 0, 0xf2efe6, 0, true); g.pop(); }
   },
 };

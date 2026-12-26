@@ -73,7 +73,7 @@ export function dress(m: MapData, S: Site): void {
   /** Någon som står här och säljer. */
   const seller = (p: Prop | null, lx: number, lz: number) => { if (!p) return; const c = Math.cos(p.r), n = Math.sin(p.r); m.npcs.push({ x: p.x + lx * c + lz * n, y: p.y, z: p.z - lx * n + lz * c, yaw: p.r + U, k: 'seller', shell: -1, key: p.txt ?? p.t } satisfies NpcSpot); };
 
-  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar(); folk(); klader(); infarter();
+  torget(); parken(); fiskhamnen(); containerhamnen(); bjorkby(); tallmo(); ostervik(); strandnas(); vagar(); folk(); klader(); infarter(); polisgarden();
 
   function torget(): void {
     // Två rader stånd mot söder med ryggen mot gatan, serveringar runt fontänen
@@ -128,6 +128,11 @@ export function dress(m: MapData, S: Site): void {
   /** NORRHAMN vid stadens tre infarter, på höger sida när man kommer körande. */
   function infarter(): void {
     for (const r of m.roads) for (const e of [0, 1]) { const n = r.pts.length - 1, a = r.pts[e ? n : 0]!; if (r.kind !== 'asphalt' || a.z < 5) continue; const k = Math.min(n, 5), p = r.pts[e ? n - k : k]!, q = r.pts[e ? n - k + 1 : k - 1]!, L = Math.hypot(q.x - p.x, q.z - p.z), hx = (q.x - p.x) / L, hz = (q.z - p.z) / L; put('ortsskylt', p.x - hz * (r.w / 2 + 1.7), p.z + hx * (r.w / 2 + 1.7), Math.atan2(-hx, -hz), { txt: 'NORRHAMN' }, 0.1, 3); }
+  }
+  /** Framför polishuset: målade rutor där bilarna står med nosen mot gatan, laddstolpar och två rabatter. */
+  function polisgarden(): void {
+    for (const z of [94.3, 107.9]) push(make('parkruta', -73, z, H, { w: 5.8, d: 5.4, txt: 'POLIS' })); put('evcharger', -76.5, 94.3, H, {}, 0.05, 1); put('evcharger', -76.5, 107.9, H, {}, 0.05, 1);
+    put('flowerbed', -80.6, 89.6, 0, { w: 2.4 }, 0.2, 2); put('flowerbed', -80.6, 104.2, 0, { w: 2.4 }, 0.2, 2);
   }
   /** Folk: gäster på bänkar och serveringar, några som står och pratar och några som strosar. Ställs ut sist så att inget annat flyttas. */
   function klader(): void { put('clothes', 45.9, 95.35, 0, { w: 1.7, v: 0.05 }, 0.1, 2); put('clothes', 52.6, 95.35, 0, { w: 1.4, v: 0.4, txt: 'REA' }, 0.1, 2); }

@@ -513,7 +513,7 @@ export class MapBuilder {
     for (const z of [92, 97, 103, 108]) this.prop('bollard', -85.6, z);
     this.prop('flagpole', -84.5, 95, 0); this.prop('flagpole', -84.5, 105, 0);
     this.m.hq.garage = { x: -77.5, y: CURB, z: 112, yaw: Math.PI };
-    this.m.cars.push({ x: -73, z: 88.5, yaw: HP, k: 'police' }, { x: -73, z: 93, yaw: HP, k: 'police' }, { x: -73, z: 97.5, yaw: HP, k: 'policevan' });
+    this.m.cars.push({ x: -73, z: 92.85, yaw: -HP, k: 'police' }, { x: -73, z: 95.75, yaw: -HP, k: 'police' }, { x: -73, z: 106.45, yaw: -HP, k: 'policevan' });
     this.bld(-110, 120.6, 15.6, 11.4, 1, 'modern', { h: 4.4, tint: 0x5d6d7e, y0: CURB, name: 'Polisgarage' });
     this.sign(-102, 3.6, 120.6, HP, 4.4, 0.9, 'GARAGE', 'plate', 0xdfe9f2);
     this.prop('fence', -94, 126.2, 0, { w: 16, h: 2.4 }); this.prop('barrier', -90, 117, 0.1, { w: 3 }); this.prop('barrier', -93.6, 117.3, -0.1, { w: 3 }); this.prop('cone', -88, 114); this.prop('cone', -87, 115.4); this.prop('dumpster', -99, 124.6, Math.PI);
@@ -678,7 +678,7 @@ export class MapBuilder {
       store(bj, x - 2, z - 15, 0, 'falu', 0x8e2f24, 'BJÖRKBY LANTHANDEL', 0xf4e6c0, 0x2f5d3a);
       house(x - 20, z - 12, 0.5, 'falu'); house(x + 15, z - 17, -0.3, 'falu', 8, 6.4); house(x + 25, z + 13, -1.2, 'falu', 9, 6.6); house(x - 24, z + 14, 1.1, 'villa', 9.6, 7, 2); house(x + 2, z + 22, Math.PI, 'falu', 10, 7); house(x - 10, z + 24.5, 2.9, 'barn', 13, 9, 1, { gh: 4.4, h: 4.4 });
       this.prop('maypole', x + 7, z + 11.5); this.prop('well', x - 8, z + 10); this.prop('flagpole', x + 14, z - 7, 0); this.prop('bench', x + 3, z + 13.5, 0.4); this.prop('tractor', x - 17, z + 18, 0.6); this.prop('hay', x - 21, z + 23, 0.2); this.prop('hay', x - 19, z + 24.6, 1.1); this.prop('mailboxes', x + 11, z - 4.6, 0); for (let i = 0; i < 4; i++) this.prop('woodpile', x + r.range(-26, 26), z + r.pick([-24, 27]) + r.range(-1, 1), r.range(0, 3));
-      lamp(x + 8, z - 5.4); lamp(x - 12, z + 5.8); this.m.cars.push({ x: x + 8, z: z - 12, yaw: 0.3, k: 'epa' }, { x: x - 14, z: z - 7, yaw: 1.4, k: 'pickup' }); this.m.loot.push({ x: x - 20.4, y: bj.y, z: z + 25.5, r: -HP, k: 'tool' }, { x: x + 19, y: bj.y, z: z - 12, r: 1, k: 'crate' });
+      lamp(x + 8, z - 5.4); lamp(x - 12, z + 5.8); this.m.cars.push({ x: x + 8, z: z - 12, yaw: 0.3, k: 'epa' }, { x: x - 14, z: z - 7, yaw: 1.4 - Math.PI, k: 'pickup' }); this.m.loot.push({ x: x - 20.4, y: bj.y, z: z + 25.5, r: -HP, k: 'tool' }, { x: x + 19, y: bj.y, z: z - 12, r: 1, k: 'crate' });
     }
     // Tallmo: kyrka, timmer
     {
@@ -687,7 +687,7 @@ export class MapBuilder {
       const [kx, kz] = this.clear(x + 21, z - 0.8, 4.9, 11.6, 0); this.bld(kx, kz + 2.8, 9, 17, 1, 'church', { y0: this.H(kx, kz + 2.8), gh: 6, h: 6, ridge: 'z', roof: 'gable', roofTint: 0x33383f }); this.prop('steeple', kx, kz - 8.6, 0); this.light(kx, this.H(kx, kz - 8.6) + 2.6, kz - 12, 0xffc88a, 0.9, 9); this.light(kx, this.H(kx, kz - 8.6) + 17.6, kz - 8.6, 0xffc88a, 0.7, 7);
       house(x - 13, z - 15, 1.2, 'falu', 9, 6.6); house(x + 14, z + 21, Math.PI - 0.2, 'falu', 9, 6.6); house(x - 14, z + 20, 1.9, 'falu', 8, 6.4); house(x + 14, z - 22, -0.4, 'villa', 9, 7, 2); house(x - 26, z + 9, HP, 'barn', 12, 8, 1, { gh: 4, h: 4 });
       for (const [dx, dz, a] of [[-24, -4, 0.1], [-25, -9, 0.15], [25, 20, 1.4]] as const) this.prop('logs', x + dx, z + dz, a); this.prop('graves', x + 27, z + 5, 0); this.prop('bench', x + 13, z + 3, -HP); this.prop('well', x + 11, z + 12);
-      lamp(x - 6.4, z - 8); lamp(x + 10, z + 7); this.m.cars.push({ x: x - 9, z: z + 13.5, yaw: 0.3, k: 'pickup' }); this.m.loot.push({ x: x - 23, y: ta.y, z: z + 17, r: 0, k: 'tool' }, { x: x + 18, y: ta.y, z: z - 16, r: 1, k: 'weapon' });
+      lamp(x - 6.4, z - 8); lamp(x + 10, z + 7); this.m.cars.push({ x: x - 9, z: z + 13.5, yaw: 0.3 + Math.PI, k: 'pickup' }); this.m.loot.push({ x: x - 23, y: ta.y, z: z + 17, r: 0, k: 'tool' }, { x: x + 18, y: ta.y, z: z - 16, r: 1, k: 'weapon' });
     }
     // Östervik: villor och ett datahallsskjul
     {
@@ -695,7 +695,7 @@ export class MapBuilder {
       store(os, x - 12, z + 13, HP + 0.3, 'villa', 0xb7c6d0, 'ÖSTERVIK IT & RADIO', 0xbfe8ff, 0x1f4668);
       house(x + 17, z - 16, -0.5, 'villa', 10, 7.4, 2); house(x - 17, z - 15, 0.6, 'villa', 10, 7.4, 2); house(x + 21, z + 13, -1.3, 'villa', 10, 7.4, 2); house(x - 24, z + 4, 1.5, 'villa', 9, 7, 1); house(x - 1, z + 24, Math.PI, 'villa', 10, 7.4, 2);
       const [dx, dz] = this.clear(x - 2, z - 27, 6.4, 4.2, 0); this.bld(dx, dz, 12, 7, 1, 'modern', { y0: this.H(dx, dz), h: 3.6, tint: 0xb4bcc2, roof: 'flat', name: 'Datahall' }); this.prop('ac', dx + 4, dz + 3.8, 0, { y: this.H(dx, dz) + 1.2 }); this.prop('dish', dx - 5, dz, 0.4, { y: this.H(dx, dz) + 3.6 }); this.prop('trampoline', x + 12, z + 19); this.prop('bench', x - 6, z + 6, 1.8); this.prop('flagpole', x + 10, z - 10);
-      lamp(x - 7, z - 8.6); lamp(x + 12, z + 4); this.m.cars.push({ x: x + 13, z: z - 9.6, yaw: -0.6, k: 'wagon' }, { x: x - 13.5, z: z + 21, yaw: 0.3, k: 'hatch' }); this.m.loot.push({ x: x - 4.5, y: os.y, z: z - 20, r: 0, k: 'tech' }, { x: x + 26, y: os.y, z: z + 6, r: 1, k: 'crate' });
+      lamp(x - 7, z - 8.6); lamp(x + 12, z + 4); this.m.cars.push({ x: x + 13, z: z - 9.6, yaw: Math.PI - 0.6, k: 'wagon' }, { x: x - 13.5, z: z + 21, yaw: 0.3 + Math.PI, k: 'hatch' }); this.m.loot.push({ x: x - 4.5, y: os.y, z: z - 20, r: 0, k: 'tech' }, { x: x + 26, y: os.y, z: z + 6, r: 1, k: 'crate' });
     }
     // Strandnäs: sjöbodar och brygga
     {
@@ -704,7 +704,7 @@ export class MapBuilder {
       house(x - 16, z - 11, 0.4, 'falu', 8, 6.4); house(x + 19, z - 12, -0.5, 'villa', 9, 7, 1); house(x - 24, z + 4, 1.3, 'falu', 8, 6.2); house(x + 21, z + 12, -1.9, 'falu', 8, 6.4);
       const cz = coast(x) - 3; for (let i = 0; i < 4; i++) house(x - 15 + i * 8, Math.min(cz - 7, z + 24), 0, 'boat', 6, 7.4, 1, { ridge: 'z' });
       this.prop('pier', x + 13, cz + 14, 0, { w: 3.6, d: 30, y: -0.1 }); this.prop('fishboat', x + 18.6, cz + 18, 0.05, { y: WATER_Y, c: 0x2f7f6f }); this.prop('rowboat', x + 9.4, cz + 11, 0.2, { y: WATER_Y }); this.prop('netrack', x - 8, z + 7, 0.3); this.prop('fishbox', x - 3, z + 11, 0.2); this.prop('fishbox', x - 2, z + 11.6, 0.8); this.prop('buoys', x + 11, z + 10, 0);
-      lamp(x - 4, z - 6); lamp(x + 10, z + 7); this.m.cars.push({ x: x + 11, z: z - 11, yaw: 0.2, k: 'van' }, { x: x - 10, z: z + 11, yaw: 2, k: 'epa' }); this.m.loot.push({ x: x + 14, y: st.y, z: z + 14, r: 0, k: 'crate' }, { x: x - 20, y: st.y, z: z + 10, r: 1, k: 'tool' });
+      lamp(x - 4, z - 6); lamp(x + 10, z + 7); this.m.cars.push({ x: x + 11, z: z - 11, yaw: 0.2 + Math.PI, k: 'van' }, { x: x - 10, z: z + 11, yaw: 2, k: 'epa' }); this.m.loot.push({ x: x + 14, y: st.y, z: z + 14, r: 0, k: 'crate' }, { x: x - 20, y: st.y, z: z + 10, r: 1, k: 'tool' });
     }
     const big: Record<string, number> = { trampoline: 2.2, tractor: 2, hay: 1.2, woodpile: 1.4, logs: 2.6, well: 1.2, mailboxes: 0.8, flagpole: 0.3, bench: 0.9, netrack: 1.6, fishbox: 0.6, buoys: 0.8, maypole: 1, graves: 3 };
     for (const p of this.m.props.slice(first)) { const R = big[p.t]; if (!R) continue; const [x, z] = this.clear(p.x, p.z, R, R, 0, 0.7); if (x !== p.x || z !== p.z) { p.x = x; p.z = z; p.y = this.H(x, z); } }
