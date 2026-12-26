@@ -123,6 +123,8 @@ export class CityBuilder {
     const Mi = M0.clone().invert(), boards: { a: number; b: number; y0: number; y1: number }[] = [];
     for (const s of this.m.signs) { V.set(s.x, s.y, s.z).applyMatrix4(Mi); if (V.z < -0.4 || V.z > 2.6 || V.x < -1 || V.x > len + 1) continue; const w = s.st === 'blade' ? 0.35 : s.w / 2; boards.push({ a: V.x - w, b: V.x + w, y0: V.y - s.h / 2, y1: V.y + s.h / 2 }); }
     const signed = (cx: number, w: number, y0: number, y1: number, tol: number) => boards.some((q) => Math.min(q.b, cx + w / 2) - Math.max(q.a, cx - w / 2) > tol && Math.min(q.y1, y1) - Math.max(q.y0, y0) > tol);
+    /** Lister och takfot ritas bara där fasaden är fri: ett grannhus eller en lokal kan stå dikt an, och då skulle de sticka in genom väggen. */
+    const list = (y: number, e: number, rita: (w: number, x: number) => void) => { const n = Math.ceil(len / 0.5), ok = (x: number) => { const p = world(x, y, 0.2); return !this.blocked(b, p.x, p.y, p.z); }; let a = NaN; for (let i = 0; i <= n; i++) { const fri = i < n && ok(((i + 0.5) * len) / n); if (fri && Number.isNaN(a)) a = i === 0 ? (ok(-e) ? -e : 0) : (i * len) / n; if (!fri && !Number.isNaN(a)) { const z = i === n ? (ok(len + e) ? len + e : len) : (i * len) / n; rita(z - a, (a + z) / 2); a = NaN; } } };
     const ground = b.lift === 0;
     const rows: { y: number; h: number; k: number }[] = [];
     if (ground) rows.push({ y: 0, h: b.floors === 1 ? b.h : b.gh, k: 0 });
@@ -193,7 +195,7 @@ export class CityBuilder {
         for (const f of deco) f();
         // Sockel
         if (b.style !== 'ind') { g.m({ c: cottage ? 0x8d8b86 : shade(b.tint, 0.5), l: cottage ? 'rock' : 'concrete', r: 0.85 }); const ph = cottage ? 0.38 : 0.55; let px = 0; const cut = holes.filter((q) => q.y0 < ph).sort((p, q) => p.a - q.a); for (const q of [...cut, { a: len, b: len }]) { if (q.a - px > 0.05) g.box(q.a - px, ph, 0.1, 0.02, { x: (px + q.a) / 2, z: 0.03, skip: 'bn' }); px = q.b; } }
-        if (nUp > 0 && b.style !== 'ind') { trim(); g.box(len + 0.1, 0.3, 0.2, 0.03, { x: len / 2, y: h - 0.32, z: 0.05, skip: 'n' }); g.box(len + 0.2, 0.1, 0.32, 0.02, { x: len / 2, y: h - 0.02, z: 0.05, skip: 'n' }); }
+        if (nUp > 0 && b.style !== 'ind') { trim(); list(h - 0.1, 0.05, (w, x) => { g.box(w, 0.3, 0.2, 0.03, { x, y: h - 0.32, z: 0.05, skip: 'n' }); g.box(w + 0.1, 0.1, 0.32, 0.02, { x, y: h - 0.02, z: 0.05, skip: 'n' }); }); }
       } else {
         // --- Övriga våningar
         const modern = b.style === 'modern', funkis = b.style === 'funkis';
@@ -206,7 +208,7 @@ export class CityBuilder {
             holes.push({ a: cx - pw / 2 + 0.16, b: cx + pw / 2 - 0.16, y0: wy, y1: wy + wh, dep: 0.24 });
             deco.push(() => { ch.win.add(g.M, cx, wy, -0.22, pw - 0.32, wh, r.next() * 90, 0); g.m({ c: 0x23292f, l: 'metal', r: 0.4, m: true }); g.box(0.07, wh, 0.09, 0, { x: cx + pw * 0.12, y: wy, z: -0.17, skip: 'nbt' }); g.box(pw - 0.32, 0.07, 0.09, 0, { x: cx, y: wy + wh * 0.72, z: -0.17, skip: 'new' }); });
           }
-          deco.push(() => { g.m({ c: shade(b.tint, 1.18), l: 'concrete', r: 0.6 }); g.box(len + 0.08, 0.34, 0.16, 0.02, { x: len / 2, y: y + h - 0.24, z: 0.05, skip: 'n' }); });
+          deco.push(() => { g.m({ c: shade(b.tint, 1.18), l: 'concrete', r: 0.6 }); list(y + h - 0.1, 0.04, (w, x) => g.box(w, 0.34, 0.16, 0.02, { x, y: y + h - 0.24, z: 0.05, skip: 'n' })); });
         } else {
           const pitch = cottage ? 2.4 : funkis ? 3.1 : 2.55, n = Math.max(1, Math.floor((len - 0.9) / pitch)), pw = len / n;
           for (let i = 0; i < n; i++) {
@@ -230,10 +232,10 @@ export class CityBuilder {
     }
     if (cottage) { trim(); for (const x of [0.07, len - 0.07]) g.box(0.17, H, 0.05, 0.01, { x, z: 0.03, skip: 'bn' }); if (b.style !== 'boat') { g.m({ c: shade(b.tint, 0.94), l: 'planks' }); } }
     else if (b.style === 'plaster') { trim(); for (const x of [0.2, len - 0.2]) for (let y = (ground ? b.gh : b.lift) + 0.1, i = 0; y < H - 0.6; y += 0.62, i++) g.box(i % 2 ? 0.4 : 0.56, 0.52, 0.07, 0.02, { x: x < 1 ? (i % 2 ? 0.2 : 0.28) : len - (i % 2 ? 0.2 : 0.28), y, z: 0.03, skip: 'nb' }); }
-    else if (b.style === 'brick' && b.floors > 1) { g.m({ c: shade(b.tint, 0.8), l: 'brick' }); for (const x of [0.25, len - 0.25]) g.box(0.5, H, 0.12, 0.01, { x, z: 0.04, skip: 'bn' }); g.box(len, 0.22, 0.14, 0.02, { x: len / 2, y: H - 0.9, z: 0.05, skip: 'n' }); }
+    else if (b.style === 'brick' && b.floors > 1) { g.m({ c: shade(b.tint, 0.8), l: 'brick' }); for (const x of [0.25, len - 0.25]) g.box(0.5, H, 0.12, 0.01, { x, z: 0.04, skip: 'bn' }); list(H - 0.8, 0, (w, x) => g.box(w, 0.22, 0.14, 0.02, { x, y: H - 0.9, z: 0.05, skip: 'n' })); }
     if (!blocked(len - 0.5, 2.2) && b.style !== 'church' && b.style !== 'modern') { g.m({ c: cottage ? 0xd8d4ca : shade(b.trim, 0.55), l: 'metal', r: 0.5 }); g.cyl(0.055, 0.055, H - 0.15, 6, { x: len - (cottage ? 0.32 : 0.72), y: 0.05, z: 0.12, cap: 'none' }); for (let y = 1.4; y < H; y += 2.6) g.cyl(0.075, 0.075, 0.09, 6, { x: len - (cottage ? 0.32 : 0.72), y, z: 0.12 }); }
     const flat = b.roof === 'flat' || b.roof === 'saw';
-    if (!cottage && b.style !== 'church') { trim(); if (flat) { g.m({ c: b.style === 'modern' ? shade(b.tint, 1.15) : b.trim, l: 'concrete', r: 0.7 }); g.box(len + 0.16, 0.18, 0.42, 0.03, { x: len / 2, y: H + (b.style === 'ind' ? 0.25 : 0.62), z: -0.08 }); wall(); strip(0, len, H, H + (b.style === 'ind' ? 0.27 : 0.64)); } else { g.box(len + 0.3, 0.16, 0.3, 0.03, { x: len / 2, y: H - 0.42, z: 0.1, skip: 'n' }); g.box(len + 0.6, 0.2, 0.52, 0.04, { x: len / 2, y: H - 0.2, z: 0.16, skip: 'n' }); for (let x = 0.3; x < len; x += 0.62) g.box(0.13, 0.17, 0.2, 0.01, { x, y: H - 0.38, z: 0.24, skip: 'nt' }); } }
+    if (!cottage && b.style !== 'church') { trim(); if (flat) { g.m({ c: b.style === 'modern' ? shade(b.tint, 1.15) : b.trim, l: 'concrete', r: 0.7 }); list(H + 0.3, 0.08, (w, x) => g.box(w, 0.18, 0.42, 0.03, { x, y: H + (b.style === 'ind' ? 0.25 : 0.62), z: -0.08 })); wall(); strip(0, len, H, H + (b.style === 'ind' ? 0.27 : 0.64)); } else { list(H - 0.25, 0.3, (w, x) => { g.box(w - 0.3, 0.16, 0.3, 0.03, { x, y: H - 0.42, z: 0.1, skip: 'n' }); g.box(w, 0.2, 0.52, 0.04, { x, y: H - 0.2, z: 0.16, skip: 'n' }); for (let k = Math.ceil((x - w / 2 + 0.3) / 0.62); k * 0.62 + 0.3 < x + w / 2 - 0.3; k++) g.box(0.13, 0.17, 0.2, 0.01, { x: k * 0.62 + 0.3, y: H - 0.38, z: 0.24, skip: 'nt' }); }); } }
   }
 
   private steelDoor(g: Geo, x: number, z: number) {
