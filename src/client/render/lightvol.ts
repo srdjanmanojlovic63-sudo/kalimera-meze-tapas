@@ -127,7 +127,7 @@ export class LightVolume {
     const i0 = Math.max(0, Math.floor((x0 + 300) / RES)), i1 = Math.min(NX - 1, Math.floor((x1 + 300) / RES)), k0 = Math.max(0, Math.floor((z0 + 300) / RES)), k1 = Math.min(NZ - 1, Math.floor((z1 + 300) / RES)), j0 = Math.max(0, Math.floor((y0 - Y0) / RES)), j1 = Math.min(NY - 1, Math.floor((y1 - Y0) / RES)); if (i1 < i0 || k1 < k0 || j1 < j0) return;
     for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const q = this.idx(i, j, k), x = i * RES - 299, y = Y0 + j * RES + 1, z = k * RES - 299; let b = this.base.get(q); if (!b) { b = new Float32Array(8); for (let c = 0; c < 4; c++) { b[c] = this.n[q * 4 + c]!; b[c + 4] = this.a[q * 4 + c]!; } this.base.set(q, b); }
-      let vis = 1; if (walls) { let n = 0, s = 0; for (const [dx, dy, dz, w] of HEMI) { s += w; if (los(x, y, z, x + dx * 9, y + dy * 9, z + dz * 9)) n += w; } vis = 0.03 + 0.97 * (n / s) ** 1.25; }
+      let vis = 1; if (walls) { let n = 0, s = 0; for (const [dx, dy, dz, w] of HEMI) { s += w; if (los(x, y, z, x + dx * 9, y + dy * 9, z + dz * 9)) n += w; } vis = /* lite ljus studsar in även i ett tätt rum */ 0.07 + 0.93 * (n / s) ** 1.25; }
       for (let c = 0; c < 3; c++) { this.n[q * 4 + c] = b[c]! * (0.12 + 0.88 * vis); this.a[q * 4 + c] = b[c + 4]!; } this.n[q * 4 + 3] = b[3]! * vis;
       for (const l of lamps) { const d2 = (x - l.x) ** 2 + (y - l.y) ** 2 + (z - l.z) ** 2; if (d2 >= l.r * l.r) continue; let att = 1 - d2 / (l.r * l.r); att = (att * att) / (1 + d2 * 0.09); if (!los(l.x, l.y, l.z, x, y, z)) att *= 0.12; for (let c = 0; c < 3; c++) this.a[q * 4 + c]! += (((l.c >> (16 - c * 8)) & 255) / 255) ** 2.2 * l.i * 2.6 * att; }
     }

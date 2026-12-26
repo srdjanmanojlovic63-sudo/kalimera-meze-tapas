@@ -51,7 +51,7 @@ export class World {
   trans!: Transports; heists: HeistS[]; villages: VillageS[]; bases: Base[] = []; ext: Extract[]; calls: Call[] = []; callT = 45; alarms = new Map<number, Alarm>(); atms = new Map<number, number>();
   coins = 0; rate = 1000; rateH: number[] = []; budget = 600; jam: { x: number; z: number; t: number }[] = []; van: { car: number; t: number; st: number } = { car: 0, t: 260, st: 0 };
   tipT = 0; baseDirty = false; stabDirty = false;
-  match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; sellRest = 0; robbed = new Map<number, number>(); private told = new Map<string, number>(); later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
+  match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; sellRest = 0; /** förgrodda frön som är kvar */ groddar = 4; robbed = new Map<number, number>(); private told = new Map<string, number>(); later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
   onCmd: ((a: Actor, c: string, v: unknown[]) => void) | null = null;
   /** Lösa saker som ligger omkull: nummer i kartans rekvisita → när de får resas igen. */ valt = new Map<number, number>();
   /** Elnäten som finns just nu */ nets = new Map<number, Net>();

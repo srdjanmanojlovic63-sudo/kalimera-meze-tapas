@@ -1,7 +1,7 @@
 /** Ett spelrum: äger världen, tar emot input och skickar varje spelare exakt det den får se. */
 import { clamp, dist2 } from '../math.ts';
 import { sanitizeLook, randomLook, cleanText } from '../data/look.ts';
-import { DEPLOY } from '../data/build.ts';
+import { DEPLOY, LAGER } from '../data/build.ts';
 import { CARS } from '../data/cars.ts';
 import { ITEMS } from '../data/items.ts';
 import { pieceHp, type PieceKind } from '../data/build.ts';
@@ -11,7 +11,7 @@ import { COP, CRIME, DEAD, JAIL, OK, S_BAG, S_VEST, type Actor, type Car, type C
 import { count, held, heldK, nItems } from '../sim/inv.ts';
 import { command, findUse, store } from '../sim/uses.ts';
 import { gangLas } from '../sim/tunnel.ts';
-import { AF, CF, PROTO, type ActorRow, type BaseInfo, type CarRow, type DepInfo, type EcoInfo, type Hello, type MeRow, type RoomOpt, type SlotRow, type Snap, type ToClient, type ToServer } from './proto.ts';
+import { AF, CF, PROTO, type ActorRow, type BaseInfo, type CarInfo, type CarRow, type DepInfo, type EcoInfo, type Hello, type MeRow, type RoomOpt, type SlotRow, type Snap, type ToClient, type ToServer } from './proto.ts';
 import { loadWorld, saveWorld } from './save.ts';
 
 export interface Conn { send(m: ToClient): void; close?(): void }
@@ -86,6 +86,7 @@ export class Room {
     const o: DepInfo = { id: d.id, k: d.k, x: r3(d.x), y: r3(d.y), z: r3(d.z), yaw: r3(d.yaw), hp: Math.round((d.hp / DEPLOY[d.k]!.hp) * 100), team: d.team as Team, on: !!d.on, own: d.own, p: r2(d.p) }; if (d.txt) o.txt = d.txt; if (d.v) o.v = d.v; if (d.pid) o.pid = d.pid;
     if (d.pl) o.pl = d.pl.map((p) => (p ? { g: p.g, gr: r2(p.gr), w: r1(p.w), hp: r1(p.hp), f: p.f > 0 ? 1 : 0 } : null)); if (d.k === 'tank') o.wtr = Math.round(d.wtr / 20) * 20; if (d.k === 'battery') o.chg = r1(d.chg);
     if (d.s && ['rig', 'dryer', 'packer', 'still', 'gen'].includes(d.k)) { const n: Record<string, number> = {}; for (const s of d.s) if (s) n[s.k] = (n[s.k] ?? 0) + s.n; o.n = n; if (d.k === 'still' || d.k === 'gen') o.job = Math.ceil(d.t); }
+    if (own && LAGER.has(d.k)) { const n: Record<string, number> = {}; for (const s of d.s!) if (s && ITEMS[s.k]?.cat === 'res') n[s.k] = (n[s.k] ?? 0) + s.n; o.n = n; }
     if (d.k === 'vapen') o.sk = d.s!.map((q) => q?.k ?? '');
     if (own) { if (d.cn.length) o.cn = d.cn; if (d.k === 'rig') { o.heat = Math.round(d.heat); } const q = d.net ? this.w.nets.get(d.net) : null; if (q) o.net = [Math.round(q.sup), Math.round(q.dem)]; if (d.lk) { o.lk = d.lk; o.dug = Math.floor(d.dug ?? 0); } } return o;
   }
@@ -128,7 +129,7 @@ export class Room {
     }
     for (const id of c.info.keys()) if (!w.actors.has(id)) { c.info.delete(id); if (c.row.delete(id)) xA.push(id); D.push(['A', id, null]); } if (A.length) o.A = A; if (xA.length) o.xA = xA;
     // Bilar
-    const V: CarRow[] = [], xV: number[] = []; for (const v of w.cars.values()) { const d = this.near(c, v.x, v.z); if (d > (c.vrow.has(v.id) ? RV + 15 : RV)) { if (c.vrow.delete(v.id)) xV.push(v.id); continue; } const kn = c.vinfo.get(v.id); if (kn === undefined || dirty.has('V' + v.id)) { const inf = { id: v.id, k: v.k, col: v.col, team: v.team, seats: v.seats, cont: v.cont }; const s = JSON.stringify(inf); if (s !== kn) { c.vinfo.set(v.id, s); D.push(['V', v.id, inf]); } } const row = this.vRow(v), s = row.join(); if (c.vrow.get(v.id) !== s) { c.vrow.set(v.id, s); V.push(row); } }
+    const V: CarRow[] = [], xV: number[] = []; for (const v of w.cars.values()) { const d = this.near(c, v.x, v.z); if (d > (c.vrow.has(v.id) ? RV + 15 : RV)) { if (c.vrow.delete(v.id)) xV.push(v.id); continue; } const kn = c.vinfo.get(v.id); if (kn === undefined || dirty.has('V' + v.id)) { const inf: CarInfo = { id: v.id, k: v.k, col: v.col, team: v.team, seats: v.seats, cont: v.cont, ...(v.lock ? { lk: 1 } : {}) }; const s = JSON.stringify(inf); if (s !== kn) { c.vinfo.set(v.id, s); D.push(['V', v.id, inf]); } } const row = this.vRow(v), s = row.join(); if (c.vrow.get(v.id) !== s) { c.vrow.set(v.id, s); V.push(row); } }
     for (const id of c.vinfo.keys()) if (!w.cars.has(id)) { c.vinfo.delete(id); if (c.vrow.delete(id)) xV.push(id); D.push(['V', id, null]); } if (V.length) o.V = V; if (xV.length) o.xV = xV;
     if (w.thrown.length || c.last.O) put('O', w.thrown.filter((q) => this.near(c, q.x, q.z) < 110).map((q) => [q.id, q.k, r2(q.x), r2(q.y), r2(q.z)])); if (w.fires.length || w.smokes.length || c.last.F) put('F', [...w.fires.map((f) => [f.id, 0, r1(f.x), r1(f.y), r1(f.z), r1(f.r)]), ...w.smokes.map((f) => [f.id, 1, r1(f.x), r1(f.y), r1(f.z), 3.4])]);
     // Saker i världen

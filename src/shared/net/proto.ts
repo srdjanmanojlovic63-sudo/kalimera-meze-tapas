@@ -19,10 +19,10 @@ export type ActorRow = [number, number, number, number, number, number, number, 
 /** [id,x,y,z,yaw,pitch,roll,vx,vz,styr,flaggor,hp 0–100] */
 export type CarRow = [number, number, number, number, number, number, number, number, number, number, number, number];
 export interface ActorInfo { id: number; kind: string; team: Team; name: string; look: Look; bot: boolean; slot: number; key?: string }
-export interface CarInfo { id: number; k: string; col: number; team: Team; seats: number[]; cont: number }
+export interface CarInfo { id: number; k: string; col: number; team: Team; seats: number[]; cont: number; /** låst */ lk?: 1 }
 export interface PieceInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; g: number; hp: number; st: number; h?: number; team: Team }
 export interface PlantInfo { g: string; gr: number; w: number; hp: number; f: number }
-export interface DepInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: Team; on: boolean; own: number; txt?: string; v?: number; pid?: number; p: number; pl?: (PlantInfo | null)[]; wtr?: number; chg?: number; cn?: number[]; heat?: number; coin?: number; n?: Record<string, number>; job?: number; net?: [number, number]; /** tunnellucka: luckan i andra änden och hela meter grävda härifrån (bara för det egna laget) */ lk?: number; dug?: number; /** vapenvägg: vad som hänger på varje krok, '' = tom */ sk?: string[] }
+export interface DepInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: Team; on: boolean; own: number; txt?: string; v?: number; pid?: number; p: number; pl?: (PlantInfo | null)[]; wtr?: number; chg?: number; cn?: number[]; heat?: number; coin?: number; /** innehåll i maskiner, och material i det egna lagets skåp och lådor */ n?: Record<string, number>; job?: number; net?: [number, number]; /** tunnellucka: luckan i andra änden och hela meter grävda härifrån (bara för det egna laget) */ lk?: number; dug?: number; /** vapenvägg: vad som hänger på varje krok, '' = tom */ sk?: string[] }
 export interface ContInfo { id: number; k: ContK; x: number; y: number; z: number; yaw: number; lk?: string; full: boolean; ev?: boolean }
 export type SlotRow = 0 | [string, number, (number | null)?, string?];
 export interface Hint { k: string; id: number; label: string; dur: number; x: number; y: number; z: number; bad?: boolean; sub?: string }

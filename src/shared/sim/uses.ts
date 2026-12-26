@@ -1,14 +1,14 @@
 /** Allt man kan göra med E: hitta målet, starta, avbryta och slutföra. Plus kommandon från gränssnittet. */
 import { clamp, dirFrom, dist2, fwdX, fwdZ, kr } from '../math.ts';
 import { ARMORY, GUNS, itemName, ITEMS, SHOPS, SNACK } from '../data/items.ts';
-import { DEPLOY, type PieceKind } from '../data/build.ts';
+import { DEPLOY, LAGER, type PieceKind } from '../data/build.ts';
 import { CARS } from '../data/cars.ts';
 import { boxShape, F_MOVE } from '../world/collide.ts';
 import { egenSits, egetId, egnaSitsar, sitsar, type Sits } from '../world/sitsar.ts';
 import { carSpeed } from './drive.ts';
 import { BELT, COP, CRIME, DEAD, DOWN, INV, JAIL, MAIN, OK, S_BAG, S_MASK, XTRA, type Actor, type Car, type Cont, type DepS, type Slot } from './types.ts';
 import { addTo, count, fits, give, hasBag, held, heldK, mk, moveSlot, nItems, quick, take } from './inv.ts';
-import { cmdWire, demolish, placeDep, placePiece, plantYield, power, removeDep, repair, toggleDoor, upgradePiece } from './base.ts';
+import { GRODD, cmdWire, demolish, placeDep, placePiece, plantYield, power, removeDep, repair, toggleDoor, upgradePiece } from './base.ts';
 import { HANGER, panik, VAKT, vaktLage, vapenHang, vapenTa, vapenUse } from './hus.ts';
 import { kladByt, kladHint, kladKlar, kladStart, toggleMask } from './klad.ts';
 import { buyCoins, callExtract, depositExtract, heistDone, heistUse, sellGoods, startAlarm } from './econ.ts';
@@ -49,7 +49,7 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
   for (const c of w.conts.values()) { if (c.k === 'trunk' || Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) continue; if (c.k === 'bag') { vaska(c); continue; } if (c.k === 'loot' && nItems(c.s) === 0) continue; add('open', c.id, LOOT[c.lk ?? 'crate'] ?? 'Låda', 0, c.x, c.y + 0.5, c.z, 2.6, 0.7); }
   for (const c of w.cars.values()) {
     const dx = c.x - me.x, dz = c.z - me.z; if (dx * dx + dz * dz > 25 || c.hp <= 0) continue; const d = CARS[c.k]!; const fx = fwdX(c.yaw), fz = fwdZ(c.yaw); const vel = Math.hypot(c.vx, c.vz); if (vel > 4) continue; const b = -(dx * fx + dz * fz), s = -(dx * -fz + dz * fx); const back = b < -d.hl * 0.72 && Math.abs(s) < d.hw + 0.5;
-    if (back && d.trunk && !d.two) { const own = c.team === CIV_ || c.team === a.team || !c.lock; add(own ? 'open' : 'info', c.cont, d.n === 'Pickup' || c.k === 'epa' ? 'Flaket' : 'Bagageutrymmet', 0, c.x - fx * d.hl, c.y + 0.9, c.z - fz * d.hl, 2.6, 1.1); if (c.k !== 'armored') continue; } if (c.k === 'armored') { if (crime && back) { if (w.van.st === 1) { if (tool(a, 'drill')) add('van', c.id, 'Borra upp bakdörren', 18, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true }); else add('info', c.id, 'Kräver borrmaskin eller sprängdeg', 0, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true }); } } continue; }
+    if (back && d.trunk && !d.two) { const own = c.team === CIV_ || c.team === a.team || !c.lock; add(own ? 'open' : 'info', c.cont, d.n === 'Pickup' || c.k === 'epa' ? 'Flaket' : 'Bagageutrymmet', 0, c.x - fx * d.hl, c.y + 0.9, c.z - fz * d.hl, 2.6, d.hw + 0.4); if (c.k !== 'armored') continue; } if (c.k === 'armored') { if (crime && back) { if (w.van.st === 1) { if (tool(a, 'drill')) add('van', c.id, 'Borra upp bakdörren', 18, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true }); else add('info', c.id, 'Kräver borrmaskin eller sprängdeg', 0, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true }); } } continue; }
     if (cop && c.seats.some((q) => { const o = w.actors.get(q); return o && o.team === CRIME && vel < 1.8; })) { const o = w.actors.get(c.seats.find((q) => w.actors.get(q)?.team === CRIME)!)!; add('drag', o.id, `Dra ut ${o.name}`, 1.7, c.x - fz * s * 0.5, c.y + 0.9, c.z + fx * s * 0.5, 3, 1.6); continue; }
     const side = clamp(s, -d.hw, d.hw), bb = clamp(b, -d.hl * 0.6, d.hl * 0.6); const X = c.x + fx * bb - fz * side, Z = c.z + fz * bb + fx * side; if (c.lock && !(cop && c.team === COP)) { if (crime || cop) { if (tool(a, 'pickset')) add('carpick', c.id, 'Dyrka upp bilen', 4, X, c.y + 0.8, Z, 2.4, 1, { bad: true }); else add('info', c.id, 'Låst bil. Kräver dyrkset.', 0, X, c.y + 0.8, Z, 2.4, 1, { bad: true }); } continue; }
     const st = b > d.hl * 0.1 || d.two || c.seats.length < 3 ? (s < 0 || d.two ? 0 : 1) : s < 0 ? 2 : 3; const free = !c.seats[0] ? 0 : c.seats[st] ? c.seats.indexOf(0) : st; /* ledig ratt först, var man än står. Plats byts med 1 till 4 */ if (free >= 0) { const dr = free === 0; add('car', c.id, dr ? (c.team === COP && crime ? 'Stjäl polisbilen' : 'Kör') : 'Åk med', 0, X, c.y + 0.8, Z, 2.4, 1, { arg: free }); }
@@ -134,7 +134,7 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
 }
 function plantAct(w: World, a: Actor, k: string, id: number): void {
   const d = w.deps.get(Math.floor(id / 4)), i = id % 4; if (!d?.pl) return; const p = d.pl[i];
-  if (k === 'sow' && !p) { const h = held(a); let s = h?.k === 'seed' ? a.sel : -1; if (s < 0) s = a.inv.findIndex((q) => q?.k === 'seed'); const q = a.inv[s]; if (!q) return; d.pl[i] = { g: q.m ?? w.gene(), gr: 0, w: 0.6, hp: 1, x: false, f: 0 }; q.n--; if (q.n <= 0) a.inv[s] = null; w.snd('plant', d.x, d.y, d.z, 10); }
+  if (k === 'sow' && !p) { const h = held(a); let s = h?.k === 'seed' ? a.sel : -1; if (s < 0) s = a.inv.findIndex((q) => q?.k === 'seed'); const q = a.inv[s]; if (!q) return; const G = a.team === CRIME && w.groddar > 0; if (G && w.groddar-- === 4) w.toast(a, 'Startfröna är förgrodda, så första skörden går fort', 'good'); d.pl[i] = { g: q.m ?? w.gene(), gr: G ? GRODD : 0, w: 0.6, hp: 1, x: false, f: 0 }; q.n--; if (q.n <= 0) a.inv[s] = null; w.snd('plant', d.x, d.y, d.z, 10); }
   else if (k === 'harvest' && p && p.gr >= 1) { w.giveOrDrop(a, 'bud', plantYield(p)); if (w.rng.chance(0.75)) w.giveOrDrop(a, 'seed', w.rng.int(1, 2), undefined, p.g); d.pl[i] = null; w.snd('harvest', d.x, d.y + 0.5, d.z, 14); w.fx('leaves', d.x, d.y + 0.9, d.z, 30); }
   else if (k === 'feed' && p) { if (take(a.inv, 'soil', 1)) { p.f = 200; w.snd('plant', d.x, d.y, d.z, 10); } } else if (k === 'clone' && p && p.gr > 0.5) { w.giveOrDrop(a, 'seed', 2, undefined, p.g); p.gr = 0.3; (p as { cut?: boolean }).cut = true; w.snd('harvest', d.x, d.y + 0.5, d.z, 14); } w.mark('D', d.id);
 }
@@ -151,7 +151,7 @@ export function command(w: World, a: Actor, c: string, v: unknown[]): void {
   switch (c) {
     case 'sel': { const i = n(0, -1); if (i === a.sel || i < -1 || i >= BELT) break; a.sel = i; a.rel = 0; a.ads = 0; a.swing = 0; a.draw = GUNS[heldK(a)]?.draw ?? 0.22; if (a.act?.k === 'heal') a.act = null; break; }
     case 'use': startUse(w, a, s(0), n(1, -1)); break; case 'unuse': stopUse(a); break;
-    case 'close': a.open = 0; break;
+    case 'close': { const d = store(w, a)?.d; if (d && LAGER.has(d.k)) w.mark('D', d.id); a.open = 0; break; }
     case 'mv': { if (!ok) break; const [A, i, B, j, m] = [n(0), n(1), n(2), n(3), n(4)]; const S = A || B ? store(w, a) : null; const f = A ? S : { s: a.inv, ok: own(a) }, t = B ? S : { s: a.inv, ok: own(a) }; if (!f || !t) break; if (!B && j >= XTRA && !hasBag(a)) break; if (!A && i === S_BAG && a.inv.slice(XTRA).some((q) => q)) { w.toast(a, 'Töm väskan först', 'bad'); break; } if (moveSlot(f.s, i, t.s, j, Math.floor(m), f.ok, t.ok)) touch(w, a, S); break; }
     case 'quick': { if (!ok) break; const S = store(w, a), i = n(1); if (n(0)) { if (S) { const it = S.s[i]; if (!it) break; const left = give(a, it.k, it.n, it.d, it.m); if (left) it.n = left; else S.s[i] = null; if (left) w.toast(a, 'Ryggsäcken är full', 'bad'); touch(w, a, S); } } else { const it = a.inv[i]; if (!it) break; if (i === S_BAG && a.inv.slice(XTRA).some((q) => q)) break; if (S) { if (S.ok(0, it.k) && quick(a.inv, i, S.s)) touch(w, a, S); } else { const ws = it.k.startsWith('vest') ? 30 : it.k === 'mask' ? 31 : it.k === 'bag' ? 32 : -1; if (ws >= 0 && i !== ws) { const o = a.inv[ws] ?? null; a.inv[ws] = it; a.inv[i] = o; } else if (i < BELT || i >= 30) quick(a.inv, i, a.inv, range(6, 30)); else quick(a.inv, i, a.inv, range(0, 6)); } } break; }
     case 'all': { const S = store(w, a); if (!ok || !S) break; S.s.forEach((it, i) => { if (!it) return; const left = give(a, it.k, it.n, it.d, it.m); if (left) it.n = left; else S.s[i] = null; }); touch(w, a, S); break; }

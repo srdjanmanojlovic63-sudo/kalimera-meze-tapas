@@ -98,10 +98,11 @@ export class Gfx {
     G.uSunCol.value.set(0, 0, 0); G.uSky.value.set(0.026, 0.034, 0.05); G.uHor.value.set(0.026, 0.031, 0.043); G.uGnd.value.set(0.024, 0.023, 0.027); G.uZen.value.set(0.02, 0.015, 0.012); G.uHaze.value.set(0.03, 0.022, 0.016); G.uFogCol.value.set(0.007, 0.0085, 0.012); G.uFogSun.value.set(0, 0, 0); G.uFog.value.set(0.02, 0.0001, 0, 0); G.uHal.value.w = 0; G.uNight.value = 1; G.uWet.value = G.uRain.value = G.uCloud.value = G.uMoln.value = G.uAurora.value = 0; G.uShOn.value = 0; G.uReflOn.value = 0; GRADE.exposure.value = 1.15; GRADE.sat.value = 1; GRADE.tint.value.set(1.03, 1, 0.96);
     const gomda = this.scene.children.filter((o) => o.visible && !this.under!.has(o)); for (const o of gomda) o.visible = false; return () => { for (const o of gomda) o.visible = true; G.uShOn.value = 1; G.uVolN.value = n; G.uVolA.value = a; G.uVolMin.value.copy(mi); G.uVolInv.value.copy(iv); };
   }
-  /** Ögat vänjer sig: i ett upplyst rum på natten sänks exponeringen till dagens nivå, annars fräts lampljuset ut. -1 = ställ in direkt. */
-  oga = -1; ogaPa = true;
+  /** Ögat vänjer sig: i ett upplyst rum på natten sänks exponeringen till dagens nivå, annars fräts lampljuset ut. I ett släckt hus höjs den, så att man ser vad man gör. -1 = ställ in direkt. */
+  oga = -1; ogaPa = true; private morkt = 0;
   private vanj(dt: number): void {
-    const p = this.cam.position, v = this.vol, L = v.sample(p.x, p.y, p.z, G.uNight.value) / 3, k = this.ogaPa ? smooth(0.18, 1, L) * (1 - clamp(v.skyAt(p.x, p.y, p.z) * 2.2 - 0.2, 0, 1)) : 0; this.oga = this.oga < 0 || Math.abs(k - this.oga) < 0.002 ? k : damp(this.oga, k, 2.4, Math.min(dt, 0.1));
+    const p = this.cam.position, v = this.vol, L = v.sample(p.x, p.y, p.z, G.uNight.value) / 3, H = v.skyAt(p.x, p.y, p.z), k = this.ogaPa ? smooth(0.18, 1, L) * (1 - clamp(H * 2.2 - 0.2, 0, 1)) : 0, m = this.ogaPa ? (1 - smooth(0.05, 0.32, H)) * (1 - smooth(0.06, 0.3, L)) : 0, d = Math.min(dt, 0.1); this.morkt = this.oga < 0 || Math.abs(m - this.morkt) < 0.002 ? m : damp(this.morkt, m, m > this.morkt ? 1.6 : 3.5, d); this.oga = this.oga < 0 || Math.abs(k - this.oga) < 0.002 ? k : damp(this.oga, k, 2.4, d);
+    if (this.morkt > 0) GRADE.exposure.value *= 1 + this.morkt * 0.6;
     if (this.oga <= 0) return; const e = GRADE.exposure, s = GRADE.sat; e.value = lerp(e.value, Math.min(e.value, 0.88), this.oga); s.value = lerp(s.value, Math.min(s.value, 1.06), this.oga);
   }
   render(dt: number): void {
