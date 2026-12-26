@@ -12,7 +12,7 @@ import { bloom, climb, tuft, LOV, MORKT, type Rect } from './greens.ts';
 import { vagar, ytterkant } from './vagar.ts';
 import { MARK } from './mark.ts';
 
-export const CHUNK = 60;
+export const CHUNK = 40;
 const HP = Math.PI / 2;
 
 /** Fasadfönster (egen shader med falska rum bakom). */
@@ -58,7 +58,7 @@ export class SigGeo {
     return g;
   }
 }
-export interface Chunk { key: string; x: number; z: number; geo: Geo; win: WinGeo; sig: SigGeo; fol: Leaf }
+export interface Chunk { key: string; x: number; z: number; geo: Geo; win: WinGeo; sig: SigGeo; fol: Leaf; /** bara för lokalernas inredning: rutans mitt, halva mått och vridning */ rum?: { hx: number; hz: number; c: number; n: number } }
 
 export class CityBuilder {
   /** Pipornas mynningar i världen, för röken. */
@@ -74,6 +74,19 @@ export class CityBuilder {
     let c = this.chunks.get(key);
     if (!c) this.chunks.set(key, (c = { key, x: (i + 0.5) * CHUNK, z: (j + 0.5) * CHUNK, geo: new Geo(), win: new WinGeo(), sig: new SigGeo(), fol: new Leaf() })), c.geo.lod = true;
     return c;
+  }
+
+  /** Lokalernas inredning ligger för sig, i rutor på ungefär tio meter: den behöver bara ritas när man är i närheten. */
+  rum = new Map<string, Chunk>();
+  /** Rutan i den lokal som saken står i, eller null om den står utomhus. */
+  rummet(x: number, y: number, z: number): Chunk | null {
+    for (const s of this.m.shells) {
+      const c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z, lx = dx * c - dz * n, lz = dx * n + dz * c; if (Math.abs(lx) > s.w / 2 - 0.05 || Math.abs(lz) > s.d / 2 - 0.05 || y < s.y - 0.2 || y > s.y + s.h) continue;
+      const nx = Math.max(1, Math.round(s.w / 11)), nz = Math.max(1, Math.round(s.d / 11)), i = Math.min(nx - 1, Math.floor((lx / s.w + 0.5) * nx)), j = Math.min(nz - 1, Math.floor((lz / s.d + 0.5) * nz)), key = `${s.id}:${i},${j}`; let k = this.rum.get(key);
+      if (!k) { const mx = ((i + 0.5) / nx - 0.5) * s.w, mz = ((j + 0.5) / nz - 0.5) * s.d; this.rum.set(key, (k = { key, x: s.x + mx * c + mz * n, z: s.z - mx * n + mz * c, geo: new Geo(), win: new WinGeo(), sig: new SigGeo(), fol: new Leaf(), rum: { hx: s.w / nx / 2, hz: s.d / nz / 2, c, n } })); k.geo.lod = true; }
+      return k;
+    }
+    return null;
   }
 
   build(): void {

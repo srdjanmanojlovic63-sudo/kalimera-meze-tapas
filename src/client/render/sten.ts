@@ -82,6 +82,6 @@ export class Stenar {
   set(id: number, on: boolean): void { if (on) this.borta.delete(id); else this.borta.add(id); this.x = 1e9; }
   update(x: number, z: number, lod: number): void {
     if (lod === this.k && (x - this.x) ** 2 + (z - this.z) ** 2 < 16) return; this.x = x; this.z = z; this.k = lod;
-    for (const s of this.S) { let a = 0, b = 0; const R = (s.r * lod) ** 2; for (const q of s.L) { if (this.borta.has(q.id)) continue; if ((q.x - x) ** 2 + (q.z - z) ** 2 < R) s.near.setMatrixAt(a++, q.M); else s.far.setMatrixAt(b++, q.M); } s.near.count = a; s.far.count = b; s.near.visible = a > 0; s.far.visible = b > 0; s.near.instanceMatrix.needsUpdate = s.far.instanceMatrix.needsUpdate = true; for (const m of [s.near, s.far]) if (m.count) m.computeBoundingSphere(); }
+    for (const s of this.S) { let a = 0, b = 0, m = 1e9; const R = (s.r * lod) ** 2; for (const q of s.L) { if (this.borta.has(q.id)) continue; const d = (q.x - x) ** 2 + (q.z - z) ** 2; m = Math.min(m, d); if (d < R) s.near.setMatrixAt(a++, q.M); else s.far.setMatrixAt(b++, q.M); } /* de inre skuggkaskaderna ritas bara om någon sten är i närheten */ s.near.userData.kask = (m < 28 ** 2 ? CAST[0] : 0) | (m < 52 ** 2 ? CAST[1] : 0) | CAST[2]; s.near.count = a; s.far.count = b; s.near.visible = a > 0; s.far.visible = b > 0; s.near.instanceMatrix.needsUpdate = s.far.instanceMatrix.needsUpdate = true; for (const m of [s.near, s.far]) if (m.count) m.computeBoundingSphere(); }
   }
 }

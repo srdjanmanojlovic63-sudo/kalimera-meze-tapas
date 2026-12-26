@@ -7,7 +7,7 @@ export const CAST = [2, 4, 8, 16] as const;
 
 export class ShadowPass {
   rt!: THREE.WebGLRenderTarget; private cams = [0, 1, 2, 3].map(() => { const c = new THREE.OrthographicCamera(); return c; });
-  size = 0; splits = [11, 32, 86, 210]; enabled = true; private frame = 0; private last = new THREE.Vector3();
+  size = 0; splits = [11, 32, 86, 210]; enabled = true; private frame = 0; /** låg kvalitet: även den andra kaskaden ritas varannan bild */ glest = false; private last = new THREE.Vector3();
   constructor(private r: THREE.WebGLRenderer) { this.cams.forEach((c, i) => (c.layers.mask = CAST[i]!)); }
   setSize(s: number): void {
     if (s === this.size) return; this.size = s; this.rt?.dispose(); this.enabled = s > 0; G.uShOn.value = s > 0 ? 1 : 0; if (!s) return;
@@ -27,12 +27,12 @@ export class ShadowPass {
     G.uShS.value.set(this.splits[0]!, this.splits[1]!, this.splits[2]!, this.splits[3]!);
     // Byt till djupmaterial
     const swap: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
-    scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.depth) { m.layers.mask |= (m.userData.kask as number | undefined) ?? ((1 << ((m.userData.reach as number | undefined) ?? 4)) - 1) << 1; swap.push([m, m.material]); m.material = m.userData.depth as THREE.Material; } });
+    scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.depth) { m.layers.mask = (m.layers.mask & 1) | ((m.userData.kask as number | undefined) ?? ((1 << ((m.userData.reach as number | undefined) ?? 4)) - 1) << 1); swap.push([m, m.material]); m.material = m.userData.depth as THREE.Material; } });
     const oldAuto = r.autoClear; r.autoClear = false; const pm = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
     const up = Math.abs(sun.y) > 0.98 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < 4; i++) {
       // De yttre kaskaderna uppdateras mer sällan
-      const every = i < 2 ? 1 : i === 2 ? 2 : 4; if (this.frame > 4 && !moved && (this.frame + i) % every !== 0) continue;
+      const every = i === 0 ? 1 : i === 1 ? (this.glest ? 2 : 1) : i === 2 ? (this.glest ? 4 : 2) : this.glest ? 8 : 4; if (this.frame > 4 && !moved && (this.frame + i) % every !== 0) continue;
       const n = i ? this.splits[i - 1]! * 0.92 : 0.1, e = this.splits[i]! * 1.08;
       // Omslutande sfär för delkonen
       const k2 = tanV * tanV + tanH * tanH; let cz = (n + e) * 0.5 * (1 + k2), R: number; if (cz > e) { cz = e; R = e * Math.sqrt(k2); } else R = Math.sqrt((cz - n) ** 2 + n * n * k2); R = Math.ceil(R * 4) / 4;

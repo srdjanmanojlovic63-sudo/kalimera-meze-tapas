@@ -52,7 +52,7 @@ export class Gfx {
   }
   apply(q: Quality): void {
     this.quality = q; const s = (this.q = QUALITY[q]); if (this.tq && this.tq !== s.tex) { this.tq = s.tex; buildTextures(this.r, s.tex); void buildSew(sewK(s.tex)); void buildModelTextures(this.r, s.tex >= 512 ? 1024 : 512); }
-    this.shadow.setDistance(s.dist); this.shadow.setSize(s.shadow); this.post.opt = { ao: s.ao, vol: s.vol, bloom: true, msaa: s.msaa, sharpen: true }; this.world.grass.setRadius(s.grass); this.world.lodDist = s.lod; G.uLow.value = s.low; this.scale = Math.min(this.scale, 1); this.resize(this.cssW, this.cssH);
+    this.shadow.setDistance(s.dist); this.shadow.setSize(s.shadow); this.post.opt = { ao: s.ao, vol: s.vol, bloom: true, msaa: s.msaa, sharpen: true }; this.world.grass.setRadius(s.grass); this.world.lodDist = s.lod; this.world.finSkugga = s.lod >= 85; this.world.spegelR = s.lod >= 85 ? 220 : 130; this.world.nara = s.low ? 0.14 : s.lod < 85 ? 0.22 : 0.26; this.shadow.glest = s.low > 0; G.uLow.value = s.low; this.scale = Math.min(this.scale, 1); this.resize(this.cssW, this.cssH);
   }
   resize(w: number, h: number, dpr = Math.min(window.devicePixelRatio || 1, 2)): void {
     this.cssW = w; this.cssH = h; const k = dpr; this.canvas.width = Math.round(w * k); this.canvas.height = Math.round(h * k); this.r.setViewport(0, 0, this.canvas.width, this.canvas.height); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fit();
@@ -84,8 +84,8 @@ export class Gfx {
     G.uDLn.value = l.length; l.forEach(({ x }, i) => { G.uDLp.value[i]!.set(x.x, x.y, x.z, x.r); G.uDLc.value[i]!.set(x.c[0], x.c[1], x.c[2], 0); if (x.dir) { const n = Math.hypot(...x.dir) || 1; G.uDLd.value[i]!.set(x.dir[0] / n, x.dir[1] / n, x.dir[2] / n, x.cos ?? 0.85); } else G.uDLd.value[i]!.set(0, 0, 0, -2); });
   }
   private reflect(): void {
-    const on = !!this.rRT && G.uWet.value > 0.02 || (!!this.rRT && this.cam.position.z > 120); G.uReflOn.value = on ? 1 : 0; if (!on || this.cam.position.y < 0.05) { G.uReflOn.value = 0; return; }
-    const c = this.cam, v = this.rCam; const f = new THREE.Vector3(); c.getWorldDirection(f); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
+    const c = this.cam, f = c.getWorldDirection(new THREE.Vector3()); /* havet syns bara om blicken når söderut */ const hav = c.position.z > 120 && f.z > -Math.sin(Math.min(1.5, Math.atan(Math.tan((c.fov * Math.PI) / 360) * Math.hypot(1, c.aspect)))) * 1.02, on = !!this.rRT && (G.uWet.value > 0.02 || hav); G.uReflOn.value = on ? 1 : 0; if (!on || this.cam.position.y < 0.05) { G.uReflOn.value = 0; return; }
+    const v = this.rCam; const up = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
     v.position.set(c.position.x, -c.position.y, c.position.z); v.up.set(up.x, -up.y, up.z); const t = new THREE.Vector3(c.position.x + f.x, -(c.position.y + f.y), c.position.z + f.z); v.lookAt(t); v.projectionMatrix.copy(c.projectionMatrix); v.projectionMatrixInverse.copy(c.projectionMatrixInverse); v.updateMatrixWorld(true); v.matrixWorldInverse.copy(v.matrixWorld).invert();
     G.uReflM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     G.uPass.value = 1; G.uClipY.value = 0.03; const hide = [this.world.water, this.world.rain, ...this.world.grass.meshes, ...this.world.terrain, ...this.noReflect].filter((o) => o.visible); for (const o of hide) o.visible = false; this.world.detail(1);
