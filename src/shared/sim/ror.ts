@@ -27,7 +27,7 @@ export function pumpKraft(P: Iterable<{ k: string; x: number; y: number; z: numb
 
 /** Rörtången: drar ett rör från sak i till sak j. Samma två igen tar bort det, och j = 0 tar bort allt från sak i. */
 export function cmdRor(w: World, a: Actor, i: number, j: number): void {
-  let p = w.deps.get(i), q = w.deps.get(j); if (heldK(a) !== 'rortang' || a.st !== OK || !p || p.team !== a.team || !ROR[p.k] || avst(p, a.mv) > 12) return;
+  let p = w.deps.get(i), q = w.deps.get(j); if (heldK(a) !== 'rortang' || a.st !== OK || !p || p.team !== a.team || !ROR[p.k] || avst(p, a.mv) > (q ? ROR_MAX + 9 : 12)) return;
   if (!q) { const n = rorBort(w, p); if (n) { w.toast(a, n > 1 ? 'Rören nedmonterade' : 'Röret nedmonterat', 'info'); w.snd('rorlos', p.x, p.y + 0.5, p.z, 12); } return; }
   if (p === q || q.team !== a.team || !ROR[q.k] || avst(q, a.mv) > 12) return;
   if (!rorVad(p.k, q.k)) { if (!rorVad(q.k, p.k)) { w.toast(a, `${versal(rorNamn(p.k))} har inget att skicka till ${rorNamn(q.k)}`, 'bad'); return; } [p, q] = [q, p]; }

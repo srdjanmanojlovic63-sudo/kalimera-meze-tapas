@@ -32,7 +32,7 @@ describe('rörpost', () => {
     for (const k of Object.keys(ROR)) { expect(DEPLOY[k], k).toBeTruthy(); for (const v of [ROR[k]!.in, ROR[k]!.ut]) if (v && v !== '*') for (const i of v) expect(ITEMS[i], i).toBeTruthy(); }
   });
   it('knoppar i lådan blir packade påsar i nästa låda utan att någon rör dem', () => {
-    const { w, c, D, ror, gen } = hus(), a = D('box1', -2.3, -2.4), t = D('dryer', -0.8, -2.4), b = D('packer', 1, -2.4), z = D('box1', 1.5, 1); a.s![0] = mk('bud', 30); a.s![1] = mk('wood', 100); ror(a, t); ror(t, b); w.ev = []; ror(b, z); expect(sag(w, c)).toEqual(['Packbordet skickar weedpåse till trälådan']);
+    const { w, c, D, ror, gen } = hus(), a = D('box1', -2.3, -2.4), t = D('dryer', -0.8, -2.4), b = D('packer', 1, -2.4), z = D('box1', 1.5, 1); a.s![0] = mk('bud', 30); a.s![1] = mk('wood', 100); ror(a, t); ror(t, b); w.ev = []; ror(b, z); expect(sag(w, c)).toEqual(['Packbordet skickar weedpåsar till trälådan']);
     run(w, 3.2); expect(a.rk).toEqual(['bud']); expect(count(t.s!, 'bud') + count(t.s!, 'weed')).toBeGreaterThan(4); run(w, 60); expect(count(z.s!, 'pack')).toBe(30); expect(count(a.s!, 'bud')).toBe(0); expect(count(a.s!, 'wood'), 'veden ligger kvar').toBe(100); expect(a.rk).toEqual(['']);
     /* utan ström står allt stilla */ gen.on = false; run(w, 1.2); a.s![0] = mk('bud', 10); run(w, 5); expect(count(a.s!, 'bud')).toBe(10);
   });

@@ -300,12 +300,14 @@ export class Geo {
   /** Rör längs en bana. */
   tube(path: number[][], r: number, seg = 6, closed = false, r1 = r): this {
     const P = path.map((p) => new THREE.Vector3(p[0], p[1], p[2])), n = P.length;
-    let up = new THREE.Vector3(0, 1, 0);
+    let up = new THREE.Vector3(0, 1, 0), t0: THREE.Vector3 | null = null;
     const rings: number[][] = []; let v = 0;
     for (let i = 0; i < n; i++) {
       const a = P[closed ? (i - 1 + n) % n : Math.max(0, i - 1)]!, b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)]!;
       const t = b.clone().sub(a).normalize();
-      if (Math.abs(t.dot(up)) > 0.95) up = Math.abs(t.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+      /* i en tvär sväng vrids tvärsnittet med banan, annars snor sig röret ett halvt varv */
+      if (Math.abs(t.dot(up)) > 0.95) { const c = t0 ? t0.dot(t) : -1; if (t0 && c > -0.98) { const k = new THREE.Vector3().crossVectors(t0, t); up = up.clone().multiplyScalar(c).add(new THREE.Vector3().crossVectors(k, up)).addScaledVector(k, k.dot(up) / (1 + c)); } else up = Math.abs(t.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); }
+      t0 = t;
       const x = new THREE.Vector3().crossVectors(up, t).normalize(), y = new THREE.Vector3().crossVectors(t, x);
       up = y.clone();
       if (i > 0) v += P[i]!.distanceTo(P[i - 1]!);

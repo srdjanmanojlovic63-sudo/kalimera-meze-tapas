@@ -17,8 +17,10 @@ export const ROR: Record<string, RorDef> = {
 export function rorVad(a: string, b: string): Vad { const u = ROR[a]?.ut, i = ROR[b]?.in; if (!u || !i) return null; if (u === '*') return i; if (i === '*') return u; const o = u.filter((k) => i.includes(k)); return o.length ? o : null; }
 /** Så mycket hinner igenom ett rör på en sekund när pumpen har full ström. */
 export const rorTakt = (k: string): number => { const s = ITEMS[k]?.stack ?? 1; return s > 5000 ? 1000 : s >= 500 ? 25 : s >= 200 ? 8 : s >= 50 ? 4 : 1; };
+/** Varunamn som ska stå i flertal när de åker i ett rör. */
+const FLER: Record<string, string> = { pack: 'weedpåsar', gpu: 'grafikkort', seed: 'frön' };
 /** "torkad weed", "potatis och socker", "allt". */
-export const rorTxt = (v: Vad): string => (v === '*' ? 'allt' : v ? v.map((k) => itemName(k).toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' och $1') : 'ingenting');
+export const rorTxt = (v: Vad): string => (v === '*' ? 'allt' : v ? v.map((k) => FLER[k] ?? itemName(k).toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' och $1') : 'ingenting');
 /** Namnet i bestämd form: "torkställningen". */
 const BEST: Record<string, string> = { dryer: 'torkställningen', packer: 'packbordet', still: 'hembränningsapparaten', skord: 'skördearmen', gen: 'elverket', rig: 'riggen', trap: 'självskottet', kamin: 'kaminen', cupboard: 'byggskåpet', lastare: 'laströret', box1: 'trälådan', box2: 'den stora lådan', safebox: 'kassaskåpet', shelf: 'bokhyllan' };
 export const rorNamn = (k: string): string => BEST[k] ?? (DEPLOY[k]?.n ?? k).toLowerCase();

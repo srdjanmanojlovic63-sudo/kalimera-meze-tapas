@@ -7,7 +7,7 @@ import { Geo } from './geo.ts';
 
 export type V = [number, number, number];
 /** En kabelände: P = fästet, over = ovansidan på bjälklaget ovanför, under = golvet eller marken, mark = står på mark eller grund. */
-interface Ande { d: DepInfo; P: V; tak: boolean; vagg: boolean; over?: number; under: number; mark: boolean; fore: V[] }
+interface Ande { d: DepInfo; P: V; tak: boolean; vagg: boolean; over?: number; under: number; mark: boolean; fore: V[]; /** förskjutning i sidled, så att flera sladdar ur samma sak ligger bredvid varandra */ u: number }
 
 /** Var sladden sitter på golvsaker: [höjd, avstånd bakom mitten]. Annars halva höjden, högst en halvmeter, på baksidan. */
 const UTTAG: Record<string, [number, number]> = { fan: [0.03, 0.15], flood: [0.25, 0.06], stereo: [0.08, 0.1], battery: [0.2, 0.19], rig: [0.22, 0.25], trap: [0.12, 0.3], tvset: [0.3, 0.2] };
@@ -40,7 +40,7 @@ export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: Col
   const { vaggar, tak, golv, over, vagg, inne } = husrum(pieces, col), antal = new Map<number, number>();
   const ande = (d: DepInfo): Ande => {
     const f = DEPLOY[d.k]!, s = Math.sin(d.yaw), c = Math.cos(d.yaw), T = f.at === 'ceil', W = f.at === 'wall' || f.at === 'win' || f.at === 'door' || f.at === 'karm'; const n = antal.get(d.id) ?? 0; antal.set(d.id, n + 1); const u = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 0.045, q = UTTAG[d.k], b = W ? 0.004 : T ? 0 : -(q?.[1] ?? f.dp * 0.5);
-    const P: V = [d.x + s * b + c * u, T ? d.y - 0.04 : W ? d.y : d.y + (q?.[0] ?? Math.min(0.5, f.h * 0.5)), d.z + c * b - s * u], G = golv(P[0], P[1] + (T || W ? -0.3 : 0.1), P[2]); return { d, P, tak: T, vagg: W, over: over(P[0], P[1], P[2]), under: G.y, mark: G.mark, fore: [] };
+    const P: V = [d.x + s * b + c * u, T ? d.y - 0.04 : W ? d.y : d.y + (q?.[0] ?? Math.min(0.5, f.h * 0.5)), d.z + c * b - s * u], G = golv(P[0], P[1] + (T || W ? -0.3 : 0.1), P[2]); return { d, P, tak: T, vagg: W, over: over(P[0], P[1], P[2]), under: G.y, mark: G.mark, fore: [], u };
   };
   /** Lampa under snedtak: kabeln följer taket ner till väggen och sedan ner till golvet. */
   const snett = (E: Ande): boolean => {
@@ -62,6 +62,14 @@ export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: Col
     for (const w of vaggar) { if (Math.abs(w.y - E.under) > 0.4) continue; const s = Math.sin(w.yaw), c = Math.cos(w.yaw), n = (E.P[0] - w.x) * s + (E.P[2] - w.z) * c, u = (E.P[0] - w.x) * c - (E.P[2] - w.z) * s, l = w.k === 'wall' ? Math.max(-1.4, Math.min(1.4, u)) : u < 0 ? -1.4 : 1.4, k = n < 0 ? -0.125 : 0.125, x = w.x + l * c + k * s, z = w.z - l * s + k * c, d = Math.abs(x - E.P[0]) + Math.abs(z - E.P[2]); if (d < m) { m = d; B = [x, E.under + 0.3, z]; } }
     if (!B) return false; const y = E.tak ? E.over! - FLOOR_T - HAL : E.under + HAL, a: V = [E.P[0], y, E.P[2]], b: V = [B[0], y, B[2]]; E.fore = [...E.fore, E.P, a, ...horn(a, b), b]; E.P = B; E.tak = E.vagg = false; return true;
   };
+  /** Står saken framför ett fönster, en dörr eller en port? Då går sladden längs golvet till stolpen bredvid och upp där, i stället för tvärs över öppningen. F = den andra änden. */
+  const stolpe = (E: Ande, F: V): void => {
+    if (E.tak || E.vagg || E.fore.length) return; for (const w of vaggar) {
+      const hal = w.k === 'win' ? 0.72 : w.k === 'door' ? 0.62 : w.k === 'garage' ? 1.32 : 0; if (!hal || Math.abs(w.y - E.under) > 0.4) continue; const s = Math.sin(w.yaw), c = Math.cos(w.yaw), n = (E.P[0] - w.x) * s + (E.P[2] - w.z) * c, u = (E.P[0] - w.x) * c - (E.P[2] - w.z) * s; if (Math.abs(n) > 0.75 || Math.abs(u) > hal) continue;
+      const k = (n < 0 ? -1 : 1) * (0.125 + Math.abs(E.u) * 0.5), at = (l: number, h: number): V => [w.x + l * c + k * s, h, w.z - l * s + k * c], y = E.under + HAL, K = [-1.4, 1.4].map((l) => ({ l: l - Math.sign(l) * Math.abs(E.u), m: Math.abs(l - u) + len(at(l, y), [F[0], y, F[2]]) })), l = (K[0]!.m <= K[1]!.m ? K[0]! : K[1]!).l;
+      E.fore = [E.P, [E.P[0], y, E.P[2]], at(u, y), at(l, y)]; E.P = at(l, E.under + 0.3); return;
+    }
+  };
   const g = new Geo(); let ngn = false;
   for (const d of deps.values()) for (const id of d.cn ?? []) {
     if (id < d.id) continue; const o = deps.get(id); if (!o) continue; const A = ande(d), B = ande(o); let L: V[] | null = null, klamma: [V, V][] = [];
@@ -74,7 +82,7 @@ export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: Col
     /* olika våningar: till väggen och rakt ner längs den, genom bjälklagen, tills båda är på samma golv */
     if (!v) for (const E of [A, B]) if (E.tak && E.over !== undefined && tillVagg(E) && (v = val())) break;
     if (!v) { const [E, F] = A.under > B.under ? [A, B] : [B, A]; for (let j = 0; j < 6 && !v && !E.tak && E.under - F.under > 0.5 && tillVagg(E); j++) { const [x, , z] = E.P, G = golv(x, E.under - 0.4, z); E.fore = [...E.fore, E.P]; E.P = [x, G.y + 0.3, z]; E.under = G.y; E.mark = G.mark; E.over = over(x, G.y + 0.3, z); v = val(); } }
-    if (v && !v.golv) { const a: V = [A.P[0], v.y, A.P[2]], b: V = [B.P[0], v.y, B.P[2]], h = horn(a, b); L = [A.P, a, ...h, b, B.P]; const q = [a, ...h, b]; for (let j = 1; j < q.length; j++) klamma.push([q[j - 1]!, q[j]!]); }
+    if (v && !v.golv) { stolpe(A, B.P); stolpe(B, A.P); const a: V = [A.P[0], v.y, A.P[2]], b: V = [B.P[0], v.y, B.P[2]], h = horn(a, b); L = [A.P, a, ...h, b, B.P]; const q = [a, ...h, b]; for (let j = 1; j < q.length; j++) klamma.push([q[j - 1]!, q[j]!]); }
     else if (v) {
       /* står båda ändarna vid en vägg går sladden rätt över golvet, annars ligger den lite slingrigt */
       const y = Math.max(A.under, B.under) + 0.3, a: V = [A.P[0], A.under + 0.4, A.P[2]], b: V = [B.P[0], B.under + 0.4, B.P[2]], h = vagg(a[0], a[2], a[1]) < 0.45 && vagg(b[0], b[2], b[1]) < 0.45 && Math.min(Math.abs(a[0] - b[0]), Math.abs(a[2] - b[2])) > 0.3 ? horn(a, b) : [], S = [a, ...h, b]; L = [A.P]; let f = A.under;

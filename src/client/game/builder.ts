@@ -65,7 +65,7 @@ export class Builder {
     else { keys = [['fire', 'Dra röret hit'], ['aim', 'Avbryt']]; title = `Rör från ${rorNamn(f.k)}`; sub = kan(f.k);
       if (till) {
         const fram = rorVad(f.k, till.k), vad = fram ?? rorVad(till.k, f.k), p = fram ? f : till, q = fram ? till : f; title = `${DEPLOY[p.k]!.n} till ${rorNamn(q.k)}`; const l = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), finns = !!p.rr?.includes(q.id); sub = vad ? `Skickar ${rorTxt(vad)}` : ''; if (finns) keys = [['fire', 'Ta bort röret'], ['aim', 'Avbryt']];
-        if (!vad) { title = 'Går inte ihop'; bad = `${versal(rorNamn(f.k))} har inget att skicka till ${rorNamn(till.k)}`; } else if (l > ROR_MAX) bad = `För långt: ${l.toFixed(0)} av högst ${ROR_MAX} meter`; else if (!finns && !this.pump(p, q)) bad = `Ingen rörpump med ström inom ${PUMP_R} meter`; if (vad && !finns) this.visaRor(p, q, l > ROR_MAX); else this.rorK = '';
+        if (!vad) { keys = [['aim', 'Avbryt']]; title = 'Går inte ihop'; bad = `${versal(rorNamn(f.k))} har inget att skicka till ${rorNamn(till.k)}`; } else if (l > ROR_MAX) bad = `För långt: ${l.toFixed(0)} av högst ${ROR_MAX} meter`; else if (!finns && !this.pump(p, q)) bad = `Ingen rörpump med ström inom ${PUMP_R} meter`; if (vad && !finns) this.visaRor(p, q, l > ROR_MAX); else this.rorK = '';
       } else { this.wire(f, null, x, y, z, 0.03); this.rorK = ''; } }
     this.ui = { mode: 'ror', title, sub, bad, cost: [], keys };
   }
