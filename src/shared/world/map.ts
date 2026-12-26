@@ -372,7 +372,7 @@ export class MapBuilder {
       this.prop('corr', 104.5, 22.4, 0, { w: 27, h: 2.6 }); this.prop('corr', 117.6, 44, HP, { w: 43, h: 2.6 }); this.prop('corr', 91.5, 33, HP, { w: 21, h: 2.6 }); this.prop('corr', 91.5, 60, HP, { w: 12, h: 2.6 });
       const sh = this.shell('skrot', 'skrot', 'Rostigs Skrot', 110.8, 61.2, Math.PI, 10, 7, 3.4, {
         S: [o(2.2, 2.6, 0.9, 2.3, 'win'), o(6.4, 1.5, 0, 2.3, 'door')], doors: [[1.4, 3.5, 0, 1.5, 2.3, 'steel', 'none']],
-        style: 'ind', tint: 0x7c8a86, trim: 0x3c4245, inTint: 0x9b9484, floor: 'concrete', roofed: true, lights: [[0, 0.5, 0xffc070, 0.95]],
+        style: 'ind', tint: 0x7c8a86, trim: 0x3c4245, inTint: 0x9b9484, floor: 'concrete', roofed: true, lights: [[0, 0.5, 0xffdcb2, 0.8]],
       });
       sh.P('counter', 0, -0.6, 0, { w: 5 }); sh.P('gunrack', -1.5, -3.2, 0); sh.P('crate', 4, -2.4, 0.2); sh.P('crate', 4.1, -2.5, 0.5, { y: 1 }); sh.P('box', -4.2, 1.8, 0.1); sh.P('toolrack', 2, -3.25, 0);
       this.npc(sh, 'dealer', 0, -1.9, Math.PI);
@@ -661,7 +661,7 @@ export class MapBuilder {
       [x, z] = this.clear(x, z, 5, 4.6, yaw, 2.4);
       const sh = this.shell('handel', 'handel-' + v.key, name, x, z, yaw, 9, 7, 3.1, {
         S: [o(2.1, 2.4, 0.8, 2.2, 'win'), o(5, 1.5, 0, 2.25, 'door'), o(7.6, 1.6, 0.8, 2.2, 'win')], N: [o(7.6, 1.2, 0, 2.2, 'door')], doors: [[0.5, 3.5, 0, 1.5, 2.25, 'wood', 'none'], [3.1, -3.5, 0, 1.2, 2.2, 'wood', 'none']],
-        style, tint, trim: 0xf4f0e6, inTint: 0xc9a878, floor: 'wood', roofed: true, lights: [[0, 0.4, 0xffc88a, 1.0]],
+        style, tint, trim: 0xf4f0e6, inTint: 0xc9a878, floor: 'wood', roofed: true, lights: [[0, 0.4, 0xffe0bc, 0.86]],
       });
       sh.P('counter', -1.2, -1, 0, { w: 4.6 }); sh.P('shelf', -1.4, -3.1, 0, { w: 4.4, txt: 'trä' }); sh.P('barrel', 3.8, 2.6); sh.P('crate', 3.7, 1.4, 0.2); sh.P('box', -4, 2.6, 0.2); sh.P('scale', -2.4, -1, 0, { y: 1.02 });
       v.shell = sh.s.id; const [bx, bz] = sh.at(-1.2, 0.3); v.buyer = { x: bx, z: bz, yaw: yaw + Math.PI };

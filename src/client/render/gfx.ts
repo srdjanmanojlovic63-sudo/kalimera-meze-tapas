@@ -102,7 +102,7 @@ export class Gfx {
   oga = -1; ogaPa = true; private morkt = 0;
   private vanj(dt: number): void {
     const p = this.cam.position, v = this.vol, L = v.sample(p.x, p.y, p.z, G.uNight.value) / 3, H = v.skyAt(p.x, p.y, p.z), k = this.ogaPa ? smooth(0.18, 1, L) * (1 - clamp(H * 2.2 - 0.2, 0, 1)) : 0, m = this.ogaPa ? (1 - smooth(0.05, 0.32, H)) * (1 - smooth(0.06, 0.3, L)) : 0, d = Math.min(dt, 0.1); this.morkt = this.oga < 0 || Math.abs(m - this.morkt) < 0.002 ? m : damp(this.morkt, m, m > this.morkt ? 1.6 : 3.5, d); this.oga = this.oga < 0 || Math.abs(k - this.oga) < 0.002 ? k : damp(this.oga, k, 2.4, d);
-    if (this.morkt > 0) GRADE.exposure.value *= 1 + this.morkt * 0.6;
+    if (this.morkt > 0) GRADE.exposure.value *= 1 + this.morkt * (0.6 + 0.6 * G.uNight.value);
     if (this.oga <= 0) return; const e = GRADE.exposure, s = GRADE.sat; e.value = lerp(e.value, Math.min(e.value, 0.88), this.oga); s.value = lerp(s.value, Math.min(s.value, 1.06), this.oga);
   }
   render(dt: number): void {
