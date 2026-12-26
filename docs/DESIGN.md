@@ -52,7 +52,7 @@ Ett ställe kan ge rånpoäng högst en gång var femte minut.
 | Kriminella | | Polisen | |
 |---|---|---|---|
 | 1 000 kr ut ur stan | +1 | 1 000 kr i beslag inlämnat | +1 |
-| 3 000 kr sålt i byarna | +1 | Gripande | +4 |
+| 3 000 kr sålt i byarna eller luckan | +1 | Gripande | +4 |
 | Rån: mack eller närlivs / lagret / guldsmed eller klubb / bank | +3 / +5 / +6 / +10 | Lyckad razzia | +7 |
 | Bankens valv | +5 | Utryckning avklarad | +1 |
 | Skakat av sig polisen efter en riktig jakt | +4 | Värdetransporten framme | +2 |
@@ -85,6 +85,16 @@ knoppar går till torkställningen, torkad weed till packbordet och bensin till 
 väggar, genom bjälklag och ut genom ytterväggen. Skördearmen i taket klipper mogna plantor inom två och en halv meter, sparar
 de bästa fröna och sår om. Laströret fyller bagaget på en bil som backat fram. Dörröppnaren öppnar för laget och ingen annan.
 Priset är ström, värme och ljud: allt det drar till sig polisen, och en razzia tar hela kedjan på en gång.
+
+**Säljluckan.** Den sitter i ett fönster och ser utifrån ut som ett litet kafé. Den som fyller hyllan med weed, påsar eller
+hembränt får kunder. De kommer gående från vägen, plingar på klockan, betalar i kassan och går hem med varan i handen. Tio
+stamkunder med egna ansikten kommer tillbaka gång på gång. Ryktet växer med varje nöjd kund, och då kommer fler och betalar
+upp till en fjärdedel mer. Tom hylla, stängd jalusi, rån och polis sänker det. En ny lucka ger runt 500 kr i minuten och en
+känd runt 900, så byarna är fortfarande bäst för stora partier. Kunderna måste kunna gå hela vägen fram, så en mur utan
+öppning stänger ute dem också. Priset är att varje kund är ett spår. Uniformer skrämmer dem, men en polis som håller sig
+undan kan se köpet, följa efter någon hem, visitera den som bär på en påse eller handla själv i civila kläder utan väst och
+vapen. Det ger bevis, högst 40 av 60. En razzia tömmer hyllan, men luckan sitter kvar. Bottarna har en lucka i sina egna hus,
+och polisbottarna stoppar kunder som de möter.
 
 **Vakt, knapp, kamin och vapenvägg.** Rörelsevakten är en strömbrytare som sluter sig själv: för alla, för främlingar, eller
 tvärtom så att det slocknar när en främling kommer. Den fungerar med allt som går att koppla in. Panikknappen släcker
@@ -123,7 +133,7 @@ nästan dubbelt så fort. Bottarna gör likadant, så som polis lönar det sig a
 egen garderob och klädbutiken (400 kr) byter allt utom kropp, ansikte, hår, tatueringar och smycken. Efterlysningen
 försvinner om ingen polis har sett en på tre sekunder och minst två plagg som syns på håll är nya. Butiken släpper inte in
 maskerade eller beväpnade, låser när larmet går i närheten och tipsar polisen 25 sekunder efteråt. Poliser byter uniform
-i skåpen, även till civil spanare.
+i skåpen, även till civil spanare. Då åker västen ner i väskan, och kunderna i säljluckorna fattar inga misstankar.
 
 **Lösa saker.** Papperskorgar, tidningslådor, brandposter, parkeringsmätare, cyklar, skyltar, staket, bikupor och
 mycket annat står bara löst. En bil i fart kör omkull dem och tappar lite av farten, mer för tunga saker än för lätta.

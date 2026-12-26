@@ -45,8 +45,8 @@ const rykte = (w: World, n: number): void => { w.kund.rykte = clamp(w.kund.rykte
 export const civil = (w: World, p: Actor): boolean => p.look.uni === 4 && !w.armed(p) && !p.inv[S_VEST] && !(p.car && CARS[w.cars.get(p.car)?.k ?? '']?.cop);
 /** Den närmaste polisen som en kund skulle bli rädd för. */
 function polis(w: World, a: Actor): { p: Actor; l: number } | null { let b: Actor | null = null, bl = 1e9; for (const p of w.players(COP)) { if (p.st !== OK || civil(w, p)) continue; const l = dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z), R = p.car && w.cars.get(p.car)?.siren ? 48 : POLIS_R; if (l < R && l < bl && w.sees(a, p, R)) { b = p; bl = l; } } return b && { p: b, l: bl }; }
-/** Ser någon riktig spelare den här platsen? */
-const ses = (w: World, x: number, y: number, z: number, R: number): boolean => w.players().some((p) => { if (p.bot) return false; const l = dist2(p.mv.x, p.mv.z, x, z); if (l < 26) return true; if (l > R) return false; const e = w.eye(p); return w.col.los(e.x, e.y, e.z, x, y + 1.3, z); });
+/** Ser någon den här platsen? En bot räknas bara på nära håll. */
+const ses = (w: World, x: number, y: number, z: number, R: number): boolean => w.players().some((p) => { const l = dist2(p.mv.x, p.mv.z, x, z); if (l < 26) return true; if (p.bot || l > R) return false; const e = w.eye(p); return w.col.los(e.x, e.y, e.z, x, y + 1.3, z); });
 
 /** Försöker skicka en kund till luckan, från en plats som ingen ser. 1 = på väg, 0 = ingen bra plats just nu, -1 = det gick inte att komma fram därifrån. */
 export function skicka(w: World, d: DepS): number {
@@ -67,7 +67,7 @@ export function stepKunder(w: World): void {
   }
   if (!oppna.length) K.nasta = Math.max(K.nasta, 12); else if ((K.nasta -= 1) <= 0) {
     for (const a of G) if (a.st === OK && gast(a)!.st < 3) fler--; if (fler <= 0) K.nasta = 5; else {
-      const d = w.rng.pick(oppna), u = d.ku!, r = skicka(w, d), h = w.hour; if (r > 0) { u.miss = 0; u.nej = 0; K.nasta = lerp(44, 19, K.rykte) * (h >= 17 || h < 3 ? 0.75 : h > 5 && h < 10 ? 1.3 : 1) * (w.rain > 0.4 ? 1.25 : 1) * w.rng.range(0.75, 1.25); }
+      const d = w.rng.pick(oppna), u = d.ku!, r = skicka(w, d), h = w.hour; if (r > 0) { u.miss = 0; u.nej = 0; K.nasta = lerp(46, 24, K.rykte) * (h >= 17 || h < 3 ? 0.75 : h > 5 && h < 10 ? 1.3 : 1) * (w.rain > 0.4 ? 1.25 : 1) * w.rng.range(0.75, 1.25); }
       else if (r < 0 && ++u.miss > 4) { u.miss = 0; u.nej = w.t + 26; K.nasta = 14; w.saga('luckvag', 90, CRIME, 'Kunderna hittar ingen väg fram till säljluckan. Öppna en grind eller lämna en glipa i muren.', 'bad'); } else K.nasta = r < 0 ? 1 : 3;
     }
   }

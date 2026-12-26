@@ -5,8 +5,9 @@
 ![RAZZIA](docs/bilder/meny.jpg)
 
 De kriminella bygger ett eget hus i skogen med mur, grind och flykttunnel, odlar, minar krypto och bränner hemma,
-låter rör och en robotarm sköta skörd och packning, säljer till byarna, rånar banken i stan och för ut pengarna med
-båt, tåg eller flyg. Polisen följer spåren, spanar med drönare, samlar bevis och slår in dörren.
+låter rör och en robotarm sköta skörd och packning, säljer till byarna eller genom en lucka i det egna fönstret, rånar
+banken i stan och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren och kunderna, spanar med drönare, samlar
+bevis och slår in dörren.
 
 Saknas det spelare tar datorstyrda medspelare och motståndare deras plats, så det går lika bra att spela själv.
 
