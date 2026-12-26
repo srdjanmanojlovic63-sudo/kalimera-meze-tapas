@@ -57,6 +57,7 @@ Ett ställe kan ge rånpoäng högst en gång var femte minut.
 | Bankens valv | +5 | Utryckning avklarad | +1 |
 | Skakat av sig polisen efter en riktig jakt | +4 | Värdetransporten framme | +2 |
 | Polisens drönare nerskjuten | +2 | De kriminellas drönare nerskjuten | +2 |
+| | | Klippt larm lagat | +1 |
 | Beslag stulet ur polishuset | polisen tappar poäng | | |
 | | | Fel person gripen | −5 |
 | | | Skjuten obeväpnad / skadad civil | −5 / −10 |
@@ -119,6 +120,23 @@ plantor bredvid varandra korsas. Skörd → tork → packning. Blommande plantor
 **Rån.** Närlivs, mack, guldsmed, klubb, lager, bank, värdetransport och beslagsrummet. Personalen lyder ett vapen,
 larmet går, valvet ska borras.
 
+**Taken.** Hela stan går att röra sig i en våning upp. Brandstegar och brandtrappor leder från gårdarna till taken, plankor och
+gångbroar binder ihop husen, och på sex ställen åker man lina: E griper tag, Mellanslag släpper, och bara en i taget får plats.
+Varje tak är plant, brant eller hopplöst brant på riktigt, så man kan gå längs en nock men glider av ett plåttak. Faller man
+mer än fem meter gör det ont, och från de höga taken dör man. Hotellet har bar, biografen visar film, någon har duvor, och här och var
+ligger en låda som bara den som klättrar hittar. Inget tak är en säker gömma: det finns alltid minst en väg upp, en
+efterlyst syns mot himlen, och drönaren ser allt.
+
+**Larmskåpen.** Bank, guldsmed, klubb, lager, närlivs och mack har varsitt skåp på taket. Klipper man det i förväg går inget
+larm och personalen kan inte ringa. Det tar sex sekunder för hand och tre med kabelvinda. Efter 50 sekunder märker polisen
+att något är fel, och 75 sekunder in i rånet går reservlarmet. En polis som klättrar upp och lagar skåpet får poäng och
+pengar till budgeten, och skåpet går inte att klippa igen på två minuter.
+
+**Bottarna på taken.** En jagad kriminell tar taket när försprånget räcker, byter tak, åker lina och gömmer sig bakom en
+skorsten. En polis klättrar efter medan den andra ställer sig vid närmaste väg ner. De vet bara det de ser, hör eller får
+höra i radion. Rånaren klipper ibland larmet först, och polisen lagar det. Provjakter med och utan tak slutar lika
+ofta med ett gripande, så taken ger fler vägar men ingen genväg.
+
 **Föra ut pengar.** Ring från en av tre platser: smugglarbåten, godståget eller skogsflyget. Den kommer efter
 45 sekunder och stannar 55. Polisen får tips efter 25.
 
@@ -144,7 +162,7 @@ ingen är i närheten. En kriminell som kör ner tre saker inom tolv sekunder in
 **Gripande.** Elpistol, batong eller vapenhot, sedan handfängsel. Den gripne sitter inne 45 sekunder och mer för
 varje stjärna. Olagliga saker blir bevis, verktyg och material får man behålla.
 
-**Bevis och razzia.** Spår krymper en cirkel på spaningskartan. Vid 60 av 100 kan polisen begära husrannsakan. Sedan har
+**Bevis och razzia.** Spår krymper en cirkel på spaningskartan. Vid 60 bevis kan polisen begära husrannsakan. Sedan har
 de 5 minuter på sig. Det finns ett tak för hur mycket som får beslagtas, och huset är fredat efteråt.
 
 **Drönaren.** Polisen köper den i vapenförrådet, kriminella på svarta marknaden i Östervik. Man klickar med den i handen under

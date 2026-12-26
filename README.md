@@ -6,8 +6,8 @@
 
 De kriminella bygger ett eget hus i skogen med mur, grind och flykttunnel, odlar, minar krypto och bränner hemma,
 låter rör och en robotarm sköta skörd och packning, säljer till byarna eller genom en lucka i det egna fönstret, rånar
-banken i stan och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren och kunderna, spanar med drönare, samlar
-bevis och slår in dörren.
+banken i stan, flyr över hustaken och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren och kunderna, spanar med
+drönare, samlar bevis och slår in dörren.
 
 Saknas det spelare tar datorstyrda medspelare och motståndare deras plats, så det går lika bra att spela själv.
 
@@ -74,6 +74,8 @@ Allt går att ändra under **Inställningar**. Under **Så spelar du** förklara
 | ![Rakt genom staketet](docs/bilder/staket.jpg) | ![Polisens drönare över huset](docs/bilder/dronaren.jpg) |
 | ![Värmebilden](docs/bilder/varmebild.jpg) | ![Drönaren skjuts ner](docs/bilder/dronaren-ner.jpg) |
 | ![Löpande bandet](docs/bilder/bandet.jpg) | ![Porten öppnas på natten](docs/bilder/garaget.jpg) |
+| ![Flykt över taken](docs/bilder/taken.jpg) | ![Skybaren på hotellets tak](docs/bilder/skybaren.jpg) |
+| ![Larmskåpet på bankens tak](docs/bilder/larmskapet.jpg) | ![Kund vid säljluckan](docs/bilder/luckan.jpg) |
 
 ## Går det trögt?
 
