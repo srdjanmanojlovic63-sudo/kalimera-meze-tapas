@@ -46,7 +46,7 @@ export class PostFX {
         for(int i=0;i<N;i++){ float f=(float(i)+jit)/float(N); float t=len*f*f; float dt=max(t-prev,0.); prev=t; vec3 p=uCam+rd*t; vec3 vp=(p-uVolMin)*uVolInv; if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))) continue;
           vec4 n=texture(uVolN,vp); vec3 l=texture(uVolA,vp).rgb+n.rgb*uNight; float h=exp(-max(p.y,0.)*.055); float nz=.55+.9*texture(uNoise,p.xz*.018+vec2(uTime*.006,p.y*.02)).r; float dens=(.0016+uFog.x*.30+uRain*.0014)*h*nz;
           float lm=max(l.r,max(l.g,l.b)); vec3 s=l*(.10+.46*smoothstep(.4,2.6,lm))/(1.+lm*.28); if(uSunCol.r+uSunCol.b>.2) s+=uSunCol*ph*.30*smoothstep(.1,.5,n.a)*(p.y<40.?shadowAt(p,uSunDir):1.);
-          for(int k=0;k<uDLn;k++){ vec4 lp=uDLp[k], ld=uDLd[k]; if(ld.w<-1.5) continue; vec3 d=lp.xyz-p; float d2=dot(d,d); if(d2>lp.w*lp.w) continue; float dl=sqrt(d2); float at=1.-d2/(lp.w*lp.w); s+=uDLc[k].rgb*at*at/(1.+d2*.12)*smoothstep(ld.w,mix(ld.w,1.,.6),dot(-d/dl,ld.xyz))*.8; }
+          for(int k=0;k<uDLn;k++){ vec4 lp=uDLp[k], ld=uDLd[k]; if(ld.w<-1.5) continue; vec3 d=lp.xyz-p; float d2=dot(d,d); if(d2>lp.w*lp.w) continue; float dl=sqrt(d2); float at=1.-d2/(lp.w*lp.w); s+=uDLc[k].rgb*(1.-uDLc[k].w)*at*at/(1.+d2*.12)*smoothstep(ld.w,mix(ld.w,1.,.6),dot(-d/dl,ld.xyz))*.8; }
           acc+=s*dens*dt; }
         gl_FragColor=vec4(acc,1.);
       }`);
@@ -95,7 +95,7 @@ export class PostFX {
         c+=mix(vec3(-.006,.002,.018),vec3(.016,.006,-.012),smoothstep(.12,.72,L))*(.6+.6*uNight);
         c=mix(c,c*c*(3.-2.*c),.34);
         c=pow(clamp(c,0.,1.),vec3(1./2.2)); if(uVarm>.5) c=varme(uv,h0);
-        if(uBrus>0.){ float s=slump(gl_FragCoord.xy*.5+vec2(tik*3.1,tik*7.7)), bnd=smoothstep(.10,.0,abs(fract(vUv.y+uTime*.31)-.5)); c*=1.-.05*step(.5,fract(gl_FragCoord.y*.25)); c=mix(c,vec3(.12+.75*s),clamp(br*(.72+.5*bnd),0.,.94)); }
+        if(uBrus>0.){ float s=slump(gl_FragCoord.xy*.5+vec2(tik*3.1,tik*7.7)), bnd=smoothstep(.10,.0,abs(fract(vUv.y+uTime*.31)-.5)); c*=1.-.032*step(.5,fract(gl_FragCoord.y*.25)); c=mix(c,vec3(.12+.75*s),clamp(br*(.72+.5*bnd),0.,.94)); }
         float vg=smoothstep(.45,2.5,r2*2.); c*=1.-vg*uVig*mix(.5,1.,uNight);
         c=mix(c,vec3(.55,.015,.02)*(.35+.65*vg)+c*.45,clamp(uHurt*smoothstep(.05,.62,r2+uHurt*.12),0.,1.)*.85);
         c=mix(c,vec3(1.),clamp(uFlash+uFlashbang,0.,1.)); c=mix(c,uFadeCol,uFade);

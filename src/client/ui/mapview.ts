@@ -2,6 +2,7 @@
 import { getMap, groundHeight, WATER_Y } from '../../shared/world/map.ts';
 import { GROUNDS, type GroundKind } from '../../shared/world/types.ts';
 import { Rng } from '../../shared/rng.ts';
+import { DF } from '../../shared/net/proto.ts';
 import type { Game } from '../game/game.ts';
 import { GLYPH, mmss } from './dom.ts';
 
@@ -34,6 +35,8 @@ export function marks(g: Game, pings: Ping[]): Mark[] {
   if (!cop) for (const b of s.deps.values()) if (b.k === 'cupboard' && b.team === s.team && !(E?.bases ?? []).some((q) => Math.hypot(q.x - b.x, q.z - b.z) < 12)) o.push({ id: 'd' + b.id, x: b.x, z: b.z, g: 'house', c: HOT, t: 'Basen', r: 20, e: true, w: true });
   if (!cop) for (const b of s.deps.values()) { if (b.k !== 'tunnel' || b.team !== s.team || !b.lk) continue; const c = s.deps.get(b.lk); if (c && b.id < c.id) o.push({ id: 'l' + b.id, x: b.x, z: b.z, g: 'pin', c: GOOD, t: '', till: [c.x, c.z] }); if (b.v) o.push({ id: 't' + b.id, x: b.x, z: b.z, y: b.y + 0.4, g: 'leaf', c: b.v === 2 ? RED : GOOD, t: b.v === 2 ? 'Avslöjad tunnel' : 'Flykttunnel', small: true }); }
   for (const a of s.mates) if (a.id !== s.id) { const r = s.actors.get(a.id), yaw = r?.yaw; o.push({ id: 'm' + a.id, x: r?.x ?? a.x, z: r?.z ?? a.z, y: (r?.y ?? groundHeight(m, a.x, a.z)) + (a.st === 1 ? 0.9 : 2.25), g: a.st === 1 ? 'plus' : a.st === 3 ? 'lock' : 'arrow', c: a.st === 1 ? RED : cop ? '#7cc0ff' : '#ffa54a', t: a.name, sub: a.st === 1 ? 'Skjuten' : undefined, w: a.st < 2, e: true, yaw: a.st ? undefined : yaw, pulse: a.st === 1 }); }
+  for (const d of s.dron.values()) if (d.team === s.team && !(g.flyger && d.id === s.me?.dr?.id)) { const st = (d.fl & DF.mark) !== 0; o.push({ id: 'n' + d.id, x: d.x, z: d.z, y: d.y, g: 'dron', c: st ? TAPE : cop ? '#7cc0ff' : '#ffa54a', t: 'Drönare', sub: st ? 'Står på marken' : undefined, w: st, e: st, small: !st }); }
+  if (g.flyger) o.push({ id: 'jag', x: g.own.x, z: g.own.z, y: g.own.y + 1.9, g: 'user', c: GOOD, t: 'Du', w: true, e: true });
   for (const [i, p] of pings.entries()) o.push({ id: 'p' + i, x: p.x, z: p.z, y: p.y + 0.4, g: p.k === 'enemy' ? 'warn' : p.k === 'alarm' ? 'siren' : p.k === 'tip' ? 'eye' : 'pin', c: p.k === 'mate' ? PAPER : p.k === 'tip' ? TAPE : RED, t: p.n ?? '', w: true, e: true, r: p.r, pulse: true });
   return o;
 }

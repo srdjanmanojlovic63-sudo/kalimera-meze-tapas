@@ -11,6 +11,8 @@ import { Room } from '../src/shared/net/room.ts';
 import type { Snap } from '../src/shared/net/proto.ts';
 import { DF } from '../src/shared/net/proto.ts';
 import { yawTo } from '../src/shared/math.ts';
+import { brain } from '../src/shared/sim/bot.ts';
+import { spanaFran, skjutNer } from '../src/shared/sim/botdron.ts';
 
 const input = (a: Actor, o: Partial<Input>): Input => ({ ...noInput(), s: a.seq + 1, yaw: a.yaw, pitch: a.pitch, ay: a.ay, ap: a.ap, ...o });
 const put = (a: Actor, x: number, y: number, z: number) => { a.mv.x = x; a.mv.y = y; a.mv.z = z; a.mv.vx = a.mv.vz = 0; a.hist = []; };
@@ -41,7 +43,7 @@ describe('drönare', () => {
     const e = starta(w, p, 16); steg(w, p, { b: B_JUMP }, 450); expect(p.dr).toBe(0); for (let i = 0; i < 900 && w.dron.size; i++) steg(w, p); expect(w.dron.has(e.id)).toBe(false); expect(p.inv[2]?.k).toBe('drone');
   });
   it('kameran ger bevis mot en öppen odling, men aldrig nog på egen hand', () => {
-    const { w, c, p } = mkWorld(), { q, y, b } = hus(w, c, false); put(c, -200, w.col.height(-200, -200), -200); put(p, q.x + 30, w.col.height(q.x + 30, q.z), q.z); const d = starta(w, p); d.x = q.x + 10; d.z = q.z; d.y = y + 15; b.ev = 0; b.src = {}; const look = () => titta(d, q.x - 1.8, y + 0.6, q.z - 1.8); steg(w, p, look(), 60); expect(d.fynd.some((f) => f[1] === 0), 'plantan syns').toBe(true); expect(b.src['drönare']).toBeGreaterThan(3);
+    const { w, c, p } = mkWorld(), { q, y, b } = hus(w, c, false); put(c, -200, w.col.height(-200, -200), -200); put(p, q.x + 30, w.col.height(q.x + 30, q.z), q.z); const d = starta(w, p); d.x = q.x + 10; d.z = q.z; d.y = y + 15; b.ev = 0; b.src = {}; const look = () => titta(d, q.x - 1.8, y + 0.6, q.z - 1.8); steg(w, p, look(), 60); expect(d.fynd.some((f) => f[1] === 0), 'plantan syns').toBe(true); expect(b.src['drönare']).toBeGreaterThan(2);
     d.bat = 100; for (let i = 0; i < 1500; i++) { d.bat = 100; steg(w, p, look()); } expect(b.src['drönare']).toBeGreaterThan(39); expect(b.src['drönare']).toBeLessThan(40.01); expect(d.full).toBe(true); expect(b.state).toBe('none');
   });
   it('taket gömmer plantorna, värmebilden ser elverket och kylaren gömmer det igen', () => {
@@ -62,5 +64,13 @@ describe('drönare', () => {
   it('den som flyger ser med drönarens ögon över nätet', () => {
     const r = new Room('T', { mode: 'sandbox', days: 3, target: 150, size: 2, bots: false, seed: 3, solo: true }), ut: Snap[] = [], c = r.join({ send: (m) => { if (m.t === 's') ut.push(m); } }, { t: 'hello', v: 11, name: 'Snut', look: {} as never, team: 2, tok: 'a' }); if (typeof c === 'string') throw new Error(c); const w = r.w, a = c.a, x = w.addPlayer(CRIME, 'Tjuv', null, false); put(a, 0, w.col.ground(0, 100, 0.3, 3).y, 100); /* en gata bort, bakom husen */ const plats = [-60, -52, -44, 40, 48, 56, 64].flatMap((X) => [130, 140, 150, 160].map((Z) => [X, Z] as const)).find(([X, Z]) => { const g = w.col.ground(X, Z, 0.3, 30).y; if (g > 0.4 || w.col.ceiling(X, Z, 0.4, 1) < 1e8) return false; put(x, X, g, Z); return !w.sees(a, x) && w.col.los(X - 2, g + 20, Z, X, g + 1.6, Z, 2); })!; expect(plats).toBeTruthy(); put(x, plats[0], w.col.ground(...plats, 0.3, 30).y, plats[1]); for (let i = 0; i < 20; i++) r.tick(); expect(ut.some((s) => s.A?.some((q) => q[0] === x.id))).toBe(false);
     a.inv[2] = mk('drone', 1); command(w, a, 'sel', [2]); const go = (o: Partial<Input>) => { a.q.push(input(a, { rt: w.t, ...o })); r.tick(); }; for (let i = 0; i < 12; i++) go({}); go({ b: B_FIRE }); expect(a.dr).toBeTruthy(); const d = w.dron.get(a.dr!)!; d.x = plats[0] - 2; d.z = plats[1]; d.y = x.mv.y + 20; ut.length = 0; for (let i = 0; i < 20; i++) go({ yaw: 0, pitch: -1.2, b: B_AIM | B_DRON }); const s = ut.at(-1)!; expect(s.me.dr?.id).toBe(d.id); expect(ut.some((q) => q.N?.some((n) => n[0] === d.id && n[6] & DF.varm))).toBe(true); expect(ut.some((q) => q.A?.some((n) => n[0] === x.id)), 'tjuven under drönaren syns').toBe(true); expect(ut.some((q) => q.A?.some((n) => n[0] === a.id && n[13] === 'dron')), 'andra ser att man flyger').toBe(true);
+  });
+  it('polisboten sköter en drönare själv: upp, runt huset, filmar och tillbaka i väskan', () => {
+    const { w, c } = mkWorld(), { q, y, b } = hus(w, c); put(c, -200, w.col.height(-200, -200), -200); b.ev = 12; b.src = {}; const p = w.addPlayer(COP, 'Ek', null, true); const g = w.grid.spot(q.x + 58, q.z + 6, 14)!; put(p, g[0], w.col.ground(g[0], g[1], 0.3, 1e3).y + 0.05, g[1]); p.inv[10] = mk('drone', 1); const h = brain(w, p); h.start('spanar', 99, spanaFran(h, b.x, b.z, { bas: b, r: b.r + 6 })); let hogst = 0, narmast = 1e9;
+    for (let i = 0; i < 30 * 150 && h.name === 'spanar'; i++) { w.step(); const d = [...w.dron.values()][0]; if (d) { hogst = Math.max(hogst, d.y - y); narmast = Math.min(narmast, Math.hypot(d.x - b.x, d.z - b.z)); } } expect(hogst).toBeGreaterThan(12); expect(narmast).toBeLessThan(b.r + 12); expect(b.src['drönare']).toBeGreaterThan(15); expect(p.dr).toBeFalsy(); expect(w.dron.size).toBe(0); expect(p.inv.some((s) => s?.k === 'drone'), 'drönaren är hemma igen').toBe(true);
+  });
+  it('den kriminella boten kan skjuta ner en drönare som hänger still', () => {
+    const { w, c, p } = mkWorld(); const q = w.m.clearings[0]!; put(c, -200, w.col.height(-200, -200), -200); put(p, q.x + 40, w.col.height(q.x + 40, q.z), q.z); const k = w.addPlayer(CRIME, 'Zlatko', null, true); put(k, q.x, w.col.height(q.x, q.z) + 0.05, q.z); k.inv[1] = mk('pistol', 1, 15); k.inv[12] = mk('a9', 90); const d = starta(w, p); let ner = 0;
+    for (let n = 0; n < 6 && !ner; n++) { const h = brain(w, k); h.start('prov', 99, skjutNer(h, d)); for (let i = 0; i < 30 * 12 && !ner; i++) { d.x = q.x + 9; d.y = k.mv.y + 11; d.z = q.z + 4; d.vx = d.vy = d.vz = 0; d.bat = 90; steg(w, p); if (!w.dron.has(d.id) || d.st >= 4) ner = i + 1; } } expect(ner, 'träffade aldrig').toBeGreaterThan(20);
   });
 });

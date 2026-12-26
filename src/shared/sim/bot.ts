@@ -9,6 +9,7 @@ import { fitSite } from './blueprint.ts';
 import { requestWarrant } from './police.ts';
 import { hogt, till, uppe } from './vaning.ts';
 import { foljNere, grava, ofardig, upp } from './botgang.ts';
+import { flygklar, spanaFran } from './botdron.ts';
 import type { World } from './world.ts';
 
 /** Så länge (s) vilar en lugn bot mellan två uppgifter. Strid, flykt och razzior väntar inte. */
@@ -43,6 +44,6 @@ function follow(b: Bot): Want | null {
     case 'dig': return mk('gräver', once(function* () { const g = ofardig(b); if (!g) { b.say('Sätt ut två tunnelluckor först, så gräver jag.', 5); return false; } if (!b.n('pick')) yield* craft(b, 'pick'); const ok = yield* grava(b, g); if (ok) yield* upp(b, p.mv.x, p.mv.z); return ok; }));
     case 'farm': return mk('sköter huset', once(function* () { const h = home(b); if (h) yield* b.travel(h.x, h.z + 6, 5); return true; })); case 'sell': return mk('säljer', once(() => sell(b))); case 'wash': return mk('tvättar', once(() => wash(b))); case 'loot': return mk('letar', once(() => scavenge(b, undefined, 5)));
     case 'rob': { const s = w.m.shells.filter((q) => (o.arg ? q.kind === o.arg : ['narlivs', 'mack', 'guld', 'bank', 'klubb', 'lager'].includes(q.kind))).sort((q, r) => dist2(q.x, q.z, o.x, o.z) - dist2(r.x, r.z, o.x, o.z))[0]; if (!s) return null; return mk('rånar', once(() => rob(b, s))); }
-    case 'raid': { const r = w.bases.find((q) => q.state === 'ready'); if (r) requestWarrant(w, a, r.id); const q = w.bases.find((s) => s.state === 'raid'); if (q) return mk('razzia', once(() => raid(b, q.id))); b.order = null; return null; } case 'look': return mk('kollar', once(function* () { const ok = yield* b.travel(o.x, o.z, 4, { fast: true }); yield* b.idle(8); return ok; })); case 'patrol': b.order = null; return null;
+    case 'raid': { const r = w.bases.find((q) => q.state === 'ready'); if (r) requestWarrant(w, a, r.id); const q = w.bases.find((s) => s.state === 'raid'); if (q) return mk('razzia', once(() => raid(b, q.id))); b.order = null; return null; } case 'look': return mk('kollar', once(function* () { if (flygklar(b)) { const q = w.bases.filter((r) => dist2(r.x, r.z, o.x, o.z) < 60).sort((r, s) => dist2(r.x, r.z, o.x, o.z) - dist2(s.x, s.z, o.x, o.z))[0]; if (yield* spanaFran(b, q?.x ?? o.x, q?.z ?? o.z, { bas: q, r: q ? q.r + 8 : 16, h: 19 })) return true; } const ok = yield* b.travel(o.x, o.z, 4, { fast: true }); yield* b.idle(8); return ok; })); case 'patrol': b.order = null; return null;
   } void fight; void chase; b.order = null; return null;
 }

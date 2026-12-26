@@ -19,6 +19,7 @@ import { flyktvag, genom, grava, ofardig, undan } from './botgang.ts';
 import { gangAv } from './tunnel.ts';
 import { depAt, DEPS, depSpot, findSite, nextSteps, pickSite, pieceAt, stepCost, stepDone, toWorld, type BpDep, type Step } from './blueprint.ts';
 import { inCity, onRoad, type Bot, type Gen, type Site, type Want } from './botcore.ts';
+import { dronMal, skjutNer } from './botdron.ts';
 import type { World } from './world.ts';
 
 const own = (w: World, k: string): DepS[] => [...w.deps.values()].filter((d) => d.team === CRIME && d.k === k);
@@ -265,7 +266,7 @@ export function crimePlan(b: Bot, min: number): Want | null {
   if (min < 78 && !danger && a.hp < 55 && b.n('bandage') + b.n('medkit') > 0) return mk('lägger om', 78, () => b.heal(80)); if (min < 56 && !danger && a.hp < 78 && b.n('bandage') > 0 && !a.car) return mk('lägger om', 56, () => b.heal(80)); if (min < 56 && !danger && b.n('bandage') < 2 && b.n('cloth') >= 24 && !a.car) return mk('gör förband', 56, () => craft(b, 'bandage'));
   if (min < 74) for (const q of w.bases) if ((q.state === 'wait' || q.state === 'ready' || (q.state === 'raid' && b.dist(q.x, q.z) < 40)) && t > (b.mem.evac ?? 0) && b.dist(q.x, q.z) < 90) { let v = 0; for (const d of boxes(w)) if (dist2(d.x, d.z, q.x, q.z) < 20) v += worth(d.s!); if (q.state === 'raid' && b.gun(15) && b.skill > 0 && a.hp > 60) continue; if (v > 800 || q.state !== 'ready') return mk('evakuerar', 74, () => evacuate(b, q.x, q.z)); }
   const mine = worth(a.inv); if (min < 72 && mine > (hot ? 3000 : 6500)) { const i = w.ext.findIndex((e, j) => (e.st === 'called' || e.st === 'here') && b.dist(w.m.extracts[j]!.x, w.m.extracts[j]!.z) < (e.st === 'here' ? e.t * 4.5 : 260) && !b.shunned('x' + j)); if (i >= 0) return mk('till överlämningen', 72, () => wash(b, i), 73); }
-  if (min < 66 && hot && inCity(a.mv.x, a.mv.z)) return mk('drar sig undan', 66, () => lieLow(b));
+  const luft = b.order ? 82 : 70; if (min < luft && !(danger && b.vis)) { const d = dronMal(b); if (d) return mk('skjuter på drönaren', luft, () => skjutNer(b, d)); } if (min < 66 && hot && inCity(a.mv.x, a.mv.z)) return mk('drar sig undan', 66, () => lieLow(b));
   const left0 = w.match.mode === 'match' ? (w.match.days - w.day + 1) * 720 - w.time : 1e9, rigs = left0 > 600 ? own(w, 'rig').reduce((n, d) => n + 4 - count(d.s!, 'gpu'), 0) - b.n('gpu') : 0;
   if (min < 61 && rigs > 0 && !hot && !taken(b, 'gpu') && !b.shunned('shopostervik')) { const spare = powerLeft(w) - b.n('gpu') * 3, purse = b.n('dirty') + stashCash(b); if (spare > 3.5 && purse > 4300) return mk('köper grafikkort', 61, function* () { b.claim('gpu', 150); const n = Math.min(rigs, Math.floor(spare / 3), Math.floor((purse - 1300) / 2600)); yield* fetchCash(b, n * 2600 + 800); return yield* shopRun(b, 'ostervik', [['gpu', Math.min(n, Math.floor((b.n('dirty') - 400) / 2600))]], 400); }, 63); }
   const left = w.match.mode === 'match' ? (w.match.days - w.day + 1) * 720 - w.time : 1e9, late = left < 330; const all = mine + stashWorth(w); if (min < 62 && !taken(b, 'wash') && t > (b.mem.wash ?? 0) && all > (late ? 2000 : [17500, 16500, 11500][b.skill]! - (w.bases.some((q) => q.ev > 40) ? 4000 : 0))) { b.mem.wash = t + 45; return mk('tvättar', 62, () => wash(b), 73); }

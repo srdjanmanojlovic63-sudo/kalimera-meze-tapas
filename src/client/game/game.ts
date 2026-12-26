@@ -89,7 +89,8 @@ export class Game {
     }
     this.ui.ev(e);
   }
-  private whiz(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void { const c = this.g.cam.position, dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((c.x - ax) * dx + (c.y - ay) * dy + (c.z - az) * dz) / L2, 0, 1); if (t < 0.02 || t > 0.99) return; const X = ax + dx * t, Y = ay + dy * t, Z = az + dz * t; if (Math.hypot(X - c.x, Y - c.y, Z - c.z) < 3) this.sfx.play('whiz', { x: X, y: Y, z: Z }, 0.7, 12); }
+  /** Så länge till (s) varnar kameran för skott mot den egna drönaren. */ nara = 0;
+  private whiz(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void { const c = this.g.cam.position, dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz || 1, t = clamp(((c.x - ax) * dx + (c.y - ay) * dy + (c.z - az) * dz) / L2, 0, 1); if (t < 0.02 || t > 0.99) return; const X = ax + dx * t, Y = ay + dy * t, Z = az + dz * t; const n = Math.hypot(X - c.x, Y - c.y, Z - c.z); if (n < 3) this.sfx.play('whiz', { x: X, y: Y, z: Z }, 0.7, 12); if (n < 5 && this.flyger) this.nara = 2.6; }
   private fxEv(k: string, x: number, y: number, z: number, e: Ev): void {
     const f = this.fx, n = (q: string) => Number(e[q]) || 0; const near = Math.hypot(x - this.own.x, z - this.own.z);
     switch (k) {

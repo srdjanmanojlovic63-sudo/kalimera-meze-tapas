@@ -31,7 +31,7 @@ void main(){
   vW=w; vL=vec3(1.);
   if(iK.w<.5){ vec3 vp=(c-uVolMin)*uVolInv; vec4 va=texture(uVolA,vp), vn=texture(uVolN,vp); if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))){ va=vec4(0.); vn=vec4(0.,0.,0.,1.); }
     vL=va.rgb+vn.rgb*uNight+ambientAt(vec3(0.,.6,0.))*mix(.12,1.,vn.a)+uSunCol*.38*shadowAt(c,uSunDir)*smoothstep(.15,.5,vn.a);
-    for(int i=0;i<uDLn;i++){ vec3 d=uDLp[i].xyz-c; float d2=dot(d,d), r=uDLp[i].w; if(d2>r*r) continue; float dl=sqrt(d2); float at=1.-d2/(r*r); at=at*at/(1.+d2*.18); if(uDLd[i].w>-1.5) at*=smoothstep(uDLd[i].w,mix(uDLd[i].w,1.,.45),dot(-d/dl,uDLd[i].xyz)); vL+=uDLc[i].rgb*at*.7; } }
+    for(int i=0;i<uDLn;i++){ vec3 d=uDLp[i].xyz-c; float d2=dot(d,d), r=uDLp[i].w; if(d2>r*r) continue; float dl=sqrt(d2); float at=1.-d2/(r*r); at=at*at/(1.+d2*.18); if(uDLd[i].w>-1.5) at*=smoothstep(uDLd[i].w,mix(uDLd[i].w,1.,.45),dot(-d/dl,uDLd[i].xyz)); vL+=uDLc[i].rgb*(1.-uDLc[i].w)*at*.7; } }
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); gl_Position.z-=.0006*gl_Position.w;
 }`;
 const PFRAG = /* glsl */ `

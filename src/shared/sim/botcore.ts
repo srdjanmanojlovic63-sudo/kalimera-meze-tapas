@@ -47,7 +47,7 @@ export function onRoad(m: MapData, x: number, z: number): OnRoad { let b!: OnRoa
 export const edgeW = (m: MapData, a: number, b: number) => roadEdges(m).find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))?.w ?? 6;
 
 const D3 = { x: 0, y: 0, z: 0 };
-const SKILL = { react: [0.95, 0.55, 0.28], noise: [0.052, 0.03, 0.017], lag: [0.24, 0.15, 0.08], turn: [4.2, 6.5, 9.5], see: [62, 82, 104] };
+export const SKILL = { react: [0.95, 0.55, 0.28], noise: [0.052, 0.03, 0.017], lag: [0.24, 0.15, 0.08], turn: [4.2, 6.5, 9.5], see: [62, 82, 104] };
 
 export class Bot {
   i: Input = noInput(); task: Gen | null = null; name = ''; pr = 0; since = 0; born: number;

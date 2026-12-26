@@ -94,6 +94,8 @@ export const kyld = (w: World, q: DepS): boolean => { for (const c of w.deps.val
 function ser(w: World, d: Dron, x: number, y: number, z: number, max: number, genom = false, ig = 0): number {
   const dx = x - d.x, dy = y - d.y, dz = z - d.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz); if (l > max || l < 0.1 || (dx * D.x + dy * D.y + dz * D.z) / l < KON) return 0; if (genom) return l; if (w.smokes.length && w.smokeBetween(d.x, d.y, d.z, x, y, z)) return 0; return w.col.los(d.x, d.y - 0.1, d.z, x, y, z, F_SIGHT, ig) ? l : 0;
 }
+/** Polisens kamera pekar bara ut den som ser misstänkt ut. Den som går i folkmassan utan mask eller vapen är vem som helst. */
+const misstankt = (w: World, p: Actor): boolean => p.wanted > 0 || p.mask || w.armed(p) || w.bases.some((b) => b.ev >= 8 && dist2(b.x, b.z, p.mv.x, p.mv.z) < b.r + 6);
 /** Fem gånger i sekunden: vad kameran ser, och vad det betyder. */
 function spana(w: World, d: Dron): void {
   dirFrom(d.yaw, d.pitch, D); const dag = w.sun() > 0.1; d.fynd = []; d.ev = -1;
@@ -103,10 +105,10 @@ function spana(w: World, d: Dron): void {
       if (!inBase(b, q)) continue; if (d.varm && HEAT.has(q.k) && varmt(q)) { if (ser(w, d, q.x, q.y + 0.4, q.z, kyld(w, q) ? DRON_KYLD : DRON_VARM, true)) { varm++; if (d.fynd.length < 24) d.fynd.push([q.id, 1]); } continue; }
       if (!synlig(q)) continue; const y = q.y + (q.k === 'growlamp' ? -0.15 : q.k === 'vapen' ? 0 : 0.6); if (ser(w, d, q.x, y, q.z, dag || (q.k === 'growlamp' && q.p > 0) ? DRON_SYN : d.lamp ? DRON_LAMP : 0, false, q.id)) { syn++; if (d.fynd.length < 24) d.fynd.push([q.id, 0]); }
     }
-    if (!syn && !varm) continue; addEv(w, b, syn ? 0.44 : 0.32, 'drönare'); d.ev = Math.max(d.ev, Math.round(b.ev)); d.full = (b.src['drönare'] ?? 0) >= 39.9;
+    if (!syn && !varm) continue; /* en dryg halv minut i luften för allt kameran kan ge: tid nog att gå ut och skjuta ner den */ addEv(w, b, syn ? 0.26 : 0.2, 'drönare'); d.ev = Math.max(d.ev, Math.round(b.ev)); d.full = (b.src['drönare'] ?? 0) >= 39.9;
   }
   for (const p of w.players(d.team === COP ? CRIME : COP)) {
-    if ((p.st !== OK && p.st !== DOWN) || p.mv.tn) continue; const y = p.car ? p.mv.y + 1.1 : p.mv.y + 1.3 - 0.5 * p.mv.cr, l = ser(w, d, p.mv.x, y, p.mv.z, dag ? 90 : d.varm ? 70 : d.lamp ? 36 : p.lamp || p.car ? 60 : 12, false, p.car); if (!l || (w.smalter(p) && p.seenT > 2 && l > 9)) continue;
+    if ((p.st !== OK && p.st !== DOWN) || p.mv.tn || (d.team === COP && !misstankt(w, p))) continue; const y = p.car ? p.mv.y + 1.1 : p.mv.y + 1.3 - 0.5 * p.mv.cr, l = ser(w, d, p.mv.x, y, p.mv.z, dag ? 90 : d.varm ? 70 : d.lamp ? 36 : p.lamp || p.car ? 60 : 12, false, p.car); if (!l || (w.smalter(p) && p.seenT > 2 && l > 9)) continue;
     d.fynd.push([p.id, 2]); if (d.team === COP && p.wanted > 0) { p.hunt += Math.min(0.2, p.seenT); p.seenT = 0; } if ((d.team === CRIME || p.wanted > 0) && w.t - d.pingT > 2.5) { d.pingT = w.t; w.emit({ e: 'ping', tm: d.team, x: p.mv.x, y: p.mv.y + 1, z: p.mv.z, k: 'enemy', a: d.own }); }
   }
 }

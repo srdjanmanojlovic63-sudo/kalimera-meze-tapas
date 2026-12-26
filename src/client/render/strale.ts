@@ -22,7 +22,7 @@ void main(){
   vNr=d*(vy-9.8*t)-vec3(0.,vr,0.); vW=w; vY=w.y-iP.y; vQ=vec4(aT.x,s,aT.y,lag); vA=min(iA.x-t,iA.y+t*.6);
   vec3 vp=(w-uVolMin)*uVolInv; vec4 va=texture(uVolA,vp), vn=texture(uVolN,vp); if(any(lessThan(vp,vec3(0.)))||any(greaterThan(vp,vec3(1.)))){ va=vec4(0.); vn=vec4(0.,0.,0.,1.); }
   vL=va.rgb+vn.rgb*uNight+ambientAt(vec3(0.,.7,0.))*mix(.2,1.,vn.a)+uSunCol*.42*shadowAt(w,uSunDir)*smoothstep(.15,.5,vn.a);
-  for(int i=0;i<uDLn;i++){ vec3 q=uDLp[i].xyz-w; float d2=dot(q,q), R=uDLp[i].w; if(d2>R*R) continue; float dl=sqrt(d2), at=1.-d2/(R*R); at=at*at/(1.+d2*.18); if(uDLd[i].w>-1.5) at*=smoothstep(uDLd[i].w,mix(uDLd[i].w,1.,.45),dot(-q/dl,uDLd[i].xyz)); vL+=uDLc[i].rgb*at*.8; }
+  for(int i=0;i<uDLn;i++){ vec3 q=uDLp[i].xyz-w; float d2=dot(q,q), R=uDLp[i].w; if(d2>R*R) continue; float dl=sqrt(d2), at=1.-d2/(R*R); at=at*at/(1.+d2*.18); if(uDLd[i].w>-1.5) at*=smoothstep(uDLd[i].w,mix(uDLd[i].w,1.,.45),dot(-q/dl,uDLd[i].xyz)); vL+=uDLc[i].rgb*(1.-uDLc[i].w)*at*.8; }
   vL*=mix(1.,.74,uNight); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
 const FRAG = /* glsl */ `
