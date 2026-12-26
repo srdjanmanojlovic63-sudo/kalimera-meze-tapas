@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import type { MapData } from '../../shared/world/types.ts';
 import { Takt } from './takt.ts';
-import { G, MAX_DL, makeNoiseTexture } from './glsl.ts';
+import { G, INNE, MAX_DL, makeNoiseTexture } from './glsl.ts';
+import { LampSkugga } from './lampskugga.ts';
 import { buildTextures } from './textures.ts';
 import { buildModelTextures } from '../models/pack.ts';
 import { buildSew } from '../char/sewtex.ts';
@@ -17,7 +18,7 @@ import { Byten } from './byten.ts';
 import { glassMaterial } from './materials.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
-export interface DynLight { x: number; y: number; z: number; r: number; c: [number, number, number]; dir?: [number, number, number]; cos?: number; pri?: number; /** hur mycket den syns i dis, rök och regn: 1 = som vanligt */ dis?: number }
+export interface DynLight { x: number; y: number; z: number; r: number; c: [number, number, number]; dir?: [number, number, number]; cos?: number; pri?: number; /** hur mycket den syns i dis, rök och regn: 1 = som vanligt */ dis?: number; /** lampa i ett hus: sakens id. Ljuset stannar vid husets väggar och golv */ hus?: number; /** lyser bara neråt */ ned?: boolean }
 interface QSet { shadow: number; dist: number; msaa: number; ao: boolean; vol: boolean; refl: number; grass: number; tex: number; lod: number; low: number; scale: number }
 export const QUALITY: Record<Quality, QSet> = {
   low: { shadow: 2048, dist: 0.7, msaa: 0, ao: false, vol: false, refl: 0, grass: 16, tex: 256, lod: 45, low: 1, scale: 0.8 },
@@ -30,7 +31,7 @@ export const QUALITY: Record<Quality, QSet> = {
 const sewK = (tex: number) => (tex >= 1024 ? 1 : tex >= 512 ? 0.75 : 0.5);
 export class Gfx {
   r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 1100); scene: THREE.Scene; world: WorldView; vol: LightVolume; shadow: ShadowPass; post: PostFX; fix!: Fixtures; byten!: Byten; glass = glassMaterial();
-  lights: DynLight[] = []; q: QSet = QUALITY.high; quality: Quality = 'high'; hour = 12; rain = 0; wet = 0; cloud = 0.3; time = 0;
+  /** hur långt ljuset når från varje lampa i husen */ lampor = new LampSkugga(); lights: DynLight[] = []; q: QSet = QUALITY.high; quality: Quality = 'high'; hour = 12; rain = 0; wet = 0; cloud = 0.3; time = 0;
   scale = 1; dynamic = true; /** menyns lilla scen ritas i full skärpa även på låg grafik, om datorn hinner */ private full = false; menyOk = true; private takt = new Takt(); private rRT: THREE.WebGLRenderTarget | null = null; private rCam = new THREE.PerspectiveCamera(); private cssW = 1; private cssH = 1; private tq = 0;
   /** Objekt som döljs i speglingen (t.ex. HUD-hjälpare). */
   noReflect: THREE.Object3D[] = [];
@@ -82,7 +83,7 @@ export class Gfx {
   }
   private pickLights(): void {
     const p = this.cam.position; const l = this.lights.map((x) => ({ x, k: (x.pri ?? 0) * 100 + (x.c[0] + x.c[1] + x.c[2]) * x.r / (1 + Math.max(0, Math.hypot(x.x - p.x, x.y - p.y, x.z - p.z) - x.r * 0.5) ** 1.5) })).sort((a, b) => b.k - a.k).slice(0, MAX_DL);
-    G.uDLn.value = l.length; l.forEach(({ x }, i) => { G.uDLp.value[i]!.set(x.x, x.y, x.z, x.r); G.uDLc.value[i]!.set(x.c[0], x.c[1], x.c[2], 1 - (x.dis ?? 1)); if (x.dir) { const n = Math.hypot(...x.dir) || 1; G.uDLd.value[i]!.set(x.dir[0] / n, x.dir[1] / n, x.dir[2] / n, x.cos ?? 0.85); } else G.uDLd.value[i]!.set(0, 0, 0, -2); });
+    G.uDLn.value = l.length; l.forEach(({ x }, i) => { const hem = x.hus !== undefined && (!x.dir || x.ned), R = hem ? x.r / INNE : x.r, k = x.hus === undefined ? -1 : this.lampor.lager(x.hus, x.x, x.y, x.z, R, !!x.ned), p = k === -2 ? 0 : 1; G.uDLp.value[i]!.set(x.x, x.y, x.z, k < 0 ? x.r : R); G.uDLs.value[i] = k < 0 ? -1 : k + (hem ? (this.lampor.ute(k) ? 300 : x.ned ? 200 : 100) : 0); G.uDLc.value[i]!.set(x.c[0] * p, x.c[1] * p, x.c[2] * p, 1 - (x.dis ?? 1)); if (x.dir) { const n = Math.hypot(...x.dir) || 1; G.uDLd.value[i]!.set(x.dir[0] / n, x.dir[1] / n, x.dir[2] / n, x.cos ?? 0.85); } else G.uDLd.value[i]!.set(0, 0, 0, -2); });
   }
   private reflect(): void {
     const c = this.cam, f = c.getWorldDirection(new THREE.Vector3()); /* havet syns bara om blicken når söderut */ const hav = c.position.z > 120 && f.z > -Math.sin(Math.min(1.5, Math.atan(Math.tan((c.fov * Math.PI) / 360) * Math.hypot(1, c.aspect)))) * 1.02, on = !!this.rRT && (G.uWet.value > 0.02 || hav); G.uReflOn.value = on ? 1 : 0; if (!on || this.cam.position.y < 0.05) { G.uReflOn.value = 0; return; }
@@ -107,7 +108,7 @@ export class Gfx {
     if (this.oga <= 0) return; const e = GRADE.exposure, s = GRADE.sat; e.value = lerp(e.value, Math.min(e.value, 0.88), this.oga); s.value = lerp(s.value, Math.min(s.value, 1.06), this.oga);
   }
   render(dt: number): void {
-    this.time += dt; G.uTime.value = this.time; setEnvironment(this.hour, this.rain, this.wet, this.cloud); this.vanj(dt); this.cam.updateMatrixWorld(true); G.uCamP.value.copy(this.cam.position); this.cam.getWorldDirection(G.uCamF.value); this.pickLights(); this.world.rain.visible = this.rain > 0.02;
+    this.time += dt; G.uTime.value = this.time; setEnvironment(this.hour, this.rain, this.wet, this.cloud); this.vanj(dt); this.cam.updateMatrixWorld(true); G.uCamP.value.copy(this.cam.position); this.cam.getWorldDirection(G.uCamF.value); this.lampor.steg(dt); this.pickLights(); this.world.rain.visible = this.rain > 0.02;
     this.r.info.reset(); this.world.update(this.cam.position); this.byten.update(dt, this.cam.position, this.world.lodDist); this.world.critters.update(dt, this.cam.position, this.hour); this.scene.updateMatrixWorld(); const upp = this.under ? this.morker() : null; if (!upp) { this.shadow.render(this.scene, this.cam); this.reflect(); }
     this.r.setRenderTarget(this.post.hdr); this.r.clear(true, true, false); G.uMs.value = this.post.opt.msaa > 0 ? 1 : 0; this.r.render(this.scene, this.cam); G.uMs.value = 0; this.post.render(this.cam); upp?.();
     if (this.dynamic && dt > 0) { const k = this.takt.steg(dt, this.scale); if (k !== this.scale) { this.scale = k; this.fit(); } }

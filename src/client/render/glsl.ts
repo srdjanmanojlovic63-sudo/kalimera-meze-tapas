@@ -1,7 +1,7 @@
 /** Gemensamma GLSL-block: ljusmodell, skuggor, dimma, brus. Allt i världen ljussätts av samma kod → enhetlig stil. */
 import * as THREE from 'three';
 
-export const MAX_DL = 14;
+export const MAX_DL = 14, /** en huslampas räckvidd inne i rummet, som andel av hur långt den når ut genom fönstren på natten */ INNE = 0.6, /** punkter per sida i kartan över en lampas rum */ LS_N = 64;
 
 const u = <T>(value: T) => ({ value });
 
@@ -60,6 +60,8 @@ export const G = {
   uDLp: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
   uDLc: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
   uDLd: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
+  uDLs: u<number[]>(new Array(MAX_DL).fill(-1)),  // lagret i uLampS, -1 = ljuset går genom allt. +100 = lampa i ett hus, +200 = taklampa
+  uLampS: u<THREE.Texture | null>(null),   // lampornas rum: hur långt ljuset når åt varje håll
   uAurora: u(0),
 };
 export type Uniforms = Record<string, { value: unknown }>;
@@ -84,7 +86,27 @@ export const GLSL_LIGHT = /* glsl */ `
 uniform highp sampler2DShadow uShadow;
 uniform mat4 uShM[4];
 uniform int uDLn;
-uniform vec4 uDLp[${MAX_DL}], uDLc[${MAX_DL}], uDLd[${MAX_DL}];
+uniform vec4 uDLp[${MAX_DL}], uDLc[${MAX_DL}], uDLd[${MAX_DL}]; uniform float uDLs[${MAX_DL}]; uniform sampler2DArray uLampS;
+/* Lampor i spelarnas hus stannar vid väggar, golv och stängda dörrar men faller ut genom fönstren. d = från punkten mot lampan. fri = 1 där ljuset går ut ur huset. */
+#define LSN ${LS_N}.
+float rum(int i, vec3 d, float dl, out float fri){
+  fri=0.; float k=uDLs[i], R=uDLp[i].w; if(k<-.5) return 1.; k=mod(k,100.);
+  vec3 v=-d; vec2 p=v.xz/(abs(v.x)+abs(v.y)+abs(v.z)); if(v.y>0.) p=(1.-abs(p.yx))*vec2(p.x<0.?-1.:1.,p.y<0.?-1.:1.);
+  vec2 q=(p*.5+.5)*LSN-.5, f=fract(q); ivec2 a=clamp(ivec2(floor(q)),0,int(LSN)-1), b=min(a+1,int(LSN)-1); int n=int(k+.5);
+  vec4 o=vec4(texelFetch(uLampS,ivec3(a,n),0).r,texelFetch(uLampS,ivec3(b.x,a.y,n),0).r,texelFetch(uLampS,ivec3(a.x,b.y,n),0).r,texelFetch(uLampS,ivec3(b,n),0).r), h=step(.99,o); o*=R;
+  if(uDLs[i]>99.&&uDLs[i]<299.) fri=mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); // en lampa som själv sitter utomhus lyser som vanligt
+  // Ett över avståndet är linjärt över en plan yta, så väggar och golv blir exakta även när ljuset stryker längs dem
+  vec4 w=1./max(o,.05); float m=mix(mix(w.x,w.y,f.x),mix(w.z,w.w,f.x),f.y), n1=max(max(w.x,w.y),max(w.z,w.w)), n0=min(min(w.x,w.y),min(w.z,w.w)), b0=.045+R*.003, b1=.12+R*.005, l=1.-smoothstep(1./m+b0,1./m+b1,dl);
+  // Kanten på ett fönster eller en dörr: där tonar ljuset mjukt mellan det som stoppas och det som går igenom
+  float kant=smoothstep(1.8,2.6,n1/n0); if(kant>0.) l=mix(l,(1.-(m-n0)/(n1-n0)*smoothstep(1./n1+b0,1./n1+b1,dl))*(1.-smoothstep(1./n0+b0,1./n0+b1,dl)),kant);
+  return l;
+}
+float rum(int i, vec3 d, float dl){ float f; return rum(i,d,dl,f); }
+/* Husets lampor når längre på natten där ljuset faller ut ur huset (ute = 1) än inne i rummet. Räckvidd inne, och hur starkt det lyser på avståndet. */
+float inne(int i){ return uDLp[i].w*(uDLs[i]>99.?${INNE}:1.); }
+float avtag(int i, float d2, float ute){ float r=inne(i), a=max(1.-d2/(r*r),0.); a=a*a/(1.+d2*.18); if(ute>0.){ float R=uDLp[i].w, b=max(1.-d2/(R*R),0.); a=mix(a,b*b*2.6/(1.+d2*.05),ute); } return a; }
+/* En taklampa lyser neråt i en bred kägla. Ljuset som faller ut genom ett fönster når ända upp till lampans höjd. */
+float kagla(int i, vec3 d, float ute, float m){ vec4 l=uDLd[i]; if(l.w<-1.5) return 1.; float c=dot(-d,l.xyz); return mix(smoothstep(l.w,mix(l.w,1.,m),c),smoothstep(-.02,.14,c),ute); }
 
 struct Surf { vec3 a; vec3 n; vec3 ng; float r; float m; float ao; vec3 e; float sss; float rim; float spec; };
 
@@ -182,14 +204,19 @@ vec3 shade(Surf s, vec3 P, vec3 V, out float skyv){
   vec3 spec=vec3(0.);
   { vec3 H=normalize(L+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);
     spec+=uSunCol*sh*sat(nl*4.)*min(D_ggx(nh,a)*.25,6.)*(F0+(1.-F0)*f); }
+  // På natten når skenet från fönster och öppna dörrar längre ut på gräset än det gör inne i rummet
+  float ute=uNight*smoothstep(.3,.6,skyv);
   for(int i=0;i<uDLn;i++){
-    vec4 lp=uDLp[i], lc=uDLc[i], ld=uDLd[i];
-    vec3 d=lp.xyz-P; float d2=dot(d,d); float r=lp.w;
+    vec4 lc=uDLc[i];
+    vec3 d=uDLp[i].xyz-P; float d2=dot(d,d), r=ute>.01?uDLp[i].w:inne(i);
     if(d2>r*r) continue;
     float dl=sqrt(d2); d/=dl;
-    float att=1.-d2/(r*r); att=att*att/(1.+d2*.18);
-    if(ld.w>-1.5) att*=smoothstep(ld.w,mix(ld.w,1.,.45),dot(-d,ld.xyz));
-    if(att<.002) continue;
+    float att=avtag(i,d2,0.)*kagla(i,d,0.,.45); if(att<.002&&(ute<.01||uDLs[i]<99.)) continue;
+    if(uDLs[i]>-.5){
+      // Punkten flyttas en bit ut från ytan, så att en vägg som ljuset stryker längs inte skuggar sig själv
+      vec3 e=d*dl-s.ng*.12; float el=length(e), fri, vis=rum(i,e/el,el,fri); if(s.sss<.01) vis*=smoothstep(-.2,-.01,dot(s.ng,d));
+      if(vis<.002) continue; if(fri*ute>0.) att=avtag(i,d2,fri*ute)*kagla(i,d,fri*ute,.45); att*=vis; if(att<.002) continue;
+    }
     float n0=dot(s.n,d);
     lam+=mix(lc.rgb,vec3(dot(lc.rgb,vec3(.36,.44,.20))),hk*.7*mix(.3,1.,kulor(lc.rgb)))*(1.-hk*.3)*att*sat((n0+.28)/1.28);
     vec3 H=normalize(d+V); float nh=sat(dot(s.n,H)); float f=pow(1.-sat(dot(V,H)),5.);

@@ -4,9 +4,9 @@
 
 ![RAZZIA](docs/bilder/meny.jpg)
 
-De kriminella bygger ett eget hus i skogen med mur, grind och flykttunnel, odlar, minar krypto och bränner hemma, säljer till byarna,
-rånar banken i stan och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren, spanar med drönare,
-samlar bevis och slår in dörren.
+De kriminella bygger ett eget hus i skogen med mur, grind och flykttunnel, odlar, minar krypto och bränner hemma,
+låter rör och en robotarm sköta skörd och packning, säljer till byarna, rånar banken i stan och för ut pengarna med
+båt, tåg eller flyg. Polisen följer spåren, spanar med drönare, samlar bevis och slår in dörren.
 
 Saknas det spelare tar datorstyrda medspelare och motståndare deras plats, så det går lika bra att spela själv.
 
@@ -72,6 +72,7 @@ Allt går att ändra under **Inställningar**. Under **Så spelar du** förklara
 | ![Razzia](docs/bilder/razzia.jpg) | ![Biljakt](docs/bilder/jakt.jpg) |
 | ![Rakt genom staketet](docs/bilder/staket.jpg) | ![Polisens drönare över huset](docs/bilder/dronaren.jpg) |
 | ![Värmebilden](docs/bilder/varmebild.jpg) | ![Drönaren skjuts ner](docs/bilder/dronaren-ner.jpg) |
+| ![Löpande bandet](docs/bilder/bandet.jpg) | ![Porten öppnas på natten](docs/bilder/garaget.jpg) |
 
 ## Går det trögt?
 

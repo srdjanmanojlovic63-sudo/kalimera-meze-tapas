@@ -79,6 +79,13 @@ gripen där. Polisen ser inte luckorna. De hittar dem genom att se någon gå ne
 mattan vid en razzia. Luckan i huset är reglad mot tunneln tills det finns en husrannsakan. En lucka som slås sönder får
 gången att rasa, och alla där nere tar sig ut på andra sidan. Bottarna gräver egna tunnlar och flyr genom dem.
 
+**Löpande bandet.** Med rörtången drar man glasrör mellan maskiner och lådor, högst tolv meter långa, och en rörpump med ström
+inom fjorton meter blåser varorna genom dem i kapslar som syns. Spelet vet själv vad varje maskin tar emot och skickar, så
+knoppar går till torkställningen, torkad weed till packbordet och bensin till elverket. Rören hittar egen väg längs tak och
+väggar, genom bjälklag och ut genom ytterväggen. Skördearmen i taket klipper mogna plantor inom två och en halv meter, sparar
+de bästa fröna och sår om. Laströret fyller bagaget på en bil som backat fram. Dörröppnaren öppnar för laget och ingen annan.
+Priset är ström, värme och ljud: allt det drar till sig polisen, och en razzia tar hela kedjan på en gång.
+
 **Vakt, knapp, kamin och vapenvägg.** Rörelsevakten är en strömbrytare som sluter sig själv: för alla, för främlingar, eller
 tvärtom så att det slocknar när en främling kommer. Den fungerar med allt som går att koppla in. Panikknappen släcker
 och stänger allt inom 25 meter och minns vad den släckte. Lukten försvinner inte, för filtret får gå vidare. Järnkaminen
@@ -88,6 +95,9 @@ tar eller hänger upp. Polisen ser vapnen genom fönstret, och det räknas som b
 
 **El.** Generator, solpanel, batteri eller tjuvkoppling från stolpen. Kablar dras för hand. Räcker inte strömmen
 slocknar det. Tjuvkoppling är gratis men syns hos polisen.
+
+**Ljuset i huset.** Lampornas sken stannar vid väggar, golv och stängda dörrar. På natten faller det ut på gräset genom fönster,
+öppna dörrar och portar, så att den som går förbi ser att någon är hemma. Fönsterluckor håller det inne.
 
 **Odling.** Plantor vill ha vatten och ljus. Sex sorters gener per frö (gro, skörd, härdig, doftfri, tom, törstig), och
 plantor bredvid varandra korsas. Skörd → tork → packning. Blommande plantor luktar, filter hjälper.
