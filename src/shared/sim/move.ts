@@ -5,7 +5,7 @@ import { GANG_B, SCHAKT, type Gang } from '../world/gang.ts';
 import { WATER_Y } from '../world/map.ts';
 
 export const TICK = 1 / 30;
-export const B_JUMP = 1, B_CROUCH = 2, B_SPRINT = 4, B_AIM = 8, B_FIRE = 16, B_USE = 32, B_RELOAD = 64, B_WALK = 128, B_LAMP = 256, B_ALT = 512, B_HORN = 1024;
+export const B_JUMP = 1, B_CROUCH = 2, B_SPRINT = 4, B_AIM = 8, B_FIRE = 16, B_USE = 32, B_RELOAD = 64, B_WALK = 128, B_LAMP = 256, B_ALT = 512, B_HORN = 1024, /** knapparna gäller drönaren man flyger */ B_DRON = 2048;
 
 export interface Input { s: number; mx: number; mz: number; yaw: number; pitch: number; ay: number; ap: number; b: number; /** renderad servertid för lag-kompensation */ rt: number }
 export const noInput = (): Input => ({ s: 0, mx: 0, mz: 0, yaw: 0, pitch: 0, ay: 0, ap: 0, b: 0, rt: 0 });

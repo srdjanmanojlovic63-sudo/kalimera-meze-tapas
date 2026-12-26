@@ -5,7 +5,7 @@ import { sanitizeLook } from '../data/look.ts';
 import { pieceShapes, depShapes, isRoof, roofMask } from '../sim/building.ts';
 import { nyBas, nyDep } from '../sim/base.ts';
 import { gangarnaIn, narLucka } from '../sim/tunnel.ts';
-import { CRIME, INV, type Base, type Cont, type DepS, type PieceS, type Plant, type Slot } from '../sim/types.ts';
+import { CRIME, INV, MAIN, type Actor, type Base, type Cont, type DepS, type PieceS, type Plant, type Slot } from '../sim/types.ts';
 import type { World } from '../sim/world.ts';
 
 interface SaveP { slot: number; team: number; name: string; key: string; bot: boolean; inv: Slot[]; x: number; y: number; z: number; yaw: number; hp: number; bed: number; look: unknown; stats: unknown }
@@ -18,8 +18,10 @@ const lista = <T>(q: unknown): T[] => (Array.isArray(q) ? (q as T[]).filter((x) 
 
 /** Saker där t är sekunder kvar. För alla andra är t ett klockslag, och klockan börjar om när världen läses in. */
 const KVAR = new Set(['still', 'dryer', 'packer', 'gen', 'kamin', 'sensor']);
+/** Det man bär på, med drönaren man har i luften eller har landat i närheten. */
+function buret(w: World, a: Actor): Slot[] { let inv = a.inv; for (const d of w.dron.values()) if (d.own === a.id && d.st !== 4) { inv = [...inv]; const i = inv[d.slot] ? inv.findIndex((q, k) => k < MAIN && !q) : d.slot; if (i >= 0) inv[i] = { k: 'drone', n: 1, d: Math.round(d.bat) }; } return inv; }
 export function saveWorld(w: World): SaveData {
-  return JSON.parse(JSON.stringify({ v: 1, at: Date.now(), time: w.time, day: w.day, coins: w.coins, budget: w.budget, pts: w.match.pts, mode: w.match.mode, pieces: [...w.pieces.values()], deps: [...w.deps.values()], conts: [...w.conts.values()].filter((c) => c.k === 'stash' || c.k === 'bag'), vil: w.villages, bases: w.bases, nid: w.id(), pl: w.players().map((a) => { const m = narLucka(w, a) ?? a.mv; return { slot: a.slot, team: a.team, name: a.name, key: a.key, bot: a.bot, inv: a.inv, x: m.x, y: m.y, z: m.z, yaw: a.yaw, hp: a.hp, bed: a.bed, look: a.look, stats: a.stats }; }) } satisfies SaveData)) as SaveData;
+  return JSON.parse(JSON.stringify({ v: 1, at: Date.now(), time: w.time, day: w.day, coins: w.coins, budget: w.budget, pts: w.match.pts, mode: w.match.mode, pieces: [...w.pieces.values()], deps: [...w.deps.values()], conts: [...w.conts.values()].filter((c) => c.k === 'stash' || c.k === 'bag'), vil: w.villages, bases: w.bases, nid: w.id(), pl: w.players().map((a) => { const m = narLucka(w, a) ?? a.mv; return { slot: a.slot, team: a.team, name: a.name, key: a.key, bot: a.bot, inv: buret(w, a), x: m.x, y: m.y, z: m.z, yaw: a.yaw, hp: a.hp, bed: a.bed, look: a.look, stats: a.stats }; }) } satisfies SaveData)) as SaveData;
 }
 export function loadWorld(w: World, d: unknown): boolean {
   const s = d as SaveData; if (!s || s.v !== 1 || !Array.isArray(s.pieces)) return false; w.setNext(tal(s.nid, 100000) + 1); w.time = tal(s.time, w.time); w.day = tal(s.day, 1); w.coins = tal(s.coins, 0); w.budget = tal(s.budget, 600); w.match.pts = [0, tal(s.pts?.[1], 0), tal(s.pts?.[2], 0)];

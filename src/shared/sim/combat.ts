@@ -7,12 +7,13 @@ import { OWN_DOOR, OWN_LOS, OWN_PANE, OWN_ROCK, OWN_TREE } from '../world/solid.
 import { groundKindAt, WATER_Y } from '../world/map.ts';
 import { GROUND_SOUND } from '../world/types.ts';
 import { B_AIM, B_FIRE, B_RELOAD, bodyH, TICK, type Input } from './move.ts';
-import { CIV, COP, CRIME, DEAD, DOWN, GUARD, JAIL, OK, type Actor, type Car } from './types.ts';
+import { CIV, COP, CRIME, DEAD, DOWN, GUARD, JAIL, OK, type Actor, type Car, type Dron } from './types.ts';
 import { count, held, heldK, take } from './inv.ts';
 import type { World } from './world.ts';
 import { hurtDep, hurtPiece, waterCan } from './base.ts';
 import { startHeal } from './uses.ts';
 import { grav } from './tunnel.ts';
+import { dronDa, hurtDron, jamma, startaDron } from './dronare.ts';
 
 export const MATS: SurfaceMat[] = ['stone', 'wood', 'metal', 'glass', 'dirt', 'grass', 'flesh', 'cloth', 'water', 'sand'];
 
@@ -41,8 +42,10 @@ function shoot(w: World, a: Actor, k: string, g: GunDef, i: Input): void {
     for (let q = 0; q < 6; q++) { const h = w.col.raycast(ox, oy, oz, D.x, D.y, D.z, left, F_SHOT, ig, (s) => !broke.has(s.id)); if (h && h.shape && h.shape.f & F_GLASS) { broke.add(h.shape.id); glassHit(w, h.shape.own, 30, a); gone += h.t; left -= h.t; ox = h.x; oy = h.y; oz = h.z; continue; } end = h; break; }
     const tw = gone + (end ? end.t : left); let bt = tw, ba: Actor | null = null, bh = false;
     for (const b of w.actors.values()) { if (b === a || b.gone || b.st === DEAD || b.st === JAIL || (b.car && b.car === a.car)) continue; const h = rayActor(w, b, e.x, e.y, e.z, D, rt); if (h.t >= 0 && h.t < bt + (b.car ? 1.4 : 0) && (!b.car || h.t < bt + 1.4)) { bt = Math.min(bt, h.t); ba = b; bh = h.head; } }
+    let bd: Dron | null = null; for (const b of w.dron.values()) { if (b.st === 4 || b.team === a.team) continue; const q = dronDa(b, rt), t = raySphere(e.x, e.y, e.z, D, q.x, q.y, q.z, 0.36); if (t >= 0 && t < bt) { bt = t; bd = b; } }
     const x = e.x + D.x * bt, y = e.y + D.y * bt, z = e.z + D.z * bt; const fall = g.min + (1 - g.min) * clamp(1 - (bt - g.r0) / (g.r1 - g.r0), 0, 1);
-    if (ba) { const v = taken.get(ba) ?? { d: 0, h: false, dx: D.x, dz: D.z }; v.d += g.dmg * fall * (bh ? g.head : 1); v.h ||= bh; taken.set(ba, v); out.push(rd(x), rd(y), rd(z), 6); }
+    if (bd) { hurtDron(w, bd, g.stun ? 99 : g.dmg * fall, a, k); out.push(rd(x), rd(y), rd(z), 2); }
+    else if (ba) { const v = taken.get(ba) ?? { d: 0, h: false, dx: D.x, dz: D.z }; v.d += g.dmg * fall * (bh ? g.head : 1); v.h ||= bh; taken.set(ba, v); out.push(rd(x), rd(y), rd(z), 6); }
     else if (end) { const m = matAt(w, end); out.push(rd(x), rd(y), rd(z), MATS.indexOf(m)); if (end.shape && end.shape.own) hitOwn(w, end.shape.own, g.bdmg, 'bullet', a, x, y, z); } else out.push(rd(x), rd(y), rd(z), -1);
   }
   for (const [b, v] of taken) { if (g.stun) { if (b.team !== a.team || b.kind !== 'pl') { b.stun = Math.max(b.stun, g.stun); b.act = null; w.snd('zap', b.mv.x, b.mv.y + 1, b.mv.z, 25); w.emit({ e: 'hit', to: a.id, d: 4, h: false, k: false, v: b.id }); w.emit({ e: 'stun', to: b.id, t: g.stun }); if (b.npc) w.emit({ e: '_npchurt', v: b.id, by: a.id }); } } else w.hurt(b, v.d, a, k, { head: v.h, dx: v.dx, dz: v.dz }); }
@@ -75,8 +78,10 @@ export function stepWeapon(w: World, a: Actor, i: Input): void {
   }
   a.rel = 0; const cat = ITEMS[k]?.cat; if (cat === 'med') { if (fresh) startHeal(w, a, k); return; }
   if (cat === 'throw') { if (a.mv.tn) { if (fresh) w.toast(a, 'För trångt för att kasta', 'bad'); return; } if (fresh && a.cool <= 0 && it) { a.cool = 0.9; throwIt(w, a, k, i); it.n--; if (it.n <= 0) a.inv[a.sel] = null; } return; }
+  if (k === 'drone') { if (fresh && a.cool <= 0) { a.cool = 0.5; startaDron(w, a); } return; }
+  if (k === 'radio') { if (fresh && a.cool <= 0) { a.cool = 0.8; jamma(w, a); } return; }
   if (k === 'can') { if (fire && a.cool <= 0) { a.cool = 0.12; waterCan(w, a, it!); } return; }
-  if (k === 'plan' || k === 'wire' || k === 'scanner' || DEPLOY[k] || k === 'pickset' || k === 'drill' || k === 'radio' || k === 'cuffs') return;
+  if (k === 'plan' || k === 'wire' || k === 'scanner' || DEPLOY[k] || k === 'pickset' || k === 'drill' || k === 'cuffs') return;
   if (a.car) return; const m = MELEE[k] ?? MELEE['']!; if (fire && a.cool <= 0 && a.swing <= 0) { a.cool = m.rate; a.swing = m.rate * 0.42; a.swingK = k; w.emit({ e: 'anim', a: a.id, k: 'swing', x: a.mv.x, z: a.mv.z, r: 80, not: a.bot ? undefined : a.id }); a.noise = Math.max(a.noise, 14); }
 }
 function startReload(w: World, a: Actor, g: GunDef, k: string): void { a.rel = g.reload; w.emit({ e: 'anim', a: a.id, k: 'reload', d: g.reload, x: a.mv.x, z: a.mv.z, r: 60 }); w.snd('reload_' + (g.shell ? 'shell' : k), a.mv.x, a.mv.y + 1.2, a.mv.z, 14); }
@@ -88,6 +93,7 @@ function meleeHit(w: World, a: Actor, i: Input): void {
   const k = heldK(a) === a.swingK ? a.swingK : ''; const m = MELEE[k] ?? MELEE['']!; const e = w.eye(a); dirFrom(i.ay, i.ap, D); let h = w.col.raycast(e.x, e.y, e.z, D.x, D.y, D.z, m.reach + 0.35, F_SHOT); let tw = h ? h.t : m.reach + 0.35, best: Actor | null = null, bh = false;
   for (const b of w.actors.values()) { if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL || (a.team !== CIV && b.team === a.team)) continue; const dx = b.mv.x - a.mv.x, dz = b.mv.z - a.mv.z, d = Math.hypot(dx, dz); if (d > m.reach + 0.25 || Math.abs(b.mv.y - a.mv.y) > 1.4) continue; const an = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - i.ay)); if (an > (d < 0.9 ? 1.1 : 0.55) || d - 0.3 > tw) continue; if (!best || d < tw) { best = b; tw = Math.max(0, d - 0.3); bh = Math.abs(e.y + D.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22; } }
   if (best) { const back = Math.abs(wrapAngle(best.yaw - a.yaw)) < 0.9; w.hurt(best, m.dmg * (bh ? 1.35 : 1) * (k === 'knife' && back ? 2.4 : 1), a, k || 'fist', { head: bh, dx: D.x, dz: D.z }); if (m.stun) best.stun = Math.max(best.stun, m.stun); w.snd('hit_' + m.snd, best.mv.x, best.mv.y + 1.2, best.mv.z, 24); w.fx('blood', best.mv.x, best.mv.y + 1.2, best.mv.z, 40, { dx: D.x, dz: D.z }); return; }
+  for (const d of w.dron.values()) if (d.st !== 4 && d.team !== a.team && Math.hypot(d.x - e.x, d.y - e.y, d.z - e.z) < m.reach + 0.5) { const t = raySphere(e.x, e.y, e.z, D, d.x, d.y, d.z, 0.55); if (t >= 0 && t < tw + 0.5) { hurtDron(w, d, m.dmg, a, k || 'fist'); w.snd('hit_metal', d.x, d.y, d.z, 26); return; } }
   if (h?.gang) { if (h.front) { grav(w, a, h, k); return; } w.snd('hit_dirt', h.x, h.y, h.z, 14); w.fx('jord', h.x, h.y, h.z, 24, { dx: h.nx, dz: h.nz }); return; } if (a.mv.tn) { w.snd('whoosh', a.mv.x, a.mv.y + 1.2, a.mv.z, 10, 1, a.bot ? undefined : a.id); return; }
   // Skrothögar är inte solida: kolla dem först
   for (const s of w.m.scraps) { const nd = w.scraps.get(s.id); if (nd && nd.left <= 0) continue; const px = e.x + D.x * Math.min(tw, 1.9), pz = e.z + D.z * Math.min(tw, 1.9); if (Math.hypot(s.x - px, s.z - pz) > 1.05 && Math.hypot(s.x - a.mv.x, s.z - a.mv.z) > 1) continue; if (Math.abs(s.y - a.mv.y) > 1.5) continue; const n = nd ?? { left: SCRAP_AMT, t: 0 }; const amt = Math.min(n.left, m.metal ? Math.round(m.metal * 0.9) + 6 : 5); n.left -= amt; w.scraps.set(s.id, n); w.giveOrDrop(a, 'metal', amt); if (w.rng.chance(0.4)) w.giveOrDrop(a, 'tech', w.rng.int(1, 2)); w.snd('hit_metal', s.x, s.y + 0.4, s.z, 30); w.fx('chips', s.x, s.y + 0.4, s.z, 40, { m: 2 }); if (n.left <= 0) { n.t = w.t + 260; } w.mark('k', s.id); return; }
@@ -113,7 +119,7 @@ export function stepThrown(w: World, dt: number): void {
 export function explode(w: World, x: number, y: number, z: number, by: Actor | null, pow: number, stuck = 0): void {
   w.fx('boom', x, y, z, 320, { p: pow }); w.snd('boom', x, y, z, 380); const R = 5.2 * pow; const team = by?.team ?? 0;
   for (const a of [...w.actors.values()]) { if (a.gone || a.st === DEAD || a.st === JAIL) continue; const e = w.eye(a), d = Math.hypot(e.x - x, e.y - 0.5 - y, e.z - z); if (d > R) continue; const cover = w.col.los(e.x, e.y - 0.3, e.z, x, y + 0.25, z) ? 1 : 0.25; w.hurt(a, 150 * pow * (1 - d / R) * cover, a.team === team && by !== a ? null : by, 'charge', { dx: a.mv.x - x, dz: a.mv.z - z }); a.stun = Math.max(a.stun, 0.6 * cover); if (!a.car) { const l = Math.hypot(a.mv.x - x, a.mv.z - z) || 1; a.mv.vx += ((a.mv.x - x) / l) * 7 * cover; a.mv.vz += ((a.mv.z - z) / l) * 7 * cover; a.mv.vy = 3 * cover; a.mv.gr = false; } }
-  if (stuck > 0) hitOwn(w, stuck, 560 * pow, 'boom', by, x, y, z); const seen = new Set<number>([stuck]);
+  for (const d of [...w.dron.values()]) if (Math.hypot(d.x - x, d.y - y, d.z - z) < R + 1) hurtDron(w, d, 90, null, 'charge'); if (stuck > 0) hitOwn(w, stuck, 560 * pow, 'boom', by, x, y, z); const seen = new Set<number>([stuck]);
   for (const s of w.col.query(x - 3.2, z - 3.2, x + 3.2, z + 3.2, [])) { if (!s.own || seen.has(s.own)) continue; const d = Math.max(0, Math.hypot(s.x - x, s.z - z) - Math.min(s.hx, s.hz) * 0.7); if (d > 3 || s.y0 > y + 2.6 || s.y1 < y - 1.6) continue; seen.add(s.own); if (s.f & F_LOS) { /* lösa saker kastas bort från smällen */ const i = s.own - OWN_LOS, l = Math.hypot(s.x - x, s.z - z) || 1, v = (11 * pow * (1 - d / 5)) / (1 + 7 * w.col.losa.get(i)!.m); w.falla(i, ((s.x - x) / l) * v, v * 0.65, ((s.z - z) / l) * v, null); continue; } hitOwn(w, s.own, 240 * pow * (1 - d / 3.4), 'boom', by, x, y, z); } for (const d of [...w.deps.values()]) if (!seen.has(d.id) && Math.hypot(d.x - x, d.y - y, d.z - z) < 2.8) hurtDep(w, d.id, 240 * pow, 'boom', by);
   for (const [i, q] of w.m.doors.entries()) if (Math.hypot(q.x - x, q.z - z) < 2.6 && Math.abs(q.y + 1.2 - y) < 2.5 && !seen.has(OWN_DOOR + i)) hitOwn(w, OWN_DOOR + i, 700, 'boom', by, x, y, z);
   w.emit({ e: '_boom', x, y, z, id: by?.id ?? 0 }); if (by) gunfire(w, by, 200);

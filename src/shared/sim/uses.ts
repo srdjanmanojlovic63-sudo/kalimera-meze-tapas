@@ -14,6 +14,7 @@ import { kladByt, kladHint, kladKlar, kladStart, toggleMask } from './klad.ts';
 import { buyCoins, callExtract, depositExtract, heistDone, heistUse, sellGoods, startAlarm } from './econ.ts';
 import { armoryBuy, askPed, callDone, depositEvidence, requestWarrant, seize } from './police.ts';
 import { gaNer, gangUse, hitta, luckUse } from './tunnel.ts';
+import { jamma, slappDron, taDron } from './dronare.ts';
 import type { World } from './world.ts';
 
 export interface Use { k: string; id: number; label: string; dur: number; q: number; arg?: number; x: number; y: number; z: number; /** visas i rött */ bad?: boolean; sub?: string }
@@ -24,7 +25,7 @@ const LETA = 'Leta igenom bokhyllan';
 
 /** Letar upp det bästa man kan göra just nu. want = bara den handlingen, och då räcker det att stå nära (bottar siktar inte på pixeln). */
 export function findUse(w: World, a: Actor, want?: { k: string; id: number }): Use | null {
-  if (a.st !== OK || a.stun > 0 || a.hands) return null; const me = a.mv; if (a.car) return null; if (a.sits) return want && want.k !== 'sitt' ? null : { k: 'sitt', id: a.sits.id, label: 'Res dig', dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w, a) }; const e = w.eye(a); dirFrom(a.ay, a.ap, D); let best: Use | null = null; const crime = a.team === CRIME, cop = a.team === COP;
+  if (a.st !== OK || a.stun > 0 || a.hands || a.dr) return null; const me = a.mv; if (a.car) return null; if (a.sits) return want && want.k !== 'sitt' ? null : { k: 'sitt', id: a.sits.id, label: 'Res dig', dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w, a) }; const e = w.eye(a); dirFrom(a.ay, a.ap, D); let best: Use | null = null; const crime = a.team === CRIME, cop = a.team === COP;
   const add = (k: string, id: number, label: string, dur: number, x: number, y: number, z: number, r = 2.6, wide = 0.75, o: Partial<Use> = {}) => { const px = x - e.x, py = y - e.y, pz = z - e.z, d = Math.hypot(px, pz); if (d > r || Math.abs(y - me.y - 1) > 2.1) return; if (want) { if (k === want.k && (want.id < 0 || id === want.id) && (!best || d < best.q)) best = { k, id, label, dur, q: d, x, y, z, ...o }; return; } const t = Math.max(0, px * D.x + py * D.y + pz * D.z); const miss = Math.hypot(e.x + D.x * t - x, e.y + D.y * t - y, e.z + D.z * t - z); if (miss > wide + (d < 1 ? 0.5 : 0)) return; const q = miss + d * 0.16; if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o }; };
   /* En sits räcker det att titta åt: siktet får ligga var som helst mellan sitsen och huvudhöjd. */
   const sits = (id: number, s: Sits): void => { if (Math.abs(s.x - me.x) > 2.3 || Math.abs(s.z - me.z) > 2.3 || Math.abs(s.y - me.y) > 0.9 || w.sitsTagen(s.x, s.z, s.y, a)) return; const fl = Math.hypot(D.x, D.z); add('sitt', id, 'Sätt dig', 0, s.x, clamp(e.y + (fl > 0.05 ? D.y / fl : -9) * Math.hypot(s.x - e.x, s.z - e.z), s.y + 0.35, s.y + 1.15), s.z, 2, 0.42); };
@@ -46,6 +47,7 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
     if (own) { const wd = Math.max(0.5, f.w * 0.45); if (f.use === 'store') add('open', d.id, f.n, 0, d.x, y, d.z, 2.7, wd); else if (f.use === 'plant') plantUse(w, a, d, add); else if (f.use === 'tank') add('info', d.id, `Vatten: ${Math.floor(d.wtr)} liter`, 0, d.x, y, d.z, 2.4, 0.7); else if (f.use === 'pc') add('pc', d.id, d.p > 0.4 ? 'Använd datorn' : 'Datorn saknar ström', 0, d.x, y, d.z, 2.5, 0.8); else if (f.use === 'switch') add('toggle', d.id, d.on ? 'Slå av' : 'Slå på', 0, d.x, y, d.z, 2.5, 0.5); else if (f.use === 'bed') add('bed', d.id, a.bed === d.id ? 'Du vaknar här' : 'Gör till din säng', 0, d.x, y, d.z, 2.3, 0.8); else if (f.use === 'bench') add('bench', d.id, 'Tillverka', 0, d.x, y, d.z, 2.7, 1); else if (f.use === 'text') add('text', d.id, 'Skriv på skylten', 0, d.x, y, d.z, 3, 0.8); else if (f.use === 'sensor') add('vakt', d.id, 'Ställ om vakten', 0, d.x, y, d.z, 2.5, 0.4, { sub: `Nu: ${VAKT[d.v ?? 0]!.toLowerCase()}` }); else if (f.use === 'panik') add('panik', d.id, d.v ? 'Sätt på allt igen' : 'PANIK! Släck och stäng allt', 0, d.x, y, d.z, 2.7, 0.45, { bad: !d.v }); else if (f.use === 'vapen') vapenUse(a, d, add); else if (f.use === 'klad') add('klad', d.id, 'Byt kläder', 0, d.x, y, d.z, 2.7, 0.7, kladHint(w, a, { pris: 0, x: d.x, z: d.z })); else if (f.el && d.k !== 'cam') add('toggle', d.id, d.on ? 'Slå av' : 'Slå på', 0, d.x, y, d.z, 2.4, 0.45); }
     else if (cop && w.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) { const h = (d.pl ? d.pl.some((p) => p) : false) || (d.s && nItems(d.s) > 0) || (f.hot && d.k !== 'planter'); if (h || d.k === 'shelf') add(h ? 'seize' : 'leta', d.id, d.pl ? 'Beslagta odlingen' : d.k === 'shelf' ? LETA : `Genomsök ${f.n.toLowerCase()}`, d.k === 'safebox' ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5)); } else if (crime && f.cop && !own) add('info', d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
   }
+  for (const q of w.dron.values()) if (q.st === 3) add('dron', q.id, q.own === a.id ? 'Ta upp din drönare' : q.team === a.team ? 'Ta upp drönaren' : 'Ta drönaren', 0.7, q.x, q.y + 0.1, q.z, 2.6, 0.7);
   for (const c of w.conts.values()) { if (c.k === 'trunk' || Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) continue; if (c.k === 'bag') { vaska(c); continue; } if (c.k === 'loot' && nItems(c.s) === 0) continue; add('open', c.id, LOOT[c.lk ?? 'crate'] ?? 'Låda', 0, c.x, c.y + 0.5, c.z, 2.6, 0.7); }
   for (const c of w.cars.values()) {
     const dx = c.x - me.x, dz = c.z - me.z; if (dx * dx + dz * dz > 25 || c.hp <= 0) continue; const d = CARS[c.k]!; const fx = fwdX(c.yaw), fz = fwdZ(c.yaw); const vel = Math.hypot(c.vx, c.vz); if (vel > 4) continue; const b = -(dx * fx + dz * fz), s = -(dx * -fz + dz * fx); const back = b < -d.hl * 0.72 && Math.abs(s) < d.hw + 0.5;
@@ -95,9 +97,9 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
   const p = a.mv; const b = w.actors.get(id);
   switch (k) {
     case 'revive': if (b) { b.st = OK; b.hp = 35; b.stT = 0; b.protect = 1.2; w.toast(b, `${a.name} hjälpte dig upp`, 'good'); w.snd('revive', p.x, p.y, p.z, 12); w.mark('A', b.id); } break;
-    case 'cuff': if (b) w.jail(b, a); break;
+    case 'cuff': if (b) w.jail(b, a); break; case 'dron': taDron(w, a, id); break;
     case 'drag': if (b && b.car) { w.leaveCar(b); b.stun = 2.6; w.toast(b, 'Du blev utdragen ur bilen', 'bad'); } break;
-    case 'strip': if (b) { for (const [i, s] of b.inv.entries()) if (s && ['a9', 'a12', 'a556', 'smg', 'pump', 'rifle', 'flash', 'smoke', 'medkit', 'evid'].includes(s.k)) { b.inv[i] = null; w.giveOrDrop(a, s.k, s.n, s.d, s.m); } w.crime(a, 3, 'våld mot tjänsteman'); } break;
+    case 'strip': if (b) { for (const [i, s] of b.inv.entries()) if (s && ['a9', 'a12', 'a556', 'smg', 'pump', 'rifle', 'flash', 'smoke', 'medkit', 'evid', 'drone'].includes(s.k)) { b.inv[i] = null; w.giveOrDrop(a, s.k, s.n, s.d, s.m); } w.crime(a, 3, 'våld mot tjänsteman'); } break;
     case 'mug': if (b?.npc) { b.npc.robbed = w.t + 400; const n = w.rng.int(150, 900); w.giveOrDrop(a, 'dirty', n); if (w.rng.chance(0.15)) w.giveOrDrop(a, 'jewel', 1); a.stats.earn += n; w.crime(a, 1, 'personrån'); b.npc.mood = 2; b.npc.t = 9; b.npc.fx = a.mv.x; b.npc.fz = a.mv.z; } break;
     case 'ask': if (b) askPed(w, a, b); break;
     case 'door': { const d = w.doors[id]!; w.setDoor(id, !d.open); break; }
@@ -165,13 +167,13 @@ export function command(w: World, a: Actor, c: string, v: unknown[]): void {
     case 'buy': buy(w, a, s(0), n(1), n(2, 1)); break; case 'sell': sellGoods(w, a, s(0), n(1)); break; case 'coin': buyCoins(w, a, s(0), n(1)); break; case 'bribe': bribe(w, a); break;
     case 'arm': armoryBuy(w, a, n(0)); break; case 'warrant': requestWarrant(w, a, n(0)); break;
     case 'exit': if (a.car && ok) w.leaveCar(a); break; case 'seat': { const c2 = w.cars.get(a.car); if (c2) { const j = n(0); if (j >= 0 && j < c2.seats.length && !c2.seats[j]) { c2.seats[a.seat] = 0; if (a.seat === 0) c2.engine = false; c2.seats[j] = a.id; a.seat = j; if (j === 0) { c2.engine = true; } w.mark('V', c2.id); } } break; }
-    case 'siren': { const c2 = w.cars.get(a.car); if (c2 && CARS[c2.k]!.cop && a.seat === 0) { c2.siren = !c2.siren; w.mark('V', c2.id); } break; } case 'lights': { const c2 = w.cars.get(a.car); if (c2 && a.seat === 0) { c2.lights = !c2.lights; w.mark('V', c2.id); } else a.lamp = !a.lamp; break; }
+    case 'siren': { const c2 = w.cars.get(a.car); if (c2 && CARS[c2.k]!.cop && a.seat === 0) { c2.siren = !c2.siren; w.mark('V', c2.id); } break; } case 'lights': { const c2 = w.cars.get(a.car); if (c2 && a.seat === 0) { c2.lights = !c2.lights; w.mark('V', c2.id); } else { const q = a.dr ? w.dron.get(a.dr) : null; if (q) q.lamp = !q.lamp; else a.lamp = !a.lamp; } break; }
     case 'mask': if (ok && !a.hands && a.team === CRIME && w.t - a.maskT > 0.8) toggleMask(w, a); break;
     case 'klad': kladStart(w, a, v); break;
     case 'hands': if (ok && !a.car) { a.hands = !a.hands; a.rel = 0; a.act = null; } break; case 'emote': if (ok && !a.car && a.mv.gr) { a.emote = clamp(n(0), 0, 12); a.emT = 8; } break;
     case 'giveup': if (a.st === DOWN) w.kill(a, w.actors.get(a.lastHit) ?? null, 'bleed'); break;
     case 'ping': { const x = n(0), y = n(1), z = n(2); w.emit({ e: 'ping', tm: a.team, x, y, z, k: 'mate', a: a.id }); break; }
-    case 'jam': if (ok && count(a.inv, 'radio')) { take(a.inv, 'radio', 1); w.jam.push({ x: a.mv.x, z: a.mv.z, t: w.t + 45 }); w.toast(a, 'Larmen här är tysta i 45 sekunder', 'crime'); w.snd('jam', a.mv.x, a.mv.y + 1, a.mv.z, 15); } break;
+    case 'jam': jamma(w, a); break; case 'dron': if (a.dr) slappDron(w, a); break;
   }
 }
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);

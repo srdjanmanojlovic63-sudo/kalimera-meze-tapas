@@ -17,7 +17,7 @@ void main(){
 const FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_LIGHT}
-uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[44]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK,uMs,uLampK; uniform vec3 uGlow;
+uniform sampler2DArray uAlb,uNrm,uSew; uniform float uTile[44]; uniform sampler2D uAtlas; uniform float uHit,uGhost,uWetK,uMs,uLampK,uHet;
 varying vec3 vP; varying vec3 vN; varying vec4 vUv; varying vec4 vC; flat varying vec4 vM; varying float vF; varying vec2 vS; flat varying vec2 vL;
 // Hårets kanter: slingor som delar sig i strån, stubb som punkter, bryn och fransar
 float sk1(float d){ return clamp(d/max(fwidth(d),1e-4)+.5,0.,1.); }
@@ -68,9 +68,9 @@ void main(){
     for(int i=0;i<uDLn;i++){ vec3 d=uDLp[i].xyz-vP; float dd=length(d); if(dd>uDLp[i].w) continue; vec3 H3=normalize(d/dd+V); float a3=sqrt(max(0.,1.-pow(dot(tg,H3),2.))); float at=1.-dd*dd/(uDLp[i].w*uDLp[i].w); c+=uDLc[i].rgb*at*at/(1.+dd*dd*.18)*pow(a3,40.)*.3*hc2*sat(dot(Ng,d/dd)+.3); } }
   if(cloth&&!metal){ c+=a*(ambientAt(N)*sk+lamp*.7)*pow(1.-nv,2.2)*.55*(ro>.6?1.:0.); }
   if(eye){ float i1=1.-smoothstep(.085,.125,length((vUv.xy-vec2(-.17,.20))*vec2(1.,1.1))), i2=1.-smoothstep(.04,.07,length(vUv.xy-vec2(.20,-.21))); float lum=dot(ambientAt(V),vec3(.4))*sk*1.5+dot(lamp,vec3(.4))+dot(uSunCol,vec3(.1)); c+=vec3(1.,.98,.95)*(i1*.95+i2*.35)*(lum+.05); }
-  c+=uGlow*(.15+pow(1.-nv,2.))*.8;
+  if(uHet>0.) c=vec3((skin||eye||lash?330.:hair?150.:luden?170.:185.+60.*nv)*uHet,0.,0.); /* i värmebilden: huden är varmast */
   if(uHit>.001) c=mix(c,vec3(2.4,.25,.2),uHit*.5);
   if(uGhost>.001){ if(ign(gl_FragCoord.xy)<uGhost) discard; }
   gl_FragColor=vec4(max(fogged(c,vP,cameraPosition),0.),al);
 }`;
-export function charMaterial(atlas: THREE.Texture): THREE.ShaderMaterial { return new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uAtlas: { value: atlas }, uHit: { value: 0 }, uGhost: { value: 0 }, uWetK: { value: 0 }, uLampK: { value: 1 }, uGlow: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true }); }
+export function charMaterial(atlas: THREE.Texture): THREE.ShaderMaterial { return new THREE.ShaderMaterial({ uniforms: { ...(G as Uniforms), uAtlas: { value: atlas }, uHit: { value: 0 }, uGhost: { value: 0 }, uWetK: { value: 0 }, uLampK: { value: 1 }, uHet: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, alphaToCoverage: true }); }

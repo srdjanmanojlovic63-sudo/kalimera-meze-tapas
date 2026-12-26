@@ -25,7 +25,8 @@ const list: ItemDef[] = [
   I('ram', 'Murbräcka', 'tool', 1, 'Slår in dörrar. Kräver husrannsakan för spelarhus.'),
   I('scanner', 'Värmekamera', 'tool', 1, 'Ser värme genom väggar på nära håll. Samlar bevis.'),
   I('cuffs', 'Handfängsel', 'tool', 1, 'Grip en nedskjuten eller överrumplad misstänkt.'),
-  I('radio', 'Störsändare', 'tool', 1, 'Tystar larmet i närheten i 45 sekunder.', { hot: 900 }),
+  I('radio', 'Störsändare', 'tool', 1, 'Klicka för att slå på. Tystar larm och stör ut drönare i närheten i 45 sekunder.', { hot: 900 }),
+  I('drone', 'Drönare', 'tool', 1, 'Spanar uppifrån med kamera, lampa och värmebild. Laddas medan du bär den.'),
   // Vapen
   I('knife', 'Fällkniv', 'melee', 1, 'Tyst. Dubbel skada bakifrån.', { hot: 100 }),
   I('bat', 'Slagträ', 'melee', 1, 'Tung träff som sänker farten på offret.'),
@@ -99,7 +100,7 @@ export interface Shop { sells: [string, number, number][] /* vara, antal, pris *
 export const SHOPS: Record<string, Shop> = {
   bjorkby: { sells: [['seed', 4, 200], ['soil', 10, 250], ['potato', 40, 300], ['sugar', 20, 240], ['can', 1, 200], ['cloth', 50, 250], ['axe', 1, 350]] },
   tallmo: { sells: [['seed', 4, 220], ['soil', 10, 250], ['hunter', 1, 5200], ['a308', 10, 500], ['a12', 10, 380], ['pick', 1, 400], ['wood', 300, 450], ['powder', 60, 420]] },
-  ostervik: { sells: [['gpu', 1, 2600], ['tech', 10, 550], ['usb', 1, 150], ['wire', 1, 220], ['radio', 1, 2400], ['fuel', 25, 300]] },
+  ostervik: { sells: [['gpu', 1, 2600], ['tech', 10, 550], ['usb', 1, 150], ['wire', 1, 220], ['radio', 1, 2400], ['fuel', 25, 300], ['drone', 1, 3500]] },
   strandnas: { sells: [['seed', 4, 180], ['fuel', 25, 260], ['metal', 200, 600], ['pistol', 1, 2200], ['a9', 30, 420], ['charge', 1, 3800], ['cloth', 50, 240], ['sugar', 20, 260]] },
   skrot: { sells: [['metal', 200, 520], ['tech', 8, 520], ['pickset', 1, 350], ['drill', 1, 2900], ['shotgun', 1, 1900], ['smg', 1, 5600], ['a9', 30, 380], ['a12', 10, 340], ['vest1', 1, 900], ['mask', 1, 150], ['fuel', 25, 320]] },
 };
@@ -111,6 +112,6 @@ export const DEMAND: Record<string, Record<string, number>> = {
   strandnas: { pack: 1, weed: 0.85, moon: 1, usb: 0.95, jewel: 0.85, stolen: 0.95, gold: 1, gpu: 0.6 },
 };
 /** Polisens förråd: kostnad i anslag. */
-export const ARMORY: [string, number, number][] = [['a9', 30, 100], ['a12', 10, 150], ['a556', 30, 250], ['atz', 4, 80], ['bandage', 2, 60], ['medkit', 1, 250], ['vest2', 1, 500], ['pump', 1, 1200], ['smg', 1, 1500], ['rifle', 1, 3000], ['hunter', 1, 3200], ['a308', 10, 300], ['flash', 1, 200], ['smoke', 1, 150], ['scanner', 1, 800], ['ram', 1, 400], ['charge', 1, 2500], ['taser', 1, 300], ['bag', 1, 100], ['energy', 2, 60]];
+export const ARMORY: [string, number, number][] = [['a9', 30, 100], ['a12', 10, 150], ['a556', 30, 250], ['atz', 4, 80], ['bandage', 2, 60], ['medkit', 1, 250], ['vest2', 1, 500], ['pump', 1, 1200], ['smg', 1, 1500], ['rifle', 1, 3000], ['hunter', 1, 3200], ['a308', 10, 300], ['flash', 1, 200], ['smoke', 1, 150], ['scanner', 1, 800], ['ram', 1, 400], ['charge', 1, 2500], ['taser', 1, 300], ['bag', 1, 100], ['energy', 2, 60], ['drone', 1, 900]];
 /** Det enda polisen tillverkar själv. */
 export const COP_CRAFT = new Set(['barricade', 'sandbag', 'spikes', 'bandage', 'axe', 'pick']);

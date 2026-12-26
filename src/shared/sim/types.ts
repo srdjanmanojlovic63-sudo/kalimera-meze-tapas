@@ -26,7 +26,7 @@ export interface Actor {
   q: Input[]; seq: number; idle: number; hist: number[]; act: Act | null; car: number; seat: number;
   wanted: number; wantT: number; seenT: number; /** sekunder som polisen haft ögonen på en under jakten */ hunt: number; mask: boolean; hands: boolean; cuffs: number;
   craft: CraftJob[]; open: number; bed: number; stats: Stats; emote: number; emT: number; /** sitsen man sitter på, och var man stod innan */ sits: Sitter | null; /** när masken senast åkte av eller på */ maskT: number; /** kläderna man håller på att byta till */ nyk: number[] | null; /** när man senast körde omkull saker på gatan */ vard: number[]; lamp: boolean; lastHit: number; lastHitT: number;
-  noise: number; protect: number; fx: number; /** en bot som ska klättra. Människor får alltid */ kl?: boolean; /** gången man var i förra steget */ tn?: number; /** när en reglad lucka får nämnas igen */ lucT?: number;
+  noise: number; protect: number; fx: number; /** en bot som ska klättra. Människor får alltid */ kl?: boolean; /** gången man var i förra steget */ tn?: number; /** när en reglad lucka får nämnas igen */ lucT?: number; /** drönaren man flyger just nu */ dr?: number;
   /** NPC-tillstånd */ npc: NpcState | null; ai: unknown; gone: boolean; speedM: number; food: number;
 }
 export interface NpcState { home: { x: number; y: number; z: number; yaw: number }; shell: number; path: number; pi: number; dir: number; mood: number; t: number; fx: number; fz: number; tgt: number; robbed: number; talk: number; hold: number }
@@ -53,6 +53,14 @@ export interface Extract { st: 'idle' | 'called' | 'here' | 'cool'; t: number; b
 export interface Call { id: number; k: string; x: number; y: number; z: number; t: number; txt: string; npc: number; shell: number }
 export interface Alarm { shell: number; t: number; jam: number; told: boolean }
 export interface Thrown { id: number; k: string; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; own: number; stuck: number; team: Team }
+/** Det i drönaren som både servern och klienten räknar på. */
+export interface DronKropp { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; pitch: number }
+/** En drönare. st: 0 flyger, 1 på väg hem, 2 går ner där den är, 3 står på marken, 4 faller. */
+export interface Dron extends DronKropp {
+  id: number; own: number; team: Team; /** platsen i bältet den togs ur */ slot: number; hp: number; /** batteri 0–100 */ bat: number; lamp: boolean; /** värmebild */ varm: boolean; st: number; /** signalstyrka 0–1 */ sig: number; t: number; /** där den startade */ hx: number; hy: number; hz: number;
+  /** autopilotens mål för datorstyrda förare: mitten, höjden över havet, varvets radie, första vinkeln, höjden över marken och tiden på plats */ mal: { x: number; y: number; z: number; r: number; v: number; h: number; t: number } | null; hinder: number; pingT: number; /** de som redan har hört den */ varn: number[];
+  /** det kameran ser just nu: [id, 0 syns | 1 värme | 2 person] */ fynd: number[][]; /** bevisen mot huset i bild, −1 = inget hus */ ev: number; /** kameran kan inte ge mer bevis mot det huset */ full?: boolean; hist: number[];
+}
 export interface Fire { id: number; x: number; y: number; z: number; t: number; own: number; r: number }
 export interface Smoke { id: number; x: number; y: number; z: number; t: number }
 

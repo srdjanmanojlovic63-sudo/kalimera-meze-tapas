@@ -12,9 +12,9 @@ import { DEPLOY } from '../data/build.ts';
 import { SITTER } from '../data/emotes.ts';
 import { egenSits, sitsar, urEgetId } from '../world/sitsar.ts';
 import { CARS, carCol } from '../data/cars.ts';
-import { bodyH, eyeH, MOD0, newMove, R, STAND, STEP, stepMove, TICK, B_AIM, B_CROUCH, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
+import { bodyH, eyeH, MOD0, newMove, R, STAND, STEP, stepMove, TICK, B_AIM, B_CROUCH, B_DRON, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
 import { carCircles, carShape, carSpeed, seatPos, stepCar } from './drive.ts';
-import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK, S_VEST, type Actor, type ActorKind, type Alarm, type Base, type Call, type Car, type Cont, type ContK, type DepS, type DoorS, type Ev, type Extract, type Fire, type HeistS, type MatchState, type PieceS, type Slot, type Smoke, type Team, type Thrown, type Tone, type VillageS } from './types.ts';
+import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK, S_VEST, type Actor, type ActorKind, type Alarm, type Base, type Call, type Car, type Cont, type ContK, type DepS, type Dron, type DoorS, type Ev, type Extract, type Fire, type HeistS, type MatchState, type PieceS, type Slot, type Smoke, type Team, type Thrown, type Tone, type VillageS } from './types.ts';
 import { count, give, hasBag, heavy, heldK, mk, nItems, pay, take } from './inv.ts';
 import { stepWeapon, stepThrown, stepFires } from './combat.ts';
 import { stepAct } from './uses.ts';
@@ -22,6 +22,7 @@ import { honk, stepBase, type Net } from './base.ts';
 import { stepEcon } from './econ.ts';
 import { addEv, stepPolice } from './police.ts';
 import { gangKoll, gangLas, stepTunnlar } from './tunnel.ts';
+import { flygSteg, laddaDronare, slappDron, stepDronar, stepPilot } from './dronare.ts';
 import { FOLK, initNpcs, stepNpc } from './npc.ts';
 import { stepBot } from './bot.ts';
 import { stepTraffic, type AutoDrive } from './traffic.ts';
@@ -46,7 +47,7 @@ export class World {
   t = 0; tick = 0; time = 0.09 * DAY_LEN; day = 1; hour = 8; rain = 0; rainW = 0; rainT = 150; wet = 0; cloud = 0.25; night = false;
   private nid = 100;
   actors = new Map<number, Actor>(); cars = new Map<number, Car>(); conts = new Map<number, Cont>(); pieces = new Map<number, PieceS>(); deps = new Map<number, DepS>();
-  shp = new Map<number, Shape[]>(); thrown: Thrown[] = []; fires: Fire[] = []; smokes: Smoke[] = [];
+  shp = new Map<number, Shape[]>(); thrown: Thrown[] = []; fires: Fire[] = []; smokes: Smoke[] = []; dron = new Map<number, Dron>();
   doors: DoorS[]; panes: Float64Array; trees = new Map<number, NodeS>(); rocks = new Map<number, NodeS>(); scraps = new Map<number, NodeS>();
   trans!: Transports; heists: HeistS[]; villages: VillageS[]; bases: Base[] = []; ext: Extract[]; calls: Call[] = []; callT = 45; alarms = new Map<number, Alarm>(); atms = new Map<number, number>();
   coins = 0; rate = 1000; rateH: number[] = []; budget = 600; jam: { x: number; z: number; t: number }[] = []; van: { car: number; t: number; st: number } = { car: 0, t: 260, st: 0 };
@@ -92,7 +93,7 @@ export class World {
     let slot = 0; const used = [...this.actors.values()].filter((a) => a.kind === 'pl' && a.team === team).map((a) => a.slot); while (used.includes(slot)) slot++;
     const s = (team === COP ? this.m.spawns.police : this.m.spawns.crime)[slot % 4]!; const a = this.addActor('pl', team, name, look ?? randomLook(this.rng.int(1, 1e6)), s.x, s.y, s.z, s.yaw); a.bot = bot; a.slot = slot; this.kit(a, true); return a;
   }
-  removeActor(a: Actor): void { if (a.car) this.leaveCar(a); this.actors.delete(a.id); this.mark('A', a.id); }
+  removeActor(a: Actor): void { if (a.dr) slappDron(this, a); if (a.car) this.leaveCar(a); this.actors.delete(a.id); this.mark('A', a.id); }
   /** Startutrustning vid första start och vid återkomst. */
   kit(a: Actor, first = false): void {
     a.inv.fill(null); const I = a.inv;
@@ -157,7 +158,7 @@ export class World {
   hurt(v: Actor, dmg: number, by: Actor | null, how: string, o: { head?: boolean; dx?: number; dz?: number; raw?: boolean } = {}): void {
     if (v.st === DEAD || v.st === JAIL || v.gone || dmg <= 0 || v.protect > 0 || this.match.over) return; if (by && by !== v && by.team === v.team && by.kind === 'pl') return; if (v.kind === 'buyer' || v.kind === 'dealer' || v.kind === 'desk') return;
     if (!o.raw && v.arm > 0) { const ab = Math.min(v.arm, dmg * 0.55); v.arm -= ab; dmg -= ab; const q = v.inv[S_VEST]; if (q) { q.d = Math.round(v.arm); if (v.arm <= 0) v.inv[S_VEST] = null; } }
-    v.hp -= dmg; v.hurtT = 0; if (by) { v.lastHit = by.id; v.lastHitT = this.t; } this.emit({ e: 'hurt', to: v.id, d: Math.round(dmg), dx: o.dx ?? 0, dz: o.dz ?? 0, how }); if (v.act && dmg > 6) { v.act = null; }
+    v.hp -= dmg; v.hurtT = 0; if (by) { v.lastHit = by.id; v.lastHitT = this.t; } this.emit({ e: 'hurt', to: v.id, d: Math.round(dmg), dx: o.dx ?? 0, dz: o.dz ?? 0, how }); if (v.act && dmg > 6) { v.act = null; } if (v.dr && dmg > 3) slappDron(this, v);
     if (by && by !== v) this.emit({ e: 'hit', to: by.id, d: Math.round(dmg), h: !!o.head, k: v.hp <= 0, v: v.id }); if (v.npc && by) this.emit({ e: '_npchurt', v: v.id, by: by.id });
     if (v.hp > 0) return;
     if (v.st === DOWN) { this.kill(v, by, how); return; }
@@ -167,7 +168,7 @@ export class World {
   kill(v: Actor, by: Actor | null, how: string): void {
     if (v.car) this.leaveCar(v); v.st = DEAD; v.stT = v.kind === 'pl' ? RESPAWN_T : 60; v.hp = 0; v.act = null; v.open = 0; v.stats.deaths++; const p = v.mv;
     this.emit({ e: 'feed', a: by && by !== v ? by.name : '', at: by?.team ?? 0, b: v.name, bt: v.team, how, k: 'dead' }); this.snd('die', p.x, p.y, p.z, 30);
-    if (v.kind === 'pl') { const items: Slot[] = []; v.inv.forEach((s, i) => { if (!s) return; if (v.team === COP) { if (ITEMS[s.k]?.cat === 'goods' || s.k === 'dirty' || s.k === 'evid' || (i !== S_VEST && ['rifle', 'pump', 'smg', 'hunter', 'charge'].includes(s.k))) items.push(s); } else if (s.k !== 'rock') items.push(s); v.inv[i] = null; }); this.dropBag(items, p.x, p.y, p.z, v.team); v.craft = []; if (by && by.team === COP && v.team === CRIME) { v.wanted = 0; } }
+    if (v.kind === 'pl') { const items: Slot[] = []; v.inv.forEach((s, i) => { if (!s) return; if (v.team === COP) { if (ITEMS[s.k]?.cat === 'goods' || s.k === 'dirty' || s.k === 'evid' || (i !== S_VEST && ['rifle', 'pump', 'smg', 'hunter', 'charge', 'drone'].includes(s.k))) items.push(s); } else if (s.k !== 'rock') items.push(s); v.inv[i] = null; }); this.dropBag(items, p.x, p.y, p.z, v.team); v.craft = []; if (by && by.team === COP && v.team === CRIME) { v.wanted = 0; } }
     else if (v.team === CIV && by && by.kind === 'pl') { if (by.team === COP) this.score(COP, -10, 'Civil skadad'); else this.crime(by, 3, 'mord'); this.dropBag([mk('dirty', this.rng.int(60, 400))], p.x, p.y, p.z, CIV); }
     else if (v.team === GUARD && by && by.team === CRIME) { this.crime(by, 2, 'väpnat överfall'); this.dropBag([mk('a9', this.rng.int(8, 20)), this.rng.chance(0.4) ? mk('pistol', 1, 5) : null, this.rng.chance(0.4) ? mk('bandage', 1) : null], p.x, p.y, p.z, CIV); }
   }
@@ -211,6 +212,8 @@ export class World {
   // ---------- Input ----------
   modOf(a: Actor): MoveMod { const st = a.st !== OK && a.st !== DOWN; return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== 'heal' ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, 'gold') > 1, own: 0, lad: !a.bot || !!a.kl, las: a.mv.tn ? gangLas(this, a) : 0 }; }
   applyInput(a: Actor, i: Input): void {
+    if (a.dr) { a.seq = i.s; a.pb = a.b; a.b = i.b | 0; if (flygSteg(this, a, i)) return; }
+    if (i.b & B_DRON) { /* knapparna gällde en drönare man just har tappat: kroppen står kvar */ a.seq = i.s; a.pb = a.b; a.b = 0; if (a.st === OK && !a.car) stepPilot(a.mv, a.yaw, this.col); return; }
     a.seq = i.s; a.pb = a.b; a.b = i.b | 0; a.yaw = wrapAngle(+i.yaw || 0); a.pitch = clamp(+i.pitch || 0, -1.55, 1.55); a.ay = wrapAngle(+i.ay || 0); a.ap = clamp(+i.ap || 0, -1.57, 1.57); const ror = Math.abs(i.mx) + Math.abs(i.mz) > 0.1; if (a.sits) { /* går man fram till bänken med W nere ska man inte studsa upp igen */ if (!ror && !(i.b & UPP)) a.sits.still = true; else if (a.sits.still || this.t - a.sits.t > 0.8) this.res(a); if (a.sits) a.yaw = a.sits.yaw; } else if (a.emote && (ror || i.b & ~B_CROUCH)) a.emote = 0;
     if (a.car) {
       const c = this.cars.get(a.car); if (!c) { a.car = 0; return; } if (a.seat === 0 && a.st === OK) { const gr = this.gripAt(c.x, c.z); const h = stepCar(c, a.stun > 0 ? 0 : i.mx, a.stun > 0 ? 0 : i.mz, i.b, this.col, TICK, gr); c.seq = i.s; c.idle = 0; const hn = (i.b & 1024) !== 0; if (hn && !c.horn) honk(this, a, c.x, c.z); c.horn = hn; if (h) this.crash(c, h.v, h.x, h.z, a); this.carHits(c, a); }
@@ -253,10 +256,10 @@ export class World {
     const dyn = this.col.dynamic; dyn.length = 0; for (const c of this.cars.values()) dyn.push(carShape(c));
     for (const a of this.actors.values()) {
       if (a.gone) { stepNpc(this, a, dt); continue; } this.vitals(a, dt); if (a.kind !== 'pl') { stepNpc(this, a, dt); continue; }
-      if (a.bot) { this.applyInput(a, stepBot(this, a, dt)); } else { let n = 0; a.idle += dt; while (a.q.length && n < 4) { const i = a.q.shift()!; this.applyInput(a, i); a.idle = 0; n++; if (a.q.length <= 1) break; } if (a.idle > 0.4) { const i = noInput(); i.s = a.seq; i.yaw = a.yaw; i.pitch = a.pitch; i.ay = a.ay; i.ap = a.ap; i.b = a.b & B_CROUCH; this.applyInput(a, i); } }
+      if (a.bot) { this.applyInput(a, stepBot(this, a, dt)); } else { let n = 0; a.idle += dt; while (a.q.length && n < 4) { const i = a.q.shift()!; this.applyInput(a, i); a.idle = 0; n++; if (a.q.length <= 1) break; } if (a.idle > 0.4) { const i = noInput(); i.s = a.seq; const q = a.dr ? this.dron.get(a.dr) : null; i.yaw = q ? q.yaw : a.yaw; i.pitch = q ? q.pitch : a.pitch; i.ay = a.ay; i.ap = a.ap; i.b = q ? a.b & (B_AIM | B_DRON) : a.b & B_CROUCH; this.applyInput(a, i); } }
       if (a.mv.tn || a.tn) gangKoll(this, a); stepAct(this, a, dt); this.stepCraft(a, dt); a.hist.push(this.t, a.mv.x, a.mv.y, a.mv.z, a.mv.cr); if (a.hist.length > 90) a.hist.splice(0, 5);
     }
-    this.stepCars(dt); stepTraffic(this); stepThrown(this, dt); stepFires(this, dt); stepBase(this, dt); if (S % 6 === 0 && this.col.gangar.length) stepTunnlar(this); stepEcon(this, dt); stepPolice(this, dt);
+    this.stepCars(dt); stepTraffic(this); stepThrown(this, dt); stepFires(this, dt); stepBase(this, dt); if (S % 6 === 0 && this.col.gangar.length) stepTunnlar(this); stepEcon(this, dt); stepPolice(this, dt); stepDronar(this, dt);
     if (S % 30 === 7) this.second(); if (this.sig.length) { const l = this.sig; this.sig = []; for (const g of l) signals(this, g); }
     if (!this.match.over && this.match.mode === 'match') { const p = this.match.pts; const w = p[1] >= this.match.target ? 1 : p[2] >= this.match.target ? 2 : this.day > this.match.days ? (p[1] >= p[2] ? 1 : 2) : 0; if (w) { this.match.over = w; this.match.overT = 0; this.emit({ e: 'over', w, p: [p[1], p[2]] }); } }
   }
@@ -304,7 +307,7 @@ export class World {
     const back = (m: Map<number, NodeS>, k: string, shapes: Map<number, Shape> | null) => { for (const [id, n] of m) if (n.left <= 0 && this.t > n.t) { const s = shapes?.get(id); if (s) { if (this.actorNear(s.x, s.z, 6)) { n.t = this.t + 10; continue; } let blocked = false; for (const p of this.pieces.values()) if (dist2(p.x, p.z, s.x, s.z) < 4.5) { blocked = true; break; } if (blocked) { n.t = this.t + 60; continue; } this.col.add(s); this.grid.dirty(s.x, s.z, 2); } m.delete(id); this.mark(k, id); } };
     if (this.valt.size) this.resLosa(); back(this.trees, 't', this.sol.trees); back(this.rocks, 'r', this.sol.rocks); back(this.scraps, 'k', null);
     for (const c of this.conts.values()) { if (c.k === 'loot' && c.t && this.t > c.t && !this.actorNear(c.x, c.z, 14)) { c.t = 0; this.fillLoot(c); this.mark('C', c.id); } if (c.k === 'loot' && !c.t && nItems(c.s) === 0) { c.t = this.t + 240 + this.rng.next() * 80; this.mark('C', c.id); } if (c.k === 'bag' && (nItems(c.s) === 0 || (this.t > c.t && !c.ev))) this.dropCont(c.id); }
-    this.jam = this.jam.filter((j) => j.t > this.t); if (this.tick % 300 < 30) this.stepRate();
+    laddaDronare(this); this.jam = this.jam.filter((j) => j.t > this.t); if (this.tick % 300 < 30) this.stepRate();
   }
   actorNear(x: number, z: number, r: number): boolean { for (const a of this.actors.values()) if (a.kind === 'pl' && dist2(a.mv.x, a.mv.z, x, z) < r) return true; return false; }
   stepRate(): void { this.rate = clamp(this.rate + (1000 - this.rate) * 0.035 + this.rng.gauss() * 46, 520, 1750); this.rateH.push(Math.round(this.rate)); if (this.rateH.length > 60) this.rateH.shift(); }

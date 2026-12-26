@@ -7,11 +7,12 @@ import { ITEMS } from '../data/items.ts';
 import { pieceHp, type PieceKind } from '../data/build.ts';
 import { World } from '../sim/world.ts';
 import { B_AIM, B_FIRE, type Input } from '../sim/move.ts';
-import { COP, CRIME, DEAD, JAIL, OK, S_BAG, S_VEST, type Actor, type Car, type Cont, type DepS, type Ev, type Slot, type Team } from '../sim/types.ts';
+import { COP, CRIME, DEAD, JAIL, OK, S_BAG, S_VEST, type Actor, type Car, type Cont, type DepS, type Dron, type Ev, type Slot, type Team } from '../sim/types.ts';
 import { count, held, heldK, nItems } from '../sim/inv.ts';
 import { command, findUse, store } from '../sim/uses.ts';
 import { gangLas } from '../sim/tunnel.ts';
-import { AF, CF, PROTO, type ActorRow, type BaseInfo, type CarInfo, type CarRow, type DepInfo, type EcoInfo, type Hello, type MeRow, type RoomOpt, type SlotRow, type Snap, type ToClient, type ToServer } from './proto.ts';
+import { DRON_HP, hetaPunkter } from '../sim/dronare.ts';
+import { AF, CF, DF, PROTO, type ActorRow, type BaseInfo, type CarInfo, type CarRow, type DepInfo, type DronRow, type EcoInfo, type Hello, type MeRow, type RoomOpt, type SlotRow, type Snap, type ToClient, type ToServer } from './proto.ts';
 import { loadWorld, saveWorld } from './save.ts';
 
 export interface Conn { send(m: ToClient): void; close?(): void }
@@ -75,12 +76,12 @@ export class Room {
   }
   private route(): void {
     const w = this.w, E = w.ev; if (!E.length) return; w.ev = [];
-    for (const e of E) { const { to, tm, not, r, ...o } = e as Ev; for (const c of this.cl) { const a = c.a; if (to !== undefined && to !== a.id) continue; if (tm !== undefined && tm !== a.team) continue; if (not === a.id) continue; if (r !== undefined && e.x !== undefined && dist2(a.mv.x, a.mv.z, e.x, e.z!) > r * 1.15 + 6) continue; const q: Record<string, unknown> = { ...o }; if (r !== undefined) q.r = r; for (const k of ['x', 'y', 'z'] as const) if (typeof q[k] === 'number') q[k] = r2(q[k] as number); c.ev.push(q); } }
+    for (const e of E) { const { to, tm, not, r, ...o } = e as Ev; for (const c of this.cl) { const a = c.a; if (to !== undefined && to !== a.id) continue; if (tm !== undefined && tm !== a.team) continue; if (not === a.id) continue; if (r !== undefined && e.x !== undefined && this.near(c, e.x, e.z!) > r * 1.15 + 6) continue; const q: Record<string, unknown> = { ...o }; if (r !== undefined) q.r = r; for (const k of ['x', 'y', 'z'] as const) if (typeof q[k] === 'number') q[k] = r2(q[k] as number); c.ev.push(q); } }
   }
 
   // ---------- Paket ----------
   private flags(a: Actor): number { const v = a.inv[S_VEST]?.k; return (a.mask ? AF.mask : 0) | (v === 'vest1' ? AF.vest : v === 'vest2' ? AF.vest2 : 0) | (a.inv[S_BAG]?.k === 'bag' ? AF.bag : 0) | (a.hands ? AF.hands : 0) | (a.stun > 0 ? AF.stun : 0) | (a.lamp ? AF.lamp : 0) | ((a.b & B_AIM) && !a.car ? AF.aim : 0) | (a.rel > 0 ? AF.rel : 0) | (!a.mv.gr && !a.mv.sw ? AF.air : 0) | (a.mv.sw ? AF.swim : 0) | (a.mv.sp ? AF.sprint : 0) | (a.mv.mt > 0 ? AF.climb : 0) | (a.flash > 0 ? AF.flash : 0) | (a.protect > 0 ? AF.safe : 0) | (a.wanted >= 1 ? AF.wanted : 0) | (a.act ? AF.use : 0) | (a.b & B_FIRE ? AF.fire : 0) | (a.mv.lad > 0 ? AF.stege : 0); }
-  private aRow(a: Actor): ActorRow { const m = a.mv; return [a.id, r2(m.x), r2(m.y), r2(m.z), r3(a.yaw), r3(a.ay), r3(a.ap), r1(m.vx), r1(m.vz), this.flags(a), a.st, a.st === OK && !a.hands ? heldK(a) : '', r1(m.cr), a.act?.k ?? '', a.emote, a.car, a.seat, a.kind === 'pl' ? 0 : Math.round(a.npc?.mood ?? 0)]; }
+  private aRow(a: Actor): ActorRow { const m = a.mv; return [a.id, r2(m.x), r2(m.y), r2(m.z), r3(a.yaw), r3(a.ay), r3(a.ap), r1(m.vx), r1(m.vz), this.flags(a), a.st, a.st === OK && !a.hands ? heldK(a) : '', r1(m.cr), a.dr ? 'dron' : a.act?.k ?? '', a.emote, a.car, a.seat, a.kind === 'pl' ? 0 : Math.round(a.npc?.mood ?? 0)]; }
   private vRow(c: Car): CarRow { return [c.id, r2(c.x), r2(c.y), r2(c.z), r3(c.yaw), r3(c.pitch), r3(c.roll), r1(c.vx), r1(c.vz), r2(c.steer), (c.siren ? CF.siren : 0) | (c.lights ? CF.lights : 0) | (c.horn ? CF.horn : 0) | (c.engine ? CF.engine : 0) | (c.flat ? CF.flat : 0) | (c.thr < -0.1 ? CF.brake : 0) | (c.burn > 0 ? CF.burn : 0) | (c.hp <= 0 ? CF.dead : 0) | (c.lock ? CF.lock : 0) | (!c.gr ? CF.air : 0), Math.round((c.hp / CARS[c.k]!.hp) * 100)]; }
   depInfo(d: DepS, own: boolean): DepInfo {
     const o: DepInfo = { id: d.id, k: d.k, x: r3(d.x), y: r3(d.y), z: r3(d.z), yaw: r3(d.yaw), hp: Math.round((d.hp / DEPLOY[d.k]!.hp) * 100), team: d.team as Team, on: !!d.on, own: d.own, p: r2(d.p) }; if (d.txt) o.txt = d.txt; if (d.v) o.v = d.v; if (d.pid) o.pid = d.pid;
@@ -97,18 +98,21 @@ export class Room {
       case 'h': { const h = w.heists[id]; return h ? { st: h.st, amt: h.amt, ...(w.m.heists[id]!.k === 'evidence' ? { n: w.evStock } : {}) } : null; } default: return undefined;
     }
   }
-  private near(c: Cl, x: number, z: number): number { return dist2(c.a.mv.x, c.a.mv.z, x, z); }
+  /** Drönaren man flyger är ett extra par ögon. */
+  private oga(c: Cl): Dron | undefined { return c.a.dr ? this.w.dron.get(c.a.dr) : undefined; }
+  private near(c: Cl, x: number, z: number): number { const l = dist2(c.a.mv.x, c.a.mv.z, x, z), d = this.oga(c); return d ? Math.min(l, dist2(d.x, d.z, x, z)) : l; }
   /** Syns den andra spelaren? Skydd mot fusk som visar folk genom väggar. */
   private visible(c: Cl, b: Actor): boolean {
-    const a = c.a, w = this.w; if (b.id === a.id || b.team === a.team) return true; const d = this.near(c, b.mv.x, b.mv.z); if (d > RA) return false; if (b.kind !== 'pl') return true; if (a.st === DEAD || a.st === JAIL) return d < 60 && w.sees(a, b); if (d < 11) return true; const t = c.seen.get(b.id) ?? -9; if (w.t - t < 0.5) return true; let v = w.sees(a, b, RA);
+    const a = c.a, w = this.w; if (b.id === a.id || b.team === a.team) return true; const d = this.near(c, b.mv.x, b.mv.z); if (d > RA) return false; if (b.kind !== 'pl') return true; if (a.st === DEAD || a.st === JAIL) return d < 60 && w.sees(a, b); if (d < 11) return true; const t = c.seen.get(b.id) ?? -9; if (w.t - t < 0.5) return true; let v = w.sees(a, b, RA); const o = v ? undefined : this.oga(c); if (o) { const h = b.mv.y + (b.car ? 1.1 : 1.6 - 0.55 * b.mv.cr); v = (!w.smokes.length || !w.smokeBetween(o.x, o.y, o.z, b.mv.x, h, b.mv.z)) && (w.col.los(o.x, o.y - 0.1, o.z, b.mv.x, h, b.mv.z, 2, b.car) || w.col.los(o.x, o.y - 0.1, o.z, b.mv.x, b.mv.y + 0.8, b.mv.z, 2, b.car)); }
     if (!v && d < 90) { const e = w.eye(a), cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); for (const [sx, sy] of [[0.75, 0.35], [-0.75, 0.35], [0, 1.0]] as const) { const x = e.x + cs * sx + sn * 1.6, z = e.z - sn * sx + cs * 1.6, y = e.y + sy; if (w.col.los(e.x, e.y, e.z, x, y, z, 2) && w.col.los(x, y, z, b.mv.x, b.mv.y + 1.45, b.mv.z, 2, b.car)) { v = true; break; } } }
     if (!v && b.noise > d * 1.15 && d < 40) v = true; if (v) c.seen.set(b.id, w.t); return v;
   }
-  private depVis(c: Cl, d: DepS): boolean { const a = c.a; if (d.team === a.team) return true; const q = this.near(c, d.x, d.z); if (d.k === 'stash') return q < 4; if (d.k === 'tunnel' && !d.hitt) return q < 5; if (q < 7) return true; if (q > 60) return false; const e = this.w.eye(a), f = DEPLOY[d.k]!; const y = f.at === 'ceil' ? d.y - 0.2 : f.at === 'wall' ? d.y : d.y + f.h * 0.7; return this.w.col.los(e.x, e.y, e.z, d.x + Math.sin(d.yaw) * 0.2, y, d.z + Math.cos(d.yaw) * 0.2, 2, d.id); }
+  private depVis(c: Cl, d: DepS): boolean { const a = c.a; if (d.team === a.team) return true; const q = this.near(c, d.x, d.z); if (d.k === 'stash') return q < 4; if (d.k === 'tunnel' && !d.hitt) return q < 5; if (q < 7) return true; if (q > 60) return false; const e = this.w.eye(a), f = DEPLOY[d.k]!; const y = f.at === 'ceil' ? d.y - 0.2 : f.at === 'wall' ? d.y : d.y + f.h * 0.7; const X = d.x + Math.sin(d.yaw) * 0.2, Z = d.z + Math.cos(d.yaw) * 0.2, o = this.oga(c); return this.w.col.los(e.x, e.y, e.z, X, y, Z, 2, d.id) || (!!o && this.w.col.los(o.x, o.y - 0.1, o.z, X, y, Z, 2, d.id)); }
 
   private me(c: Cl): MeRow {
     const a = c.a, w = this.w, m = a.mv, q = w.modOf(a); const o: MeRow = { s: a.seq, m: [m.x, m.y, m.z, m.vx, m.vy, m.vz, m.gr ? 1 : 0, m.cr, m.st, m.sw ? 1 : 0, m.sp ? 1 : 0, m.mt, m.tx, m.ty, m.tz, m.jl ? 1 : 0, m.lad, m.tn].map((n) => Math.round(n * 1e4) / 1e4), mod: [r3(q.speed), q.down ? 1 : 0, q.frozen ? 1 : 0, q.noSprint ? 1 : 0, q.sit ? 1 : 0], hp: r1(a.hp), arm: Math.round(a.arm), st: a.st, stT: r1(a.stT), stun: r1(a.stun), flash: r1(a.flash), act: a.act ? [a.act.k, a.act.label, r2(a.act.t), r2(a.act.dur)] : 0, rel: r2(a.rel), w: Math.floor(a.wanted), wt: Math.round(a.wantT), car: a.car, seat: a.seat, sel: a.sel, food: Math.round(a.food), prot: r1(a.protect), bl: 0 };
     const g = m.tn ? w.col.gangar.find((e) => e.id === m.tn) : undefined; if (g) o.tn = [g.id, g.ax, g.ay, g.az, g.bx, g.by, g.bz, r2(g.da), r2(g.db), gangLas(w, a)];
+    const q2 = this.oga(c); if (q2) o.dr = { id: q2.id, m: [q2.x, q2.y, q2.z, q2.vx, q2.vy, q2.vz].map((n) => Math.round(n * 1e4) / 1e4), bat: Math.ceil(q2.bat), sig: r2(q2.sig), hp: r2(q2.hp / DRON_HP), ev: q2.ev, ...(q2.full && q2.ev >= 0 ? { full: 1 as const } : {}), f: q2.fynd };
     const v = a.car ? w.cars.get(a.car) : null; if (v) o.c = [v.x, v.y, v.z, v.yaw, v.vx, v.vy, v.vz, v.yr, v.steer, v.gr ? 1 : 0, v.pitch, v.roll].map((n) => Math.round(n * 1e4) / 1e4); return o;
   }
   private bases(t: Team): BaseInfo[] {
@@ -132,6 +136,7 @@ export class Room {
     const V: CarRow[] = [], xV: number[] = []; for (const v of w.cars.values()) { const d = this.near(c, v.x, v.z); if (d > (c.vrow.has(v.id) ? RV + 15 : RV)) { if (c.vrow.delete(v.id)) xV.push(v.id); continue; } const kn = c.vinfo.get(v.id); if (kn === undefined || dirty.has('V' + v.id)) { const inf: CarInfo = { id: v.id, k: v.k, col: v.col, team: v.team, seats: v.seats, cont: v.cont, ...(v.lock ? { lk: 1 } : {}) }; const s = JSON.stringify(inf); if (s !== kn) { c.vinfo.set(v.id, s); D.push(['V', v.id, inf]); } } const row = this.vRow(v), s = row.join(); if (c.vrow.get(v.id) !== s) { c.vrow.set(v.id, s); V.push(row); } }
     for (const id of c.vinfo.keys()) if (!w.cars.has(id)) { c.vinfo.delete(id); if (c.vrow.delete(id)) xV.push(id); D.push(['V', id, null]); } if (V.length) o.V = V; if (xV.length) o.xV = xV;
     if (w.thrown.length || c.last.O) put('O', w.thrown.filter((q) => this.near(c, q.x, q.z) < 110).map((q) => [q.id, q.k, r2(q.x), r2(q.y), r2(q.z)])); if (w.fires.length || w.smokes.length || c.last.F) put('F', [...w.fires.map((f) => [f.id, 0, r1(f.x), r1(f.y), r1(f.z), r1(f.r)]), ...w.smokes.map((f) => [f.id, 1, r1(f.x), r1(f.y), r1(f.z), 3.4])]);
+    if (w.dron.size || c.last.N) { put('N', [...w.dron.values()].filter((q) => q.team === a.team || this.near(c, q.x, q.z) < 150).map((q): DronRow => [q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), r2(q.pitch), (q.lamp ? DF.lamp : 0) | (q.varm ? DF.varm : 0) | (q.st === 3 ? DF.mark : 0) | (q.st === 4 ? DF.faller : 0) | (q.st === 1 || q.st === 2 ? DF.hem : 0), q.team])); if (every(3)) { const q = this.oga(c); put('H', q ? hetaPunkter(w, q) : []); } }
     // Saker i världen
     const send = (k: string, id: number, v: unknown) => { const key = k + id, s = JSON.stringify(v); if (c.ent.get(key) !== s) { c.ent.set(key, s); D.push([k, id, v]); } }; const drop = (k: string, id: number) => { if (c.ent.delete(k + id)) D.push([k, id, null]); };
     for (const key of dirty) { const k = key[0]!, id = +key.slice(1); if (k === 'P') { const p = w.pieces.get(id); if (!p) drop('P', id); else if (c.ent.has(key) || this.near(c, p.x, p.z) < RP) send('P', id, this.pInfo(id)); } else if (k === 'D') { const d = w.deps.get(id); if (!d) drop('D', id); else if (c.ent.has(key) || (this.near(c, d.x, d.z) < RD && this.depVis(c, d))) send('D', id, this.depInfo(d, d.team === a.team)); } else if (k === 'C') { const q = w.conts.get(id); if (!q || q.k === 'trunk') drop('C', id); else if (c.ent.has(key) || this.near(c, q.x, q.z) < 90) send('C', id, this.contInfo(q)); } else if ('dgtrkhl'.includes(k)) { const v = this.misc(k, id); if (v !== undefined) D.push([k, id, v]); } }

@@ -13,10 +13,10 @@ import type { World } from './world.ts';
 
 const D = { x: 0, y: 0, z: 0 };
 export const EV_NEED = 60, RAID_T = 300, WAIT_T = 20;
-const HEAT = new Set(['growlamp', 'rig', 'still', 'gen', 'dryer']);
-const inBase = (b: Base, d: DepS) => d.team === CRIME && dist2(b.x, b.z, d.x, d.z) < b.r + 6;
+export const HEAT = new Set(['growlamp', 'rig', 'still', 'gen', 'dryer']);
+export const inBase = (b: Base, d: DepS) => d.team === CRIME && dist2(b.x, b.z, d.x, d.z) < b.r + 6;
 /** Högst så här mycket kan en sorts bevis ge. Ingen sort räcker ensam. */
-const EV_CAP: Record<string, number> = { lukt: 45, värme: 45, el: 35, ljud: 25, syn: 55, vittnen: 35, tips: 30, gripanden: 36, krypto: 30 };
+const EV_CAP: Record<string, number> = { lukt: 45, värme: 45, el: 35, ljud: 25, syn: 55, vittnen: 35, tips: 30, gripanden: 36, krypto: 30, drönare: 40 };
 /** Lägger till bevis mot ett hus. Ett nybyggt hus drar nästan ingen uppmärksamhet de första minuterna. */
 /** Bevisens takt när riktiga spelare bara finns på ena sidan. Lugnt motstånd ger kriminella mer tid och poliser tydligare spår. */
 function takt(w: World): number { const c = w.players(COP).some((p) => !p.bot), k = w.players(CRIME).some((p) => !p.bot); return c === k ? 1 : (k ? [0.6, 1, 1.2] : [1.4, 1, 0.85])[w.skill] ?? 1; }

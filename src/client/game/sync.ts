@@ -6,7 +6,7 @@ import { buildSolid, type Solid } from '../../shared/world/solid.ts';
 import type { MapData } from '../../shared/world/types.ts';
 import { depShapes, pieceShapes, type Dep, type Piece } from '../../shared/sim/building.ts';
 import { carShape, type CarBody } from '../../shared/sim/drive.ts';
-import type { ActorInfo, ActorRow, CarInfo, CarRow, ContInfo, DepInfo, EcoInfo, Hint, MeRow, PieceInfo, ScoreRow, SlotRow, Snap, TeamRow, WorldRow } from '../../shared/net/proto.ts';
+import type { ActorInfo, ActorRow, CarInfo, CarRow, ContInfo, DepInfo, DronRow, EcoInfo, Hint, MeRow, PieceInfo, ScoreRow, SlotRow, Snap, TeamRow, WorldRow } from '../../shared/net/proto.ts';
 import { CF } from '../../shared/net/proto.ts';
 
 export interface Sam<R> { t: number; r: R }
@@ -19,15 +19,20 @@ export class RCar {
   s: Sam<CarRow>[] = []; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; roll = 0; vx = 0; vz = 0; steer = 0; fl = 0; hp = 100; on = false; yr = 0; shape: Shape | null = null; info: CarInfo | null = null;
   constructor(public id: number) {}
 }
+/** En drönare: i luften, på väg ner eller stående på marken. */
+export class RDron {
+  s: Sam<DronRow>[] = []; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; vx = 0; vy = 0; vz = 0; fl = 0;
+  constructor(public id: number, public team: number) {}
+}
 export type Heist = { st: number; amt: number; n?: number };
 
 export class Sync {
   m: MapData; sol: Solid; col: CollisionWorld; me: MeRow | null = null; id = 0; team = 0; T = 0; prevT = 0; paused = false; ready = false; private off = 0; private first = true; delay = 0.06; private step = 1 / 30;
   actors = new Map<number, RActor>(); cars = new Map<number, RCar>(); infos = new Map<number, ActorInfo>(); cinfo = new Map<number, CarInfo>(); pieces = new Map<number, PieceInfo>(); deps = new Map<number, DepInfo>(); conts = new Map<number, ContInfo>(); private ps = new Map<number, Shape[]>(); private ds = new Map<number, Shape[]>();
-  doors: { open: boolean; lock: boolean }[]; panes: boolean[]; nodes = new Set<number>(); scraps = new Set<number>(); heists: (Heist | null)[] = []; thrown: [number, string, number, number, number][] = []; fires: [number, number, number, number, number, number][] = [];
+  doors: { open: boolean; lock: boolean }[]; panes: boolean[]; nodes = new Set<number>(); scraps = new Set<number>(); heists: (Heist | null)[] = []; thrown: [number, string, number, number, number][] = []; fires: [number, number, number, number, number, number][] = []; dron = new Map<number, RDron>(); /** varma saker som värmebilden visar: x, y, z och styrka */ heta: number[][] = [];
   W: WorldRow = { t: 0, day: 1, hour: 12, rain: 0, wet: 0, cloud: 0.3, pts: [0, 0], over: 0, days: 3, target: 150, mode: 'match', left: 0 }; inv: SlotRow[] = []; craft: { q: [number, number, number][]; wb: number } = { q: [], wb: 0 }; cont: Snap['cont'] = 0; hint: Hint | 0 = 0; mates: TeamRow[] = []; eco: EcoInfo | null = null; score: ScoreRow[] = [];
   /** Anropas när något i världen byts ut. */
-  onPiece: (p: PieceInfo | null, id: number, old?: PieceInfo) => void = () => {}; onDep: (d: DepInfo | null, id: number, old?: DepInfo) => void = () => {}; onCont: (c: ContInfo | null, id: number) => void = () => {}; onDoor: (i: number, open: boolean, first: boolean) => void = () => {}; onPane: (i: number, broken: boolean) => void = () => {}; onNode: (kind: 't' | 'r' | 'k', id: number, gone: boolean) => void = () => {}; onHeist: (id: number, h: Heist | null, first: boolean) => void = () => {}; /** något löst på gatan har körts omkull eller rests igen */ onLos: (i: number, nere: boolean, first: boolean) => void = () => {}; onEv: (e: Record<string, unknown>) => void = () => {}; onSnap: (o: Snap) => void = () => {}; onActor: (a: RActor, gone: boolean) => void = () => {}; /** samma person i andra kläder */ onLook: (a: RActor) => void = () => {}; onCar: (c: RCar, gone: boolean) => void = () => {};
+  onPiece: (p: PieceInfo | null, id: number, old?: PieceInfo) => void = () => {}; onDep: (d: DepInfo | null, id: number, old?: DepInfo) => void = () => {}; onCont: (c: ContInfo | null, id: number) => void = () => {}; onDoor: (i: number, open: boolean, first: boolean) => void = () => {}; onPane: (i: number, broken: boolean) => void = () => {}; onNode: (kind: 't' | 'r' | 'k', id: number, gone: boolean) => void = () => {}; onHeist: (id: number, h: Heist | null, first: boolean) => void = () => {}; /** något löst på gatan har körts omkull eller rests igen */ onLos: (i: number, nere: boolean, first: boolean) => void = () => {}; onEv: (e: Record<string, unknown>) => void = () => {}; onSnap: (o: Snap) => void = () => {}; onActor: (a: RActor, gone: boolean) => void = () => {}; /** samma person i andra kläder */ onLook: (a: RActor) => void = () => {}; onCar: (c: RCar, gone: boolean) => void = () => {}; onDron: (d: RDron, gone: boolean) => void = () => {};
 
   constructor() { this.m = getMap(); this.sol = buildSolid(this.m); this.col = this.sol.col; this.doors = this.m.doors.map((d) => ({ open: false, lock: d.lock !== 'none' })); this.panes = this.m.panes.map(() => false); }
 
@@ -44,7 +49,7 @@ export class Sync {
     for (const id of o.xA ?? []) { const a = this.actors.get(id); if (a) { this.actors.delete(id); this.onActor(a, true); } }
     for (const r of o.V ?? []) { let c = this.cars.get(r[0]); if (!c) { c = new RCar(r[0]); c.info = this.cinfo.get(r[0]) ?? null; if (!c.info) continue; this.cars.set(r[0], c); c.s.push({ t: this.T, r }); this.putCar(c, r, r, 0); this.onCar(c, false); continue; } push(c.s, this.T, r, this.step); }
     for (const id of o.xV ?? []) { const c = this.cars.get(id); if (c) { this.cars.delete(id); this.onCar(c, true); } }
-    if (o.O) this.thrown = o.O; if (o.F) this.fires = o.F; if (o.W) this.W = o.W; if (o.inv) this.inv = o.inv; if (o.craft) this.craft = o.craft; if (o.cont !== undefined) this.cont = o.cont; if (o.hint !== undefined) this.hint = o.hint; if (o.team) this.mates = o.team; if (o.eco) this.eco = o.eco; if (o.score) this.score = o.score;
+    if (o.O) this.thrown = o.O; if (o.F) this.fires = o.F; if (o.N) this.flyg(o.N); if (o.H) this.heta = o.H; if (o.W) this.W = o.W; if (o.inv) this.inv = o.inv; if (o.craft) this.craft = o.craft; if (o.cont !== undefined) this.cont = o.cont; if (o.hint !== undefined) this.hint = o.hint; if (o.team) this.mates = o.team; if (o.eco) this.eco = o.eco; if (o.score) this.score = o.score;
     this.ready = true; this.onSnap(o); for (const e of o.e ?? []) this.onEv(e);
   }
 
@@ -70,9 +75,14 @@ export class Sync {
   }
   private putCar(c: RCar, p: CarRow, q: CarRow, t: number): void { const oy = c.yaw; if (Math.abs(q[1] - p[1]) + Math.abs(q[3] - p[3]) > 9) p = q; c.x = lerp(p[1], q[1], t); c.y = lerp(p[2], q[2], t); c.z = lerp(p[3], q[3], t); c.yaw = lerpAngle(p[4], q[4], t); c.pitch = lerp(p[5], q[5], t); c.roll = lerp(p[6], q[6], t); c.vx = lerp(p[7], q[7], t); c.vz = lerp(p[8], q[8], t); c.steer = lerp(p[9], q[9], t); c.fl = p[10]; c.hp = p[11]; void oy; c.on = true; }
 
+  /** Hela listan över drönare i närheten. Den som saknas har landat i någons händer eller kraschat. */
+  private flyg(L: DronRow[]): void { const kvar = new Set(L.map((r) => r[0])); for (const [id, d] of this.dron) if (!kvar.has(id)) { this.dron.delete(id); this.onDron(d, true); } for (const r of L) { const d = this.dron.get(r[0]); if (d) { push(d.s, this.T, r, this.step); continue; } const n = new RDron(r[0], r[7]), q = { t: this.T, r }; n.s.push(q); this.dron.set(r[0], n); this.putDron(n, q, q, 0); this.onDron(n, false); } }
+  private putDron(d: RDron, a: Sam<DronRow>, b: Sam<DronRow>, t: number): void { const p = a.r, q = Math.abs(b.r[1] - p[1]) + Math.abs(b.r[3] - p[3]) > 9 ? p : b.r, l = b.t - a.t; d.x = lerp(p[1], q[1], t); d.y = lerp(p[2], q[2], t); d.z = lerp(p[3], q[3], t); d.yaw = lerpAngle(p[4], q[4], t); d.pitch = lerp(p[5], q[5], t); d.fl = p[6]; if (l > 1e-3) { d.vx = (q[1] - p[1]) / l; d.vy = (q[2] - p[2]) / l; d.vz = (q[3] - p[3]) / l; } else { d.vx *= 0.9; d.vy *= 0.9; d.vz *= 0.9; } }
+
   /** Räknar fram alla lägen för den här bildrutan. */
   interpolate(dt: number, ownCar: CarBody | null): void {
     const t = this.rt(); for (const a of this.actors.values()) { if (!a.s.length) continue; const [p, q, k] = pick(a.s, t); this.put(a, p.r, q.r, k); if (t > this.T && a.s[a.s.length - 1]!.t === this.T) { const e = Math.min(0.12, t - this.T); a.x += a.vx * e; a.z += a.vz * e; } a.hit = Math.max(0, a.hit - dt * 5); }
+    for (const d of this.dron.values()) { const [p, q, k] = pick(d.s, t); this.putDron(d, p, q, k); }
     const D = this.col.dynamic; D.length = 0; for (const c of this.cars.values()) { if (!c.s.length) continue; const [p, q, k] = pick(c.s, t); const oy = c.yaw; this.putCar(c, p.r, q.r, k); if (t > this.T && c.s[c.s.length - 1]!.t === this.T) { const e = Math.min(0.12, t - this.T); c.x += c.vx * e; c.z += c.vz * e; } if (ownCar && ownCar.id === c.id) { c.x = ownCar.x; c.y = ownCar.y; c.z = ownCar.z; c.yaw = ownCar.yaw; c.pitch = ownCar.pitch; c.roll = ownCar.roll; c.vx = ownCar.vx; c.vz = ownCar.vz; c.steer = ownCar.steer; } let dy = c.yaw - oy; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (dt > 0) c.yr = lerp(c.yr, clamp(dy / dt, -5, 5), Math.min(1, dt * 12)); if (c.info) { const s = carShape({ id: c.id, k: c.info.k, x: c.x, y: c.y, z: c.z, yaw: c.yaw } as CarBody); D.push(s); } }
   }
   flag(c: RCar, f: number): boolean { return (c.fl & f) !== 0; }

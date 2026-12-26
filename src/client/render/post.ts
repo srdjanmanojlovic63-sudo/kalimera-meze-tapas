@@ -14,7 +14,7 @@ export class PostFX {
   /** Skärpedjup: avstånd i skarpt läge, marginal bakom det och oskärpans storlek (andel av bildhöjden). r = 0 stänger av. */
   dof = { focus: 3, range: 0.6, r: 0 };
   /** Speleffekter */
-  fx = { uHurt: u(0), uDown: u(0), uFlash: u(0), uVig: u(0.2), uScope: u(0), uChroma: u(0.0), uFade: u(0), uFadeCol: u(new THREE.Vector3(0, 0, 0)), uFlashbang: u(0) };
+  fx = { uHurt: u(0), uDown: u(0), uFlash: u(0), uVig: u(0.2), uScope: u(0), uChroma: u(0.0), uFade: u(0), uFadeCol: u(new THREE.Vector3(0, 0, 0)), uFlashbang: u(0), /** drönarens värmebild (0/1) och brus när signalen är svag (0–1) */ uVarm: u(0), uBrus: u(0) };
   private uInv = u(new THREE.Matrix4()); private uProj = u(new THREE.Vector4()); private uCam = u(new THREE.Vector3()); private uRes = u(new THREE.Vector2());
   private mAO; private mBlur; private mVol; private mVolB; private mDown; private mUp; private mComp; private mFin; private mDof; private mDofP; private mDofB; private uF = u(new THREE.Vector4());
 
@@ -65,14 +65,25 @@ export class PostFX {
       void main(){ vec4 p=texture2D(uT,vUv); float c0=p.a, w=c0*.5+.02; vec3 s=p.rgb*w; float a0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;
         for(int i=0;i<44;i++){ float f=sqrt((float(i)+.5)/44.), a=a0+float(i)*2.39996; vec4 t=texture2D(uT,vUv+vec2(cos(a)*uF.w,sin(a))*f*uF.z*max(c0,.35)); float k=t.a*smoothstep(f-.25,f,t.a+.12)*(1.+.12*max(t.r,max(t.g,t.b))); s+=t.rgb*k; w+=k; } gl_FragColor=vec4(s/w,c0); }`);
     this.mDofB = fs({ uT: u(null), uD: u(new THREE.Vector2()) }, 'uniform sampler2D uT; uniform vec2 uD; void main(){ vec4 s=texture2D(uT,vUv)*4.; for(int i=0;i<4;i++){ vec2 a=i<2?vec2(float(i)*2.-1.,0.):vec2(0.,float(i)*2.-5.); vec2 b=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.); s+=texture2D(uT,vUv+a*uD)*2.+texture2D(uT,vUv+b*uD); } gl_FragColor=s/16.; }');
-    this.mComp = fs({ uDof: u(null), uDepth: u(null), uP: this.uProj, uF: this.uF, uT: u(null), uAO: u(null), uVol: u(null), uBloom: u(null), uOn: u(new THREE.Vector3(1, 1, 1)), uTime: G.uTime, uExp: GRADE.exposure, uSat: GRADE.sat, uTint: GRADE.tint, uNight: G.uNight, ...this.fx, uAsp: u(1) }, /* glsl */ `
-      uniform sampler2D uT,uAO,uVol,uBloom,uDof,uDepth; uniform vec4 uP,uF; uniform vec3 uOn,uTint,uFadeCol; uniform float uTime,uExp,uSat,uHurt,uDown,uFlash,uVig,uAsp,uNight,uFade,uFlashbang,uScope,uChroma;
+    this.mComp = fs({ uDof: u(null), uDepth: u(null), uP: this.uProj, uInv: this.uInv, uF: this.uF, uT: u(null), uAO: u(null), uVol: u(null), uBloom: u(null), uOn: u(new THREE.Vector3(1, 1, 1)), uTime: G.uTime, uExp: GRADE.exposure, uSat: GRADE.sat, uTint: GRADE.tint, uNight: G.uNight, ...this.fx, uAsp: u(1) }, /* glsl */ `
+      uniform sampler2D uT,uAO,uVol,uBloom,uDof,uDepth; uniform vec4 uP,uF; uniform vec3 uOn,uTint,uFadeCol; uniform float uTime,uExp,uSat,uHurt,uDown,uFlash,uVig,uAsp,uNight,uFade,uFlashbang,uScope,uChroma,uVarm,uBrus; uniform mat4 uInv;
+      float slump(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      // ---- Värmebilden: världen är kall och lila, det som är varmt skrivs som ett orimligt starkt rött och lyser gult och vitt ----
+      vec3 farg(float t){ return t<.2?mix(vec3(.016,.012,.075),vec3(.20,.05,.40),t/.2):t<.45?mix(vec3(.20,.05,.40),vec3(.76,.12,.42),(t-.2)/.25):t<.68?mix(vec3(.76,.12,.42),vec3(1.,.46,.10),(t-.45)/.23):t<.88?mix(vec3(1.,.46,.10),vec3(1.,.86,.34),(t-.68)/.2):mix(vec3(1.,.86,.34),vec3(1.,1.,.94),min((t-.88)/.12,1.)); }
+      vec3 plats(vec2 p){ vec2 S=vec2(textureSize(uDepth,0)); p=(floor(p*S+.02)+.5)/S; float z=uP.w/(texture2D(uDepth,p).r*2.-1.+uP.z); return vec3((p*2.-1.)*uP.xy*z,-z); }
+      float het(vec3 h){ return max(h.r-3.*max(h.g,h.b),0.); }
+      vec3 varme(vec2 uv,vec3 h){
+        vec2 px=1./vec2(textureSize(uDepth,0)); vec3 p=plats(uv); float z=-p.z, t=.045+.03*uv.y;
+        if(z<900.){ vec3 r=plats(uv+vec2(px.x,0.)),l=plats(uv-vec2(px.x,0.)),o=plats(uv+vec2(0.,px.y)),n=plats(uv-vec2(0.,px.y)); vec3 dx=abs(r.z-p.z)<abs(p.z-l.z)?r-p:p-l, dy=abs(o.z-p.z)<abs(p.z-n.z)?o-p:p-n; vec3 N=normalize(mat3(uInv)*cross(dx,dy)); float L=dot(h,vec3(.3,.59,.11))*uExp;
+          t=.150+.055*N.y+.045*dot(N,vec3(.62,0.,.78))+.16*min(L/(.35+L),1.)*(1.-.45*uNight); if(uOn.x>.5) t*=.45+.55*texture2D(uAO,uv).r; t=mix(t,.075,smoothstep(30.,230.,z)); }
+        float q=het(h)/300.; t=mix(t,.50+.50*min(q,1.),smoothstep(.05,.32,q)); if(uOn.z>.5){ float g=het(texture2D(uBloom,uv).rgb); t+=.30*g/(g+6.)*(1.-smoothstep(.05,.4,q)); }
+        t+=(slump(gl_FragCoord.xy+fract(uTime*7.3)*311.)-.5)*.022+(slump(vec2(gl_FragCoord.x,7.))-.5)*.010; return farg(clamp(t,0.,1.)); }
       vec3 film(vec3 x){ // mjuk filmkurva som behåller mättnad i högdagrar
         x=max(x,0.); vec3 a=x*(x*2.35+.06), b=x*(x*2.18+.62)+.14; return clamp(a/b,0.,1.); }
       void main(){
-        vec2 q=vUv-.5; float r2=dot(q*vec2(uAsp,1.),q*vec2(uAsp,1.)); vec2 uv=vUv;
+        vec2 q=vUv-.5; float r2=dot(q*vec2(uAsp,1.),q*vec2(uAsp,1.)); vec2 uv=vUv; float br=uBrus*uBrus, rad=floor(vUv.y*110.), tik=floor(fract(uTime*.05)*480.); if(uBrus>.04) uv.x+=(slump(vec2(rad,tik))-.5)*.10*br*step(1.-.55*uBrus,slump(vec2(floor(vUv.y*17.),tik+9.)));
         float ca=uChroma+uHurt*.004+uDown*.003; vec3 c=texture2D(uT,uv).rgb; if(ca>.0002){ vec2 o=q*r2*ca*6.; c.r=texture2D(uT,uv+o).r; c.b=texture2D(uT,uv-o).b; }
-        if(uF.z>0.){ float z=uP.w/(texture2D(uDepth,uv).r*2.-1.+uP.z); c=mix(c,texture2D(uDof,uv).rgb,smoothstep(.03,.30,smoothstep(0.,1.,(z-uF.x-uF.y)/(uF.x*1.3+1.5)))); }
+        vec3 h0=c; if(uF.z>0.){ float z=uP.w/(texture2D(uDepth,uv).r*2.-1.+uP.z); c=mix(c,texture2D(uDof,uv).rgb,smoothstep(.03,.30,smoothstep(0.,1.,(z-uF.x-uF.y)/(uF.x*1.3+1.5)))); }
         if(uOn.x>.5){ float ao=texture2D(uAO,uv).r; float l=max(c.r,max(c.g,c.b)); ao=mix(ao,1.,smoothstep(.9,3.5,l)); c*=mix(vec3(ao),vec3(1.),vec3(.10,.05,.0)*(1.-ao)); }
         if(uOn.y>.5) c+=texture2D(uVol,uv).rgb;
         if(uOn.z>.5) c+=texture2D(uBloom,uv).rgb*mix(.045,.085,uNight);
@@ -83,7 +94,8 @@ export class PostFX {
         // Delad toning: kalla skuggor, varma högdagrar
         c+=mix(vec3(-.006,.002,.018),vec3(.016,.006,-.012),smoothstep(.12,.72,L))*(.6+.6*uNight);
         c=mix(c,c*c*(3.-2.*c),.34);
-        c=pow(clamp(c,0.,1.),vec3(1./2.2));
+        c=pow(clamp(c,0.,1.),vec3(1./2.2)); if(uVarm>.5) c=varme(uv,h0);
+        if(uBrus>0.){ float s=slump(gl_FragCoord.xy*.5+vec2(tik*3.1,tik*7.7)), bnd=smoothstep(.10,.0,abs(fract(vUv.y+uTime*.31)-.5)); c*=1.-.05*step(.5,fract(gl_FragCoord.y*.25)); c=mix(c,vec3(.12+.75*s),clamp(br*(.72+.5*bnd),0.,.94)); }
         float vg=smoothstep(.45,2.5,r2*2.); c*=1.-vg*uVig*mix(.5,1.,uNight);
         c=mix(c,vec3(.55,.015,.02)*(.35+.65*vg)+c*.45,clamp(uHurt*smoothstep(.05,.62,r2+uHurt*.12),0.,1.)*.85);
         c=mix(c,vec3(1.),clamp(uFlash+uFlashbang,0.,1.)); c=mix(c,uFadeCol,uFade);
