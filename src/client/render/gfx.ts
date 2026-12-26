@@ -18,7 +18,7 @@ import { Byten } from './byten.ts';
 import { glassMaterial } from './materials.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
-export interface DynLight { x: number; y: number; z: number; r: number; c: [number, number, number]; dir?: [number, number, number]; cos?: number; pri?: number; /** hur mycket den syns i dis, rök och regn: 1 = som vanligt */ dis?: number; /** lampa i ett hus: sakens id. Ljuset stannar vid husets väggar och golv */ hus?: number; /** lyser bara neråt */ ned?: boolean }
+export interface DynLight { x: number; y: number; z: number; r: number; c: [number, number, number]; dir?: [number, number, number]; cos?: number; pri?: number; /** hur mycket den syns i dis, rök och regn: 1 = som vanligt */ dis?: number; /** lampa i ett hus: sakens id. Ljuset stannar vid husets väggar och golv */ hus?: number; /** lyser bara neråt */ ned?: boolean; /** strålkastare som når långt: avtar långsammare */ lang?: boolean }
 interface QSet { shadow: number; dist: number; msaa: number; ao: boolean; vol: boolean; refl: number; grass: number; tex: number; lod: number; low: number; scale: number }
 export const QUALITY: Record<Quality, QSet> = {
   low: { shadow: 2048, dist: 0.7, msaa: 0, ao: false, vol: false, refl: 0, grass: 16, tex: 256, lod: 45, low: 1, scale: 0.8 },
@@ -83,7 +83,7 @@ export class Gfx {
   }
   private pickLights(): void {
     const p = this.cam.position; const l = this.lights.map((x) => ({ x, k: (x.pri ?? 0) * 100 + (x.c[0] + x.c[1] + x.c[2]) * x.r / (1 + Math.max(0, Math.hypot(x.x - p.x, x.y - p.y, x.z - p.z) - x.r * 0.5) ** 1.5) })).sort((a, b) => b.k - a.k).slice(0, MAX_DL);
-    G.uDLn.value = l.length; l.forEach(({ x }, i) => { const hem = x.hus !== undefined && (!x.dir || x.ned), R = hem ? x.r / INNE : x.r, k = x.hus === undefined ? -1 : this.lampor.lager(x.hus, x.x, x.y, x.z, R, !!x.ned), p = k === -2 ? 0 : 1; G.uDLp.value[i]!.set(x.x, x.y, x.z, k < 0 ? x.r : R); G.uDLs.value[i] = k < 0 ? -1 : k + (hem ? (this.lampor.ute(k) ? 300 : x.ned ? 200 : 100) : 0); G.uDLc.value[i]!.set(x.c[0] * p, x.c[1] * p, x.c[2] * p, 1 - (x.dis ?? 1)); if (x.dir) { const n = Math.hypot(...x.dir) || 1; G.uDLd.value[i]!.set(x.dir[0] / n, x.dir[1] / n, x.dir[2] / n, x.cos ?? 0.85); } else G.uDLd.value[i]!.set(0, 0, 0, -2); });
+    G.uDLn.value = l.length; l.forEach(({ x }, i) => { const hem = x.hus !== undefined && (!x.dir || x.ned), R = hem ? x.r / INNE : x.r, k = x.hus === undefined ? -1 : this.lampor.lager(x.hus, x.x, x.y, x.z, R, !!x.ned), p = k === -2 ? 0 : 1; G.uDLp.value[i]!.set(x.x, x.y, x.z, k < 0 ? x.r : R); G.uDLs.value[i] = k < 0 ? (x.lang ? -2 : -1) : k + (hem ? (this.lampor.ute(k) ? 300 : x.ned ? 200 : 100) : 0); G.uDLc.value[i]!.set(x.c[0] * p, x.c[1] * p, x.c[2] * p, 1 - (x.dis ?? 1)); if (x.dir) { const n = Math.hypot(...x.dir) || 1; G.uDLd.value[i]!.set(x.dir[0] / n, x.dir[1] / n, x.dir[2] / n, x.cos ?? 0.85); } else G.uDLd.value[i]!.set(0, 0, 0, -2); });
   }
   private reflect(): void {
     const c = this.cam, f = c.getWorldDirection(new THREE.Vector3()); /* havet syns bara om blicken når söderut */ const hav = c.position.z > 120 && f.z > -Math.sin(Math.min(1.5, Math.atan(Math.tan((c.fov * Math.PI) / 360) * Math.hypot(1, c.aspect)))) * 1.02, on = !!this.rRT && (G.uWet.value > 0.02 || hav); G.uReflOn.value = on ? 1 : 0; if (!on || this.cam.position.y < 0.05) { G.uReflOn.value = 0; return; }

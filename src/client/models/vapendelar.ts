@@ -2,7 +2,7 @@
  * Vapendelarnas modeller: sikten, mynningar, magasin, lampor, lasrar och grepp, och var på varje vapen de sitter.
  * Samma rymd som vapnen i items.ts: +z framåt (mynningen), +y upp, +x åt vänster.
  */
-import { delarna, vapen, type DelDef, type Plats } from '../../shared/data/delar.ts';
+import { delarna, slackt, vapen, type DelDef, type Plats } from '../../shared/data/delar.ts';
 import type { Geo } from '../render/geo.ts';
 import type { Hold } from './items.ts';
 
@@ -67,9 +67,9 @@ export function lampan(g: Geo, on = false): void {
   if (on) g.m({ c: 0xfff3d6, e: 10 }); else g.m({ c: 0xdfe8ec, r: 0.06, e: 0.25 }); rod(g, 0, y, 0.0450, 0.0468, 0.0149, 0.0149, 16);
 }
 /** Lasersikte som hänger under fästet. */
-export function lasern(g: Geo): void {
+export function lasern(g: Geo, tand = true): void {
   const y = LASER_L[0]; g.m({ c: KO, r: 0.45 }); S(g, () => g.extrude([[-0.0250, 0], [0.0190, 0], [0.0250, -0.0060], [0.0250, -0.0225], [0.0210, -0.0262], [-0.0210, -0.0262], [-0.0250, -0.0220]], 0.0270, 0.0030)); g.m({ c: SV, r: 0.5 }); for (let i = 0; i < 3; i++) for (const s of [1, -1]) g.box(0.0014, 0.0130, 0.0035, 0.0004, { c: true, x: s * 0.0136, y: -0.0125, z: -0.0175 + i * 0.0062 }); g.m({ c: YE, r: 0.5 }); S(g, () => g.extrude([[0.0045, -0.0175], [0.0170, -0.0175], [0.01075, -0.0068]], 0.0284, 0.0003)); g.m({ c: SV, r: 0.5 }); for (const s of [1, -1]) { g.box(0.0004, 0.0044, 0.0013, 0, { c: true, x: s * 0.01435, y: -0.0126, z: 0.01075 }); g.box(0.0004, 0.0012, 0.0013, 0, { c: true, x: s * 0.01435, y: -0.0160, z: 0.01075 }); }
-  g.m({ c: ST, m: true, r: 0.28 }); svarv(g, 0, y, 0.0245, [[0.0084, 0], [0.0080, 0.0035], [0.0058, 0.0040]], 14); g.m({ c: 0xff2a1e, e: 7 }); rod(g, 0, y, 0.0255, 0.0276, 0.0056, 0.0056, 12); g.m({ c: OR, r: 0.6 }); g.box(0.0120, 0.0080, 0.0030, 0.0008, { c: true, y: -0.0130, z: -0.0262 });
+  g.m({ c: ST, m: true, r: 0.28 }); svarv(g, 0, y, 0.0245, [[0.0084, 0], [0.0080, 0.0035], [0.0058, 0.0040]], 14); g.m(tand ? { c: 0xff2a1e, e: 7 } : { c: 0x5a1512, r: 0.2 }); rod(g, 0, y, 0.0255, 0.0276, 0.0056, 0.0056, 12); g.m({ c: OR, r: 0.6 }); g.box(0.0120, 0.0080, 0.0030, 0.0008, { c: true, y: -0.0130, z: -0.0262 });
 }
 /** Främre grepp med fingerspår. */
 export function greppet(g: Geo): void {
@@ -108,7 +108,7 @@ export function ritaDelar(g: Geo, k: string, m: string | undefined, on = false):
   for (const d of L) {
     if (d.p === 'sikte' && F.s) { const [y, z, s, sk] = F.s; if (sk) skena(g, y, z, sk); g.push().t(0, y + (sk ? SKENA : 0), z); if (d.k === 'kikare') kik(g, k === 'revolver' ? 0.84 : 1); else prick(g, s); g.pop(); }
     else if (d.p === 'pipa' && F.p) { const [y, z, r, l, w] = F.p; if (k === 'pistol') { g.m({ c: ST, m: true, r: 0.3 }); rod(g, 0, y, 0.132, z + 0.002, 0.0086, 0.0086, 12); } for (const x of w ? [w, -w] : [0]) { g.push().t(x, y, z); if (d.k === 'dampare') damp(g, r, l); else if (d.k === 'broms') brom(g, k === 'pistol' ? 0.0125 : k === 'revolver' ? 0.0150 : k === 'hunter' ? 0.0128 : k === 'smg' ? 0.0128 : 0.0158); else chok(g, r); g.pop(); } }
-    else if (d.p === 'mag') magasin(g, k); else if (d.p === 'under') { const q = d.k === 'grepp' ? F.h : F.u; if (!q) continue; g.push().t(0, q[0], q[1]); if (d.k === 'vlampa') lampan(g, on); else if (d.k === 'laser') lasern(g); else greppet(g); g.pop(); }
+    else if (d.p === 'mag') magasin(g, k); else if (d.p === 'under') { const q = d.k === 'grepp' ? F.h : F.u; if (!q) continue; g.push().t(0, q[0], q[1]); if (d.k === 'vlampa') lampan(g, on); else if (d.k === 'laser') lasern(g, !slackt(m)); else greppet(g); g.pop(); }
   }
 }
 /** Greppet om vapnet med delarna på: siktlinjen höjs, mynningen flyttar fram och vänster hand tar det främre greppet. */

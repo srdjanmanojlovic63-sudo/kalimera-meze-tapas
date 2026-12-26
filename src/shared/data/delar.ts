@@ -28,24 +28,30 @@ const BOK: Record<string, DelDef> = Object.fromEntries(lista.map((d) => [d.c, d]
 export const STORT: Record<string, number> = { pistol: 22, smg: 45, pump: 12, rifle: 45, hunter: 8 };
 
 /** Delarna i en kod. Okända bokstäver hoppas över. */
-export function delarna(m?: string): DelDef[] { const o: DelDef[] = []; if (m) for (const c of m.split(':')[0]!) { const d = BOK[c]; if (d && !o.some((q) => q.p === d.p)) o.push(d); } return o; }
+export function delarna(m?: string): DelDef[] { const o: DelDef[] = []; if (m) for (const c of m.split(':')[0]!) { const d = BOK[c === 'L' ? 'l' : c]; if (d && !o.some((q) => q.p === d.p)) o.push(d); } return o; }
 /** Ytan på vapnet, om den är något annat än den vanliga. */
 export const yta = (m?: string): string => m?.split(':')[1] ?? '';
+/** En släckt laser står med stor bokstav: "rdL". */
+export const slackt = (m?: string): boolean => !!m && m.split(':')[0]!.includes('L');
+/** Tänder eller släcker lasern i koden. */
+export function vaxla(m: string): string { const [d, ...y] = m.split(':'); return [d!.replace(/l/i, (c) => (c === 'l' ? 'L' : 'l')), ...y].join(':'); }
+/** Samma delar på vapnet, oavsett om lasern är tänd? */
+export const likaDelar = (a = '', b = ''): boolean => a === b || a.toLowerCase() === b.toLowerCase();
 /** Koden för delarna, alltid i samma ordning. */
-export function koda(l: DelDef[], y = ''): string | undefined { const s = PLATSER.map((p) => l.find((q) => q.p === p)?.c ?? '').join(''); return s || y ? s + (y ? ':' + y : '') : undefined; }
+export function koda(l: DelDef[], y = '', av = false): string | undefined { const s = PLATSER.map((p) => { const c = l.find((q) => q.p === p)?.c ?? ''; return av && c === 'l' ? 'L' : c; }).join(''); return s || y ? s + (y ? ':' + y : '') : undefined; }
 export const passar = (gun: string, del: string): boolean => !!DELAR[del]?.till.includes(gun);
 /** Har vapnet någon plats av den här sorten? */
 export const harPlats = (gun: string, p: Plats): boolean => lista.some((d) => d.p === p && d.till.includes(gun));
 
 /** Ett vapen så som det skjuter med sina delar på. */
-export interface Vapen extends GunDef { k: string; delar: DelDef[]; tyst: boolean; broms: boolean; /** 1 = röd prick, 2 = kikarsikte */ optik: 0 | 1 | 2; /** bildvinkeln i kikarsiktet */ kik: number; laser: boolean; lampa: boolean }
+export interface Vapen extends GunDef { k: string; delar: DelDef[]; tyst: boolean; broms: boolean; /** 1 = röd prick, 2 = kikarsikte */ optik: 0 | 1 | 2; /** bildvinkeln i kikarsiktet */ kik: number; /** tänd laser */ laser: boolean; /** det sitter en laser på men den är släckt */ slackt: boolean; lampa: boolean }
 const minne = new Map<string, Vapen>();
 /** Räknar ut vapnet. Ger inget om k inte är ett skjutvapen. */
 export function vapen(k: string, m?: string): Vapen | undefined {
   const id = m ? k + '#' + m : k, hit = minne.get(id); if (hit) return hit; const g = GUNS[k]; if (!g) return undefined;
-  const L = delarna(m).filter((d) => d.till.includes(k)), har = (q: string) => L.some((d) => d.k === q), hagel = g.pellets > 1; const v: Vapen = { ...g, k, delar: L, tyst: har('dampare'), broms: har('broms'), optik: har('kikare') || k === 'hunter' ? 2 : har('rodpunkt') ? 1 : 0, kik: k === 'hunter' ? 13.5 : 20, laser: har('laser'), lampa: har('vlampa') };
+  const L = delarna(m).filter((d) => d.till.includes(k)), har = (q: string) => L.some((d) => d.k === q), hagel = g.pellets > 1; const v: Vapen = { ...g, k, delar: L, tyst: har('dampare'), broms: har('broms'), optik: har('kikare') || k === 'hunter' ? 2 : har('rodpunkt') ? 1 : 0, kik: k === 'hunter' ? 13.5 : 20, laser: har('laser') && !slackt(m), slackt: har('laser') && slackt(m), lampa: har('vlampa') };
   for (const d of L) {
-    const q = d.v; /* ett sikte samlar inte haglen, det gör bara en choke */ const sprid = (f = 1) => (hagel && d.p !== 'pipa' ? 1 - (1 - f) * 0.35 : f);
+    if (d.k === 'laser' && v.slackt) continue; const q = d.v; /* ett sikte samlar inte haglen, det gör bara en choke */ const sprid = (f = 1) => (hagel && d.p !== 'pipa' ? 1 - (1 - f) * 0.35 : f);
     v.dmg *= q.dmg ?? 1; v.r0 *= q.r ?? 1; v.r1 *= q.r ?? 1; v.hip *= sprid(q.hip); v.ads *= sprid(q.ads); v.adsT *= q.adsT ?? 1; v.fov *= q.fov ?? 1; v.rv *= q.rek ?? 1; v.rh *= q.rek ?? 1; v.kick *= q.rek ?? 1; v.draw *= q.draw ?? 1; v.loud *= q.loud ?? 1; if (!g.shell) v.reload *= q.reload ?? 1;
     if (d.p === 'mag') v.mag = STORT[k] ?? v.mag;
   }

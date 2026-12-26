@@ -15,8 +15,8 @@ const RADER: Rad[] = [
   { n: 'Skada', v: (g) => g.dmg * g.pellets, s: (v, g) => (g.pellets > 1 ? `${g.pellets} × ${tal(g.dmg, g.dmg % 1 ? 1 : 0)}` : tal(v, v % 1 ? 1 : 0)), b: 1 },
   { n: 'Magasin', v: (g) => g.mag, s: (v) => `${v} skott`, b: 1 },
   { n: 'Räckvidd', v: (g) => g.r0, s: (v) => `${Math.round(v)} m`, b: 1 },
-  { n: 'Spridning, siktat', v: (g) => cm(g.ads), s: (v) => `${v < 9.5 ? tal(v) : Math.round(v)} cm`, b: -1 },
-  { n: 'Spridning, höften', v: (g) => cm(g.hip), s: (v) => `${Math.round(v)} cm`, b: -1 },
+  { n: 'Spridning', v: (g) => cm(g.ads), s: (v) => `${v < 9.5 ? tal(v) : Math.round(v)} cm`, b: -1 },
+  { n: 'Från höften', v: (g) => cm(g.hip), s: (v) => `${Math.round(v)} cm`, b: -1 },
   { n: 'Rekyl', v: (g) => g.rv * 57.3, s: (v) => `${tal(v)}°`, b: -1 },
   { n: 'Tid att ladda om', v: (g) => g.reload * (g.shell ? g.mag : 1), s: (v) => `${tal(v)} s`, b: -1 },
   { n: 'Hörs på håll', v: (g) => g.loud, s: (v) => `${Math.round(v)} m`, b: -1 },
@@ -57,7 +57,7 @@ export class VapenRuta {
   /** Sätter delen i ruta (A, i) på vapnet som visas. */
   pa(A: number, i: number): void { if (!this.mal) return; this.g.cmd('mv', A, i, this.mal.A, this.mal.i, 0); this.g.sfx.ui('slot'); }
   /** Vad som passar på en tom plats, till rutan vid pekaren. */
-  tips(i: number): HTMLElement[] { const q = this.rad(this.mal), p = PLATSER[i]; if (!q || !p) return []; const L = Object.values(DELAR).filter((d) => d.p === p && passar(q[0], d.k)).map((d) => itemName(d.k)); return [h('b', '', PLATSNAMN[p]), h('p', '', 'Här passar: ' + L.join(', ') + '.'), h('p', '', this.g.s.team === 2 ? 'Delar köps i vapenskåpet på stationen.' : 'Delar görs vid en arbetsbänk, köps i Tallmo eller hittas i lådor och på poliser.')]; }
+  tips(i: number): HTMLElement[] { const q = this.rad(this.mal), p = PLATSER[i]; if (!q || !p) return []; const L = Object.values(DELAR).filter((d) => d.p === p && passar(q[0], d.k)).map((d) => itemName(d.k)); return [h('b', '', PLATSNAMN[p]), h('p', '', 'Här passar: ' + L.join(', ') + '.'), h('p', '', this.g.s.team === 2 ? 'Delar köps i vapenskåpet på stationen.' : 'Delar görs vid en arbetsbänk, köps i byarna eller hittas i lådor och på poliser.')]; }
 
   /** prova = delen man pekar på eller drar: siffrorna visar vad den skulle göra. */
   frame(prova: string): void {
@@ -66,7 +66,7 @@ export class VapenRuta {
     const nu = vapen(q[0], q[3])!, bas = vapen(q[0])!, ny = kan ? vapen(q[0], koda([...L.filter((x) => x.p !== D!.p), D!], yta(q[3])))! : null; txt(this.namn, itemName(q[0])); txt(this.und, `${q[2] ?? 0} av ${nu.mag} skott`);
     const nk = ihop(q[0], q[3]), W = 1000, Hp = Math.round((W * BH) / BB), u = foto(nk, W, Hp, false); if (u && this.bild.src !== u) this.bild.src = u; const F = fasten(q[0], q[3]);
     for (const p of this.pl) { const har = harPlats(q[0], p.p), d = L.find((x) => x.p === p.p); vis(p.el, har); p.lin.style.display = p.rng.style.display = har ? '' : 'none'; if (!har) continue; setIcon(p.ic, d ? d.k : ''); cls(p.el, 'full', !!d); cls(p.el, 'pass', kan && D!.p === p.p); const f = fotoPunkt(nk, W, Hp, F[p.p][0], F[p.p][1]), X = (B - BB) / 2 + f[0] * BB, Y = BY + f[1] * BH, ned = VAR[p.p][1] > 0, x0 = Math.max(p.x + 0.5, Math.min(p.x + RUTA - 0.5, X)), y0 = ned ? p.y : p.y + RUTA, y1 = ned ? Math.max(Y + 1, y0 - 1.5) : Math.min(Y - 1, y0 + 1.5); p.lin.setAttribute('d', `M${x0} ${y0}L${x0} ${y1}L${X} ${Y}`); p.rng.setAttribute('cx', String(X)); p.rng.setAttribute('cy', String(Y)); cls(p.lin as never, 'pass', kan && D!.p === p.p); cls(p.lin as never, 'full', !!d); cls(p.rng as never, 'full', !!d); cls(p.rng as never, 'pass', kan && D!.p === p.p); }
-    RADER.forEach((r, i) => { const R = this.rader[i]!, a = ny ? nu : bas, b = ny ?? nu, va = r.v(a), vb = r.v(b), sa = stapel(i, va), sb = stapel(i, vb), lika = Math.abs(va - vb) < 1e-6, bra = (vb - va) * r.b > 0; R.a.style.width = Math.min(sa, sb) * 100 + '%'; R.d.style.left = Math.min(sa, sb) * 100 + '%'; R.d.style.width = Math.abs(sa - sb) * 100 + '%'; R.d.className = 'd ' + (bra ? 'g' : 'b'); R.m.style.left = sa * 100 + '%'; vis(R.m, !lika); set(R.v, ny && !lika ? h('small', '', r.s(va, a) + ' ') : null, r.s(vb, b)); R.v.className = 'num ' + (lika ? '' : bra ? 'good' : 'bad'); });
-    txt(this.tomt, m.A ? 'Vapnet ligger i lådan. Delar går att byta ändå.' : L.length ? '' : 'Dra en del hit eller klicka på en tom plats.'); vis(this.tomt, !!this.tomt.textContent);
+    RADER.forEach((r, i) => { const R = this.rader[i]!, a = ny ? nu : bas, b = ny ?? nu, va = r.v(a), vb = r.v(b), sa = stapel(i, va), sb = stapel(i, vb), lika = Math.abs(va - vb) < 1e-6, bra = (vb - va) * r.b > 0; R.a.style.width = Math.min(sa, sb) * 100 + '%'; R.d.style.left = Math.min(sa, sb) * 100 + '%'; R.d.style.width = Math.abs(sa - sb) * 100 + '%'; R.d.className = 'd ' + (bra ? 'upp' : 'ner'); R.m.style.left = sa * 100 + '%'; vis(R.m, !lika); set(R.v, ny && !lika ? h('small', '', r.s(va, a) + ' ') : null, r.s(vb, b)); R.v.className = 'num ' + (lika ? '' : bra ? 'good' : 'bad'); });
+    txt(this.tomt, L.length ? 'Klicka på en del för att ta av den.' : 'Dra en del hit eller klicka på en tom plats.');
   }
 }

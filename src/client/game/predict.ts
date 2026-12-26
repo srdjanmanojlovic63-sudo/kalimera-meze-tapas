@@ -1,7 +1,7 @@
 /** Den egna spelaren svarar direkt på knapparna: samma rörelsekod som servern, som rättas till när svaret kommer. */
 import { clamp } from '../../shared/math.ts';
 import { GUNS, ITEMS, MELEE } from '../../shared/data/items.ts';
-import { vapen, type Vapen } from '../../shared/data/delar.ts';
+import { likaDelar, vapen, type Vapen } from '../../shared/data/delar.ts';
 import { DEPLOY } from '../../shared/data/build.ts';
 import { groundKindAt } from '../../shared/world/map.ts';
 import { stepCar, type CarBody, type CarImpact } from '../../shared/sim/drive.ts';
@@ -58,7 +58,7 @@ export class Predict {
   /** Skott kvar i magasinet, inklusive sådana servern inte hunnit räkna bort. */
   mag(): number { const s = this.slot(); return Math.max(0, (s?.[2] ?? 0) - this.shots.length); }
   count(k: string): number { let n = 0; for (const s of this.s.inv) if (s && s[0] === k) n += s[1]; return n; }
-  setHeld(): void { const q = this.slot(), k = q?.[0] ?? '', m = (GUNS[k] && q?.[3]) || ''; if (k === this.k && m === this.m) return; const samma = k === this.k; this.k = k; this.m = m; this.v = vapen(k, m); this.ads = 0; this.rel = 0; if (samma) { /* en del skruvades på eller av */ this.draw = Math.max(this.draw, 0.35); return; } this.draw = this.v?.draw ?? 0.3; this.spread = 0; this.shots = []; }
+  setHeld(): void { const q = this.slot(), k = q?.[0] ?? '', m = (GUNS[k] && q?.[3]) || ''; if (k === this.k && m === this.m) return; const samma = k === this.k, bara = samma && likaDelar(m, this.m); this.k = k; this.m = m; this.v = vapen(k, m); /* bara lasern tändes eller släcktes */ if (bara) return; this.ads = 0; this.rel = 0; if (samma) { /* en del skruvades på eller av */ this.draw = Math.max(this.draw, 0.35); return; } this.draw = this.v?.draw ?? 0.3; this.spread = 0; this.shots = []; }
 
   /** Kör fram simuleringen. make() anropas en gång per steg och ger knapparna. */
   update(dt: number, make: () => Input, send: (i: Input) => void): void {

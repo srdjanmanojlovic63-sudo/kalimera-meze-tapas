@@ -60,7 +60,7 @@ export const G = {
   uDLp: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
   uDLc: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
   uDLd: u(Array.from({ length: MAX_DL }, () => new THREE.Vector4())),
-  uDLs: u<number[]>(new Array(MAX_DL).fill(-1)),  // lagret i uLampS, -1 = ljuset går genom allt. +100 = lampa i ett hus, +200 = taklampa
+  uDLs: u<number[]>(new Array(MAX_DL).fill(-1)),  // lagret i uLampS, -1 = ljuset går genom allt, -2 = samma men det räcker längre (vapenlampa). +100 = lampa i ett hus, +200 = taklampa
   uLampS: u<THREE.Texture | null>(null),   // lampornas rum: hur långt ljuset når åt varje håll
   uAurora: u(0),
 };
@@ -104,7 +104,7 @@ float rum(int i, vec3 d, float dl, out float fri){
 float rum(int i, vec3 d, float dl){ float f; return rum(i,d,dl,f); }
 /* Husets lampor når längre på natten där ljuset faller ut ur huset (ute = 1) än inne i rummet. Räckvidd inne, och hur starkt det lyser på avståndet. */
 float inne(int i){ return uDLp[i].w*(uDLs[i]>99.?${INNE}:1.); }
-float avtag(int i, float d2, float ute){ float r=inne(i), a=max(1.-d2/(r*r),0.); a=a*a/(1.+d2*.18); if(ute>0.){ float R=uDLp[i].w, b=max(1.-d2/(R*R),0.); a=mix(a,b*b*2.6/(1.+d2*.05),ute); } return a; }
+float avtag(int i, float d2, float ute){ float r=inne(i), a=max(1.-d2/(r*r),0.); a=a*a/(1.+d2*(uDLs[i]<-1.5?.013:.18)); if(ute>0.){ float R=uDLp[i].w, b=max(1.-d2/(R*R),0.); a=mix(a,b*b*2.6/(1.+d2*.05),ute); } return a; }
 /* En taklampa lyser neråt i en bred kägla. Ljuset som faller ut genom ett fönster når ända upp till lampans höjd. */
 float kagla(int i, vec3 d, float ute, float m){ vec4 l=uDLd[i]; if(l.w<-1.5) return 1.; float c=dot(-d,l.xyz); return mix(smoothstep(l.w,mix(l.w,1.,m),c),smoothstep(-.02,.14,c),ute); }
 

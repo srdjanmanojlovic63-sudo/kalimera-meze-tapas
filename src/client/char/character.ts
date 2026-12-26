@@ -46,6 +46,8 @@ export class Character {
   animate(): void { this.rig.update(this.pose); this.rig.write(this.fig.bones); this.group.rotation.y = this.rig.yaw + Math.PI; const p = this.pose; const off = p.hands || p.cuffs || p.seat === 1 || p.seat === 3 || p.st || p.emote || p.phone || p.swim || p.climb > 0; if (this.k) { this.item.visible = !off && hasModel(this.k); const h = holdOf(this.k); if ((p.act === 'work' || p.act === 'kneel') && h.t !== 'long' && this.k !== 'can' && this.k !== 'wire') this.item.visible = false; } this.item.matrix.copy(this.rig.wm); this.item.matrixWorldNeedsUpdate = true; }
   private lyser = false; private lin: [number, number, 0 | 1] | null = null;
   /** Linsen på vapnets lampa eller laser. Ger 0 om inget sitter där, 1 för lampa och 2 för laser. d = åt vilket håll vapnet pekar. */
+  /** Lyser lampan eller lasern på vapnet? */
+  get tand(): boolean { return !!this.lin && (this.lin[2] === 1 || this.lyser); }
   lins(o: THREE.Vector3, d: THREE.Vector3): 0 | 1 | 2 { const q = this.lin; if (!q) return 0; o.set(0, q[0], q[1]).applyMatrix4(this.rig.wm).applyMatrix4(this.group.matrixWorld); d.set(0, 0, 1).transformDirection(this.rig.wm).transformDirection(this.group.matrixWorld); return q[2] ? 2 : 1; }
   /** Syns saken i handen just nu? */
   get synlig(): boolean { return this.item.visible; }

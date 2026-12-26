@@ -1,5 +1,5 @@
 /** Skruvar på och av vapendelar. Delen flyttar in i vapnets kod (m) och kommer tillbaka som ett eget föremål när den tas av. */
-import { DELAR, delarna, koda, passar, PLATSER, vapen, yta, type DelDef } from '../data/delar.ts';
+import { DELAR, delarna, koda, passar, PLATSER, slackt, vapen, vaxla, yta, type DelDef } from '../data/delar.ts';
 import { GUNS, ITEMS, itemName } from '../data/items.ts';
 import { held, mk } from './inv.ts';
 import { BELT, MAIN, type Actor, type Item, type Slot } from './types.ts';
@@ -9,7 +9,7 @@ export const arDel = (k?: string): boolean => ITEMS[k ?? '']?.cat === 'del';
 const liten = (s: string): string => s[0]!.toLowerCase() + s.slice(1);
 /** Vapnet får en ny uppsättning delar. Ryms inte alla skott i magasinet hamnar resten i fickan. */
 function satt(w: World, a: Actor, q: Item, L: DelDef[]): void {
-  q.m = koda(L, yta(q.m)); if (q.m === undefined) delete q.m; const g = vapen(q.k, q.m)!, over = (q.d ?? 0) - g.mag; if (over > 0) { q.d = g.mag; w.giveOrDrop(a, g.ammo, over); }
+  q.m = koda(L, yta(q.m), slackt(q.m)); if (q.m === undefined) delete q.m; const g = vapen(q.k, q.m)!, over = (q.d ?? 0) - g.mag; if (over > 0) { q.d = g.mag; w.giveOrDrop(a, g.ammo, over); }
   if (held(a) === q) { a.rel = 0; a.ads = 0; a.draw = Math.max(a.draw, 0.35); } w.snd('skruva', a.mv.x, a.mv.y + 1.1, a.mv.z, 9);
 }
 /** Delen i F[i] på vapnet i T[j]. Satt det redan något där hamnar det i delens gamla ruta. */
@@ -26,6 +26,8 @@ function ledig(a: Actor): number { for (let i = BELT; i < MAIN; i++) if (!a.inv[
 export function basta(a: Actor, k: string): number {
   const D = DELAR[k]; if (!D) return -1; const fri = (q: Slot): boolean => !!q && passar(q.k, k) && !delarna(q.m).some((x) => x.p === D.p); if (fri(held(a))) return a.sel; const j = a.inv.findIndex((q, i) => i < MAIN && fri(q)); if (j >= 0) return j; const h = held(a); return h && passar(h.k, k) && !delarna(h.m).includes(D) ? a.sel : -1;
 }
+/** Tänder eller släcker lasern på vapnet i handen. */
+export function laserVaxla(a: Actor): boolean { const q = held(a); if (!q?.m || !delarna(q.m).includes(DELAR.laser!)) return false; q.m = vaxla(q.m); return true; }
 /** Högerklick på en del: skruva på den på det vapen där den passar. */
 export function skruvaSjalv(w: World, a: Actor, i: number): boolean {
   const k = a.inv[i]?.k ?? '', D = DELAR[k]; if (!D) return false; const j = basta(a, k); if (j >= 0) return skruvaPa(w, a, a.inv, i, a.inv, j); const har = a.inv.some((q) => q && passar(q.k, k)); w.toast(a, har ? 'Dina vapen har redan en sådan del' : `Du har inget vapen för ${liten(itemName(k))}. Passar på ${D.till.map(itemName).join(', ')}.`, 'info'); return false;

@@ -7,7 +7,7 @@ import { basta, skruvaAllt } from '../src/shared/sim/skruva.ts';
 import { vapenHang, vapenTa } from '../src/shared/sim/hus.ts';
 import { noInput } from '../src/shared/sim/move.ts';
 import { COP, CRIME, OK, type Actor } from '../src/shared/sim/types.ts';
-import { DELAR, delarna, harPlats, ihop, isar, koda, passar, PLATSER, STORT, vapen, yta } from '../src/shared/data/delar.ts';
+import { DELAR, delarna, harPlats, ihop, isar, koda, likaDelar, passar, PLATSER, slackt, STORT, vapen, vaxla, yta } from '../src/shared/data/delar.ts';
 import { ARMORY, GUNS, ITEMS, RECIPES, SHOPS } from '../src/shared/data/items.ts';
 import { loadWorld, saveWorld } from '../src/shared/net/save.ts';
 
@@ -53,4 +53,8 @@ describe('vapendelar', () => {
   });
   it('en ljuddämpare gör vapnet värt mer för polisen', () => { const r = mk('rifle', 1, 30), d = mk('rifle', 1, 30, 'rd'); expect(hotOf(d) - hotOf(r)).toBe(ITEMS.dampare!.hot); expect(hotValue([d, null])).toBe(hotOf(d)); });
   it('en bot skruvar på det den har hittat', () => { const { w, c } = start(mk('pistol', 1, 15), mk('pump', 1, 8), mk('laser'), mk('choke'), mk('kikare')); expect(skruvaAllt(w, c)).toBe(true); expect(c.inv[0]!.m).toBe('l'); expect(c.inv[1]!.m).toBe('c'); expect(count(c.inv, 'kikare'), 'passar inte på något').toBe(1); expect(skruvaAllt(w, c)).toBe(false); expect(c.st).toBe(OK); });
+  it('lasern går att släcka och tända utan att vapnet tappar något', () => {
+    expect(vaxla('rdl')).toBe('rdL'); expect(vaxla('rdL:guld')).toBe('rdl:guld'); expect(slackt('rdL')).toBe(true); expect(slackt('rdl:Ljus')).toBe(false); expect(likaDelar('rdl', 'rdL')).toBe(true); expect(likaDelar('rdl', 'rd')).toBe(false); const pa = vapen('rifle', 'rdl')!, av = vapen('rifle', 'rdL')!; expect([pa.laser, pa.slackt, av.laser, av.slackt]).toEqual([true, false, false, true]); expect(av.hip).toBeCloseTo(vapen('rifle', 'rd')!.hip); expect(pa.hip).toBeLessThan(av.hip); expect(av.delar.map((d) => d.k)).toContain('laser');
+    const { w, c } = start(mk('rifle', 1, 21, 'rl'), mk('magplus')); c.draw = 0; command(w, c, 'laser', []); expect(c.inv[0]).toMatchObject({ m: 'rL', d: 21 }); expect(c.draw, 'inget ryck i vapnet').toBe(0); command(w, c, 'mv', [0, 1, 0, 0, 1]); expect(c.inv[0]!.m, 'fortfarande släckt när en annan del skruvas på').toBe('rmL'); command(w, c, 'laser', []); expect(c.inv[0]!.m).toBe('rml'); command(w, c, 'laser', []); command(w, c, 'lossa', [0, 0, PLATSER.indexOf('under')]); expect(c.inv[0]!.m).toBe('rm'); expect(count(c.inv, 'laser')).toBe(1); command(w, c, 'laser', []); expect(c.inv[0]!.m, 'inget att tända').toBe('rm');
+  });
 });

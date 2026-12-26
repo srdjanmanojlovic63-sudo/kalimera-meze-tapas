@@ -1,6 +1,6 @@
 /** Allt man kan göra med E: hitta målet, starta, avbryta och slutföra. Plus kommandon från gränssnittet. */
 import { vapen } from '../data/delar.ts';
-import { arDel, skruvaAv, skruvaPa, skruvaSjalv } from './skruva.ts';
+import { arDel, laserVaxla, skruvaAv, skruvaPa, skruvaSjalv } from './skruva.ts';
 import { klipp, laga, larmUse } from './larm.ts';
 import { clamp, dirFrom, dist2, fwdX, fwdZ, kr } from '../math.ts';
 import { ARMORY, GUNS, itemName, ITEMS, SHOPS, SNACK } from '../data/items.ts';
@@ -192,6 +192,7 @@ export function command(w: World, a: Actor, c: string, v: unknown[]): void {
     case 'buy': buy(w, a, s(0), n(1), n(2, 1)); break; case 'sell': sellGoods(w, a, s(0), n(1)); break; case 'coin': buyCoins(w, a, s(0), n(1)); break; case 'bribe': bribe(w, a); break;
     case 'arm': armoryBuy(w, a, n(0)); break; case 'warrant': requestWarrant(w, a, n(0)); break;
     case 'exit': if (a.car && ok) w.leaveCar(a); break; case 'seat': { const c2 = w.cars.get(a.car); if (c2) { const j = n(0); if (j >= 0 && j < c2.seats.length && !c2.seats[j]) { c2.seats[a.seat] = 0; if (a.seat === 0) c2.engine = false; c2.seats[j] = a.id; a.seat = j; if (j === 0) { c2.engine = true; } w.mark('V', c2.id); } } break; }
+    case 'laser': { if (a.st === OK && !a.car) laserVaxla(a); break; }
     case 'siren': { const c2 = w.cars.get(a.car); if (c2 && CARS[c2.k]!.cop && a.seat === 0) { c2.siren = !c2.siren; w.mark('V', c2.id); } break; } case 'lights': { const c2 = w.cars.get(a.car); if (c2 && a.seat === 0) { c2.lights = !c2.lights; w.mark('V', c2.id); } else { const q = a.dr ? w.dron.get(a.dr) : null; if (q) q.lamp = !q.lamp; else a.lamp = !a.lamp; } break; }
     case 'mask': if (ok && !a.hands && a.team === CRIME && w.t - a.maskT > 0.8) toggleMask(w, a); break;
     case 'klad': kladStart(w, a, v); break;

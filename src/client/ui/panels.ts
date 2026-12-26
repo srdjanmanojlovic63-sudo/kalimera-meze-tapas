@@ -1,8 +1,9 @@
 /** Fönster i spelet: byhandel, skroten, datorn, vapenförrådet, spaningstavlan, skyltar, kartan och ställningen. */
 import { clamp } from '../../shared/math.ts';
 import { DEPLOY } from '../../shared/data/build.ts';
+import { DELAR, delarna } from '../../shared/data/delar.ts';
 import { ARMORY, DEMAND, GUNS, ITEMS, SHOPS, itemName } from '../../shared/data/items.ts';
-import type { BaseInfo, ScoreRow } from '../../shared/net/proto.ts';
+import type { BaseInfo, ScoreRow, SlotRow } from '../../shared/net/proto.ts';
 import type { Game } from '../game/game.ts';
 import { btn, cls, dist, fmt, glyph, h, kr, mmss, set, vis } from './dom.ts';
 import { icon } from './icons3d.ts';
@@ -38,7 +39,7 @@ export class Trade extends Panel {
     } else {
       const b = (s.eco?.bases ?? []).filter((q) => q.state !== 'raid' && q.ev > 0).sort((p, q) => q.ev - p.ev)[0]; set(this.sellB, hd('skull', 'Rostig', `Du har ${kr(cash)}`), h('div', 'card', h('b', '', '"Jag känner en på stationen."'), h('div', 'dim', b ? `Polisen har ${Math.round(b.ev)} bevis mot er. Rostig kan få 30 av dem att försvinna.` : 'Polisen har inget på er just nu. Kom tillbaka när det bränns.')), btn('Låt en pärm försvinna, 6 000 kr', () => g.cmd('bribe'), 'pri')); (this.sellB.querySelector('.btn') as HTMLButtonElement).disabled = !b || cash < 6000; (this.sellB.lastChild as HTMLElement).style.marginTop = '.8rem';
     }
-    const S = SHOPS[this.shop]; if (!S) { vis(this.buyB, false); return; } vis(this.buyB, true); const cut = 1 - Math.min(0.15, rep * 0.015); set(this.buyB, hd('cart', v ? 'Handelsboden' : 'Under disken', cut < 0.995 ? `${Math.round((1 - cut) * 100)} % rabatt` : ''), h('div', 'lst', ...S.sells.map(([k, n, p], i) => { const c = Math.round(p * cut), buy = (m: number) => () => { g.cmd('buy', this.shop, i, m); g.sfx.ui('click'); }; const b1 = btn(kr(c), buy(1), 'sm pri'), b5 = btn('× 5', buy(5), 'sm'); b1.disabled = cash < c; b5.disabled = cash < c * 5; return h('div', 'it', icon(k), h('div', 'm', h('b', '', itemName(k), n > 1 ? h('span', 'dim num', ` × ${n}`) : ''), h('small', '', ITEMS[k]?.d ?? '')), GUNS[k] ? null : b5, b1); })));
+    const S = SHOPS[this.shop]; if (!S) { vis(this.buyB, false); return; } vis(this.buyB, true); const cut = 1 - Math.min(0.15, rep * 0.015); set(this.buyB, hd('cart', v ? 'Handelsboden' : 'Under disken', cut < 0.995 ? `${Math.round((1 - cut) * 100)} % rabatt` : ''), h('div', 'lst', ...S.sells.map(([k, n, p], i) => { const c = Math.round(p * cut), buy = (m: number) => () => { g.cmd('buy', this.shop, i, m); g.sfx.ui('click'); }; const b1 = btn(kr(c), buy(1), 'sm pri'), b5 = btn('× 5', buy(5), 'sm'); b1.disabled = cash < c; b5.disabled = cash < c * 5; return h('div', 'it', icon(k), h('div', 'm', h('b', '', itemName(k), n > 1 ? h('span', 'dim num', ` × ${n}`) : ''), h('small', '', ITEMS[k]?.d ?? ''), delRad(s.inv, k)), GUNS[k] || DELAR[k] ? null : b5, b1); })));
   }
 }
 
@@ -54,11 +55,23 @@ export class PcPanel extends Panel {
   private chart(H: number[]): void { const c = this.cv, r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = (c.width = Math.max(200, Math.round(r.width * d))), Q = (c.height = Math.max(80, Math.round(r.height * d))), x = c.getContext('2d')!; const lo = Math.min(...H) * 0.985, hi = Math.max(...H) * 1.015; x.strokeStyle = 'rgba(120,255,190,.14)'; x.lineWidth = d; x.fillStyle = 'rgba(160,255,210,.6)'; x.font = `500 ${12 * d}px 'Chakra Petch'`; for (let i = 0; i <= 3; i++) { const y = Q * (0.08 + 0.84 * (i / 3)); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); x.fillText(fmt(hi + (lo - hi) * (i / 3)), 6 * d, y - 4 * d); } const px = (i: number) => W * 0.09 + (i / (H.length - 1)) * W * 0.89, py = (v: number) => Q * (0.08 + 0.84 * ((hi - v) / (hi - lo || 1))); x.beginPath(); H.forEach((v, i) => (i ? x.lineTo(px(i), py(v)) : x.moveTo(px(i), py(v)))); x.strokeStyle = '#7dffc0'; x.lineWidth = 2.5 * d; x.lineJoin = 'round'; x.stroke(); x.lineTo(px(H.length - 1), Q); x.lineTo(px(0), Q); x.closePath(); const g = x.createLinearGradient(0, 0, 0, Q); g.addColorStop(0, 'rgba(90,255,180,.28)'); g.addColorStop(1, 'rgba(90,255,180,0)'); x.fillStyle = g; x.fill(); }
 }
 
+/** Raden under en vapendel: vilka av ens egna vapen den passar på. */
+function delRad(inv: SlotRow[], k: string): HTMLElement | null {
+  const D = DELAR[k]; if (!D) return null; const har = inv.filter((q): q is Exclude<SlotRow, 0> => !!q && D.till.includes(q[0])), fri = har.filter((q) => !delarna(q[3]).some((d) => d.p === D.p)), namn = (L: typeof har) => [...new Set(L.map((q) => itemName(q[0])))].join(', '); return fri.length ? h('small', 'good', 'Passar på ' + namn(fri)) : har.length ? h('small', '', `Platsen är upptagen på ${namn(har)}`) : h('small', '', 'Passar inget vapen du bär');
+}
+/** Hyllorna i vapenförrådet, efter sakens sort. */
+const HYLLOR: [string, (k: string) => boolean][] = [['Vapen', (k) => !!GUNS[k]], ['Vapendelar', (k) => !!DELAR[k]], ['Ammunition', (k) => ITEMS[k]?.cat === 'ammo'], ['Skydd och förband', (k) => /^(vest|bandage|medkit|energy|bag)/.test(k)], ['Utrustning', () => true]];
+
 /** Polisens vapenförråd. */
 export class ArmoryPanel extends Panel {
   private box = h('div', 'box'); constructor(g: Game) { super(g); this.box.style.width = '64rem'; this.el.append(this.box); }
   /** det som "Nästa steg" vill att man köper */ vill: () => string = () => '';
-  frame(): void { const b = this.g.s.eco?.budget ?? 0, v = this.vill(); if (!this.fresh(b + v)) return; const L = h('div', 'lst'); L.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;max-height:44rem'; set(L, ...ARMORY.map((r, i) => [...r, i] as const).sort((x, y) => +(y[0] === v) - +(x[0] === v)).map(([k, n, p, i]) => { const kop = () => { this.g.cmd('arm', i); this.g.sfx.ui('click'); }, q = btn(kr(p), () => {}, 'sm pri'); q.disabled = b < p; const rad = h('div', 'it' + (k === v ? ' vill' : ''), icon(k), h('div', 'm', h('b', '', itemName(k), n > 1 ? h('span', 'dim num', ` × ${n}`) : ''), h('small', '', ITEMS[k]?.d ?? '')), q); if (b >= p) rad.onclick = kop; return rad; })); set(this.box, hd('badge', 'Vapenförrådet', `Anslag ${kr(b)}`), L, h('p', 'dim', 'Anslaget växer med tiden och när ni löser uppdrag, griper efterlysta och lämnar in beslag.')); (this.box.lastChild as HTMLElement).style.marginTop = '.8rem'; }
+  frame(): void {
+    const s = this.g.s, b = s.eco?.budget ?? 0, v = this.vill(), inv = s.inv.filter((q) => q && GUNS[q[0]]).join('|'); if (!this.fresh(b + v + inv)) return; const L = h('div', 'lst for2'), kvar = ARMORY.map((r, i) => ({ k: r[0], n: r[1], p: r[2], i }));
+    const rad = ({ k, n, p, i }: (typeof kvar)[number]): HTMLElement => { const kop = () => { this.g.cmd('arm', i); this.g.sfx.ui('click'); }, q = btn(kr(p), () => {}, 'sm pri'); q.disabled = b < p; const e = h('div', 'it' + (k === v ? ' vill' : ''), icon(k), h('div', 'm', h('b', '', itemName(k), n > 1 ? h('span', 'dim num', ` × ${n}`) : ''), h('small', '', ITEMS[k]?.d ?? ''), delRad(s.inv, k)), q); if (b >= p) e.onclick = kop; return e; };
+    const forst = kvar.findIndex((r) => r.k === v), ut: HTMLElement[] = []; if (forst >= 0) ut.push(rad(kvar.splice(forst, 1)[0]!)); for (const [namn, ok] of HYLLOR) { const D = kvar.filter((r) => ok(r.k)); if (!D.length) continue; for (const d of D) kvar.splice(kvar.indexOf(d), 1); ut.push(h('h4', 'hylla', namn), ...D.map(rad)); }
+    const rull = this.box.querySelector('.lst')?.scrollTop ?? 0; set(L, ...ut); set(this.box, hd('badge', 'Vapenförrådet', `Anslag ${kr(b)}`), L, h('p', 'dim', 'Anslaget växer med tiden och när ni löser uppdrag, griper efterlysta och lämnar in beslag.')); (this.box.lastChild as HTMLElement).style.marginTop = '.8rem'; L.scrollTop = rull;
+  }
 }
 
 const SRC: Record<string, string> = { lukt: 'Lukt', värme: 'Värmebilder', el: 'Elstöld', ljud: 'Motorljud', tips: 'Tips', vittnen: 'Vittnen', gripanden: 'Gripanden', krypto: 'Kryptospår', syn: 'Iakttagelser', drönare: 'Drönarbilder', kunder: 'Kunder i luckan' };
