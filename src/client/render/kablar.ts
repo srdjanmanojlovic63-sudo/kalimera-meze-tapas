@@ -49,15 +49,24 @@ export function kablar(deps: Map<number, DepInfo>, pieces: PieceInfo[], col: Col
   const vagg = (x: number, z: number, y: number): number => { let m = 9; for (const w of vaggar) if (Math.abs(w.y + 1.5 - y) < 2) { const s = Math.sin(w.yaw), c = Math.cos(w.yaw), l = Math.max(0, Math.abs((x - w.x) * c - (z - w.z) * s) - APO), n = (x - w.x) * s + (z - w.z) * c; m = Math.min(m, Math.sqrt(l * l + n * n)); } return m; };
   /** Hörnet på en rät väg mellan två punkter i taket, helst längs en vägg inomhus. */
   const horn = (a: V, b: V): V[] => { if (Math.abs(a[0] - b[0]) < 0.05 || Math.abs(a[2] - b[2]) < 0.05) return []; const K: V[] = [[b[0], a[1], a[2]], [a[0], a[1], b[2]]], w = K.map((p) => vagg(p[0], p[2], p[1]) + (celler.some((q) => UPPE.test(q.k) && Math.abs(q.y - p[1]) < 0.4 && pa(q, p[0], p[2], -0.02)) ? 0 : 3)); return [K[w[0]! <= w[1]! ? 0 : 1]!]; };
+  /** Flyttar änden till närmaste vägg på samma våning, längs taket om den hänger där och annars längs golvet. */
+  const tillVagg = (E: Ande): boolean => {
+    if (!E.tak && vagg(E.P[0], E.P[2], E.P[1]) < 0.3) return true; let B: V | null = null, m = 1e9;
+    for (const w of vaggar) { if (Math.abs(w.y - E.under) > 0.4) continue; const s = Math.sin(w.yaw), c = Math.cos(w.yaw), n = (E.P[0] - w.x) * s + (E.P[2] - w.z) * c, u = (E.P[0] - w.x) * c - (E.P[2] - w.z) * s, l = w.k === 'wall' ? Math.max(-1.4, Math.min(1.4, u)) : u < 0 ? -1.4 : 1.4, k = n < 0 ? -0.125 : 0.125, x = w.x + l * c + k * s, z = w.z - l * s + k * c, d = Math.abs(x - E.P[0]) + Math.abs(z - E.P[2]); if (d < m) { m = d; B = [x, E.under + 0.3, z]; } }
+    if (!B) return false; const y = E.tak ? E.over! - FLOOR_T - HAL : E.under + HAL, a: V = [E.P[0], y, E.P[2]], b: V = [B[0], y, B[2]]; E.fore = [...E.fore, E.P, a, ...horn(a, b), b]; E.P = B; E.tak = E.vagg = false; return true;
+  };
   const g = new Geo(); let ngn = false;
   for (const d of deps.values()) for (const id of d.cn ?? []) {
     if (id < d.id) continue; const o = deps.get(id); if (!o) continue; const A = ande(d), B = ande(o); let L: V[] | null = null, klamma: [V, V][] = [];
     for (const [E, F] of [[A, B], [B, A]] as const) if (E.tak && E.over === undefined) snett(E); else if (E.tak && !F.tak && F.over === undefined && Math.abs(F.under - E.over!) > 0.3) vidVagg(E, F.P);
     /* välj den väg som ger minst kabel längs väggarna: i taket, på golvet eller genom bjälklaget */
-    const V1: { y: number; golv: boolean; k: number }[] = []; const lika = (a?: number, b?: number, e = 0.08) => a !== undefined && b !== undefined && Math.abs(a - b) < e; const i = (E: Ande, y: number) => Math.abs(E.P[1] - y);
+    const val = (): { y: number; golv: boolean; k: number } | undefined => { const V1: { y: number; golv: boolean; k: number }[] = []; const lika = (a?: number, b?: number, e = 0.08) => a !== undefined && b !== undefined && Math.abs(a - b) < e; const i = (E: Ande, y: number) => Math.abs(E.P[1] - y);
     if (lika(A.over, B.over)) { const y = A.over! - FLOOR_T - HAL; V1.push({ y, golv: false, k: i(A, y) + i(B, y) }); } if (!A.tak && !B.tak && lika(A.under, B.under, A.mark && B.mark ? 1.7 : 0.08)) V1.push({ y: 0, golv: true, k: i(A, A.under) + i(B, B.under) });
-    for (const [E, F] of [[A, B], [B, A]] as const) if (lika(E.over, F.under)) { const y = E.over! - FLOOR_T - HAL; V1.push({ y, golv: false, k: i(E, y) + i(F, y) }); }
-    V1.sort((a, b) => a.k - b.k); const v = V1[0];
+    for (const [E, F] of [[A, B], [B, A]] as const) if (!F.tak && lika(E.over, F.under)) { const y = E.over! - FLOOR_T - HAL; V1.push({ y, golv: false, k: i(E, y) + i(F, y) }); }
+    return V1.sort((a, b) => a.k - b.k)[0]; }; let v = val();
+    /* olika våningar: till väggen och rakt ner längs den, genom bjälklagen, tills båda är på samma golv */
+    if (!v) for (const E of [A, B]) if (E.tak && E.over !== undefined && tillVagg(E) && (v = val())) break;
+    if (!v) { const [E, F] = A.under > B.under ? [A, B] : [B, A]; for (let j = 0; j < 6 && !v && !E.tak && E.under - F.under > 0.5 && tillVagg(E); j++) { const [x, , z] = E.P, G = golv(x, E.under - 0.4, z); E.fore = [...E.fore, E.P]; E.P = [x, G.y + 0.3, z]; E.under = G.y; E.mark = G.mark; E.over = over(x, G.y + 0.3, z); v = val(); } }
     if (v && !v.golv) { const a: V = [A.P[0], v.y, A.P[2]], b: V = [B.P[0], v.y, B.P[2]], h = horn(a, b); L = [A.P, a, ...h, b, B.P]; const q = [a, ...h, b]; for (let j = 1; j < q.length; j++) klamma.push([q[j - 1]!, q[j]!]); }
     else if (v) {
       /* står båda ändarna vid en vägg går sladden rätt över golvet, annars ligger den lite slingrigt */
