@@ -5,8 +5,8 @@
 ![RAZZIA](docs/bilder/meny.jpg)
 
 De kriminella bygger ett eget hus i skogen med mur, grind och flykttunnel, odlar, minar krypto och bränner hemma, säljer till byarna,
-rånar banken i stan och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren, samlar bevis
-och slår in dörren.
+rånar banken i stan och för ut pengarna med båt, tåg eller flyg. Polisen följer spåren, spanar med drönare,
+samlar bevis och slår in dörren.
 
 Saknas det spelare tar datorstyrda medspelare och motståndare deras plats, så det går lika bra att spela själv.
 
@@ -56,6 +56,9 @@ Sitter ni på olika ställen kan [Tailscale](https://tailscale.com) ge er ett ge
 | J | Läka | H | Upp med händerna |
 | Y | Mask på och av | N | Tuta |
 
+**När du flyger drönaren:** W A S D flyger, Mellanslag stiger, C sjunker, Shift ger full fart. Höger musknapp slår på
+värmebilden, vänster markerar för laget, hjulet zoomar, F tänder sökljuset och E skickar hem den.
+
 Allt går att ändra under **Inställningar**. Under **Så spelar du** förklaras resten.
 
 ## Så ser det ut
@@ -67,7 +70,8 @@ Allt går att ändra under **Inställningar**. Under **Så spelar du** förklara
 | ![Kaminen och vapenväggen](docs/bilder/kaminen.jpg) | ![Flykttunneln grävs](docs/bilder/tunneln.jpg) |
 | ![Odling](docs/bilder/odling.jpg) | ![Kryptomining](docs/bilder/mining.jpg) |
 | ![Razzia](docs/bilder/razzia.jpg) | ![Biljakt](docs/bilder/jakt.jpg) |
-| ![Rakt genom staketet](docs/bilder/staket.jpg) | |
+| ![Rakt genom staketet](docs/bilder/staket.jpg) | ![Polisens drönare över huset](docs/bilder/dronaren.jpg) |
+| ![Värmebilden](docs/bilder/varmebild.jpg) | ![Drönaren skjuts ner](docs/bilder/dronaren-ner.jpg) |
 
 ## Går det trögt?
 

@@ -56,6 +56,7 @@ Ett ställe kan ge rånpoäng högst en gång var femte minut.
 | Rån: mack eller närlivs / lagret / guldsmed eller klubb / bank | +3 / +5 / +6 / +10 | Lyckad razzia | +7 |
 | Bankens valv | +5 | Utryckning avklarad | +1 |
 | Skakat av sig polisen efter en riktig jakt | +4 | Värdetransporten framme | +2 |
+| Polisens drönare nerskjuten | +2 | De kriminellas drönare nerskjuten | +2 |
 | Beslag stulet ur polishuset | polisen tappar poäng | | |
 | | | Fel person gripen | −5 |
 | | | Skjuten obeväpnad / skadad civil | −5 / −10 |
@@ -125,6 +126,14 @@ varje stjärna. Olagliga saker blir bevis, verktyg och material får man behåll
 
 **Bevis och razzia.** Spår krymper en cirkel på spaningskartan. Vid 60 av 100 kan polisen begära husrannsakan. Sedan har
 de 5 minuter på sig. Det finns ett tak för hur mycket som får beslagtas, och huset är fredat efteråt.
+
+**Drönaren.** Polisen köper den i vapenförrådet, kriminella på svarta marknaden i Östervik. Man klickar med den i handen under
+öppen himmel och ser sedan genom kameran medan kroppen står kvar, oskyddad. Den når 170 meter, flyger i två och en halv minut
+och laddas medan man bär den. Värmebilden visar odlingslampor, torkar, riggar och elverk genom taket, men filmen räcker aldrig
+till en husrannsakan på egen hand: högst 40 av 60 bevis. Kameran pekar bara ut folk som ser misstänkta ut (mask, vapen,
+efterlysta eller nära ett misstänkt hus). Svaren: den hörs, den som är i närheten får en varning, den tål två tre skott,
+störsändaren bryter signalen så att den flyger hem, och ett kylaggregat gör att värmen bara syns på nära håll. En drönare som
+har landat går att ta. Bottarna gör samma saker: polisen spanar mot hus och letar efter folk som kommit undan, de kriminella skjuter.
 
 **Order.** Håll Z för att be en medspelare följa, vakta, samla material eller bygga vidare. Bottar lyder.
 
