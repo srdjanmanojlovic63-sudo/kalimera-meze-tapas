@@ -53,7 +53,7 @@ export interface VillageS { rep: number; dem: Record<string, number>; warn: numb
 export interface Base { id: number; x: number; y: number; z: number; r: number; ev: number; hot: number; smell: number; pow: number; state: 'none' | 'ready' | 'wait' | 'raid' | 'cool'; t: number; seized: number; scan: number; ox: number; oz: number; imm: number; /** när huset började byggas */ born: number; src: Record<string, number>; /** poäng som datorstyrda poliser har tagit i den här razzian */ av?: number }
 export interface Extract { st: 'idle' | 'called' | 'here' | 'cool'; t: number; by: number; sum: number }
 export interface Call { id: number; k: string; x: number; y: number; z: number; t: number; txt: string; npc: number; shell: number }
-export interface Alarm { shell: number; t: number; jam: number; told: boolean }
+export interface Alarm { shell: number; t: number; jam: number; told: boolean; /** skåpet är klippt: ingen siren */ tyst?: boolean }
 export interface Thrown { id: number; k: string; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; own: number; stuck: number; team: Team }
 /** Det i drönaren som både servern och klienten räknar på. */
 export interface DronKropp { x: number; y: number; z: number; vx: number; vy: number; vz: number; yaw: number; pitch: number }

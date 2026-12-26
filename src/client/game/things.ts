@@ -4,9 +4,12 @@ import { clamp, damp } from '../../shared/math.ts';
 import { itemMesh, hasModel } from '../models/items.ts';
 import { lootGeo, propGeo, scrapGeo, transportGeo, PROP } from '../models/loot.ts';
 import { DROP, PUFF, RING, type FX } from '../render/fx.ts';
+import { Geo } from '../render/geo.ts';
 import { Instancer } from '../render/instanser.ts';
+import { larmOppet } from '../render/props_takliv.ts';
 import type { DynLight, Gfx } from '../render/gfx.ts';
 import type { ContInfo, EcoInfo } from '../../shared/net/proto.ts';
+import { nyaLarm } from '../../shared/sim/larm.ts';
 import { Transports, transportSpot, type TPos } from '../../shared/sim/transport.ts';
 import { WATER_Y } from '../../shared/world/map.ts';
 import type { Sync } from './sync.ts';
@@ -14,9 +17,9 @@ import type { Sync } from './sync.ts';
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
 interface Tr { mesh: THREE.Mesh | null; prop?: THREE.Mesh; st: 'gone' | 'in' | 'here' | 'out'; t: number; p: TPos; spin: number; wake: number }
 export class Things {
-  inst: Instancer; group = new THREE.Group(); private thrown = new Map<number, { m: THREE.Mesh; x: number; y: number; z: number; tx: number; ty: number; tz: number; seen: number; k: string }>(); private tr: Tr[]; private solid: Transports; private t = 0; private tick = 0; onHorn: (k: string, p: TPos) => void = () => {};
+  inst: Instancer; group = new THREE.Group(); private thrown = new Map<number, { m: THREE.Mesh; x: number; y: number; z: number; tx: number; ty: number; tz: number; seen: number; k: string }>(); private tr: Tr[]; private solid: Transports; private lar: { shell: number; x: number; y: number; z: number; yaw: number; on: boolean; t: number }[]; private t = 0; private tick = 0; onHorn: (k: string, p: TPos) => void = () => {};
   constructor(private g: Gfx, private s: Sync, private fx: FX) {
-    this.inst = new Instancer(g.world.mat.depth); this.group.add(this.inst.group); g.scene.add(this.group); s.m.scraps.forEach((q) => this.scrap(q.id, true)); this.solid = new Transports(s.m, s.col); this.tr = s.m.extracts.map((q) => ({ mesh: null, st: 'gone', t: 0, p: transportSpot(s.m, q), spin: 0, wake: 0 }));
+    this.inst = new Instancer(g.world.mat.depth); this.group.add(this.inst.group); g.scene.add(this.group); s.m.scraps.forEach((q) => this.scrap(q.id, true)); this.solid = new Transports(s.m, s.col); this.lar = nyaLarm(s.m).map((q) => ({ shell: q.shell, x: q.x, y: q.y, z: q.z, yaw: q.yaw, on: false, t: 0.4 })); this.tr = s.m.extracts.map((q) => ({ mesh: null, st: 'gone', t: 0, p: transportSpot(s.m, q), spin: 0, wake: 0 }));
   }
   scrap(id: number, on: boolean): void { const q = this.s.m.scraps.find((x) => x.id === id); if (!q) return; if (!on) { this.inst.del('k' + id); return; } M.compose(P.set(q.x, q.y, q.z), Q.setFromEuler(E.set(0, q.r, 0)), S1); this.inst.set('k' + id, 'scrap' + (id % 2), () => scrapGeo(id % 2), this.g.world.mat.world, M); }
   cont(c: ContInfo | null, id: number): void {
@@ -24,8 +27,11 @@ export class Things {
   }
   /** Transporternas läge utifrån det servern berättar. */
   eco(e: EcoInfo): void {
+    /* klippta larmskåp på taken */ for (const p of this.lar) { const on = e.larm.some((q) => q.shell === p.shell); if (on === p.on) continue; p.on = on; if (!on) { this.inst.del('L' + p.shell); continue; } M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(0, p.yaw, 0)), S1); this.inst.set('L' + p.shell, 'larmoppet', () => { const g = new Geo(); larmOppet(g); return g.build(); }, this.g.world.mat.world, M); }
     e.ext.forEach((x, i) => { const t = this.tr[i]!; const at = x.t; if (x.st === 'called' && at <= 13 && t.st === 'gone') { t.st = 'in'; t.t = 0; } else if (x.st === 'here' && t.st !== 'here') { if (t.st === 'gone') t.t = 0; t.st = 'here'; t.t = 0; } else if (x.st !== 'here' && t.st === 'here') { t.st = 'out'; t.t = 0; } this.solid.set(i, x.st === 'here'); });
   }
+  /** Det sprakar om de avklippta kablarna då och då. */
+  private gnistor(dt: number): void { const c = this.g.cam.position; for (const p of this.lar) { if (!p.on || (p.t -= dt) > 0) continue; p.t = 0.5 + Math.random() * 2.6; if (Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) > 60) continue; const n = Math.sin(p.yaw), k = Math.cos(p.yaw), x = p.x + n * 0.36 + k * 0.12, y = p.y + 0.74, z = p.z + k * 0.36 - n * 0.12; this.fx.sparks(x, y, z, 4 + Math.floor(Math.random() * 7), 2.2, n, 0.3, k, [5, 4.4, 2.6], 0.6); this.fx.light(x, y, z, 5, [2.6, 2.8, 3.6], 0.09); } }
   private transports(dt: number): void {
     const cp = this.g.cam.position; this.tr.forEach((t, i) => {
       const q = this.s.m.extracts[i]!; if (t.st === 'gone') { if (t.mesh) t.mesh.visible = false; return; } if (!t.mesh) { t.mesh = new THREE.Mesh(transportGeo(q.kind), this.g.world.mat.world); t.mesh.userData.depth = this.g.world.mat.depth; t.mesh.rotation.order = 'YXZ'; if (q.kind === 'plane') { t.prop = new THREE.Mesh(propGeo(), this.g.world.mat.world); t.prop.userData.depth = this.g.world.mat.depth; t.prop.position.set(...PROP); t.mesh.add(t.prop); } this.g.scene.add(t.mesh); } const m = t.mesh, p = t.p; m.visible = true; t.t += dt; const IN = 13, OUT = 13; let x = p.x, y = p.y, z = p.z, yaw = p.yaw, pit = 0, rol = 0, sp = 0; const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
@@ -44,6 +50,6 @@ export class Things {
   update(dt: number): void {
     this.t += dt; this.tick++; for (const [id, k, x, y, z] of this.s.thrown) { let q = this.thrown.get(id); if (!q) { const m = new THREE.Mesh(itemMesh(hasModel(k) ? k : 'flash'), this.g.world.mat.world); m.userData.depth = this.g.world.mat.depth; m.scale.setScalar(1.15); this.g.scene.add(m); q = { m, x, y, z, tx: x, ty: y, tz: z, seen: 0, k }; this.thrown.set(id, q); } q.tx = x; q.ty = y; q.tz = z; q.seen = this.tick; }
     for (const [id, q] of this.thrown) { if (q.seen !== this.tick) { q.m.removeFromParent(); this.thrown.delete(id); continue; } const d = Math.hypot(q.tx - q.x, q.ty - q.y, q.tz - q.z); q.x = damp(q.x, q.tx, 28, dt); q.y = damp(q.y, q.ty, 28, dt); q.z = damp(q.z, q.tz, 28, dt); q.m.position.set(q.x, q.y + 0.05, q.z); if (d > 0.02) { q.m.rotation.x += dt * 11; q.m.rotation.z += dt * 7; } if (q.k === 'molotov' && Math.random() < 0.5) this.fx.p(7, q.x, q.y + 0.2, q.z, 0, 0.7, 0, 0.25, 0.14, 0.3, [1.2, 1, 0.8], 1, { em: 1 }); if (q.k === 'charge' && Math.sin(this.t * 14) > 0.6) this.fx.p(8, q.x, q.y + 0.12, q.z, 0, 0, 0, 0.05, 0.4, 0.4, [7, 0.4, 0.2], 1, { em: 1 }); }
-    this.transports(dt); this.inst.flush();
+    this.transports(dt); this.gnistor(dt); this.inst.flush();
   }
 }

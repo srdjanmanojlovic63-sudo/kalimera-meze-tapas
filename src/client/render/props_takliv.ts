@@ -1,5 +1,5 @@
 /** Det som står uppe på taken: trapphus, fläktar, duvslag, vattentank, solpaneler, skybar, sommarbio och ett gömställe. Framsidan mot +z, måtten som i shared/data/props.ts. */
-import { Geo, mixc, shade, FL_NIGHT, FL_NOWET, FL_WIND } from './geo.ts';
+import { Geo, mixc, shade, FL_FLICK, FL_NIGHT, FL_NOWET, FL_WIND } from './geo.ts';
 import { cirkel, HP, kudde, sladd, TAU } from './form.ts';
 import { pic } from './props_hamn.ts';
 import { text, wood, type PropFn } from './props_out.ts';
@@ -98,3 +98,12 @@ export const TAKLIV: Record<string, PropFn> = {
   },
 };
 void GUL;
+
+/** Ett klippt larmskåp: luckan står öppen och kablarna hänger. Läggs utanpå det stängda skåpet, så allt ligger strax framför dess framsida. */
+export function larmOppet(g: Geo): void {
+  plat(g, 0x23292c, 0.75); g.box(0.67, 0.89, 0.014, 0, { y: 0.275, z: 0.252 }); plat(g, 0x8d9693, 0.5); for (const s of [1, -1]) { g.box(0.018, 0.89, 0.05, 0.004, { x: s * 0.337, y: 0.275, z: 0.262 }); g.box(0.69, 0.018, 0.05, 0.004, { y: s > 0 ? 1.156 : 0.266, z: 0.262 }); }
+  /* kretskortet med lysdioder, batteriet och kopplingsplinten */ plat(g, 0x2c7a4c, 0.45); g.box(0.27, 0.34, 0.014, 0.003, { x: -0.15, y: 0.72, z: 0.266 }); plat(g, 0x15181a, 0.4); for (const [x, y, w, h] of [[-0.2, 0.92, 0.09, 0.07], [-0.08, 0.93, 0.06, 0.09], [-0.17, 0.8, 0.12, 0.05]] as const) g.box(w, h, 0.02, 0.003, { x, y, z: 0.28 }); g.m({ c: 0xff3a2a, e: 7, f: FL_FLICK, r: 0.3 }); g.box(0.022, 0.022, 0.014, 0, { x: -0.25, y: 0.76, z: 0.28 }); g.m({ c: 0x39e06a, e: 1.2, r: 0.3 }); g.box(0.022, 0.022, 0.014, 0, { x: -0.21, y: 0.76, z: 0.28 });
+  plat(g, 0x191c1f, 0.5); g.box(0.27, 0.19, 0.09, 0.012, { x: 0.15, y: 0.32, z: 0.3 }); for (const [x, c] of [[0.07, 0xc23a2c], [0.23, 0x2f5fae]] as const) { plat(g, c, 0.5); g.cyl(0.018, 0.018, 0.03, 7, { x, y: 0.51, z: 0.3 }); } plat(g, 0xe9e4d6, 0.6); g.box(0.29, 0.06, 0.035, 0.005, { x: 0.15, y: 0.84, z: 0.275 }); g.box(0.29, 0.05, 0.035, 0.005, { x: -0.14, y: 0.55, z: 0.275 });
+  /* avklippta kablar: en stump uppifrån och en nerifrån, med koppar i änden */ const K = [0xc8382b, 0x2a2e31, 0xe8b72c, 0x3a78c2, 0x3f9a56]; for (let i = 0; i < 5; i++) { const x = 0.05 + i * 0.05, u = 0.05 + ((i * 37) % 11) * 0.007, d = i % 2 ? 1 : -1; for (const [y, dy, X] of [[0.84, -1, x], [0.6, 1, x - 0.29]] as const) { const L = dy < 0 ? 0.13 + u : 0.07 + u * 0.7, e = [X + d * 0.035, y + dy * L + (dy < 0 ? 0 : 0.01), 0.32 + u] as const; g.m({ c: K[i]!, l: 'rubber', r: 0.6 }); g.tube([[X, y, 0.282], [X, y + dy * L * 0.5, 0.3 + u * 0.7], [e[0], e[1], e[2]]], 0.0085, 5); g.m({ c: 0xe08a4a, m: true, l: 'flat', r: 0.3 }); g.tube([[e[0], e[1], e[2]], [e[0] + d * 0.008, e[1] + dy * 0.022, e[2] + 0.006]], 0.005, 4); } }
+  /* luckan, uppslagen åt vänster: skylt på utsidan och ett kopplingsschema på insidan */ g.push().t(-0.35, 0, 0.24).ry(-1.95); plat(g, 0xb9bfba, 0.5); g.box(0.68, 0.9, 0.02, 0.008, { x: 0.35, y: 0.27, z: 0.01 }); plat(g, 0xf2ead8, 0.85); g.box(0.3, 0.4, 0.004, 0, { x: 0.36, y: 0.56, z: -0.003 }); plat(g, 0x3b5f88, 0.8); for (let i = 0; i < 5; i++) g.box(0.22 - (i % 2) * 0.07, 0.012, 0.003, 0, { x: 0.35, y: 0.63 + i * 0.062, z: -0.0065 }); plat(g, 0x23272a, 0.4); g.box(0.04, 0.14, 0.035, 0.008, { x: 0.63, y: 0.66, z: 0.034 }); plat(g, 0xf2c230, 0.5); g.box(0.2, 0.17, 0.005, 0, { x: 0.22, y: 0.44, z: 0.022 }); plat(g, 0xb02a24, 0.5); g.box(0.36, 0.09, 0.004, 0, { x: 0.33, y: 0.96, z: 0.022 }); g.pop();
+}

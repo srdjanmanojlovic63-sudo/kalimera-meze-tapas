@@ -2,7 +2,7 @@
 import type { Look } from '../data/look.ts';
 import type { ContK, Team } from '../sim/types.ts';
 
-export const PROTO = 13;
+export const PROTO = 14;
 /** Flaggor för en gestalt. */
 export const AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072, stege: 262144, lina: 524288 };
 /** Flaggor för en drönare. */
@@ -36,7 +36,7 @@ export type DronRow = [number, number, number, number, number, number, number, n
 export interface TeamRow { id: number; name: string; hp: number; st: number; w: number; x: number; z: number; car: number; bot: boolean }
 export interface VillageInfo { rep: number; dem: Record<string, number>; warn: number; order: { k: string; n: number; bonus: number; t: number } | null; stock?: Record<string, number> }
 export interface BaseInfo { id: number; x: number; z: number; r: number; ev: number; state: string; t: number; src: Record<string, number>; smell?: number; pow?: number; hot?: number }
-export interface EcoInfo { rate: number; hist: number[]; coins: number; vil: VillageInfo[]; ext: { st: string; t: number; sum: number }[]; bases: BaseInfo[]; budget: number; calls: { id: number; k: string; x: number; z: number; txt: string; t: number }[]; alarms: { shell: number; t: number }[]; van: { car: number; st: number; t: number } | null; jam: { x: number; z: number; t: number }[] }
+export interface EcoInfo { rate: number; hist: number[]; coins: number; vil: VillageInfo[]; ext: { st: string; t: number; sum: number }[]; bases: BaseInfo[]; budget: number; calls: { id: number; k: string; x: number; z: number; txt: string; t: number }[]; /** d = sekunder tills polisen får veta (bara tjuvarna ser det), q = ingen siren */ alarms: { shell: number; t: number; d?: number; q?: 1 }[]; /** klippta larmskåp, v = polisen har märkt det */ larm: { shell: number; t: number; v: number }[]; van: { car: number; st: number; t: number } | null; jam: { x: number; z: number; t: number }[] }
 export interface ScoreRow { id: number; name: string; team: Team; bot: boolean; down: number; deaths: number; arr: number; earn: number; seized: number; built: number; heist: number; ping: number }
 export interface WorldRow { t: number; day: number; hour: number; rain: number; wet: number; cloud: number; pts: [number, number]; over: number; days: number; target: number; mode: string; left: number; paused?: boolean }
 

@@ -33,7 +33,7 @@ const bar = (fl: number): Bar => ({ mask: !!(fl & AF.mask), vest: fl & AF.vest2 
 /** Ryms den nya figuren i den gamlas rörelser? Bara kroppen räknas, inte kläderna. */
 const sammaKropp = (a: Look, b: Look): boolean => a.sex === b.sex && a.h === b.h && a.w === b.w && a.m === b.m && a.hip === b.hip && a.sho === b.sho;
 const MASK_T = 0.62;
-const WORK = new Set(['open', 'pick', 'drill', 'pc', 'hgrab', 'hpick', 'hdrill', 'van', 'call', 'load', 'armory', 'harvest', 'feed', 'clone', 'seize', 'leta', 'sow', 'fuel', 'soda', 'desk', 'job', 'cut', 'carpick', 'shop', 'trade']); const KNEEL = new Set(['revive', 'cuff', 'strip']);
+const WORK = new Set(['open', 'pick', 'drill', 'pc', 'hgrab', 'hpick', 'hdrill', 'van', 'call', 'load', 'armory', 'harvest', 'feed', 'clone', 'seize', 'leta', 'sow', 'fuel', 'soda', 'desk', 'job', 'cut', 'carpick', 'shop', 'trade', 'klipp', 'laga']); const KNEEL = new Set(['revive', 'cuff', 'strip']);
 
 export class Actors {
   list = new Map<number, ActorView>(); private queue: ActorView[] = []; private t = 0; onStep: (v: ActorView, run: boolean) => void = () => {}; /** en fot på nästa stegpinne */ onPinne: (x: number, y: number, z: number, own: boolean, metal: boolean) => void = () => {}; budget = 1;
