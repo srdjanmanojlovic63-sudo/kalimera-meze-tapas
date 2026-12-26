@@ -4932,7 +4932,8 @@ var ROOMS = {
       ["number", -3.6, 9.2, 0, { y: 4.2 }],
       ["filecab", 2.3, 5.45],
       ["filecab", -2.35, 5.45],
-      ["screen", -7.6, 5.11, 0, { y: 2.55, w: 2.5, txt: "lage" }],
+      ["screen", -7.6, 5.11, 0, { y: 3.18, w: 2.3, txt: "lage" }],
+      ["pressbord", -7.6, 6.15, 0],
       ["notice", -10.4, 5.13, 0, { y: 1.9, w: 1.7 }],
       ["screen", 7.6, 5.11, 0, { y: 2.55, w: 2.1, txt: "nyhet" }],
       ["clock", 3.9, 5.12, 0, { y: 3.1, s: 1.2 }],
@@ -4961,6 +4962,8 @@ var ROOMS = {
       ["lockbench", -6, -2.3, 0, { w: 3.4 }],
       ["clock", -10.6, -3.88, 0, { y: 2.8 }],
       ["dome", -2.4, -3.4, 0, { y: 4.2 }],
+      ["vaggtext", -11.84, 1, H, { y: 3, w: 4.6, h: 0.62, txt: "VAPENRUM" }],
+      ["trumma", -4.6, 0.5, H, { y: 4.2, w: 8.8 }],
       // Bevisrummet
       ["binders", -9.4, -4.3, U2, { w: 2 }],
       ["filecab", -7.6, -4.45, U2],
@@ -4969,6 +4972,8 @@ var ROOMS = {
       ["screen", -1.82, -12.4, -H, { y: 2.1, w: 1.5, txt: "kamera" }],
       ["wrapped", -3, -11, 0.1, { v: 0.2 }],
       ["dome", -11.4, -4.6, 0, { y: 4.2 }],
+      ["vaggtext", -7, -14.84, 0, { y: 2.95, w: 3.2, h: 0.62, txt: "BESLAG" }],
+      ["trumma", -4.2, -9.5, H, { y: 4.2, w: 10.8 }],
       // Korridoren
       ["notice", 1.58, -2.6, -H, { y: 1.95, w: 1.7 }],
       ["whiteboard", -1.58, -4.6, H, { y: 1.95, w: 1.7 }],
@@ -4988,9 +4993,18 @@ var ROOMS = {
       ["clock", 7.2, 4.88, U2, { y: 2.8 }],
       ["plantbig", 11.45, -3.5],
       ["dome", 2.2, 4.5, 0, { y: 4.2 }],
+      ["chair", 5.1, -0.4, 0.15],
+      ["chair", 7.2, -0.35, -0.2],
+      ["trumma", 3.1, 0.5, H, { y: 4.2, w: 8.8 }],
       // Cellerna
       ["scratches", 7.2, -4.12, U2, { y: 1.75 }],
-      ["scratches", 6.4, -9.52, U2, { y: 1.7 }]
+      ["scratches", 6.4, -9.52, U2, { y: 1.7 }],
+      ["cellbord", 5.4, -8.35, 0.06],
+      ["cellbord", 5.4, -14, -0.05],
+      ["vaggtext", 1.58, -6.6, -H, { y: 3, w: 1.7, h: 0.4, txt: "CELL 1" }],
+      ["vaggtext", 1.58, -12, -H, { y: 3, w: 1.7, h: 0.4, txt: "CELL 2" }],
+      ["gallerfonster", 11.86, -7.2, -H, { y: 2.95, w: 1.2, h: 0.62 }],
+      ["gallerfonster", 11.86, -11.9, -H, { y: 2.95, w: 1.2, h: 0.62 }]
     ],
     glow: [[0, 3.1, 6.4, 4887807, 0.5, 5]]
   },
@@ -5356,6 +5370,7 @@ var PROP_COL = {
   carlift: [B(-1.5, 0, 0, 2.7, 0.15, 0.18, "metal"), B(1.5, 0, 0, 2.7, 0.15, 0.18, "metal")],
   caseboard: [B(0, 0, 0.8, 2.4, 1.5, 0.05, "wood")],
   cashreg: [],
+  cellbord: [C2(0, 0, 0, 0.78, 0.36, "metal", LOW), C2(-0.62, 0, 0, 0.46, 0.15, "metal", LOW), C2(0.62, 0, 0, 0.46, 0.15, "metal", LOW)],
   cashtrolley: [B(0, 0, 0, 1.05, 0.55, 0.33, "metal", LOW)],
   chair: [C2(0, 0, 0, 0.5, 0.24, "cloth", LOW)],
   coffee: [B(0, 0, 0, 1.45, 0.35, 0.25, "metal")],
@@ -5468,7 +5483,7 @@ var PROP_COL = {
   table: (p) => [B(0, 0, 0, 0.78, (p.w ?? 2) / 2, 0.5, "wood", LOW)],
   tankcar: [B(0, 0, 0.26, 4, 1.3, 5.5, "metal")],
   techcrate: [B(0, 0, 0, 0.74, 0.55, 0.4, "metal", LOW)],
-  teller: (p) => [B(0, 0, 0, 1.1, (p.w ?? 6) / 2, 0.36, "wood"), B(0, 0, 1.1, 2.1, (p.w ?? 6) / 2, 0.03, "glass", 0)],
+  teller: (p) => [B(0, 0, 0, 1.1, (p.w ?? 6) / 2, 0.36, "wood"), B(0, 0.15, 1.1, 2.1, (p.w ?? 6) / 2, 0.03, "glass", 0)],
   tires: [C2(0, 0, 0, 1.04, 0.39, "cloth")],
   toilet: [B(0, -0.05, 0, 0.5, 0.22, 0.3, "stone", LOW)],
   toolrack: [B(0, 0.28, 0, 0.93, 1.1, 0.3, "wood", LOW)],
@@ -5570,6 +5585,7 @@ var PROP_COL = {
   parasol: [C2(0, 0, 0, 0.75, 0.42, "stone", LOW)],
   flowerbed: (p) => [C2(0, 0, 0, 0.42, (p.w ?? 3) / 2, "stone", LOW)],
   phonebooth: [B(0, 0, 0, 2.6, 0.51, 0.51, "metal")],
+  pressbord: [B(0, 0, 0, 0.8, 1.12, 0.42, "wood", LOW), B(0, -0.56, 0, 2.06, 1, 0.05, "cloth")],
   postbox: [B(0, 0, 0, 1.33, 0.24, 0.17, "metal", LOW)],
   infoboard: [B(0, 0, 0, 2.05, 0.9, 0.07, "wood")],
   scooters: [B(-0.05, 0, 0, 1, 0.75, 0.45, "metal", LOW)],
@@ -6388,7 +6404,7 @@ var MapBuilder = class {
         roofed: true,
         lights: [[-3, 1.5, 16773336, 0.8], [3.5, 1.5, 16773336, 0.8], [0, -3.2, 16767392, 0.5]]
       });
-      sh.P("counter", -4.6, 1.4, HP, { w: 3.4 });
+      sh.P("counter", -4.6, 1.4, HP, { w: 3.4, txt: "mack" });
       sh.P("cashreg", -4.5, 1.1, -HP, { y: 1.02 });
       sh.P("shelf", 1.6, 1.4, 0, { w: 3 });
       sh.P("shelf", 1.6, -0.2, 0, { w: 3 });
@@ -6598,8 +6614,8 @@ var MapBuilder = class {
       this.npc(b, "clerk", -5.5, 0.3, 0);
       this.npc(b, "clerk", 4.8, 0.3, 0);
       this.npc(b, "guard", 9.4, 4.8, HP * 0.7);
-      this.heist(b, "register", -5.5, 1.3);
-      this.heist(b, "register", 4.8, 1.3);
+      this.heist(b, "register", -5.25, 1.03);
+      this.heist(b, "register", 4.65, 1.03);
       this.heist(b, "vault", -6.4, -4.2, 2.4);
       this.heist(b, "goldrack", -9, -4.4);
       this.heist(b, "goldrack", -6.4, -5.6);
@@ -6645,7 +6661,7 @@ var MapBuilder = class {
         g.P("display", x, z, a);
         this.heist(g, "display", x * 0.86, z, 1.5);
       }
-      g.P("counter", 0, -0.7, 0, { w: 3 });
+      g.P("counter", 0, -0.7, 0, { w: 3, txt: "fin" });
       g.P("safe", -4.4, -5, 0);
       g.P("desk", -0.8, -4.6, 0);
       g.P("plant", 4.8, 5, 0);
@@ -6716,12 +6732,12 @@ var MapBuilder = class {
     p.P("evshelf", -11.4, -7, HP, { w: 4 });
     p.P("evshelf", -11.4, -12, HP, { w: 4 });
     p.P("evshelf", -7, -14.4, 0, { w: 5 });
-    p.P("counter", -4.4, -6.2, 0, { w: 3 });
+    p.P("counter", -4.4, -6.2, 0, { w: 3, txt: "sl\xE4t" });
     p.P("evcrate", -6, -10, 0.3);
     p.P("caseboard", 11.7, 0.5, -HP);
     p.P("table", 6, 0.6, 0, { w: 3.6 });
-    p.P("chair", 4.8, 2, 0.2);
-    p.P("chair", 7, 2, -0.2);
+    p.P("chair", 4.8, 1.55, Math.PI + 0.2);
+    p.P("chair", 7, 1.6, Math.PI - 0.25);
     p.P("desk", 4.2, -2.9, 0);
     p.P("coffee", 11.4, 4.3, -HP);
     p.P("bunk", 11.2, -5.4, -HP);
@@ -7066,7 +7082,7 @@ var MapBuilder = class {
         lights: [[0, 0.4, 16763018, 1]]
       });
       sh.P("counter", -1.2, -1, 0, { w: 4.6 });
-      sh.P("shelf", -1.4, -3.1, 0, { w: 4.4 });
+      sh.P("shelf", -1.4, -3.1, 0, { w: 4.4, txt: "tr\xE4" });
       sh.P("barrel", 3.8, 2.6);
       sh.P("crate", 3.7, 1.4, 0.2);
       sh.P("box", -4, 2.6, 0.2);
@@ -7740,7 +7756,10 @@ var MOBLER = {
   armchair: () => rad(1, () => 0, 0.05, 0.48),
   booth: () => rad(2, (i) => i ? 0.5 : -0.5, -0.24, 0.45),
   chair: () => rad(1, () => 0, 0, 0.5),
-  stool: () => [[0, 0, 0, 0, 0.585]]
+  stool: () => [[0, 0, 0, 0, 0.585]],
+  desk: (p) => p.v > 0.3 ? [[0.1, 0.72, -0.2, -0.98, 0.5]] : [],
+  station: () => [[0.05, 1.16, 0.296, -0.955, 0.5], [-0.17, -1.16, 0.479, 0.878, 0.5]],
+  cellbord: () => [[0.62, 0, -1, 0, RITAD], [-0.62, 0, 1, 0, RITAD]]
 };
 var EGNA = { sofa: rad(2, (i) => i ? 0.387 : -0.387, 0.07, 0.49), chairw: rad(1, () => 0, 0.01, 0.48) };
 var ut = (x, y, z, r, [lx, lz, dx, dz, h]) => {
