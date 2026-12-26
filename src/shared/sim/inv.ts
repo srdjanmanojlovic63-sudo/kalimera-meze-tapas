@@ -1,5 +1,6 @@
 /** Förråd: lägga till, ta bort, flytta, tillverka. */
 import { ITEMS, RECIPES } from '../data/items.ts';
+import { delarna, ihop } from '../data/delar.ts';
 import '../data/build.ts';
 import { BELT, INV, S_BAG, S_MASK, S_VEST, XTRA, type Actor, type Item, type Slot } from './types.ts';
 
@@ -30,6 +31,8 @@ export const canPay = (s: Slot[], c: Record<string, number>, mul = 1) => Object.
 export function pay(s: Slot[], c: Record<string, number>, mul = 1): boolean { if (!canPay(s, c, mul)) return false; for (const [k, n] of Object.entries(c)) take(s, k, n * mul); return true; }
 export const held = (a: Actor): Slot => (a.sel >= 0 && a.sel < BELT ? a.inv[a.sel]! : null) ?? null;
 export const heldK = (a: Actor): string => held(a)?.k ?? '';
+/** Saken i handen med sina delar: "pistol#rdl". */
+export const heldS = (a: Actor): string => { const q = held(a); return q ? ihop(q.k, q.m) : ''; };
 
 /** Flyttar mellan två platser. n=0 betyder allt. */
 export function moveSlot(A: Slot[], i: number, B: Slot[], j: number, n: number, okA: (i: number, k: string) => boolean, okB: (i: number, k: string) => boolean): boolean {
@@ -44,6 +47,8 @@ export function quick(A: Slot[], i: number, B: Slot[], order?: number[]): boolea
 
 export const recipeFor = (k: string) => RECIPES.findIndex((r) => r.out === k);
 export const nItems = (s: Slot[]) => s.reduce((n, q) => n + (q ? 1 : 0), 0);
+/** Beslagsvärdet på en sak, med det som sitter på den. */
+export const hotOf = (q: Item): number => { let v = (ITEMS[q.k]?.hot ?? 0) * q.n; if (q.m && ITEMS[q.k]?.cat === 'gun') for (const d of delarna(q.m)) v += ITEMS[d.k]?.hot ?? 0; return v; };
 /** Sammanlagt beslagsvärde i kronor. */
-export function hotValue(s: Slot[]): number { let v = 0; for (const q of s) if (q) v += (ITEMS[q.k]?.hot ?? 0) * q.n; return v; }
+export function hotValue(s: Slot[]): number { let v = 0; for (const q of s) if (q) v += hotOf(q); return v; }
 export const heavy = (s: Slot[]) => { const g = count(s, 'gold'); return g ? Math.max(0.55, 0.9 - g * 0.05) : 1; };

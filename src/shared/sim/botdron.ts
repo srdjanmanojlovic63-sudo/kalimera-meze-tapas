@@ -1,6 +1,6 @@
 /** Bottarna och drönarna: polisen spanar från luften, och den som blir spanad på skjuter tillbaka. */
 import { clamp, dist2, wrapAngle, yawTo } from '../math.ts';
-import { GUNS } from '../data/items.ts';
+import { vapen } from '../data/delar.ts';
 import { F_SHOT } from '../world/collide.ts';
 import { B_AIM, B_FIRE, B_RELOAD, TICK } from './move.ts';
 import { COP, OK, type Base, type Dron } from './types.ts';
@@ -43,7 +43,7 @@ export function dronMal(b: Bot): Dron | null {
 export function* skjutNer(b: Bot, d: Dron): Gen {
   const { w, a } = b, s = b.skill, slut = w.t + 11, t0 = w.t; let nx = 0, ny = 0, skott = 0;
   while (w.t < slut && w.dron.has(d.id) && d.st <= 1 && a.st === OK) {
-    const e = w.eye(a), l = Math.hypot(d.x - e.x, d.y - e.y, d.z - e.z), lag = [0.0, 0.05, 0.07][s]!; if (l > SKJUT[s]! + 12) break; const k = b.gun(l), g = GUNS[k]; if (!g) return false;
+    const e = w.eye(a), l = Math.hypot(d.x - e.x, d.y - e.y, d.z - e.z), lag = [0.0, 0.05, 0.07][s]!; if (l > SKJUT[s]! + 12) break; const k = b.gun(l), g = vapen(k, a.inv.find((q) => q?.k === k)?.m); if (!g) return false;
     const br = SKILL.noise[s]! * 1.25 * (1 + 1.4 * Math.exp(-(w.t - t0) / 1.4)), f = Math.exp(-TICK / 0.4), n = Math.sqrt(1 - f * f); nx = nx * f + br * n * w.rng.gauss(); ny = ny * f + br * 0.8 * n * w.rng.gauss(); /* siktar en aning framför, de duktiga mest */ const X = d.x + d.vx * lag, Y = d.y + d.vy * lag, Z = d.z + d.vz * lag, yw = yawTo(e.x, e.z, X, Z);
     b.look(yw + nx, Math.atan2(Y - e.y, Math.hypot(X - e.x, Z - e.z)) + ny, SKILL.turn[s]!); if (!b.hold(k)) { yield; continue; } const it = a.inv[a.sel]; if (!it || a.rel > 0) { yield; continue; } if ((it.d ?? 0) <= 0) { b.i.b |= B_RELOAD; yield; continue; } b.i.b |= B_AIM;
     if (w.t - t0 > SKILL.react[s]! + 0.4 && Math.abs(wrapAngle(yw - a.ay)) < 0.12 && w.t > skott && !(a.b & B_FIRE) && w.col.los(e.x, e.y, e.z, d.x, d.y, d.z, F_SHOT)) { b.i.b |= B_FIRE; skott = w.t + (60 / g.rpm) * b.rnd(1.4, 2.6 - s * 0.4) + (g.auto ? 0.12 : 0.25); } yield;

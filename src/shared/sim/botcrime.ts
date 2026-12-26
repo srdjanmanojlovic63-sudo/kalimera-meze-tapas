@@ -1,4 +1,5 @@
 /** De kriminella bottarna: bygger, odlar, rånar, säljer, tvättar pengar och håller sig undan. */
+import { arDel, basta } from './skruva.ts';
 import { takNamn } from '../world/takvag.ts';
 import { klippt, larmet } from './larm.ts';
 import { ovan, plats } from './takkarta.ts';
@@ -65,18 +66,18 @@ export function* harvest(b: Bot, k: Res, want: number): Gen {
   }
   return b.n(k) >= want;
 }
-const USEFUL: Record<string, number> = { tech: 9, gpu: 9, cloth: 7, dirty: 9, pistol: 8, smg: 9, revolver: 7, shotgun: 7, a9: 6, a12: 4, a357: 3, vest1: 7, vest2: 9, medkit: 8, bandage: 6, seed: 5, fuel: 6, metal: 6, pickset: 7, usb: 5, powder: 4, bag: 6, soil: 5, wood: 3, jewel: 9, gold: 9, stolen: 8, pack: 8, weed: 6, a556: 3, drill: 8, charge: 5, axe: 3, pick: 3, hammer: 3, plan: 3, moon: 7, evid: 9, radio: 5, rifle: 9, smoke: 2 };
+const USEFUL: Record<string, number> = { tech: 9, gpu: 9, cloth: 7, dirty: 9, pistol: 8, smg: 9, revolver: 7, shotgun: 7, a9: 6, a12: 4, a357: 3, vest1: 7, vest2: 9, medkit: 8, bandage: 6, seed: 5, fuel: 6, metal: 6, pickset: 7, usb: 5, powder: 4, bag: 6, soil: 5, wood: 3, jewel: 9, gold: 9, stolen: 8, pack: 8, weed: 6, a556: 3, drill: 8, charge: 5, axe: 3, pick: 3, hammer: 3, plan: 3, moon: 7, evid: 9, radio: 5, rifle: 9, smoke: 2, rodpunkt: 5, vlampa: 4, grepp: 5, laser: 5, magplus: 6, broms: 5, choke: 4, dampare: 6, kikare: 4 };
 /** Tar allt nyttigt ur en låda eller väska. */
 export function* rummage(b: Bot, c: { id: number; x: number; y: number; z: number; s: Slot[] }): Gen {
   const { w, a } = b; if (!(yield* b.use('open', c.id, c.x, c.y + 0.45, c.z, 2.1, { t: 10 + b.dist(c.x, c.z) * 0.5 }))) return false; yield* b.wait(0.4); const l = c.s.map((q, i) => ({ q, i })).filter((o) => o.q && USEFUL[o.q.k]).sort((p, q) => USEFUL[q.q!.k]! - USEFUL[p.q!.k]!);
-  for (const { q, i } of l) { if (a.open !== c.id) break; if (!q || c.s[i] !== q) continue; if (['axe', 'pick', 'hammer', 'plan', 'bag', 'drill'].includes(q.k) && b.n(q.k)) continue; command(w, a, 'quick', [1, i]); yield* b.wait(0.22); } command(w, a, 'close', []); b.dress(); return true;
+  for (const { q, i } of l) { if (a.open !== c.id) break; if (!q || c.s[i] !== q) continue; if (['axe', 'pick', 'hammer', 'plan', 'bag', 'drill'].includes(q.k) && b.n(q.k)) continue; if (arDel(q.k) && basta(a, q.k) < 0) continue; /* en del utan vapen är bara skräp */ command(w, a, 'quick', [1, i]); yield* b.wait(0.22); } command(w, a, 'close', []); b.dress(); return true;
 }
 function lootSpot(b: Bot, kinds: string[]): Cont | null { const { w } = b; let o: Cont | null = null, bs = 1e9; for (const c of w.conts.values()) { if (c.k !== 'loot' || c.nb || !kinds.includes(c.lk ?? 'crate') || b.shunned('l' + c.id)) continue; const q = w.grid.idx(c.x, c.z); if (q < 0 || (w.grid.cell(q), c.y > w.grid.h[q]! + 1.4)) continue; /* övre däck och kranen når de inte */ const d = b.dist(c.x, c.z); if ((d < 45 && !nItems(c.s)) || (b.mind.claims.get('l' + c.id)?.t ?? 0) > w.t) continue; const s = d + (c.lk === 'tech' || c.lk === 'weapon' ? -25 : 0); if (s < bs && d < 190) { bs = s; o = c; } } return o; }
 export function* scavenge(b: Bot, kinds = ['trash', 'crate', 'tool', 'tech', 'weapon'], n = 3): Gen { let any = false; for (let i = 0; i < n; i++) { const c = lootSpot(b, kinds); if (!c) break; b.claim('l' + c.id, 60); if (b.dist(c.x, c.z) > 110) yield* b.travel(c.x, c.z, 3); if (yield* rummage(b, c)) any = true; b.shun('l' + c.id, 260); if (b.room() < 3) break; } return any; }
 function seller(w: World, shop: string): { x: number; y: number; z: number } | null { if (shop === 'skrot') { for (const a of w.actors.values()) if (a.kind === 'dealer') return a.mv; return null; } const v = w.m.villages.find((q) => q.key === shop); return v ? { x: v.buyer.x, y: v.y, z: v.buyer.z } : null; }
 function* visit(b: Bot, shop: string): Gen { const p = seller(b.w, shop); if (!p) return false; const s = b.w.grid.spot(p.x, p.z, 4); return (yield* b.travel(s?.[0] ?? p.x, s?.[1] ?? p.z, 2.7)) || b.dist(p.x, p.z) < 5; }
 export function* shopRun(b: Bot, shop: string, list: [string, number][], keep = 0): Gen {
-  const { w, a } = b; if (!(yield* visit(b, shop))) { b.shun('shop' + shop, 90); return false; } const p = seller(w, shop)!; let any = false; for (const [k, n] of list) { const i = SHOPS[shop]!.sells.findIndex((s) => s[0] === k); if (i < 0) continue; for (let q = 0; q < n; q++) { if (b.n('dirty') - keep < SHOPS[shop]!.sells[i]![2] || b.room() < 1) break; command(w, a, 'buy', [shop, i, 1]); any = true; yield* b.wait(0.3, () => b.lookAt(p.x, p.y + 1.4, p.z)); } } b.dress(); return any;
+  const { w, a } = b; if (!(yield* visit(b, shop))) { b.shun('shop' + shop, 90); return false; } const p = seller(w, shop)!; let any = false; for (const [k, n] of list) { const i = SHOPS[shop]!.sells.findIndex((s) => s[0] === k); if (i < 0) continue; for (let q = 0; q < n; q++) { if (b.n('dirty') - keep < SHOPS[shop]!.sells[i]![2] || b.room() < 1) break; command(w, a, 'buy', [shop, i, 1]); any = true; yield* b.wait(0.3, () => b.lookAt(p.x, p.y + 1.4, p.z)); } } const del = SHOPS[shop]!.sells.findIndex(([k, , pris]) => arDel(k) && basta(a, k) >= 0 && b.n('dirty') - keep > pris + 2400); if (del >= 0 && b.room() > 1) { command(w, a, 'buy', [shop, del, 1]); any = true; yield* b.wait(0.4, () => b.lookAt(p.x, p.y + 1.4, p.z)); } b.dress(); return any;
 }
 
 // ---------- Bygga ----------

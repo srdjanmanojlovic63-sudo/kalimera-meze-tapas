@@ -1,4 +1,5 @@
 /** Polisbottarna: patrullerar, rycker ut, spanar mot hus, jagar, griper och gör razzia. */
+import { basta } from './skruva.ts';
 import type { LarmS } from './larm.ts';
 import { hanger, jagaTak, lyssna, takJakt, underStegen } from './bottak.ts';
 import { FOLK } from './npc.ts';
@@ -114,7 +115,7 @@ function* patrol(b: Bot): Gen {
 const price = (k: string) => ARMORY.findIndex((q) => q[0] === k);
 /** Inköpslista i vapenförrådet. En människa i laget får förtur till anslaget. */
 function wish(b: Bot): string[] { const { w, a } = b, o: string[] = []; let m = w.budget - (human(w) ? 900 : 0); const want = (k: string, ok: boolean) => { const p = ARMORY[price(k)]![2]; if (ok && m >= p) { m -= p; o.push(k); } }; const soon = w.bases.some((q) => q.ev > 30 || q.state !== 'none'); const v = a.inv[S_VEST]; want('a9', b.n('a9') < 30); want('bandage', b.n('bandage') < 2); want('atz', b.n('atz') < 3); want('ram', soon && !w.players(COP).some((q) => count(q.inv, 'ram'))); /* en drönare när det finns ett hus att titta på */ want('drone', m >= 1150 && w.bases.some((q) => q.state === 'none' && (q.ev >= 8 || b.mind.known.has(q.id))) && w.t - (b.mind.tips.get('drone') ?? -999) > 420 && ![...w.dron.values()].some((d) => d.team === COP) && !w.players(COP).some((q) => count(q.inv, 'drone'))); want('vest2', !v || (v.d ?? 0) < 45); want('medkit', !b.n('medkit') && m > 500); want('smg', m > 2100 && !b.n('smg') && !b.n('rifle')); want('rifle', m > 4200 && !b.n('rifle')); if (o.includes('rifle')) o.push('a556', 'a556'); return o; }
-function* equip(b: Bot): Gen { const { w, a } = b, h = w.m.hq.armory, s = b.stand(h.x, h.y + 1, h.z, 3.4) ?? [h.x, h.z]; if (!(yield* b.travel(s[0], s[1], 1.6))) return false; for (const k of wish(b)) { command(w, a, 'arm', [price(k)]); if (k === 'drone') b.mind.tips.set('drone', w.t); yield* b.wait(0.35, () => b.lookAt(h.x, h.y + 1.2, h.z)); } b.dress(); return true; }
+function* equip(b: Bot): Gen { const { w, a } = b, h = w.m.hq.armory, s = b.stand(h.x, h.y + 1, h.z, 3.4) ?? [h.x, h.z]; if (!(yield* b.travel(s[0], s[1], 1.6))) return false; for (const k of wish(b)) { command(w, a, 'arm', [price(k)]); if (k === 'drone') b.mind.tips.set('drone', w.t); yield* b.wait(0.35, () => b.lookAt(h.x, h.y + 1.2, h.z)); } /* blir det pengar över får vapnet en eller två delar */ let nya = 0; for (const k of ['rodpunkt', 'grepp', 'vlampa', 'magplus', 'laser']) { if (nya > 1 || w.budget - (human(w) ? 900 : 0) < ARMORY[price(k)]![2] + 900 || basta(a, k) < 0) continue; command(w, a, 'arm', [price(k)]); b.dress(); nya++; yield* b.wait(0.4, () => b.lookAt(h.x, h.y + 1.2, h.z)); } b.dress(); return true; }
 
 export function copPlan(b: Bot, min: number): Want | null {
   const { w, a } = b, t = w.t, M = b.mind; const mk = (n: string, pr: number, g: () => Gen, hold = pr): Want => ({ n, pr, g, hold }); const danger = b.vis || (t - b.seen < 4 && b.foe !== 0);

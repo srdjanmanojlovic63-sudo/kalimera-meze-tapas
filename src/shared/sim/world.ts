@@ -1,4 +1,5 @@
 /** Världen: allt tillstånd och huvudloopen. Körs på servern, eller i en arbetstråd när man spelar själv. */
+import { DELAR, passar } from '../data/delar.ts';
 import { nice } from '../text.ts';
 import { nyaLarm, tystnad, type LarmS } from './larm.ts';
 import { Transports } from './transport.ts';
@@ -17,7 +18,7 @@ import { CARS, carCol } from '../data/cars.ts';
 import { bodyH, eyeH, LINA, MOD0, newMove, R, STAND, STEP, stepMove, TICK, B_AIM, B_CROUCH, B_DRON, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
 import { carCircles, carShape, carSpeed, seatPos, stepCar } from './drive.ts';
 import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK, S_VEST, type Actor, type ActorKind, type Alarm, type Base, type Call, type Car, type Cont, type ContK, type DepS, type Dron, type DoorS, type Ev, type Extract, type Fire, type HeistS, type MatchState, type PieceS, type Slot, type Smoke, type Team, type Thrown, type Tone, type VillageS } from './types.ts';
-import { count, give, hasBag, heavy, heldK, mk, nItems, pay, take } from './inv.ts';
+import { count, give, hasBag, heavy, heldK, hotOf, mk, nItems, pay, take } from './inv.ts';
 import { stepWeapon, stepThrown, stepFires } from './combat.ts';
 import { stepAct } from './uses.ts';
 import { honk, stepBase, type Net } from './base.ts';
@@ -150,11 +151,15 @@ export class World {
     switch (c.lk) {
       case 'trash': p('cloth', 8, 25, 0.8); p('metal', 20, 60, 0.7); p('tech', 1, 3, 0.35); p('energy', 1, 1, 0.25); p('dirty', 50, 300, 0.3); p('potato', 3, 10, 0.3); p('bandage', 1, 1, 0.2); break;
       case 'tool': p('metal', 60, 160); p('fuel', 8, 20, 0.6); p('axe', 1, 1, 0.15); p('pick', 1, 1, 0.2); p('hammer', 1, 1, 0.15); p('tech', 2, 5, 0.5); p('pickset', 1, 1, 0.35); p('powder', 20, 60, 0.4); break;
-      case 'weapon': p('a9', 10, 30, 0.7); p('a12', 4, 10, 0.4); p('a357', 4, 12, 0.3); p('powder', 30, 80, 0.6); p('pistol', 1, 1, 0.3, 6); p('revolver', 1, 1, 0.1, 4); p('shotgun', 1, 1, 0.12, 2); p('vest1', 1, 1, 0.25, 50); p('smoke', 1, 1, 0.3); p('a556', 10, 25, 0.2); break;
-      case 'tech': p('tech', 4, 12); p('gpu', 1, 1, 0.3); p('usb', 1, 1, 0.3); p('wire', 1, 1, 0.15); p('metal', 30, 80, 0.6); p('lamp', 1, 2, 0.3); break;
+      case 'weapon': p('a9', 10, 30, 0.7); p('a12', 4, 10, 0.4); p('a357', 4, 12, 0.3); p('powder', 30, 80, 0.6); this.slumpdel(0.5, (k) => p(k, 1, 1)); p('pistol', 1, 1, 0.3, 6, this.pahittad('pistol')); p('revolver', 1, 1, 0.1, 4, this.pahittad('revolver')); p('shotgun', 1, 1, 0.12, 2, this.pahittad('shotgun')); p('vest1', 1, 1, 0.25, 50); p('smoke', 1, 1, 0.3); p('a556', 10, 25, 0.2); break;
+      case 'tech': p('tech', 4, 12); p('gpu', 1, 1, 0.3); p('usb', 1, 1, 0.3); p('wire', 1, 1, 0.15); p('metal', 30, 80, 0.6); p('lamp', 1, 2, 0.3); this.slumpdel(0.16, (k) => p(k, 1, 1), ['laser', 'vlampa', 'rodpunkt']); break;
       default: p('wood', 80, 220, 0.7); p('metal', 40, 120, 0.7); p('cloth', 15, 40, 0.6); p('tech', 2, 6, 0.5); p('soil', 3, 8, 0.4); p('seed', 1, 2, 0.35, undefined, this.gene()); p('bandage', 1, 2, 0.3); p('dirty', 100, 700, 0.35);
     }
   }
+  /** En lös vapendel, för det mesta en enkel. */
+  private slumpdel(ch: number, f: (k: string) => void, l = ['rodpunkt', 'rodpunkt', 'vlampa', 'vlampa', 'grepp', 'grepp', 'broms', 'choke', 'magplus', 'laser', 'dampare', 'kikare']): void { if (this.rng.chance(ch)) f(this.rng.pick(l)); }
+  /** Vapen man hittar har ibland redan en del på sig. */
+  private pahittad(k: string): string | undefined { return this.rng.chance(0.35) ? this.rng.pick(Object.values(DELAR).filter((d) => passar(k, d.k) && d.k !== 'dampare')).c : undefined; }
   gene(bad = 0.42): string { let o = ''; for (let i = 0; i < 6; i++) o += this.rng.next() < bad ? this.rng.pick(['X', 'T']) : this.rng.pick(['G', 'S', 'H', 'D']); return o; }
 
   // ---------- Skada ----------
@@ -180,8 +185,8 @@ export class World {
   /** Någon begick ett brott. Blir efterlyst om någon såg det utan mask. */
   /** Sant första gången, sedan tyst i t sekunder. Håller radion läsbar. */
   private once(k: string, t: number): boolean { if ((this.told.get(k) ?? -1) > this.t) return false; this.told.set(k, this.t + t); return true; }
-  crime(a: Actor, lvl: number, what: string): void {
-    if (a.team !== CRIME) return; const tyst = tystnad(this, a.mv.x, a.mv.z); let seen = false, cop = false; for (const b of this.actors.values()) { if (b === a || b.st !== OK || b.gone || b.team === CRIME || (tyst && b.team !== COP)) continue; if (b.kind === 'buyer' || b.kind === 'dealer') continue; if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : FOLK.has(b.key) ? 12 : 32) && this.sees(b, a, 70)) { seen = true; if (b.team === COP && b.kind === 'pl') cop = true; } }
+  crime(a: Actor, lvl: number, what: string, nara = 1): void {
+    if (a.team !== CRIME) return; const tyst = tystnad(this, a.mv.x, a.mv.z); let seen = false, cop = false; for (const b of this.actors.values()) { if (b === a || b.st !== OK || b.gone || b.team === CRIME || (tyst && b.team !== COP)) continue; if (b.kind === 'buyer' || b.kind === 'dealer') continue; if (dist2(a.mv.x, a.mv.z, b.mv.x, b.mv.z) < (b.team === COP ? 70 : FOLK.has(b.key) ? 12 : 32) * nara && this.sees(b, a, 70)) { seen = true; if (b.team === COP && b.kind === 'pl') cop = true; } }
     if (!seen) return; /* masken gör att vittnen inte vet vem det var, bara en polis på plats kan peka ut en */ const lv = a.mask && !cop ? Math.max(0, lvl - 3) : lvl; if (lv > 0) { const was = a.wanted; a.wanted = Math.min(5, Math.max(a.wanted, lv) + (a.wanted >= lv && was < 5 ? 0.5 : 0)); a.wantT = 70 + 40 * a.wanted; a.seenT = 0; if (Math.floor(a.wanted) > Math.floor(was)) { this.toast(a, `Efterlyst för ${what}`, 'bad'); if (this.once('w' + a.id + what, 30)) this.team(COP, `Efterlyst: ${a.name}, ${what}. ${beskriv(a.look)}.`, 'cop'); } } else if (a.mask && this.once('m' + a.id + what, 40)) this.team(COP, `Maskerad person: ${what} vid ${this.place(a.mv.x, a.mv.z)}. ${beskriv(a.look)}.`, 'cop');
   }
   /** Närmaste platsnamn i ord. */
@@ -278,7 +283,7 @@ export class World {
   }
   /** Gripande. Den som inte gjort något olagligt och inte har något på sig måste släppas direkt. */
   jail(a: Actor, by: Actor): void {
-    if (a.car) this.leaveCar(a); let val = 0; for (const s of a.inv) if (s) val += (ITEMS[s.k]?.hot ?? 0) * s.n; const cause = a.wanted > 0 || a.mask || this.armed(a) || val >= 500 || this.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, a.mv.x, a.mv.z) < b.r + 14) || (by.lastHit === a.id && this.t - by.lastHitT < 40);
+    if (a.car) this.leaveCar(a); let val = 0; for (const s of a.inv) if (s) val += hotOf(s); const cause = a.wanted > 0 || a.mask || this.armed(a) || val >= 500 || this.bases.some((b) => b.state === 'raid' && dist2(b.x, b.z, a.mv.x, a.mv.z) < b.r + 14) || (by.lastHit === a.id && this.t - by.lastHitT < 40);
     if (!cause) { a.st = OK; a.stT = 0; a.hp = Math.max(60, a.hp); a.hands = false; a.stun = 0; a.act = null; a.protect = 4; this.mark('A', a.id); this.score(COP, -5, 'Felaktigt gripande'); this.toast(by, 'Fel person! Inget olagligt hittat. −5 poäng', 'bad'); this.toast(a, 'De hittade inget. Du är fri att gå.', 'good'); return; }
     const c = this.m.cells[a.slot % this.m.cells.length]!; a.inv.forEach((s, i) => { if (s && illegal(s.k)) a.inv[i] = null; }); const n = Math.min(12, Math.floor(val / 2000)); if (n > 0) this.giveOrDrop(by, 'evid', n);
     a.st = JAIL; a.stT = JAIL_T + 5 * Math.floor(a.wanted); a.hp = 60; a.act = null; a.open = 0; a.hands = false; a.stun = 0; a.wanted = 0; a.mv = newMove(c.x + (a.slot > 1 ? 0.8 : 0), c.y, c.z); a.yaw = 0; a.craft = []; this.mark('A', a.id); by.stats.arr++; this.match.arrests++; this.score(COP, 4, 'Gripande'); this.budget += 400; this.emit({ e: 'gjort', to: by.id, k: 'grip' });

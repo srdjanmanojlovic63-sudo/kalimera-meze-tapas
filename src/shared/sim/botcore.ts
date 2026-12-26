@@ -1,4 +1,6 @@
 /** Bottarnas kropp och sinnen: blick, gång, bilkörning, handgrepp, fickor och strid. Allt går genom samma regler som för spelare. */
+import { vapen } from '../data/delar.ts';
+import { skruvaAllt } from './skruva.ts';
 import { clamp, dist2, fwdX, fwdZ, segDist, wrapAngle, yawTo } from '../math.ts';
 import { GUNS, ITEMS, MELEE } from '../data/items.ts';
 import { CARS } from '../data/cars.ts';
@@ -9,7 +11,7 @@ import { WATER_Y } from '../world/map.ts';
 import type { MapData } from '../world/types.ts';
 import { B_AIM, B_CROUCH, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, bodyH, noInput, TICK, type Input } from './move.ts';
 import { BELT, COP, DEAD, DOWN, JAIL, MAIN, OK, S_BAG, S_MASK, S_VEST, type Actor, type Car, type DepS } from './types.ts';
-import { addTo, count, moveSlot } from './inv.ts';
+import { addTo, count, held, heldK, moveSlot } from './inv.ts';
 import { command, startUse, store } from './uses.ts';
 import { toggleDoor } from './base.ts';
 import { BUILT, FREE, nearestNode, roadPath } from './nav.ts';
@@ -105,7 +107,7 @@ export class Bot {
   // ---------- Syn ----------
   /** Ser boten den här personen just nu? */
   sees(b: Actor, max = SKILL.see[this.skill]!): boolean {
-    const { w, a } = this, d = this.dist(b.mv.x, b.mv.z); if (b.gone || b.st === DEAD || b.st === JAIL) return false; const quiet = (w.night && !b.lamp && !b.car ? 0.62 : 1) * (b.mv.cr > 0.5 ? 0.65 : 1) * (a.flash > 0.4 ? 0 : 1); if (d > max * quiet) return false;
+    const { w, a } = this, d = this.dist(b.mv.x, b.mv.z); if (b.gone || b.st === DEAD || b.st === JAIL) return false; const quiet = (w.night && !b.lamp && !b.car && !vapen(heldK(b), held(b)?.m)?.laser ? 0.62 : 1) * (b.mv.cr > 0.5 ? 0.65 : 1) * (a.flash > 0.4 ? 0 : 1); if (d > max * quiet) return false;
     const heard = b.noise > d * 1.25; if (d > 3.5 && !heard && !w.facing(a, b.mv.x, b.mv.z, a.car ? -0.2 : 0.12)) return false; return w.sees(a, b, max);
   }
   spot(b: Actor): void { const { w } = this; if (this.foe !== b.id || !this.vis) this.first = Math.max(w.t - (w.t - this.seen < 2.5 && this.foe === b.id ? 0.4 : 0), this.first); if (this.foe !== b.id) this.first = w.t; this.foe = b.id; this.vis = true; this.seen = w.t; this.fx = b.mv.x; this.fy = b.mv.y; this.fz = b.mv.z; }
@@ -120,8 +122,8 @@ export class Bot {
   }
   private freeBelt(k: string): number { const I = this.a.inv; for (let i = 0; i < BELT; i++) if (!I[i]) return i; const keep = (q: string) => (GUNS[q] ? 9 : q === 'cuffs' ? 8 : q === 'bandage' || q === 'medkit' ? 7 : q === 'axe' || q === 'pick' ? 5 : q === 'plan' || q === 'hammer' ? 5 : DEPLOY[q] ? 1 : ITEMS[q]?.cat === 'tool' ? 4 : 2); let b = 0, bv = 99; for (let i = 0; i < BELT; i++) { const v = keep(I[i]!.k); if (v < bv && I[i]!.k !== k) { bv = v; b = i; } } return b; }
   mask(on: boolean): void { const { a, w } = this, I = a.inv; if (on === (I[S_MASK]?.k === 'mask')) return; if (on) { const j = I.findIndex((s, q) => q < MAIN && s?.k === 'mask'); if (j >= 0) command(w, a, 'mv', [0, j, 0, S_MASK, 0]); } else { const j = I.findIndex((s, q) => q >= BELT && q < MAIN && !s); if (j >= 0) command(w, a, 'mv', [0, S_MASK, 0, j, 0]); } }
-  /** Tar på sig väst och väska som ligger i fickan. */
-  dress(): void { const { a, w } = this, I = a.inv; for (let j = 0; j < MAIN; j++) { const k = I[j]?.k; if (k === 'bag' && !I[S_BAG]) command(w, a, 'mv', [0, j, 0, S_BAG, 0]); else if ((k === 'vest1' || k === 'vest2') && (!I[S_VEST] || (I[j]!.d ?? 50) > (I[S_VEST]!.d ?? 0) + 15)) command(w, a, 'mv', [0, j, 0, S_VEST, 0]); } }
+  /** Tar på sig väst och väska som ligger i fickan och skruvar på vapendelar. */
+  dress(): void { const { a, w } = this, I = a.inv; for (let j = 0; j < MAIN; j++) { const k = I[j]?.k; if (k === 'bag' && !I[S_BAG]) command(w, a, 'mv', [0, j, 0, S_BAG, 0]); else if ((k === 'vest1' || k === 'vest2') && (!I[S_VEST] || (I[j]!.d ?? 50) > (I[S_VEST]!.d ?? 0) + 15)) command(w, a, 'mv', [0, j, 0, S_VEST, 0]); } skruvaAllt(w, a); }
   /** Ur fickorna till det öppna förrådet. */
   put(k: string, n = 1e9): number { const { a, w } = this, S = store(w, a); if (!S || !S.ok(0, k)) return 0; let m = 0; for (let i = 0; i < a.inv.length && m < n; i++) { const q = a.inv[i]; if (!q || q.k !== k || i === S_VEST || i === S_MASK || i === S_BAG) continue; const t = Math.min(q.n, n - m), left = addTo(S.s, q.k, t, q.d, q.m), g = t - left; q.n -= g; m += g; if (q.n <= 0) a.inv[i] = null; if (left) break; } if (m) w.mark(S.d ? 'D' : 'C', S.id); return m; }
   /** Ur det öppna förrådet till fickorna. */
@@ -202,19 +204,21 @@ export class Bot {
 
   // ---------- Strid ----------
   /** Bästa skjutvapnet för avståndet, om det finns skott. */
-  gun(d: number, taser = false): string { const I = this.a.inv; let b = '', bs = -1; for (let i = 0; i < I.length; i++) { const s = I[i]; const g = s && GUNS[s.k]; if (!g || (s.k === 'taser') !== taser) continue; const am = (s.d ?? 0) + count(I, g.ammo); if (am <= 0) continue; const fall = g.min + (1 - g.min) * clamp(1 - (d - g.r0) / (g.r1 - g.r0), 0, 1), acc = clamp((0.5 / Math.max(1, d) + 0.004) / (g.ads + 0.008), 0.12, 1); const v = g.dmg * g.pellets * fall * acc * Math.min(6, g.rpm / 60) * ((s.d ?? 0) > 0 ? 1 : 0.55); if (v > bs) { bs = v; b = s.k; } } return b; }
+  gun(d: number, taser = false): string { const I = this.a.inv; let b = '', bs = -1; for (let i = 0; i < I.length; i++) { const s = I[i]; const g = s && vapen(s.k, s.m); if (!g || (s.k === 'taser') !== taser) continue; const am = (s.d ?? 0) + count(I, g.ammo); if (am <= 0) continue; const fall = g.min + (1 - g.min) * clamp(1 - (d - g.r0) / (g.r1 - g.r0), 0, 1), acc = clamp((0.5 / Math.max(1, d) + 0.004) / (g.ads + 0.008), 0.12, 1); const v = g.dmg * g.pellets * fall * acc * Math.min(6, g.rpm / 60) * ((s.d ?? 0) > 0 ? 1 : 0.55); if (v > bs) { bs = v; b = s.k; } } return b; }
   /** Siktar och skjuter på målet detta steg. Rör inte benen. */
   shoot(b: Actor, o: { taser?: boolean; hold?: boolean } = {}): void {
-    const { w, a, i } = this, s = this.skill, d = Math.max(0.6, this.dist(b.mv.x, b.mv.z)); const k = this.gun(d, o.taser), g = GUNS[k]; if (!g) { this.melee(b); return; }
+    const { w, a, i } = this, s = this.skill, d = Math.max(0.6, this.dist(b.mv.x, b.mv.z)); const k = this.gun(d, o.taser), g = vapen(k, a.inv.find((q) => q?.k === k)?.m); if (!g) { this.melee(b); return; }
     const h = b.hist, lag = w.t - SKILL.lag[s]!; let X = b.mv.x, Y = b.mv.y, Z = b.mv.z; for (let q = h.length - 5; q >= 0; q -= 5) if (h[q]! <= lag) { X = h[q + 1]!; Y = h[q + 2]!; Z = h[q + 3]!; break; } if (b.car) { const e = w.eye(b); X = e.x; Y = e.y - 0.25; Z = e.z; } else Y += b.st === DOWN ? 0.3 : bodyH(b.mv.cr) * (s === 2 && d < 26 ? 0.8 : 0.66);
-    const on = w.t - this.first, sig = SKILL.noise[s]! * (1 + 1.3 * Math.exp(-on / 0.9)) * (1 + Math.min(1.2, Math.hypot(b.mv.vx, b.mv.vz) / 8)) * (a.hurtT < 0.5 ? 1.35 : 1), e = Math.exp(-TICK / 0.35), n = Math.sqrt(1 - e * e); this.nx = this.nx * e + sig * n * w.rng.gauss(); this.ny = this.ny * e + sig * 0.7 * n * w.rng.gauss(); const ey = w.eye(a), yw = yawTo(ey.x, ey.z, X, Z), pt = Math.atan2(Y - ey.y, Math.hypot(X - ey.x, Z - ey.z)); this.look(yw + this.nx, pt + this.ny, SKILL.turn[s]!);
+    const on = w.t - this.first, sig = SKILL.noise[s]! * (1 + 1.3 * Math.exp(-on / 0.9)) * (1 + Math.min(1.2, Math.hypot(b.mv.vx, b.mv.vz) / 8)) * (a.hurtT < 0.5 ? 1.35 : 1) * (this.blandad(b, d) ? 1.45 : 1), e = Math.exp(-TICK / 0.35), n = Math.sqrt(1 - e * e); this.nx = this.nx * e + sig * n * w.rng.gauss(); this.ny = this.ny * e + sig * 0.7 * n * w.rng.gauss(); const ey = w.eye(a), yw = yawTo(ey.x, ey.z, X, Z), pt = Math.atan2(Y - ey.y, Math.hypot(X - ey.x, Z - ey.z)); this.look(yw + this.nx, pt + this.ny, SKILL.turn[s]!);
     if (!this.hold(k)) return; const it = a.inv[a.sel]; if (!it || a.rel > 0) return; if ((it.d ?? 0) <= 0) { i.b |= B_RELOAD; return; } if (d > 7 && !a.car) i.b |= B_AIM; if (o.hold || on < SKILL.react[s]! || !this.vis || Math.abs(wrapAngle(yw - a.ay)) > 0.07 + 0.35 / d) { this.burst = 0; return; } if (o.taser && d > 9.6) return;
     if (this.mate(b, d)) return; if (g.auto) { if (this.burst > 0) { this.burst -= TICK; i.b |= B_FIRE; if (this.burst <= 0) this.shotT = w.t + this.rnd(0.18, 0.55 - s * 0.12) + d * 0.006; } else if (w.t > this.shotT) this.burst = d < 9 ? this.rnd(0.35, 0.7) : this.rnd(0.12, 0.36); } else if (w.t > this.shotT && !(a.b & B_FIRE)) { i.b |= B_FIRE; this.shotT = w.t + (60 / g.rpm) * this.rnd(1.1, 2.1 - s * 0.35) + (d > 22 ? this.rnd(0.05, 0.25) : 0); }
   }
+  /** Lyser den andre en rakt i ansiktet med en vapenlampa i mörkret? */
+  private blandad(b: Actor, d: number): boolean { return b.lamp && this.w.night && d < 24 && !b.car && !!vapen(heldK(b), held(b)?.m)?.lampa && this.w.facing(b, this.m.x, this.m.z, 0.94); }
   /** Står en lagkamrat eller civil i skottlinjen? */
   private mate(b: Actor, d: number): boolean { const { w, a } = this, yx = fwdX(a.ay), yz = fwdZ(a.ay); for (const q of w.actors.values()) { if (q === a || q === b || q.gone || q.st !== OK || (q.kind === 'pl' ? q.team !== a.team : a.team !== COP)) continue; const dx = q.mv.x - a.mv.x, dz = q.mv.z - a.mv.z, f = dx * yx + dz * yz; if (f > 0.4 && f < d - 0.5 && Math.abs(dx * yz - dz * yx) < 0.42) return true; } return false; }
   melee(b: Actor): void { const { a, i } = this, k = a.team === COP ? 'baton' : (['bat', 'axe', 'knife', 'pick', 'hammer', 'rock'].find((q) => this.n(q)) ?? ''); this.lookAt(b.mv.x, b.mv.y + 1.2, b.mv.z, 9); if (k && !this.hold(k)) return; const m = MELEE[k] ?? MELEE['']!; if (this.dist(b.mv.x, b.mv.z) < m.reach + 0.1 && this.off(b.mv.x, b.mv.z) < 0.5) i.b |= B_FIRE; }
-  reload(): void { const it = this.a.inv[this.a.sel], g = it && GUNS[it.k]; if (g && (it.d ?? 0) < g.mag && count(this.a.inv, g.ammo) > 0 && this.a.rel <= 0) this.i.b |= B_RELOAD; }
+  reload(): void { const it = this.a.inv[this.a.sel], g = it && vapen(it.k, it.m); if (g && (it.d ?? 0) < g.mag && count(this.a.inv, g.ammo) > 0 && this.a.rel <= 0) this.i.b |= B_RELOAD; }
   /** Sidsteg i strid, med lagom avstånd för vapnet. */
   dance(b: Actor, ideal: number): void { const { w, a } = this, d = this.dist(b.mv.x, b.mv.z) || 1; if (w.t > this.strafeT) { this.strafeT = w.t + this.rnd(0.5, 1.5); this.strafe = w.rng.sign() * (w.rng.chance(0.2) ? 0 : 1); } const ux = (b.mv.x - a.mv.x) / d, uz = (b.mv.z - a.mv.z) / d, f = d > ideal + 3 ? 1 : d < ideal - 3 ? -0.8 : 0; this.go(ux * f - uz * this.strafe * 0.8, uz * f + ux * this.strafe * 0.8, false); if (this.skill === 2 && d > 14 && this.strafe === 0) this.i.b |= B_CROUCH; }
   /** Närmaste plats där fienden inte kan se oss. */

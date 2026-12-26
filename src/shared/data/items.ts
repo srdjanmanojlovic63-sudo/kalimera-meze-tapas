@@ -1,5 +1,5 @@
 /** Alla föremål, recept och priser. */
-export type Cat = 'res' | 'tool' | 'gun' | 'melee' | 'ammo' | 'med' | 'throw' | 'build' | 'farm' | 'tech' | 'goods' | 'gear' | 'cash';
+export type Cat = 'res' | 'tool' | 'gun' | 'melee' | 'ammo' | 'med' | 'throw' | 'build' | 'farm' | 'tech' | 'goods' | 'gear' | 'cash' | 'del';
 export interface ItemDef { k: string; n: string; cat: Cat; stack: number; d: string; /** Kontraband: värde vid beslag */ hot?: number; /** Grundvärde på svarta marknaden */ v?: number; w?: number }
 
 const I = (k: string, n: string, cat: Cat, stack: number, d: string, o: Partial<ItemDef> = {}): ItemDef => ({ k, n, cat, stack, d, ...o });
@@ -40,6 +40,9 @@ const list: ItemDef[] = [
   I('rifle', 'Karbin AK 7', 'gun', 1, 'Automatkarbin för alla avstånd.', { hot: 3200 }),
   I('hunter', 'Älgstudsare', 'gun', 1, 'Jaktgevär med kikarsikte. Ett skott, en älg.', { hot: 2400 }),
   I('taser', 'Elpistol', 'gun', 1, 'Lamslår i tre sekunder på nära håll. Perfekt inför ett gripande.'),
+  // Vapendelar (vad de gör står i delar.ts)
+  I('rodpunkt', 'Rödpunktssikte', 'del', 1, 'En röd prick på glaset. Snabbare att sikta och lättare att träffa.'), I('kikare', 'Kikarsikte', 'del', 1, 'Fyra gångers förstoring. Gjort för tak och skogsbryn.'), I('dampare', 'Ljuddämpare', 'del', 1, 'Skottet hörs bara på nära håll. Folk springer inte och ingen larmar polisen.', { hot: 600 }), I('broms', 'Mynningsbroms', 'del', 1, 'Släpper ut krutgasen åt sidorna så att pipan håller sig nere.'), I('choke', 'Choke', 'del', 1, 'Stryper pipan så att haglen håller ihop längre.'),
+  I('magplus', 'Stort magasin', 'del', 1, 'Fler skott innan du måste ladda om. Passar alla vapen med magasin.'), I('vlampa', 'Vapenlampa', 'del', 1, 'Stark lampa under pipan. Bländar den som tittar mot dig.'), I('laser', 'Lasersikte', 'del', 1, 'Röd stråle ur vapnet. Du träffar bättre utan att sikta, men alla ser den.'), I('grepp', 'Främre grepp', 'del', 1, 'Ett handtag under pipan. Mindre rekyl när du skjuter långa salvor.'),
   // Ammo
   I('a9', '9 mm', 'ammo', 120, 'Till Norr 9 och K-pist.'), I('a357', '.357', 'ammo', 48, 'Till Sotaren.'), I('a12', 'Hagelpatroner', 'ammo', 40, 'Till hagelgevär.'), I('a556', '5,56 mm', 'ammo', 120, 'Till AK 7.'), I('a308', '.308', 'ammo', 40, 'Till Älgstudsaren.'), I('atz', 'Elpatroner', 'ammo', 10, 'Till elpistolen.'),
   // Vård och kast
@@ -82,13 +85,14 @@ export const MELEE: Record<string, MeleeDef> = {
   knife: { dmg: 38, rate: 0.5, reach: 1.7, wood: 4, stone: 1, metal: 1, snd: 'knife' }, bat: { dmg: 36, rate: 0.8, reach: 2, wood: 2, stone: 1, metal: 1, stun: 0.5, snd: 'bat' }, baton: { dmg: 34, rate: 0.6, reach: 1.9, wood: 1, stone: 1, metal: 1, stun: 0.7, snd: 'bat' }, hammer: { dmg: 22, rate: 0.6, reach: 1.9, wood: 3, stone: 3, metal: 3, snd: 'thud' }, ram: { dmg: 40, rate: 1.4, reach: 2.2, wood: 0, stone: 0, metal: 0, snd: 'ram' },
 };
 
-export interface Recipe { out: string; n: number; t: number; wb: 0 | 1 | 2 | 3; in: Record<string, number>; tab: 'grund' | 'bygg' | 'odling' | 'teknik' | 'vapen' | 'rån' }
+export interface Recipe { out: string; n: number; t: number; wb: 0 | 1 | 2 | 3; in: Record<string, number>; tab: 'grund' | 'bygg' | 'odling' | 'teknik' | 'vapen' | 'delar' | 'rån' }
 const Rc = (out: string, n: number, t: number, wb: 0 | 1 | 2 | 3, tab: Recipe['tab'], inn: Record<string, number>): Recipe => ({ out, n, t, wb, tab, in: inn });
 export const RECIPES: Recipe[] = [
   Rc('axe', 1, 5, 0, 'grund', { wood: 60, metal: 40 }), Rc('pick', 1, 5, 0, 'grund', { wood: 60, metal: 50 }), Rc('plan', 1, 2, 0, 'grund', { wood: 20 }), Rc('hammer', 1, 3, 0, 'grund', { wood: 60 }), Rc('bandage', 2, 3, 0, 'grund', { cloth: 12 }), Rc('knife', 1, 5, 0, 'grund', { metal: 50, wood: 20 }), Rc('bat', 1, 4, 0, 'grund', { wood: 120 }), Rc('bag', 1, 8, 0, 'grund', { cloth: 60 }), Rc('mask', 1, 4, 0, 'grund', { cloth: 15 }), Rc('wire', 1, 4, 0, 'grund', { metal: 30, tech: 2 }), Rc('can', 1, 3, 0, 'grund', { metal: 40 }),
   Rc('medkit', 1, 10, 1, 'grund', { cloth: 40, tech: 3 }), Rc('vest1', 1, 12, 1, 'grund', { cloth: 60, metal: 80 }), Rc('vest2', 1, 20, 2, 'grund', { cloth: 80, metal: 220, tech: 6 }), Rc('powder', 40, 6, 1, 'vapen', { stone: 40, metal: 20 }), Rc('rortang', 1, 5, 1, 'teknik', { metal: 60, tech: 2 }),
   Rc('a9', 24, 5, 1, 'vapen', { metal: 24, powder: 20 }), Rc('a12', 8, 5, 1, 'vapen', { metal: 20, powder: 24, cloth: 4 }), Rc('a357', 12, 6, 1, 'vapen', { metal: 24, powder: 24 }), Rc('a556', 30, 8, 2, 'vapen', { metal: 45, powder: 45 }), Rc('a308', 8, 8, 2, 'vapen', { metal: 30, powder: 36 }),
   Rc('pistol', 1, 18, 1, 'vapen', { metal: 180, wood: 40, tech: 3 }), Rc('shotgun', 1, 16, 1, 'vapen', { metal: 160, wood: 120 }), Rc('revolver', 1, 20, 2, 'vapen', { metal: 260, wood: 60, tech: 4 }), Rc('smg', 1, 28, 2, 'vapen', { metal: 380, tech: 12, cloth: 20 }), Rc('rifle', 1, 40, 3, 'vapen', { metal: 650, wood: 150, tech: 20 }), Rc('molotov', 1, 5, 1, 'vapen', { fuel: 12, cloth: 8 }), Rc('smoke', 1, 6, 1, 'vapen', { powder: 20, metal: 20, cloth: 6 }),
+  Rc('vlampa', 1, 8, 1, 'delar', { metal: 40, tech: 3, cloth: 2 }), Rc('grepp', 1, 6, 1, 'delar', { metal: 40, wood: 40 }), Rc('rodpunkt', 1, 10, 1, 'delar', { metal: 60, tech: 5 }), Rc('magplus', 1, 10, 2, 'delar', { metal: 110, tech: 1 }), Rc('choke', 1, 8, 2, 'delar', { metal: 90 }), Rc('broms', 1, 10, 2, 'delar', { metal: 130, tech: 1 }), Rc('laser', 1, 12, 2, 'delar', { metal: 60, tech: 10 }), Rc('dampare', 1, 14, 2, 'delar', { metal: 170, cloth: 25, tech: 2 }), Rc('kikare', 1, 16, 3, 'delar', { metal: 120, tech: 14 }),
   Rc('pickset', 1, 5, 1, 'rån', { metal: 40, tech: 2 }), Rc('drill', 1, 18, 2, 'rån', { metal: 260, tech: 14 }), Rc('radio', 1, 20, 2, 'rån', { metal: 120, tech: 24 }), Rc('charge', 1, 22, 3, 'rån', { powder: 180, tech: 10, metal: 60, fuel: 20 }),
 ];
 
@@ -100,10 +104,10 @@ export const SNACK: Record<string, { n: string; p: number; hp: number; t: number
 export interface Shop { sells: [string, number, number][] /* vara, antal, pris */; }
 export const SHOPS: Record<string, Shop> = {
   bjorkby: { sells: [['seed', 4, 200], ['soil', 10, 250], ['potato', 40, 300], ['sugar', 20, 240], ['can', 1, 200], ['cloth', 50, 250], ['axe', 1, 350]] },
-  tallmo: { sells: [['seed', 4, 220], ['soil', 10, 250], ['hunter', 1, 5200], ['a308', 10, 500], ['a12', 10, 380], ['pick', 1, 400], ['wood', 300, 450], ['powder', 60, 420]] },
-  ostervik: { sells: [['gpu', 1, 2600], ['tech', 10, 550], ['usb', 1, 150], ['wire', 1, 220], ['radio', 1, 2400], ['fuel', 25, 300], ['drone', 1, 3500], ['rortang', 1, 350]] },
-  strandnas: { sells: [['seed', 4, 180], ['fuel', 25, 260], ['metal', 200, 600], ['pistol', 1, 2200], ['a9', 30, 420], ['charge', 1, 3800], ['cloth', 50, 240], ['sugar', 20, 260]] },
-  skrot: { sells: [['metal', 200, 520], ['tech', 8, 520], ['pickset', 1, 350], ['drill', 1, 2900], ['shotgun', 1, 1900], ['smg', 1, 5600], ['a9', 30, 380], ['a12', 10, 340], ['vest1', 1, 900], ['mask', 1, 150], ['fuel', 25, 320]] },
+  tallmo: { sells: [['seed', 4, 220], ['soil', 10, 250], ['hunter', 1, 5200], ['a308', 10, 500], ['a12', 10, 380], ['pick', 1, 400], ['wood', 300, 450], ['powder', 60, 420], ['kikare', 1, 1900], ['vlampa', 1, 650], ['choke', 1, 700]] },
+  ostervik: { sells: [['gpu', 1, 2600], ['tech', 10, 550], ['usb', 1, 150], ['wire', 1, 220], ['radio', 1, 2400], ['fuel', 25, 300], ['drone', 1, 3500], ['rortang', 1, 350], ['rodpunkt', 1, 950], ['laser', 1, 1200]] },
+  strandnas: { sells: [['seed', 4, 180], ['fuel', 25, 260], ['metal', 200, 600], ['pistol', 1, 2200], ['a9', 30, 420], ['charge', 1, 3800], ['cloth', 50, 240], ['sugar', 20, 260], ['broms', 1, 900], ['grepp', 1, 600]] },
+  skrot: { sells: [['metal', 200, 520], ['tech', 8, 520], ['pickset', 1, 350], ['drill', 1, 2900], ['shotgun', 1, 1900], ['smg', 1, 5600], ['a9', 30, 380], ['a12', 10, 340], ['vest1', 1, 900], ['mask', 1, 150], ['fuel', 25, 320], ['dampare', 1, 1800], ['magplus', 1, 1100]] },
 };
 /** Vad byarna köper och grundpris i förhållande till v. */
 export const DEMAND: Record<string, Record<string, number>> = {
@@ -113,6 +117,6 @@ export const DEMAND: Record<string, Record<string, number>> = {
   strandnas: { pack: 1, weed: 0.85, moon: 1, usb: 0.95, jewel: 0.85, stolen: 0.95, gold: 1, gpu: 0.6 },
 };
 /** Polisens förråd: kostnad i anslag. */
-export const ARMORY: [string, number, number][] = [['a9', 30, 100], ['a12', 10, 150], ['a556', 30, 250], ['atz', 4, 80], ['bandage', 2, 60], ['medkit', 1, 250], ['vest2', 1, 500], ['pump', 1, 1200], ['smg', 1, 1500], ['rifle', 1, 3000], ['hunter', 1, 3200], ['a308', 10, 300], ['flash', 1, 200], ['smoke', 1, 150], ['scanner', 1, 800], ['ram', 1, 400], ['charge', 1, 2500], ['taser', 1, 300], ['bag', 1, 100], ['energy', 2, 60], ['drone', 1, 900]];
+export const ARMORY: [string, number, number][] = [['a9', 30, 100], ['a12', 10, 150], ['a556', 30, 250], ['atz', 4, 80], ['bandage', 2, 60], ['medkit', 1, 250], ['vest2', 1, 500], ['pump', 1, 1200], ['smg', 1, 1500], ['rifle', 1, 3000], ['hunter', 1, 3200], ['a308', 10, 300], ['flash', 1, 200], ['smoke', 1, 150], ['scanner', 1, 800], ['ram', 1, 400], ['charge', 1, 2500], ['taser', 1, 300], ['bag', 1, 100], ['energy', 2, 60], ['drone', 1, 900], ['rodpunkt', 1, 250], ['vlampa', 1, 150], ['grepp', 1, 150], ['laser', 1, 300], ['magplus', 1, 350], ['kikare', 1, 600], ['dampare', 1, 600]];
 /** Det enda polisen tillverkar själv. */
 export const COP_CRAFT = new Set(['barricade', 'sandbag', 'spikes', 'bandage', 'axe', 'pick']);

@@ -1,5 +1,6 @@
 /** Klientens kopia av världen: tar emot paket, håller en egen kollisionsvärld och glättar allas rörelser. */
 import { clamp, lerp, lerpAngle } from '../../shared/math.ts';
+import { isar } from '../../shared/data/delar.ts';
 import { CollisionWorld, type Shape } from '../../shared/world/collide.ts';
 import { getMap } from '../../shared/world/map.ts';
 import { buildSolid, type Solid } from '../../shared/world/solid.ts';
@@ -12,8 +13,10 @@ import { CF } from '../../shared/net/proto.ts';
 export interface Sam<R> { t: number; r: R }
 /** En gestalt som den ska ritas just nu. */
 export class RActor {
-  s: Sam<ActorRow>[] = []; x = 0; y = 0; z = 0; yaw = 0; ay = 0; ap = 0; vx = 0; vz = 0; cr = 0; fl = 0; st = 0; k = ''; act = ''; em = 0; car = 0; seat = 0; mood = 0; on = false; born = 0; swing = -1; swingK = ''; reload = -1; relD = 1; thr = -1; hit = 0;
+  s: Sam<ActorRow>[] = []; x = 0; y = 0; z = 0; yaw = 0; ay = 0; ap = 0; vx = 0; vz = 0; cr = 0; fl = 0; st = 0; k = ''; /** vapnets delar */ m = ''; private km = ''; act = ''; em = 0; car = 0; seat = 0; mood = 0; on = false; born = 0; swing = -1; swingK = ''; reload = -1; relD = 1; thr = -1; hit = 0;
   constructor(public id: number, public info: ActorInfo) {}
+  /** Det som hålls i handen, med vapnets delar efter staketet. */
+  sak(q: string): void { if (q === this.km) return; this.km = q; const [k, m] = isar(q); this.k = k; this.m = m ?? ''; }
 }
 export class RCar {
   s: Sam<CarRow>[] = []; x = 0; y = 0; z = 0; yaw = 0; pitch = 0; roll = 0; vx = 0; vz = 0; steer = 0; fl = 0; hp = 100; on = false; yr = 0; shape: Shape | null = null; info: CarInfo | null = null;
@@ -71,7 +74,7 @@ export class Sync {
 
   private put(a: RActor, p: ActorRow, q: ActorRow, t: number): void {
     const far = Math.abs(q[1] - p[1]) + Math.abs(q[3] - p[3]) > 6; if (far) p = q; a.x = lerp(p[1], q[1], t); a.y = lerp(p[2], q[2], t); a.z = lerp(p[3], q[3], t); a.yaw = lerpAngle(p[4], q[4], t); a.ay = lerpAngle(p[5], q[5], t); a.ap = lerp(p[6], q[6], t); a.vx = lerp(p[7], q[7], t); a.vz = lerp(p[8], q[8], t); a.cr = lerp(p[12], q[12], t);
-    a.fl = p[9]; a.st = p[10]; a.k = p[11]; a.act = p[13]; a.em = p[14]; a.car = p[15]; a.seat = p[16]; a.mood = p[17]; a.on = true;
+    a.fl = p[9]; a.st = p[10]; a.sak(p[11]); a.act = p[13]; a.em = p[14]; a.car = p[15]; a.seat = p[16]; a.mood = p[17]; a.on = true;
   }
   private putCar(c: RCar, p: CarRow, q: CarRow, t: number): void { const oy = c.yaw; if (Math.abs(q[1] - p[1]) + Math.abs(q[3] - p[3]) > 9) p = q; c.x = lerp(p[1], q[1], t); c.y = lerp(p[2], q[2], t); c.z = lerp(p[3], q[3], t); c.yaw = lerpAngle(p[4], q[4], t); c.pitch = lerp(p[5], q[5], t); c.roll = lerp(p[6], q[6], t); c.vx = lerp(p[7], q[7], t); c.vz = lerp(p[8], q[8], t); c.steer = lerp(p[9], q[9], t); c.fl = p[10]; c.hp = p[11]; void oy; c.on = true; }
 

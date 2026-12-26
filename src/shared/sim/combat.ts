@@ -1,6 +1,7 @@
 /** Strid: skott med lag-kompensation, närstrid, insamling med verktyg, kastvapen, sprängningar och eld. */
 import { clamp, dirFrom, fwdX, fwdZ, wrapAngle } from '../math.ts';
-import { GUNS, ITEMS, MELEE, type GunDef } from '../data/items.ts';
+import { ITEMS, MELEE, type GunDef } from '../data/items.ts';
+import { vapen, type Vapen } from '../data/delar.ts';
 import { DEPLOY } from '../data/build.ts';
 import { F_GLASS, F_LOS, F_SHOT, type RayHit, type SurfaceMat } from '../world/collide.ts';
 import { OWN_DOOR, OWN_LOS, OWN_PANE, OWN_ROCK, OWN_TREE } from '../world/solid.ts';
@@ -35,7 +36,7 @@ export function rayActor(w: World, a: Actor, ox: number, oy: number, oz: number,
 
 export function matAt(w: World, h: RayHit): SurfaceMat { return h.shape ? h.shape.mat : h.gang ? 'dirt' : h.y < WATER_Y ? 'water' : GROUND_SOUND[groundKindAt(w.m, h.x, h.z)]; }
 
-function shoot(w: World, a: Actor, k: string, g: GunDef, i: Input): void {
+function shoot(w: World, a: Actor, k: string, g: Vapen, i: Input): void {
   const e = w.eye(a), rt = clamp(i.rt || w.t, w.t - 0.4, w.t); const sp = gunSpread(g, a.ads, Math.hypot(a.mv.vx, a.mv.vz), a.mv.cr, !a.mv.gr && !a.car, a.spread); const out: number[] = []; const ig = a.car; const taken = new Map<Actor, { d: number; h: boolean; dx: number; dz: number }>();
   for (let p = 0; p < g.pellets; p++) {
     const an = w.rng.next() * 6.283, rr = Math.sqrt(w.rng.next()) * sp; dirFrom(i.ay + Math.cos(an) * rr / Math.max(0.3, Math.cos(i.ap)), i.ap + Math.sin(an) * rr, D); let ox = e.x, oy = e.y, oz = e.z, left = g.stun ? 9 : 420, gone = 0, end: RayHit | null = null; const broke = new Set<number>();
@@ -49,7 +50,7 @@ function shoot(w: World, a: Actor, k: string, g: GunDef, i: Input): void {
     else if (end) { const m = matAt(w, end); out.push(rd(x), rd(y), rd(z), MATS.indexOf(m)); if (end.shape && end.shape.own) hitOwn(w, end.shape.own, g.bdmg, 'bullet', a, x, y, z); } else out.push(rd(x), rd(y), rd(z), -1);
   }
   for (const [b, v] of taken) { if (g.stun) { if (b.team !== a.team || b.kind !== 'pl') { b.stun = Math.max(b.stun, g.stun); b.act = null; w.snd('zap', b.mv.x, b.mv.y + 1, b.mv.z, 25); w.emit({ e: 'hit', to: a.id, d: 4, h: false, k: false, v: b.id }); w.emit({ e: 'stun', to: b.id, t: g.stun }); if (b.npc) w.emit({ e: '_npchurt', v: b.id, by: a.id }); } } else w.hurt(b, v.d, a, k, { head: v.h, dx: v.dx, dz: v.dz }); }
-  w.emit({ e: 'shot', a: a.id, g: k, x: rd(e.x), y: rd(e.y), z: rd(e.z), h: out, r: g.loud * 2.2, not: a.bot ? undefined : a.id }); a.noise = Math.max(a.noise, g.loud); a.spread = Math.min(0.09, a.spread + g.kick); if (!g.stun) gunfire(w, a, g.loud);
+  w.emit({ e: 'shot', a: a.id, g: k, x: rd(e.x), y: rd(e.y), z: rd(e.z), h: out, r: g.tyst ? 75 : g.loud * 2.2, ...(g.tyst ? { q: 1 } : g.broms ? { q: 2 } : {}), not: a.bot ? undefined : a.id }); a.noise = Math.max(a.noise, g.loud); a.spread = Math.min(0.09, a.spread + g.kick); if (!g.stun) gunfire(w, a, g.loud);
 }
 const rd = (v: number) => Math.round(v * 100) / 100;
 function gunfire(w: World, a: Actor, loud: number): void { w.emit({ e: '_gun', id: a.id, x: a.mv.x, z: a.mv.z, l: loud }); }
@@ -65,7 +66,7 @@ function hurtCarAt(w: World, c: Car, dmg: number, by: Actor | null, y: number): 
 function glassHit(w: World, own: number, dmg: number, by: Actor): void { if (own >= OWN_PANE && own < OWN_TREE) { const i = own - OWN_PANE; w.breakPane(i); w.emit({ e: '_break', id: by.id, shell: w.m.panes[i]!.shell, x: w.m.panes[i]!.x, z: w.m.panes[i]!.z }); } else hitOwn(w, own, dmg, 'bullet', by, 0, 0, 0); }
 
 export function stepWeapon(w: World, a: Actor, i: Input): void {
-  const dt = TICK; a.cool = Math.max(0, a.cool - dt); a.draw = Math.max(0, a.draw - dt); a.spread = Math.max(0, a.spread - dt * (0.055 + a.spread * 3.2)); const it = held(a), k = it?.k ?? '', g = GUNS[k]; const can = a.st === OK && a.stun <= 0 && !a.hands && a.draw <= 0 && !a.act && !a.emote && a.mv.lad <= 0;
+  const dt = TICK; a.cool = Math.max(0, a.cool - dt); a.draw = Math.max(0, a.draw - dt); a.spread = Math.max(0, a.spread - dt * (0.055 + a.spread * 3.2)); const it = held(a), k = it?.k ?? '', g = vapen(k, it?.m); const can = a.st === OK && a.stun <= 0 && !a.hands && a.draw <= 0 && !a.act && !a.emote && a.mv.lad <= 0;
   a.ads = clamp(a.ads + (g && can && (i.b & B_AIM) !== 0 && a.rel <= 0 ? dt / g.adsT : -dt / (g?.adsT ?? 0.2)), 0, 1);
   if (a.swing > 0) { a.swing -= dt; if (a.swing <= 0) { meleeHit(w, a, i); } }
   if (!can) { if (a.st !== OK) a.rel = 0; return; } const fire = (i.b & B_FIRE) !== 0, fresh = fire && !(a.pb & B_FIRE);

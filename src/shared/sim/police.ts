@@ -1,10 +1,10 @@
 /** Polisens arbete: bevis mot baser, husrannsakan, razzia, beslag, vittnen, utryckningar och efterlysningar. */
 import { clamp, dirFrom, dist2 } from '../math.ts';
-import { ARMORY, GUNS, ITEMS } from '../data/items.ts';
+import { ARMORY, GUNS } from '../data/items.ts';
 import { DEPLOY } from '../data/build.ts';
 import { randomLook } from '../data/look.ts';
 import { CIV, COP, CRIME, OK, type Actor, type Base, type DepS } from './types.ts';
-import { count, give, heldK, take } from './inv.ts';
+import { count, give, heldK, hotOf, take } from './inv.ts';
 import { F_SIGHT } from '../world/collide.ts';
 import { groundHeight } from '../world/map.ts';
 import { plantSmell, removeDep } from './base.ts';
@@ -24,7 +24,7 @@ export function addEv(w: World, b: Base, n: number, src: string): void { if (b.i
 
 export function requestWarrant(w: World, a: Actor, id: number): void { if (a.team !== COP) return; const b = w.bases.find((q) => q.id === id); if (!b || b.state !== 'ready') { w.toast(a, 'Bevisen räcker inte än', 'bad'); return; } if (w.bases.some((q) => q.state === 'wait' || q.state === 'raid')) { w.toast(a, 'En insats i taget', 'bad'); return; } b.state = 'wait'; b.t = WAIT_T; w.team(COP, `Husrannsakan godkänd. Klar om ${WAIT_T} sekunder. Samla er!`, 'cop', 'Åklagaren'); w.mark('b', b.id); }
 export function baseHot(w: World, b: Base): number { let v = 0; for (const d of w.deps.values()) if (inBase(b, d)) v += depHot(d); return v; }
-export function depHot(d: DepS): number { let v = DEPLOY[d.k]!.hot ?? 0; if (d.k === 'planter' && !d.pl?.some((p) => p)) v = 0; if (d.pl) for (const p of d.pl) if (p) v += 250 + 1100 * p.gr; if (d.s) for (const s of d.s) if (s) v += (s.k === 'gpu' ? 1500 : (ITEMS[s.k]?.hot ?? 0)) * s.n; return v; }
+export function depHot(d: DepS): number { let v = DEPLOY[d.k]!.hot ?? 0; if (d.k === 'planter' && !d.pl?.some((p) => p)) v = 0; if (d.pl) for (const p of d.pl) if (p) v += 250 + 1100 * p.gr; if (d.s) for (const s of d.s) if (s) v += s.k === 'gpu' ? 1500 * s.n : hotOf(s); return v; }
 
 function startRaid(w: World, b: Base): void { b.state = 'raid'; b.t = RAID_T; b.seized = b.av = 0; b.hot = baseHot(w, b); w.team(COP, 'RAZZIA! Ni har fem minuter. Ta beslagen till polishuset.', 'cop', 'Insatsledaren'); w.team(CRIME, 'RAZZIA! Polisen har rätt att bryta sig in i ert hus!', 'bad', 'Kontakten'); w.emit({ e: 'raid', x: b.x, y: b.y, z: b.z, id: b.id }); w.mark('b', b.id); }
 function endRaid(w: World, b: Base, why: string): void { b.state = 'cool'; b.t = 0; b.imm = w.t + 360; b.ev = 0; b.src = {}; const p = b.seized; if (p >= 5) w.score(COP, 7, 'Lyckad razzia'); w.team(COP, `Razzian är över. ${why} ${p} poäng i beslag.`, 'cop', 'Insatsledaren'); w.team(CRIME, `Razzian är över. Ni är skyddade i sex minuter.`, 'good', 'Kontakten'); w.emit({ e: 'raidend', p }); w.mark('b', b.id); }
@@ -35,7 +35,7 @@ export function seizeKvar(w: World, a: Actor, b: Base): number { const tak = sei
 export function seize(w: World, a: Actor, d: DepS): void {
   const b = w.bases.find((q) => q.state === 'raid' && dist2(q.x, q.z, d.x, d.z) < q.r + 14); if (!b || a.team !== COP) return; const cap = seizeKvar(w, a, b); if (cap <= 0) { w.toast(a, 'Ni har tagit allt som beslutet tillåter', 'cop'); return; } let v = 0; const name = DEPLOY[d.k]!.n.toLowerCase();
   if (d.pl) { for (let i = 0; i < 4; i++) { const p = d.pl[i]; if (p) { v += 250 + 1100 * p.gr; d.pl[i] = null; } } v += 300; removeDep(w, d.id, false); w.fx('leaves', d.x, d.y + 0.8, d.z, 40); }
-  else { if (d.s) for (let i = 0; i < d.s.length; i++) { const s = d.s[i]; if (!s) continue; const h = s.k === 'gpu' ? 1500 : ITEMS[s.k]?.hot ?? 0; if (!h) continue; const room = Math.max(0, cap * 1000 - v); if (room <= 0) break; const n = Math.min(s.n, Math.ceil(room / h)); v += h * n; s.n -= n; if (s.n <= 0) d.s[i] = null; } const self = DEPLOY[d.k]!.hot ?? 0; if (self) { v += self; removeDep(w, d.id, true); } else w.mark('D', d.id); }
+  else { if (d.s) for (let i = 0; i < d.s.length; i++) { const s = d.s[i]; if (!s) continue; const h = s.k === 'gpu' ? 1500 : hotOf(s) / s.n; if (!h) continue; const room = Math.max(0, cap * 1000 - v); if (room <= 0) break; const n = Math.min(s.n, Math.ceil(room / h)); v += h * n; s.n -= n; if (s.n <= 0) d.s[i] = null; } const self = DEPLOY[d.k]!.hot ?? 0; if (self) { v += self; removeDep(w, d.id, true); } else w.mark('D', d.id); }
   const n = Math.max(1, Math.min(cap, Math.round(v / 1000))); if (v < 200) { w.toast(a, 'Inget olagligt här', 'info'); return; } b.seized += n; if (a.bot) b.av = (b.av ?? 0) + n; a.stats.seized += n; w.giveOrDrop(a, 'evid', n); w.toast(a, `Beslagtog ${name}: ${n} poäng. Kör det till polishuset!`, 'cop'); w.team(CRIME, `Polisen tog ${name}`, 'bad'); w.snd('seize', d.x, d.y + 0.6, d.z, 24); w.mark('b', b.id);
 }
 export function depositEvidence(w: World, a: Actor): void { const n = count(a.inv, 'evid'); if (!n) return; take(a.inv, 'evid', n); for (const c of w.cars.values()) if (c.team === COP && c.cont && dist2(c.x, c.z, w.m.shells.find((s) => s.key === 'polis')!.x, w.m.shells.find((s) => s.key === 'polis')!.z) < 46) { const t = w.conts.get(c.cont); if (t) { const m = count(t.s, 'evid'); if (m) { take(t.s, 'evid', m); w.evStock += m; w.score(COP, m, 'Beslag ur bilen'); w.match.seized += m; w.budget += m * 25; } } } w.evStock += n; w.match.seized += n; w.budget += n * 25; w.score(COP, n, 'Beslag inlämnat'); w.snd('ding', a.mv.x, a.mv.y + 1, a.mv.z, 12); w.team(COP, `${a.name} lämnade in beslag: ${n} poäng`, 'good'); w.mark('w', 0); w.m.heists.forEach((h, i) => { if (h.k === 'evidence') w.mark('h', i); }); }
