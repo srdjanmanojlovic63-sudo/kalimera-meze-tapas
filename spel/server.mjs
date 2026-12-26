@@ -4128,7 +4128,7 @@ function randomLook(seed, plain = false) {
 }
 
 // src/shared/net/proto.ts
-var PROTO = 12;
+var PROTO = 13;
 var AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072, stege: 262144 };
 var DF = { lamp: 1, varm: 2, mark: 4, faller: 8, hem: 16 };
 var CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
@@ -4289,6 +4289,45 @@ var DEMAND = {
 var ARMORY = [["a9", 30, 100], ["a12", 10, 150], ["a556", 30, 250], ["atz", 4, 80], ["bandage", 2, 60], ["medkit", 1, 250], ["vest2", 1, 500], ["pump", 1, 1200], ["smg", 1, 1500], ["rifle", 1, 3e3], ["hunter", 1, 3200], ["a308", 10, 300], ["flash", 1, 200], ["smoke", 1, 150], ["scanner", 1, 800], ["ram", 1, 400], ["charge", 1, 2500], ["taser", 1, 300], ["bag", 1, 100], ["energy", 2, 60], ["drone", 1, 900]];
 var COP_CRAFT = /* @__PURE__ */ new Set(["barricade", "sandbag", "spikes", "bandage", "axe", "pick"]);
 
+// src/shared/data/cars.ts
+var FR = [[-0.37, 0.34, -0.12], [0.37, 0.34, -0.12]];
+var RE = [[-0.38, 0.38, 0.78], [0.38, 0.38, 0.78]];
+var LO = [[-0.38, 0.17, 0.12], [0.38, 0.17, 0.12]];
+var C = (n3, hw, hl, h, top, acc2, grip, hp, seats, trunk, o2 = {}) => ({ n: n3, hw, hl, h, wb: hl * 1.18, top, acc: acc2, grip, hp, seats, trunk, wr: 0.33, ram: 1, ...o2 });
+var CARS = {
+  hatch: C("Halvkombi", 0.86, 1.98, 1.46, 29, 6.2, 15, 420, [...FR, ...RE], 12),
+  sedan: C("Sedan", 0.9, 2.34, 1.42, 33, 7, 15, 480, [...FR, ...RE], 18),
+  taxi: C("Taxi", 0.9, 2.34, 1.42, 33, 7, 15, 480, [...FR, ...RE], 18),
+  wagon: C("Kombi", 0.91, 2.42, 1.5, 32, 6.8, 15, 520, [...FR, ...RE], 24),
+  sport: C("Sportbil", 0.94, 2.2, 1.2, 46, 12, 19, 400, LO, 6),
+  van: C("Sk\xE5pbil", 0.98, 2.55, 2.15, 27, 5, 13, 700, [[-0.42, 0.85, -1.15], [0.42, 0.85, -1.15], [-0.45, 0.7, 0.4], [0.45, 0.7, 0.4]], 36, { wr: 0.35 }),
+  pickup: C("Pickup", 0.96, 2.62, 1.82, 31, 7.2, 14, 720, [[-0.4, 0.7, -0.35], [0.4, 0.7, -0.35], [-0.5, 1.1, 1.5], [0.5, 1.1, 1.5]], 24, { wr: 0.4 }),
+  epa: C("EPA-traktor", 0.88, 2.28, 1.5, 18, 5.5, 12, 640, [...FR, [-0.4, 0.95, 1.35], [0.4, 0.95, 1.35]], 18),
+  moped: C("Moped", 0.34, 0.95, 1.1, 21, 7.5, 13, 160, [[0, 0.72, 0.1], [0, 0.78, 0.55]], 3, { two: true, wr: 0.28 }),
+  police: C("Polisbil", 0.92, 2.42, 1.5, 40, 9.2, 18, 750, [...FR, ...RE], 24, { cop: true }),
+  policevan: C("Piket", 1, 2.6, 2.35, 33, 7, 15, 1100, [[-0.45, 0.85, -1.2], [0.45, 0.85, -1.2], [-0.5, 0.75, 0.3], [0.5, 0.75, 0.3]], 48, { cop: true, wr: 0.36 }),
+  armored: C("V\xE4rdetransport", 1.12, 3.05, 2.75, 22, 4, 12, 2600, [[-0.48, 1.06, -1.22], [0.48, 1.06, -1.22]], 0, { wr: 0.42 })
+};
+var CAR_COLS = [2830134, 13225168, 11740718, 2379916, 15656658, 6126162, 14251819, 7161232, 2789512, 15121205, 8368854, 7216947, 10473652, 9132602];
+var PASSAR = { sport: [2, 6, 7, 8, 9, 0], van: [1, 4, 4, 3, 10, 6], pickup: [2, 5, 13, 3, 1, 10], epa: [2, 13, 10, 12, 6], moped: [2, 8, 9, 12, 3] };
+function carCol(k, r) {
+  const p = PASSAR[k];
+  return p ? p[r.int(0, p.length - 1)] : r.int(0, CAR_COLS.length - 1);
+}
+
+// src/shared/data/kund.ts
+var LUCKA_VAROR = { pack: [1, 3], weed: [2, 5], moon: [1, 1] };
+var LUCKA_PLATS = [0, 1, 2, 3, 4];
+var KASSA = 5;
+var luckPris = (k, rykte2) => Math.round((ITEMS[k]?.v ?? 0) * (k === "moon" ? 0.85 : 1) * (1 + 0.25 * rykte2));
+var L_STANGD = 0;
+var L_SLUT = 1;
+var L_OPPEN = 2;
+var L_KUNDER = 3;
+var L_POLIS = 4;
+var L_VAG = 5;
+var L_RAZZIA = 6;
+
 // src/shared/data/build.ts
 var S = 3;
 var WALL_H = 3;
@@ -4333,6 +4372,7 @@ var defs = [
   D("bars", "F\xF6nstergaller", 1.3, 1.1, 0.06, 500, "win", "bygg", 1, { metal: 80 }, "Du kan skjuta ut. Ingen kan kl\xE4ttra in.", { mat: "metal" }),
   D("pane", "F\xF6nsterruta", 1.3, 1.1, 0.06, 22, "win", "bygg", 0, { wood: 40, metal: 20 }, "St\xE4nger ute regn och ov\xE4lkomna, tills n\xE5gon krossar den.", { mat: "glass" }),
   D("shut", "F\xF6nsterluckor", 1.3, 1.1, 0.06, 200, "win", "bygg", 0, { wood: 80 }, "D\xF6ljer ljuset fr\xE5n v\xE4xtlamporna.", {}),
+  D("saljlucka", "S\xE4ljlucka", 1.3, 1.1, 0.1, 450, "win", "bygg", 1, { wood: 60, metal: 140 }, "Fyll den med weed, p\xE5sar eller hembr\xE4nt s\xE5 kommer kunderna hem till er. Ju fler n\xF6jda kunder, desto fler hittar hit, och polisen kan f\xF6lja efter dem.", { use: "store", store: 6, mat: "metal", light: { c: 16768178, i: 1.15, r: 7, y: 0.96 } }),
   D("lucka1", "Tr\xE4lucka", 1.1, 0.1, 1.1, 200, "lucka", "bygg", 0, { wood: 120 }, "St\xE4nger h\xE5let i ett bj\xE4lklag med stege. L\xE5st f\xF6r alla utom ditt lag.", { use: "door" }),
   D("lucka2", "St\xE5llucka", 1.1, 0.1, 1.1, 900, "lucka", "bygg", 1, { metal: 170, tech: 1 }, "Ratt och l\xE5skolvar. \xD6verv\xE5ningen blir ett kassask\xE5p.", { use: "door", mat: "metal" }),
   D("tunnel", "Tunnellucka", 0.95, 0.12, 0.95, 400, "any", "bygg", 1, { wood: 120, metal: 20 }, "S\xE4tt en inne och en ute, h\xF6gst 45 meter is\xE4r. Kl\xE4ttra ner och gr\xE4v dig fram med hackan. Polisen ser inte luckan om de inte letar.", { use: "tunnel", solid: false, stack: 4 }),
@@ -4412,32 +4452,6 @@ for (const d of defs) {
   RECIPES.push({ out: d.k, n: 1, t: d.t ?? 3 + d.wb * 3, wb: d.wb, in: d.cost, tab: d.tab === "inredning" ? "bygg" : d.tab });
 }
 var PAVAGG = /* @__PURE__ */ new Set(["switch", "tap", "router", "sensor", "panik"]);
-
-// src/shared/data/cars.ts
-var FR = [[-0.37, 0.34, -0.12], [0.37, 0.34, -0.12]];
-var RE = [[-0.38, 0.38, 0.78], [0.38, 0.38, 0.78]];
-var LO = [[-0.38, 0.17, 0.12], [0.38, 0.17, 0.12]];
-var C = (n3, hw, hl, h, top, acc2, grip, hp, seats, trunk, o2 = {}) => ({ n: n3, hw, hl, h, wb: hl * 1.18, top, acc: acc2, grip, hp, seats, trunk, wr: 0.33, ram: 1, ...o2 });
-var CARS = {
-  hatch: C("Halvkombi", 0.86, 1.98, 1.46, 29, 6.2, 15, 420, [...FR, ...RE], 12),
-  sedan: C("Sedan", 0.9, 2.34, 1.42, 33, 7, 15, 480, [...FR, ...RE], 18),
-  taxi: C("Taxi", 0.9, 2.34, 1.42, 33, 7, 15, 480, [...FR, ...RE], 18),
-  wagon: C("Kombi", 0.91, 2.42, 1.5, 32, 6.8, 15, 520, [...FR, ...RE], 24),
-  sport: C("Sportbil", 0.94, 2.2, 1.2, 46, 12, 19, 400, LO, 6),
-  van: C("Sk\xE5pbil", 0.98, 2.55, 2.15, 27, 5, 13, 700, [[-0.42, 0.85, -1.15], [0.42, 0.85, -1.15], [-0.45, 0.7, 0.4], [0.45, 0.7, 0.4]], 36, { wr: 0.35 }),
-  pickup: C("Pickup", 0.96, 2.62, 1.82, 31, 7.2, 14, 720, [[-0.4, 0.7, -0.35], [0.4, 0.7, -0.35], [-0.5, 1.1, 1.5], [0.5, 1.1, 1.5]], 24, { wr: 0.4 }),
-  epa: C("EPA-traktor", 0.88, 2.28, 1.5, 18, 5.5, 12, 640, [...FR, [-0.4, 0.95, 1.35], [0.4, 0.95, 1.35]], 18),
-  moped: C("Moped", 0.34, 0.95, 1.1, 21, 7.5, 13, 160, [[0, 0.72, 0.1], [0, 0.78, 0.55]], 3, { two: true, wr: 0.28 }),
-  police: C("Polisbil", 0.92, 2.42, 1.5, 40, 9.2, 18, 750, [...FR, ...RE], 24, { cop: true }),
-  policevan: C("Piket", 1, 2.6, 2.35, 33, 7, 15, 1100, [[-0.45, 0.85, -1.2], [0.45, 0.85, -1.2], [-0.5, 0.75, 0.3], [0.5, 0.75, 0.3]], 48, { cop: true, wr: 0.36 }),
-  armored: C("V\xE4rdetransport", 1.12, 3.05, 2.75, 22, 4, 12, 2600, [[-0.48, 1.06, -1.22], [0.48, 1.06, -1.22]], 0, { wr: 0.42 })
-};
-var CAR_COLS = [2830134, 13225168, 11740718, 2379916, 15656658, 6126162, 14251819, 7161232, 2789512, 15121205, 8368854, 7216947, 10473652, 9132602];
-var PASSAR = { sport: [2, 6, 7, 8, 9, 0], van: [1, 4, 4, 3, 10, 6], pickup: [2, 5, 13, 3, 1, 10], epa: [2, 13, 10, 12, 6], moped: [2, 8, 9, 12, 3] };
-function carCol(k, r) {
-  const p = PASSAR[k];
-  return p ? p[r.int(0, p.length - 1)] : r.int(0, CAR_COLS.length - 1);
-}
 
 // src/shared/world/collide.ts
 var SK_BOX = 0;
@@ -4535,15 +4549,15 @@ var CollisionWorld = class {
   /** Alla former vars celler överlappar rutan. Varje form högst en gång. */
   query(x0, z0, x1, z1, out) {
     out.length = 0;
-    const st2 = ++this.stamp;
+    const st = ++this.stamp;
     const a = this.ci(x0), b = this.ci(x1), c = this.ci(z0), d = this.ci(z1);
     for (let z = c; z <= d; z++) for (let x = a; x <= b; x++) {
       const list2 = this.cells[z * GRID + x];
       if (!list2) continue;
       for (let i = 0; i < list2.length; i++) {
         const s = list2[i];
-        if (s.q === st2) continue;
-        s.q = st2;
+        if (s.q === st) continue;
+        s.q = st;
         out.push(s);
       }
     }
@@ -4771,11 +4785,11 @@ var CollisionWorld = class {
       }
     }
     let best = max, bs = null, found = false, bnx = 0, bny = 0, bnz = 0;
-    const st2 = ++this.stamp;
+    const st = ++this.stamp;
     const n3 = this.rayN;
     const test = (s) => {
-      if (s.q === st2) return;
-      s.q = st2;
+      if (s.q === st) return;
+      s.q = st;
       if (!(s.f & mask) || ignoreOwn && s.own === ignoreOwn || filter && !filter(s)) return;
       const t2 = this.rayShape(s, ox, oy, oz, dx, dy, dz, best, n3);
       if (t2 >= 0 && t2 < best) {
@@ -4911,6 +4925,139 @@ function separated(A, B2) {
   }
   return false;
 }
+
+// src/shared/world/gang.ts
+var GANG_B = 0.95;
+var GANG_H = 2.15;
+var GANG_DJUP = 2.7;
+var TACKE = 2.95;
+var SCHAKT = 0.55;
+var GROP = 1.7;
+var GANG_MIN = 6;
+var GANG_MAX = 45;
+var r3 = (n3) => Math.round(n3 * 1e3) / 1e3;
+var Gang = class {
+  constructor(id, a, b, h) {
+    this.id = id;
+    [this.ax, this.ay, this.az] = a.map(r3);
+    [this.bx, this.by, this.bz] = b.map(r3);
+    const dx = this.bx - this.ax, dz = this.bz - this.az;
+    this.L = Math.sqrt(dx * dx + dz * dz) || 1;
+    this.ux = dx / this.L;
+    this.uz = dz / this.L;
+    const n3 = Math.max(2, Math.ceil(this.L / 1.5));
+    this.st = this.L / n3;
+    for (let i = 0; i <= n3; i++) {
+      const s = i * this.st;
+      let y = this.ay + (this.by - this.ay) * (i / n3) - GANG_DJUP;
+      for (const u of [-GANG_B, 0, GANG_B]) y = Math.min(y, h(this.px(s, u), this.pz(s, u)) - TACKE);
+      this.g.push(y);
+    }
+    const max = this.st * 0.5;
+    for (let i = 1; i <= n3; i++) this.g[i] = Math.min(this.g[i], this.g[i - 1] + max);
+    for (let i = n3 - 1; i >= 0; i--) this.g[i] = Math.min(this.g[i], this.g[i + 1] + max);
+  }
+  id;
+  L;
+  /** riktningen från första luckan till den andra */
+  ux;
+  uz;
+  ax;
+  ay;
+  az;
+  bx;
+  by;
+  bz;
+  /** Grävda meter från varje lucka. */
+  da = 0;
+  db = 0;
+  g = [];
+  st;
+  px(s, u) {
+    return this.ax + this.ux * s - this.uz * u;
+  }
+  pz(s, u) {
+    return this.az + this.uz * s + this.ux * u;
+  }
+  /** Läget längs gången, 0 vid första luckan, och åt sidan. */
+  langs(x, z) {
+    return (x - this.ax) * this.ux + (z - this.az) * this.uz;
+  }
+  sida(x, z) {
+    return (z - this.az) * this.ux - (x - this.ax) * this.uz;
+  }
+  golv(s) {
+    const q = clamp(s / this.st, 0, this.g.length - 1), i = Math.min(this.g.length - 2, Math.floor(q)), f = q - i;
+    return this.g[i] + (this.g[i + 1] - this.g[i]) * f;
+  }
+  get klar() {
+    return this.da + this.db >= this.L - 0.01;
+  }
+  /** Den öppna biten på den sida där s ligger. */
+  oppen(s) {
+    return this.klar ? [-SCHAKT, this.L + SCHAKT] : s < (this.da + this.L - this.db) / 2 ? [-SCHAKT, this.da] : [this.L - this.db, this.L + SCHAKT];
+  }
+  /** Höjden på luckan i den ände som ligger närmast. */
+  lucka(s) {
+    return s < this.L / 2 ? this.ay : this.by;
+  }
+  /** Avståndet till närmaste schakts mitt. */
+  schakt(s) {
+    return s < this.L / 2 ? Math.abs(s) : Math.abs(s - this.L);
+  }
+  tak(s, u) {
+    return this.schakt(s) < SCHAKT && Math.abs(u) < SCHAKT ? this.lucka(s) : this.golv(s) + GANG_H;
+  }
+  /** Ligger punkten nere i gången? */
+  inne(x, y, z) {
+    const s = this.langs(x, z);
+    if (s < -SCHAKT - 0.05 || s > this.L + SCHAKT + 0.05) return false;
+    const u = this.sida(x, z);
+    return Math.abs(u) < GANG_B + 0.05 && y > this.golv(s) - 0.3 && y < this.tak(s, u);
+  }
+  /** Stråle inifrån gången. Träffar alltid något om max räcker till. */
+  strale(ox, oy, oz, dx, dy, dz, max) {
+    const s0 = this.langs(ox, oz), u0 = this.sida(ox, oz), ds2 = dx * this.ux + dz * this.uz, du = dz * this.ux - dx * this.uz, [lo, hi] = this.oppen(s0);
+    let t = max, k = 0;
+    if (Math.abs(du) > 1e-6) {
+      const q = ((du > 0 ? GANG_B : -GANG_B) - u0) / du;
+      if (q < t) {
+        t = Math.max(0, q);
+        k = 1;
+      }
+    }
+    if (Math.abs(ds2) > 1e-6) {
+      const q = ((ds2 > 0 ? hi : lo) - s0) / ds2;
+      if (q < t) {
+        t = Math.max(0, q);
+        k = 2;
+      }
+    }
+    const ut3 = (q) => {
+      const s = s0 + ds2 * q, y = oy + dy * q;
+      return y < this.golv(s) ? 3 : y > this.tak(s, u0 + du * q) ? 4 : 0;
+    };
+    for (let a = 0; a < t; ) {
+      let b = Math.min(t, a + 0.25);
+      const e = ut3(b);
+      if (!e) {
+        a = b;
+        continue;
+      }
+      for (let i = 0; i < 6; i++) {
+        const m = (a + b) / 2;
+        if (ut3(m)) b = m;
+        else a = m;
+      }
+      t = a;
+      k = e;
+      break;
+    }
+    if (!k) return null;
+    const f = k === 2 && !this.klar && (ds2 > 0 ? hi < this.L : lo > 0);
+    return k === 1 ? { t, nx: du > 0 ? this.uz : -this.uz, ny: 0, nz: du > 0 ? -this.ux : this.ux, front: false } : k === 2 ? { t, nx: ds2 > 0 ? -this.ux : this.ux, ny: 0, nz: ds2 > 0 ? -this.uz : this.uz, front: f } : { t, nx: 0, ny: k === 3 ? 1 : -1, nz: 0, front: false };
+  }
+};
 
 // src/shared/world/interior.ts
 var H = Math.PI / 2;
@@ -6157,10 +6304,10 @@ var MapBuilder = class {
   light(x, y, z, c, i, r, k = "street") {
     this.m.lights.push({ x, y, z, c, i, r, k });
   }
-  sign(x, y, z, yaw, w2, h, txt, st2, c, c2 = 1118481, flick = false) {
-    this.m.signs.push({ x, y, z, yaw, w: w2, h, txt, st: st2, c, c2, flick });
-    if (st2 !== "plate" && st2 !== "flat") {
-      const o2 = st2 === "blade" ? 0 : 1.1;
+  sign(x, y, z, yaw, w2, h, txt, st, c, c2 = 1118481, flick = false) {
+    this.m.signs.push({ x, y, z, yaw, w: w2, h, txt, st, c, c2, flick });
+    if (st !== "plate" && st !== "flat") {
+      const o2 = st === "blade" ? 0 : 1.1;
       this.light(x + Math.sin(yaw) * o2, y, z + Math.cos(yaw) * o2, c, 0.55 + w2 * 0.12, 6.5 + w2 * 0.8, "neon");
     }
   }
@@ -7122,7 +7269,7 @@ var MapBuilder = class {
       this.prop("lamp_village", x, z, yaw);
       this.light(x, y + 3.9, z, 16760440, 1.05, 12);
     };
-    const [bj, ta, os, st2] = this.m.villages;
+    const [bj, ta, os, st] = this.m.villages;
     {
       const { x, z } = bj;
       store2(bj, x - 2, z - 15, 0, "falu", 9318180, "BJ\xD6RKBY LANTHANDEL", 16049856, 3104058);
@@ -7189,8 +7336,8 @@ var MapBuilder = class {
       this.m.loot.push({ x: x - 4.5, y: os.y, z: z - 20, r: 0, k: "tech" }, { x: x + 26, y: os.y, z: z + 6, r: 1, k: "crate" });
     }
     {
-      const { x, z } = st2;
-      store2(st2, x + 3, z - 14, 0, "boat", 10501164, "STRANDN\xC4S B\xC5T & BETE", 16183516, 1795440);
+      const { x, z } = st;
+      store2(st, x + 3, z - 14, 0, "boat", 10501164, "STRANDN\xC4S B\xC5T & BETE", 16183516, 1795440);
       house(x - 16, z - 11, 0.4, "falu", 8, 6.4);
       house(x + 19, z - 12, -0.5, "villa", 9, 7, 1);
       house(x - 24, z + 4, 1.3, "falu", 8, 6.2);
@@ -7207,7 +7354,7 @@ var MapBuilder = class {
       lamp(x - 4, z - 6);
       lamp(x + 10, z + 7);
       this.m.cars.push({ x: x + 11, z: z - 11, yaw: 0.2 + Math.PI, k: "van" }, { x: x - 10, z: z + 11, yaw: 2, k: "epa" });
-      this.m.loot.push({ x: x + 14, y: st2.y, z: z + 14, r: 0, k: "crate" }, { x: x - 20, y: st2.y, z: z + 10, r: 1, k: "tool" });
+      this.m.loot.push({ x: x + 14, y: st.y, z: z + 14, r: 0, k: "crate" }, { x: x - 20, y: st.y, z: z + 10, r: 1, k: "tool" });
     }
     const big = { trampoline: 2.2, tractor: 2, hay: 1.2, woodpile: 1.4, logs: 2.6, well: 1.2, mailboxes: 0.8, flagpole: 0.3, bench: 0.9, netrack: 1.6, fishbox: 0.6, buoys: 0.8, maypole: 1, graves: 3 };
     for (const p of this.m.props.slice(first)) {
@@ -7577,40 +7724,700 @@ function getMap() {
   return cached ??= new MapBuilder().build();
 }
 
-// src/shared/sim/transport.ts
-var OWN_TRANSPORT = 14e5;
-var RUNWAY = -0.4 - Math.PI / 2;
-function transportSpot(m, q) {
-  if (q.kind === "boat") return { x: q.x + 4.6, y: WATER_Y, z: q.z - 1.5, yaw: 0 };
-  if (q.kind === "train") return { x: q.x, y: 3.4, z: -268, yaw: Math.PI / 2 };
-  const x = q.x + Math.sin(RUNWAY) * 5.5, z = q.z + Math.cos(RUNWAY) * 5.5;
-  return { x, y: groundHeight(m, x, z) + 0.02, z, yaw: RUNWAY };
+// src/shared/sim/building.ts
+var ROOF_H = 2.1;
+var TRI = [-1.5, -APO3, 1.5, -APO3, 0, 1.7320508];
+var SQ = [-APO, -APO, APO, -APO, APO, APO, -APO, APO];
+var isFloor = (k) => k === "floor" || k === "floortri" || k === "lucka";
+var isRoof = (k) => k === "roof" || k === "rooftri";
+var isCell = (k) => k === "fsq" || k === "ftri" || isFloor(k);
+var isTri = (k) => k === "ftri" || k === "floortri" || k === "rooftri";
+var isWall = (k) => k === "wall" || k === "door" || k === "win" || k === "half" || k === "racke" || k === "garage";
+var isBar = (k) => isWall(k) && k !== "half" && k !== "racke";
+var HAL = { z: 0.75, r: 0.55 };
+var STEGE_Z = 1.24;
+var RACKE_H = 1.02;
+var LUCKA_NER = 0.08;
+function edges(p) {
+  const a = isTri(p.k) ? [Math.PI, Math.PI / 3, -Math.PI / 3] : [0, Math.PI / 2, Math.PI, -Math.PI / 2], d = isTri(p.k) ? APO3 : APO;
+  return a.map((o2) => {
+    const y = p.yaw + o2;
+    return { x: p.x + Math.sin(y) * d, z: p.z + Math.cos(y) * d, y: p.y, yaw: y };
+  });
 }
-function transportShapes(m, q) {
-  const p = transportSpot(m, q), s = Math.sin(p.yaw), c = Math.cos(p.yaw), own3 = OWN_TRANSPORT + q.id;
-  const at = (lz, y0, y1, hx, hz) => boxShape(p.x + s * lz, p.z + c * lz, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, "metal", own3);
-  if (q.kind === "boat") return [at(-0.6, -0.4, 0.34, 1.3, 3.9)];
-  if (q.kind === "train") return [at(21, 0, 3.9, 1.45, 6), at(7, 0.3, 3.77, 1.48, 5.5), at(-6.5, 0.3, 3.77, 1.48, 5.5), at(-20, 0.3, 4, 1.3, 5.5)];
-  return [at(-0.4, 0.4, 2.3, 0.7, 3.2), at(0.5, 2.48, 2.7, 5.2, 0.75)];
-}
-var Transports = class {
-  constructor(m, col) {
-    this.m = m;
-    this.col = col;
+var near = (a, b, e = 0.2) => Math.abs(a.x - b.x) < e && Math.abs(a.z - b.z) < e && Math.abs(a.y - b.y) < e;
+var ut = (p, lx, lz) => {
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+  return [p.x + lx * c + lz * s, p.z - lx * s + lz * c];
+};
+var horn = (k, p, e) => {
+  const q = isTri(k) ? TRI : SQ, f = 1 - e / (isTri(k) ? APO3 : APO), o2 = [];
+  for (let i = 0; i < q.length; i += 2) o2.push(...ut(p, q[i] * f, q[i + 1] * f));
+  return o2;
+};
+var over = (a, p, q) => {
+  if (Math.abs(p.y - q.y) > 0.5 || Math.abs(p.x - q.x) > 3.3 || Math.abs(p.z - q.z) > 3.3) return false;
+  const A = horn(a, p, 0.15), B2 = horn(q.k, q, 0.15);
+  return !separated(A, B2) && !separated(B2, A);
+};
+var cellSpot = (e, tri, out, y) => {
+  const n3 = out ? e.yaw : e.yaw + Math.PI, d = tri ? APO3 : APO;
+  return { x: e.x + Math.sin(n3) * d, z: e.z + Math.cos(n3) * d, y, yaw: n3, ok: true };
+};
+function pieceShapes(p) {
+  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H4 = WALL_T / 2, own3 = p.id;
+  const loc = (lx, y0, y1, hx, hz = H4, lz = 0, f = F_SOLID) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, f, mt, own3));
+  switch (p.k) {
+    case "fsq":
+      loc(0, -2.6, 0, APO, APO);
+      break;
+    case "floor":
+      loc(0, -FLOOR_T, 0, APO, APO);
+      break;
+    case "ftri":
+      o2.push(triShape(p.x, p.z, p.y - 2.6, p.y, TRI, p.yaw, F_SOLID, mt, own3));
+      break;
+    case "floortri":
+      o2.push(triShape(p.x, p.z, p.y - FLOOR_T, p.y, TRI, p.yaw, F_SOLID, mt, own3));
+      break;
+    case "lucka": {
+      const a = HAL.z - HAL.r, b = HAL.z + HAL.r, w2 = (APO - HAL.r) / 2;
+      loc(0, -FLOOR_T, 0, APO, (a + APO) / 2, (a - APO) / 2);
+      loc(0, -FLOOR_T, 0, APO, (APO - b) / 2, (APO + b) / 2);
+      for (const q of [-1, 1]) loc(q * (HAL.r + w2), -FLOOR_T, 0, w2, HAL.r, HAL.z);
+      loc(0, -WALL_H, 0, 0.26, 0.05, STEGE_Z, F_LADDER);
+      break;
+    }
+    case "wall":
+      loc(0, 0, WALL_H, APO);
+      break;
+    case "half":
+      loc(0, 0, 1.1, APO);
+      break;
+    case "racke":
+      loc(0, 0, RACKE_H, APO, 0.04, 0, F_MOVE);
+      loc(0, RACKE_H - 0.08, RACKE_H, APO, 0.04, 0, F_MOVE | F_SHOT);
+      for (const q of [-1.44, 0, 1.44]) loc(q, 0, RACKE_H, 0.05, 0.05, 0, F_MOVE | F_SHOT);
+      break;
+    /* man ser och skjuter mellan spjälorna */
+    case "door":
+      loc(-1.025, 0, WALL_H, 0.475);
+      loc(1.025, 0, WALL_H, 0.475);
+      loc(0, 2.2, WALL_H, 0.55);
+      break;
+    case "garage":
+      loc(-1.375, 0, WALL_H, 0.125);
+      loc(1.375, 0, WALL_H, 0.125);
+      loc(0, 2.5, WALL_H, 1.25);
+      break;
+    case "win":
+      loc(0, 0, 0.9, APO);
+      loc(0, 2, WALL_H, APO);
+      loc(-1.075, 0.9, 2, 0.425);
+      loc(1.075, 0.9, 2, 0.425);
+      break;
+    case "stairs":
+      o2.push(rampShape(p.x - 0.8 * c, p.z + 0.8 * s, p.y, p.y + WALL_H, 0.68, APO, p.yaw, 0.35, F_SOLID, mt, own3));
+      break;
+    case "roof": {
+      const m = p.h ?? 0;
+      o2.push(rampShape(p.x, p.z, p.y, p.y + ROOF_H, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own3));
+      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H4, APO, p.yaw, 0, F_SOLID, mt, own3));
+      if (m & 4) loc(0, 0, ROOF_H, APO, H4, APO);
+      break;
+    }
+    case "rooftri": {
+      const m = p.h ?? 0, t = triShape(p.x, p.z, p.y - FLOOR_T, p.y + ROOF_H / 3, TRI, p.yaw, F_SOLID, mt, own3);
+      t.slope = ROOF_H * 2 / 3;
+      t.th = FLOOR_T;
+      o2.push(t);
+      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) {
+        const [x, z] = ut(p, q * 0.75, 0.4330127);
+        o2.push(rampShape(x, z, p.y, p.y + ROOF_H, H4, APO, p.yaw - q * Math.PI / 6, 0, F_SOLID, mt, own3));
+      }
+      break;
+    }
+    case "ramp":
+      o2.push(rampShape(p.x, p.z, p.y - (p.h ?? 1), p.y, APO, APO, p.yaw, 0, F_SOLID, mt, own3));
+      break;
   }
-  m;
-  col;
-  on = /* @__PURE__ */ new Map();
-  /** Ställer dit eller tar bort transporten ur kollisionsvärlden. */
-  set(i, here2) {
-    const o2 = this.on.get(i);
-    if (here2 && !o2) this.on.set(i, transportShapes(this.m, this.m.extracts[i]).map((s) => this.col.add(s)));
-    else if (!here2 && o2) {
-      for (const s of o2) this.col.remove(s);
-      this.on.delete(i);
+  return o2;
+}
+var TAK = { roof: { L: [-APO, -APO, -APO, APO], R: [APO, -APO, APO, APO], fot: -APO, topp: APO }, rooftri: { L: [-APO, -APO3, 0, 1.7320508], R: [APO, -APO3, 0, 1.7320508], fot: -APO3, topp: 0 } };
+function roofMask(p, all) {
+  const T2 = TAK[p.k], sq = p.k === "roof";
+  let m = sq ? 15 : 11;
+  const same2 = (a, b, e = 0.35) => Math.abs(a[0] - b[0]) < e && Math.abs(a[1] - b[1]) < e;
+  const side = (q, l) => [ut(q, l[0], l[1]), ut(q, l[2], l[3])], mid = (a) => [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2];
+  const L = side(p, T2.L), R3 = side(p, T2.R), lm = mid(L), rm = mid(R3), fot = ut(p, 0, T2.fot), topp2 = ut(p, 0, T2.topp);
+  for (const q of all) {
+    if (q.id === p.id || Math.abs(q.y - p.y) > 0.3 || Math.abs(q.x - p.x) > 3.6 || Math.abs(q.z - p.z) > 3.6) continue;
+    if (isRoof(q.k)) {
+      const U4 = TAK[q.k];
+      for (const l of [U4.L, U4.R]) {
+        const o2 = side(q, l);
+        if (same2(o2[0], L[0]) && same2(o2[1], L[1])) m &= ~1;
+        if (same2(o2[0], R3[0]) && same2(o2[1], R3[1])) m &= ~2;
+        if (same2(mid(o2), fot)) m &= ~8;
+      }
+      if (sq && q.k === "roof" && same2(ut(q, 0, APO), topp2)) m &= ~4;
+      if (same2(ut(q, 0, U4.fot), fot) || q.k === "roof" && same2(ut(q, 0, APO), fot)) m &= ~8;
+    } else if (isBar(q.k)) {
+      const c = [q.x, q.z];
+      if (same2(c, lm)) m &= ~1;
+      else if (same2(c, rm)) m &= ~2;
+      else if (sq && same2(c, topp2)) m &= ~4;
+      else if (same2(c, fot)) m &= ~8;
+    } else if (isCell(q.k) && edges(q).some((e) => same2([e.x, e.z], fot))) m &= ~8;
+  }
+  return m;
+}
+var DISK = { z: 0.26, hw: 0.66, hd: 0.17, y: 0.03 };
+function utsida(c, p) {
+  const tak = (s) => c.col.ceiling(p.x + Math.sin(p.yaw) * s, p.z + Math.cos(p.yaw) * s, 0.1, p.y + 1) < p.y + 9;
+  return tak(1.1) && !tak(-1.1) ? p.yaw + Math.PI : p.yaw;
+}
+var LUCKA_MAX = 1.6;
+function depShapes(d, def = DEPLOY[d.k]) {
+  if (d.k === "tunnel") return [boxShape(d.x, d.z, d.y + 0.02, d.y + 1.9, 0.5, 0.5, d.yaw, F_NOBUILD, "wood", d.id)];
+  if (!def.solid && def.at !== "door") return [];
+  if (def.link) return linkShapes(d, def);
+  if (def.use === "door" && d.on) return [];
+  if (d.k === "saljlucka") {
+    const [x, z] = ut(d, 0, DISK.z);
+    return [boxShape(d.x, d.z, d.y, d.y + def.h, def.w / 2, def.dp / 2, d.yaw, d.on ? F_MOVE : F_SOLID, "metal", d.id), boxShape(x, z, d.y - 0.06, d.y + DISK.y, DISK.hw, DISK.hd, d.yaw, F_MOVE, "metal", d.id)];
+  }
+  const f = def.mat === "glass" ? F_MOVE | F_SHOT | F_GLASS : def.at === "win" ? F_MOVE | (d.k === "shut" ? F_SHOT | 4 : 0) : F_SOLID;
+  const y0 = def.at === "ceil" ? d.y - def.h : def.at === "wall" ? d.y - def.h / 2 : d.y;
+  return [boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === "glass" ? "glass" : def.mat) ?? "wood", d.id)];
+}
+var DIG = 2.2;
+var POST = 0.24;
+function linkShapes(d, def) {
+  const c = Math.cos(d.yaw), n3 = Math.sin(d.yaw), box = (lx, hw, y0) => boxShape(d.x + lx * c, d.z - lx * n3, d.y + y0, d.y + def.h, hw, def.dp / 2, d.yaw, F_SOLID, def.mat ?? "wood", d.id);
+  if (!def.use) return [box(0, def.w / 2, -DIG)];
+  const o2 = [box(-(def.w - POST) / 2, POST / 2, -DIG), box((def.w - POST) / 2, POST / 2, -DIG)];
+  if (!d.on) o2.push(box(0, def.w / 2 - POST, -0.4));
+  return o2;
+}
+var linkEnds = (d) => {
+  const w2 = DEPLOY[d.k].w / 2, c = Math.cos(d.yaw) * w2, n3 = Math.sin(d.yaw) * w2;
+  return [[d.x + c, d.z - n3], [d.x - c, d.z + n3]];
+};
+function zoneOk(m, x, z) {
+  if (x > CITY.x0 - 10 && x < CITY.x1 + 10 && z > CITY.z0 - 8) return "Inte inne i stan";
+  if (Math.abs(x) > 280 || z < -250 || z > 195) return "F\xF6r n\xE4ra kartans kant";
+  for (const v of m.villages) if (Math.hypot(x - v.x, z - v.z) < v.r + 8) return `F\xF6r n\xE4ra ${v.name}`;
+  for (const e of m.extracts) if (Math.hypot(x - e.x, z - e.z) < 34) return "F\xF6r n\xE4ra en extraktionsplats";
+  const h = m.hideout;
+  if (Math.hypot(x - h.x, z - h.z) < 18) return "F\xF6r n\xE4ra g\xF6mst\xE4llet";
+  for (const r of m.roads) for (let i = 0; i < r.pts.length - 1; i++) {
+    const a = r.pts[i], b = r.pts[i + 1];
+    if (Math.abs(a.x - x) > 14 && Math.abs(b.x - x) > 14) continue;
+    if (segDist(x, z, a.x, a.z, b.x, b.z).d < r.w / 2 + 2.4) return "F\xF6r n\xE4ra v\xE4gen";
+  }
+  return null;
+}
+var NEAR = 13;
+var HP2 = Math.PI / 2;
+var kvart = (face, yaw, rot) => Math.round((face - yaw) / HP2) * HP2 + yaw + Math.round(rot / HP2) * HP2;
+function nearPieces(c, x, y, z) {
+  const o2 = [];
+  for (const p of c.pieces) if (Math.abs(p.x - x) < NEAR && Math.abs(p.z - z) < NEAR && Math.abs(p.y - y) < NEAR) o2.push(p);
+  return o2;
+}
+function sockets(k, c, near22, face, rot) {
+  const P2 = PIECES[k], out = [];
+  const found = (q) => q.k === "fsq" || q.k === "ftri";
+  if (P2.sock === "found") {
+    const tri = k === "ftri";
+    for (const p of near22) if (found(p)) for (const e of edges(p)) {
+      if (near22.some((q) => q !== p && found(q) && edges(q).some((f) => near(e, f)))) continue;
+      out.push(cellSpot(e, tri, true, p.y));
+    }
+  } else if (P2.sock === "edge") {
+    for (const p of near22) if (isCell(p.k)) for (const e of edges(p)) {
+      const s = { x: e.x, y: e.y, z: e.z, yaw: e.yaw, ok: true };
+      if (near22.some((q) => isWall(q.k) && near(q, s)) || out.some((q) => near(q, s))) continue;
+      out.push(s);
+    }
+  } else if (P2.sock === "cell") {
+    const tri = isTri(k), taken4 = (s) => near22.some((q) => (isFloor(q.k) || isRoof(q.k)) && over(k, s, q)) || out.some((q) => near(q, s, 0.3) && Math.abs(Math.sin((q.yaw - s.yaw) / 2)) < 0.05);
+    const push = (s) => {
+      if (k === "lucka") s.yaw = kvart(face, s.yaw, rot);
+      if (!taken4(s)) out.push(s);
+    };
+    for (const p of near22) {
+      if (isBar(p.k)) for (const o2 of [true, false]) push(cellSpot({ x: p.x, z: p.z, y: 0, yaw: p.yaw }, tri, o2, p.y + WALL_H));
+      if (isFloor(p.k) && !isRoof(k)) for (const e of edges(p)) push(cellSpot(e, tri, true, p.y));
+    }
+  } else if (P2.sock === "inner") {
+    for (const p of near22) if (p.k === "fsq" || p.k === "floor") {
+      if (near22.some((q) => q.k === "stairs" && near(q, p, 0.3))) continue;
+      out.push({ x: p.x, y: p.y, z: p.z, yaw: kvart(face, p.yaw, rot), ok: true });
+    }
+  } else for (const p of near22) if (found(p)) for (const e of edges(p)) {
+    if (near22.some((q) => found(q) && q !== p && edges(q).some((f) => near(e, f)))) continue;
+    const s = cellSpot(e, false, true, p.y);
+    s.yaw = e.yaw + Math.PI;
+    const g = c.col.height(e.x + Math.sin(e.yaw) * 3, e.z + Math.cos(e.yaw) * 3);
+    s.h = Math.max(0.25, p.y - g + 0.1);
+    if (s.h > 2.6) {
+      s.ok = false;
+      s.why = "F\xF6r brant";
+    }
+    if (near22.some((q) => q.k === "ramp" && near(q, s, 0.5))) continue;
+    out.push(s);
+  }
+  return out;
+}
+var checkSpot = (s, k, c, near22) => {
+  if (PIECES[k].sock === "found") checkFound(s, k, c, near22);
+  else blocked(s, k, c);
+  return s;
+};
+function freeSpot(k, c, x, z, yaw) {
+  let mx = -1e9;
+  for (const [a, b] of corners(k === "ftri")) {
+    const cs = Math.cos(yaw), sn = Math.sin(yaw);
+    mx = Math.max(mx, c.col.height(x + a * cs + b * sn, z - a * sn + b * cs));
+  }
+  return { x, z, y: mx + 0.22, yaw, ok: true };
+}
+function verifySpot(k, c, w2) {
+  const near22 = nearPieces(c, w2.x, w2.y, w2.z);
+  let best = null, bd = 0.3;
+  for (const s of sockets(k, c, near22, w2.yaw, 0)) {
+    const d = Math.hypot(s.x - w2.x, s.y - w2.y, s.z - w2.z) + Math.abs(Math.sin((s.yaw - w2.yaw) / 2)) * (k === "stairs" || k === "lucka" || isRoof(k) ? 2 : 0);
+    if (d < bd) {
+      bd = d;
+      best = s;
     }
   }
+  if (best) return checkSpot(best, k, c, near22);
+  if (PIECES[k].sock !== "found") return { ...w2, ok: false, why: "M\xE5ste sitta ihop med n\xE5got" };
+  return checkSpot(freeSpot(k, c, w2.x, w2.z, w2.yaw), k, c, near22);
+}
+var corners = (tri) => tri ? [[-1.5, -APO3], [1.5, -APO3], [0, 1.732], [0, 0]] : [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5], [0, 0]];
+function checkFound(s, k, c, nearby) {
+  const cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+  let lo = 1e9, hi = -1e9;
+  for (const [a, b] of corners(k === "ftri")) {
+    const h = c.col.height(s.x + a * cs + b * sn, s.z - a * sn + b * cs);
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  if (lo < 0.05) {
+    s.ok = false;
+    s.why = "F\xF6r n\xE4ra vattnet";
+    return;
+  }
+  if (hi > s.y - 0.02) {
+    s.ok = false;
+    s.why = "Marken sticker upp";
+    return;
+  }
+  if (s.y - lo > 2.3) {
+    s.ok = false;
+    s.why = "F\xF6r brant mark";
+    return;
+  }
+  const z = zoneOk(c.m, s.x, s.z);
+  if (z) {
+    s.ok = false;
+    s.why = z;
+    return;
+  }
+  const own3 = new Set(nearby.map((p) => p.id));
+  const r = k === "ftri" ? 0.95 : 1.42;
+  const o2 = c.col.overlapBox(s.x, s.z, s.y - 0.4, s.y + 0.6, r, r, s.yaw, F_MOVE | F_NOBUILD, (q) => !own3.has(q.own));
+  if (o2) {
+    s.ok = false;
+    s.why = "N\xE5got \xE4r i v\xE4gen";
+    return;
+  }
+  if (nearby.some((q) => (q.k === "fsq" || q.k === "ftri") && Math.hypot(q.x - s.x, q.z - s.z) < (k === "ftri" && q.k === "ftri" ? 1.6 : k === "ftri" || q.k === "ftri" ? 2.2 : 2.9))) {
+    s.ok = false;
+    s.why = "Krockar med en annan grund";
+  }
+}
+function blocked(s, k, c) {
+  if (!s.ok) return;
+  const pc = /* @__PURE__ */ new Set();
+  for (const p of c.pieces) pc.add(p.id);
+  const w2 = isWall(k);
+  const o2 = w2 ? c.col.overlapBox(s.x, s.z, s.y + 0.15, s.y + (k === "half" || k === "racke" ? 1 : 2.8), 1.35, 0.06, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : k === "stairs" ? c.col.overlapBox(s.x, s.z, s.y + 0.3, s.y + 2.4, 1.2, 1.2, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : k === "ramp" ? c.col.overlapBox(s.x, s.z, s.y - 0.1, s.y + 1.2, 1.3, 1.3, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : c.col.overlapBox(s.x, s.z, s.y - 0.18, s.y + (isRoof(k) ? 1.4 : 0.1), isTri(k) ? 0.8 : 1.3, isTri(k) ? 0.8 : 1.3, s.yaw, F_MOVE, (q) => !pc.has(q.own) && !(q.own >= 1e6));
+  if (o2) {
+    s.ok = false;
+    s.why = "N\xE5got \xE4r i v\xE4gen";
+    return;
+  }
+  if (k === "lucka") {
+    const [x, z] = ut(s, 0, 0.95);
+    if (c.col.overlapBox(x, z, s.y - 2.6, s.y - 0.4, 0.28, 0.3, s.yaw, F_MOVE)) {
+      s.ok = false;
+      s.why = "Stegen f\xE5r inte plats under h\xE5let";
+    }
+  }
+}
+function stability(ps2) {
+  for (const p of ps2) p.st = p.k === "fsq" || p.k === "ftri" ? 1 : 0;
+  const cells = ps2.filter((p) => isCell(p.k)), walls = ps2.filter((p) => isBar(p.k));
+  const E = new Map(ps2.filter((p) => isCell(p.k) || isRoof(p.k)).map((c) => [c, edges(c)]));
+  const sup = /* @__PURE__ */ new Map();
+  for (const p of ps2) {
+    const a = [];
+    if (isWall(p.k)) {
+      for (const c of cells) if (Math.abs(c.y - p.y) < 0.2 && E.get(c).some((e) => near(e, p))) a.push({ p: c, f: 0.9 });
+    } else if (isFloor(p.k)) {
+      for (const e of E.get(p)) {
+        for (const w2 of walls) if (near({ x: w2.x, y: w2.y + WALL_H, z: w2.z }, e)) a.push({ p: w2, f: 0.9 });
+        for (const c of cells) if (c !== p && Math.abs(c.y - p.y) < 0.2 && E.get(c).some((q) => near(q, e))) a.push({ p: c, f: 0.62 });
+      }
+    } else if (isRoof(p.k)) {
+      for (const e of E.get(p)) for (const w2 of walls) if (near({ x: w2.x, y: w2.y + WALL_H, z: w2.z }, e)) a.push({ p: w2, f: 0.9 });
+    } else if (p.k === "stairs") {
+      for (const c of cells) if (near(c, p, 0.3)) a.push({ p: c, f: 0.9 });
+    } else if (p.k === "ramp") {
+      const e = { x: p.x + Math.sin(p.yaw) * APO, y: p.y, z: p.z + Math.cos(p.yaw) * APO };
+      for (const c of cells) if (E.get(c).some((q) => near(q, e, 0.3))) a.push({ p: c, f: 0.9 });
+    }
+    sup.set(p, a);
+  }
+  for (let it = 0; it < 24; it++) {
+    let ch = false;
+    for (const p of ps2) {
+      if (p.k === "fsq" || p.k === "ftri") continue;
+      let b = 0;
+      for (const s of sup.get(p)) b = Math.max(b, s.p.st * s.f);
+      if (Math.abs(b - p.st) > 1e-3) {
+        p.st = b;
+        ch = true;
+      }
+    }
+    if (!ch) break;
+  }
+  return ps2.filter((p) => p.st < 0.12);
+}
+var YARD = 24;
+function checkLink(k, c, x, z, yaw) {
+  const def = DEPLOY[k], gate2 = !!def.use, hw = def.w / 2, cs = Math.cos(yaw), sn = Math.sin(yaw), l = [-1, -0.5, 0, 0.5, 1].map((t) => c.col.height(x + cs * hw * t, z - sn * hw * t)), lo = Math.min(...l), y = Math.max(...l) - 0.03, s = { x, y, z, yaw, ok: true };
+  const bad = (w2) => {
+    s.ok = false;
+    s.why ??= w2;
+  };
+  const ds2 = [...c.deps];
+  if (!ds2.some((d) => d.k === "cupboard" && Math.hypot(d.x - x, d.z - z) < YARD)) bad(ds2.some((d) => d.k === "cupboard") ? "F\xF6r l\xE5ngt fr\xE5n byggsk\xE5pet" : "St\xE4ll ut ett byggsk\xE5p f\xF6rst");
+  if (lo < 0.05) bad("F\xF6r n\xE4ra vattnet");
+  if (y - lo > (gate2 ? 0.5 : 1.9)) bad(gate2 ? "En grind beh\xF6ver plan mark" : "F\xF6r brant mark");
+  const zo = zoneOk(c.m, x, z);
+  if (zo) bad(zo);
+  const walls = /* @__PURE__ */ new Set(), me = linkEnds({ k, x, z, yaw });
+  for (const d of ds2) {
+    const e = DEPLOY[d.k];
+    if (!e?.link) continue;
+    walls.add(d.id);
+    const r = Math.hypot(d.x - x, d.z - z);
+    if (r > (def.w + e.w) / 2 + 0.2) continue;
+    if (r < 1.3 && Math.abs(Math.sin(d.yaw - yaw)) < 0.5) bad("D\xE4r st\xE5r redan en mur");
+    if ((gate2 || e.use) && crossing(me, linkEnds(d), gate2, !!e.use)) bad("Muren hamnar i grindens \xF6ppning");
+  }
+  if (c.col.overlapBox(x, z, y + 0.35, y + def.h - 0.3, hw - 0.1, def.dp / 2, yaw, F_MOVE | F_NOBUILD, (q) => !walls.has(q.own))) bad("N\xE5got \xE4r i v\xE4gen");
+  return s;
+}
+function crossing(a, b, ga, gb) {
+  const [[ax, az], [bx, bz]] = a, [[cx, cz], [dx, dz]] = b;
+  const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, D7 = rx * sz - rz * sx;
+  if (Math.abs(D7) < 1e-3) return false;
+  const t = ((cx - ax) * sz - (cz - az) * sx) / D7, u = ((cx - ax) * rz - (cz - az) * rx) / D7;
+  const inn = (q, m) => q > m && q < 1 - m;
+  return inn(t, ga ? 0.07 : -0.01) && inn(u, gb ? 0.07 : -0.01);
+}
+var odd = (rot) => Math.round(rot / (Math.PI / 12)) % 2 !== 0;
+function linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach) {
+  const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE);
+  if (!hit) return null;
+  const hw = DEPLOY[k].w / 2, ds2 = [];
+  for (const d of c.deps) if (DEPLOY[d.k]?.link && Math.hypot(d.x - hit.x, d.z - hit.z) < 9) ds2.push(d);
+  let bd = 2.7, best = null;
+  for (const d of ds2) linkEnds(d).forEach((e, i) => {
+    const l = Math.hypot(hit.x - e[0], hit.z - e[1]);
+    if (l < bd && !ds2.some((q) => q !== d && linkEnds(q).some((p) => Math.hypot(p[0] - e[0], p[1] - e[1]) < 0.35))) {
+      bd = l;
+      best = { e, s: i ? -1 : 1, d };
+    }
+  });
+  const B2 = best;
+  if (!B2) return hit.shape && hit.shape.own > 0 && ds2.some((d) => d.id === hit.shape.own) ? null : checkLink(
+    k,
+    c,
+    hit.x,
+    hit.z,
+    /* framsidan utåt, bort från den som bygger */
+    snapYaw(Math.atan2(dx, dz) + rot, null)
+  );
+  const ux = (hit.x - B2.e[0]) * B2.s, uz = (hit.z - B2.e[1]) * B2.s, st = Math.PI / 12;
+  let t = Math.round(wrapAngle(Math.atan2(-uz, ux) - B2.d.yaw) / st) * st;
+  if (Math.hypot(ux, uz) < 0.25 || Math.abs(t) > 2.2) t = 0;
+  const yaw = B2.d.yaw + t;
+  return checkLink(k, c, B2.e[0] + Math.cos(yaw) * hw * B2.s, B2.e[1] - Math.sin(yaw) * hw * B2.s, yaw + (odd(rot) ? Math.PI : 0));
+}
+function gangPar(c, x, z, skip = 0) {
+  let b = null, bl = 90;
+  for (const d of c.deps) {
+    if (d.k !== "tunnel" || d.lk || d.id === skip) continue;
+    const l = Math.hypot(d.x - x, d.z - z);
+    if (l < bl) {
+      bl = l;
+      b = d;
+    }
+  }
+  return b && { d: b, l: bl };
+}
+function gangNej(c, a, b) {
+  const l = Math.hypot(a.x - b.x, a.z - b.z);
+  if (l < GANG_MIN) return `Minst ${GANG_MIN} meter fr\xE5n den f\xF6rsta luckan`;
+  if (l > GANG_MAX) return `${Math.round(l)} meter till den f\xF6rsta luckan. H\xF6gst ${GANG_MAX}.`;
+  const g = new Gang(0, [a.x, a.y, a.z], [b.x, b.y, b.z], (x, z) => c.col.height(x, z));
+  for (let s = 0; s <= g.L; s += 1.5) if (c.col.height(g.px(s, 0), g.pz(s, 0)) < 0.05) return "Det g\xE5r inte att gr\xE4va under vatten";
+  if (Math.max(a.y - g.golv(0), b.y - g.golv(g.L)) > 8.5) return "F\xF6r stor h\xF6jdskillnad";
+  const m = /* @__PURE__ */ new Map();
+  for (const d of c.deps) if (d.k === "tunnel" && d.lk) m.set(d.id, d);
+  for (const d of m.values()) {
+    const e = m.get(d.lk);
+    if (e && d.id < e.id && strecken(a, b, d, e) < 2.6) return "Krockar med en annan tunnel";
+  }
+  return null;
+}
+function strecken(a, b, p, q) {
+  const si = (u, v, w2) => Math.sign((v.x - u.x) * (w2.z - u.z) - (v.z - u.z) * (w2.x - u.x));
+  if (si(a, b, p) !== si(a, b, q) && si(p, q, a) !== si(p, q, b)) return 0;
+  const d = (o2, u, v) => segDist(o2.x, o2.z, u.x, u.z, v.x, v.z).d;
+  return Math.min(d(a, p, q), d(b, p, q), d(p, a, b), d(q, a, b));
+}
+function rakYaw(y, s, tri) {
+  const b = s ? Math.atan2(s.s, s.c) : 0, H4 = tri ? Math.PI / 3 : Math.PI / 2;
+  return b + Math.round(wrapAngle(y - b) / H4) * H4;
+}
+function kanter(c, p) {
+  const alla = [...c.pieces];
+  return edges(p).filter((e) => alla.some((q) => isWall(q.k) && near(q, e, 0.4)) || !alla.some((q) => q !== p && isCell(q.k) && Math.abs(q.y - p.y) < 0.3 && Math.hypot(q.x - p.x, q.z - p.z) < 3.3 && edges(q).some((f) => near(f, e, 0.3))));
+}
+function innanfor(K, s, p, w2, dp) {
+  const D7 = (isTri(p.k) ? APO3 : APO) - WALL_T / 2 - 0.015, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+  for (let i = 0; i < 2; i++) for (const e of K) {
+    const nx = Math.sin(e.yaw), nz = Math.cos(e.yaw), t = (s.x - p.x) * nx + (s.z - p.z) * nz + (Math.abs(nx * cs - nz * sn) * w2 + Math.abs(nx * sn + nz * cs) * dp) / 2 - D7;
+    if (t > 0) {
+      s.x -= nx * t;
+      s.z -= nz * t;
+    }
+  }
+}
+var GLID = [];
+for (let u = -15; u <= 15; u++) for (let v = -4; v <= 4; v++) GLID.push([u * 0.06, v * 0.12]);
+GLID.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
+  const def = DEPLOY[k];
+  if (!def) return null;
+  if (def.link) return linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach);
+  const face = Math.atan2(-dx, -dz);
+  if (def.at === "lucka") {
+    let best = null, bs = 1.3;
+    for (const p of c.pieces) {
+      if (p.k !== "lucka" || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue;
+      const [hx, hz] = ut(p, 0, HAL.z), vx = hx - ox, vy = p.y - oy, vz = hz - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz), q = Math.hypot(ox + dx * t - hx, oy + dy * t - p.y, oz + dz * t - hz);
+      if (q >= bs) continue;
+      let taken4 = false;
+      for (const d of c.deps) if (d.pid === p.id) {
+        taken4 = true;
+        break;
+      }
+      bs = q;
+      best = { x: hx, y: p.y - LUCKA_NER, z: hz, yaw: p.yaw, ok: !taken4, why: taken4 ? "H\xE5let har redan en lucka" : void 0, pid: p.id };
+    }
+    return best;
+  }
+  if (def.at === "door" || def.at === "garage" || def.at === "win") {
+    const pk = def.at;
+    let best = null, bs = 1.6;
+    for (const p of c.pieces) {
+      if (p.k !== pk || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue;
+      const cy = p.y + (pk === "win" ? 1.45 : 1.1);
+      const vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz);
+      const q = Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z);
+      if (q >= bs) continue;
+      let taken4 = false;
+      for (const d of c.deps) if (d.pid === p.id && DEPLOY[d.k]?.at !== "karm") {
+        taken4 = true;
+        break;
+      }
+      const flip = (want !== void 0 ? Math.cos(want - p.yaw) < 0 : Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 !== odd(rot)) ? Math.PI : 0;
+      bs = q;
+      best = { x: p.x, y: p.y + (pk === "win" ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken4, why: taken4 ? "\xD6ppningen \xE4r redan fylld" : void 0, pid: p.id };
+      if (k === "saljlucka") {
+        best.yaw = utsida(c, p);
+        const [x, z] = ut(best, 0, 1);
+        if (best.ok && best.y - c.col.ground(x, z, 0.2, best.y + 0.3).y > LUCKA_MAX) {
+          best.ok = false;
+          best.why = "F\xF6r h\xF6gt upp. Kunderna n\xE5r inte luckan";
+        }
+      }
+    }
+    return best;
+  }
+  if (def.at === "karm") {
+    let best = null, bs = 1.5;
+    for (const p of c.pieces) {
+      if (p.k !== "door" && p.k !== "garage" || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue;
+      const cy = p.y + (p.k === "door" ? 2.31 : 2.62), vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz), q = Math.min(
+        Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z),
+        /* det räcker att titta på dörren */
+        Math.hypot(ox + dx * t - p.x, (oy + dy * t - p.y - 1.1) * 0.7, oz + dz * t - p.z) + 0.3
+      );
+      if (q >= bs) continue;
+      let taken4 = false;
+      for (const d of c.deps) if (d.pid === p.id && d.k === k) {
+        taken4 = true;
+        break;
+      }
+      const yaw = p.yaw + ((ox - p.x) * Math.sin(p.yaw) + (oz - p.z) * Math.cos(p.yaw) < 0 ? Math.PI : 0), n3 = WALL_T / 2 + def.dp / 2;
+      bs = q;
+      best = { x: p.x + Math.sin(yaw) * n3, y: cy, z: p.z + Math.cos(yaw) * n3, yaw, ok: !taken4, why: taken4 ? "H\xE4r sitter redan en d\xF6rr\xF6ppnare" : void 0, pid: p.id };
+    }
+    return best;
+  }
+  let hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE), mot2 = null;
+  if (!hit) return null;
+  const eget = (h) => !!h?.shape && h.shape.own > 0 && h.shape.own < 1e6;
+  if (def.at === "floor" && Math.abs(hit.ny) < 0.3 && !PAVAGG.has(k) && eget(hit)) {
+    const n3 = c.col.raycast(hit.x + hit.nx * 0.12, hit.y, hit.z + hit.nz * 0.12, 0, -1, 0, 3.2, F_MOVE);
+    if (n3 && n3.ny > 0.7 && eget(n3)) {
+      mot2 = Math.atan2(hit.nx, hit.nz);
+      hit = n3;
+    }
+  }
+  const s = { x: hit.x, y: hit.y, z: hit.z, yaw: face + rot, ok: true };
+  const bad = (w2) => {
+    s.ok = false;
+    s.why ??= w2;
+  };
+  const indoor = eget(hit);
+  let cell = null;
+  if (indoor) {
+    for (const p of c.pieces) if (p.id === hit.shape.own && isCell(p.k)) {
+      cell = p;
+      break;
+    }
+  }
+  if (indoor) {
+    for (const d of c.deps) if (d.id === hit.shape.own && DEPLOY[d.k]?.at === "lucka") {
+      bad("Inte p\xE5 en lucka");
+      break;
+    }
+  }
+  if (def.at === "wall") {
+    if (Math.abs(hit.ny) > 0.3) bad("M\xE5ste sitta p\xE5 en v\xE4gg");
+    s.yaw = Math.atan2(hit.nx, hit.nz);
+    s.x += hit.nx * (def.dp / 2 + 0.01);
+    s.z += hit.nz * (def.dp / 2 + 0.01);
+  } else if (def.at === "ceil") {
+    if (hit.ny > -0.5) bad("M\xE5ste h\xE4nga i ett tak");
+    s.y -= 0.01;
+    s.yaw = Math.round((face + rot) / (Math.PI / 4)) * (Math.PI / 4);
+  } else {
+    if (hit.ny < 0.7) {
+      if (PAVAGG.has(k) && hit.ny > -0.3) {
+        s.yaw = Math.atan2(hit.nx, hit.nz);
+        s.x += hit.nx * (def.dp / 2 + 0.01);
+        s.z += hit.nz * (def.dp / 2 + 0.01);
+        s.y -= def.h / 2;
+      } else bad("M\xE5ste st\xE5 p\xE5 plan yta");
+    }
+    s.yaw = hit.ny < 0.7 ? s.yaw : cell && def.at === "floor" ? rakYaw(mot2 ?? face, hit.shape, isTri(cell.k)) + rot : snapYaw(face + rot, hit.shape);
+    if (def.at === "floor" && !indoor && hit.shape) bad("Bygg en grund f\xF6rst");
+    if (def.at === "ground" && hit.shape) bad("M\xE5ste gr\xE4vas ner i mark");
+  }
+  if (k === "vapen" && s.ok) {
+    const c1 = Math.cos(s.yaw), n1 = Math.sin(s.yaw);
+    for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x = s.x + u * (def.w / 2 - 0.05) * c1 + n1 * 0.1, z = s.z - u * (def.w / 2 - 0.05) * n1 + c1 * 0.1;
+      if (!c.col.raycast(x, s.y + v * (def.h / 2 - 0.05), z, -n1, 0, -c1, 0.4, F_MOVE)) {
+        bad("F\xE5r inte plats p\xE5 v\xE4ggen");
+        break;
+      }
+    }
+  }
+  const tun = k === "tunnel";
+  if (tun) {
+    let g = !hit.shape;
+    if (indoor) {
+      for (const p of c.pieces) if (p.id === hit.shape.own && (p.k === "fsq" || p.k === "ftri")) g = true;
+    }
+    if (!g) bad("M\xE5ste ligga p\xE5 marken eller p\xE5 en grund");
+    else if (!hit.shape) {
+      if (hit.ny < 0.88) bad("F\xF6r brant mark");
+      for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) s.y = Math.max(s.y, c.col.height(s.x + u * 0.45, s.z + v * 0.45) - 0.03);
+    }
+  }
+  if (want !== void 0 && (def.at === "ceil" || def.at !== "wall" && hit.ny >= 0.7)) s.yaw = want;
+  const pa = cell && def.at === "floor" && hit.ny >= 0.7 && !tun ? cell : null, K = pa && kanter(c, pa);
+  if (pa && K) innanfor(K, s, pa, def.w, def.dp);
+  if (!indoor) {
+    const z = zoneOk(c.m, s.x, s.z);
+    if (z && !def.cop) bad(z);
+    if (def.at === "floor" && !hit.shape && !["box1", "bedroll", "wb1", "planter", "cupboard", "dryer"].includes(k)) bad("Bygg en grund f\xF6rst");
+  }
+  const y0 = def.at === "ceil" ? s.y - def.h : def.at === "wall" ? s.y - def.h / 2 : s.y;
+  const trangt = (q) => !!c.col.overlapBox(
+    q.x,
+    q.z,
+    y0 + 0.06,
+    y0 + (tun ? 1.85 : Math.max(0.12, def.h - 0.05)),
+    def.w / 2 - 0.04,
+    Math.max(0.02, def.dp / 2 - 0.04),
+    q.yaw,
+    /* mattan får gömma en lucka */
+    k === "rug" ? F_MOVE : F_MOVE | F_NOBUILD
+  );
+  if (def.at !== "wall" && trangt(s)) {
+    let fri = null;
+    if (s.ok && pa && K && want === void 0) for (const t of [0, isTri(pa.k) ? Math.PI / 3 : Math.PI / 2]) {
+      for (const [u, v] of GLID) {
+        const [x, z] = ut({ x: hit.x, z: hit.z, yaw: s.yaw + t }, u, v), q = { ...s, x, z, yaw: s.yaw + t };
+        innanfor(K, q, pa, def.w, def.dp);
+        if (!trangt(q)) {
+          fri = q;
+          break;
+        }
+      }
+      if (fri) break;
+    }
+    if (fri) Object.assign(s, fri);
+    else bad("N\xE5got \xE4r i v\xE4gen");
+  }
+  if (def.solid) for (const d of c.deps) {
+    const e = DEPLOY[d.k];
+    if (e.solid || Math.abs(d.y - s.y) > 0.3 || e.at !== def.at) continue;
+    void e;
+  }
+  if (k === "tap" && !c.m.poles.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 16)) bad("Ingen elstolpe inom 16 meter");
+  if (tun && s.ok) {
+    const q = gangPar(c, s.x, s.z), n3 = q && gangNej(c, q.d, s);
+    if (n3) bad(n3);
+    else s.info = q ? `Kopplas ihop med luckan ${Math.round(q.l)} meter bort` : `F\xF6rsta luckan. S\xE4tt n\xE4sta ${GANG_MIN} till ${GANG_MAX} meter bort.`;
+  }
+  if (def.dp > 0.5 && def.at === "floor" && k === "cupboard") {
+  }
+  return s;
+}
+var krok = (d, i) => {
+  const [x, z] = ut(d, i % 2 ? 0.51 : -0.51, 0.06);
+  return [x, d.y + 0.4 - (i >> 1) * 0.36, z];
 };
+function snapYaw(y, s) {
+  const b = s ? Math.atan2(s.s, s.c) : 0;
+  return b + Math.round((y - b) / (Math.PI / 12)) * (Math.PI / 12);
+}
 
 // src/shared/data/losa.ts
 var LATT = 0.04;
@@ -7736,203 +8543,412 @@ function buildSolid(m) {
   return { col, doors, panes, trees, rocks };
 }
 
-// src/shared/data/emotes.ts
-var SITTER = 13;
-var PRATAR = 14;
-
-// src/shared/world/sitsar.ts
-var H3 = Math.PI / 2;
-var RITAD = 0.46;
-var rund = (n3, r, a, h = RITAD) => Array.from({ length: n3 }, (_, i) => {
-  const v = a(i);
-  return [Math.sin(v) * r, Math.cos(v) * r, -Math.sin(v), -Math.cos(v), h];
-});
-var rad = (n3, x, z, h) => Array.from({ length: n3 }, (_, i) => [x(i), z, 0, 1, h]);
-var MOBLER = {
-  bench: () => rad(2, (i) => i ? -0.42 : 0.42, 0, RITAD),
-  parasol: (p) => rund(4, 0.78, (i) => i * H3 + 0.5 + p.v),
-  cafetable: () => rund(3, 0.72, (i) => [0.4, 2.6, 4.6][i]),
-  picnic: () => [1, -1].flatMap((s) => [-0.45, 0.45].map((x) => [x, s * 0.72, 0, -s, RITAD])),
-  longtable: (p) => {
-    const w2 = (p.w ?? 5) / 2, o2 = [];
-    for (const s of [1, -1]) for (let x = 0.6 - w2; x < w2 - 0.3; x += 0.85) o2.push([x, s * 0.86, 0, -s, RITAD]);
-    return o2;
-  },
-  waitbench: (p) => {
-    const w2 = p.w ?? 3, n3 = Math.round(w2 / 0.62);
-    return rad(n3, (i) => -w2 / 2 + (i + 0.5) * w2 / n3, 0, 0.47);
-  },
-  lockbench: (p) => {
-    const w2 = p.w ?? 2.4;
-    return rad(2, (i) => i ? w2 * 0.42 : 0, 0, 0.465);
-  },
-  sofa: (p) => {
-    const w2 = p.w ?? 2.2, n3 = Math.max(1, Math.round((w2 - 0.4) / 0.75)), a = (w2 - 0.42) / n3;
-    return rad(n3, (i) => -w2 / 2 + 0.21 + (i + 0.5) * a, 0.06, 0.48);
-  },
-  couch: () => rad(2, (i) => i ? 0.44 : -0.44, 0.06, 0.54),
-  armchair: () => rad(1, () => 0, 0.05, 0.48),
-  booth: () => rad(2, (i) => i ? 0.5 : -0.5, -0.24, 0.45),
-  chair: () => rad(1, () => 0, 0, 0.5),
-  stool: () => [[0, 0, 0, 0, 0.585]],
-  desk: (p) => p.v > 0.3 ? [[0.1, 0.72, -0.2, -0.98, 0.5]] : [],
-  station: () => [[0.05, 1.16, 0.296, -0.955, 0.5], [-0.17, -1.16, 0.479, 0.878, 0.5]],
-  cellbord: () => [[0.62, 0, -1, 0, RITAD], [-0.62, 0, 1, 0, RITAD]]
-};
-var EGNA = { sofa: rad(2, (i) => i ? 0.387 : -0.387, 0.07, 0.49), chairw: rad(1, () => 0, 0.01, 0.48) };
-var ut = (x, y, z, r, [lx, lz, dx, dz, h]) => {
-  const c = Math.cos(r), n3 = Math.sin(r);
-  return { x: x + lx * c + lz * n3, y: y + h - RITAD, z: z - lx * n3 + lz * c, yaw: dx || dz ? Math.atan2(-(dx * c + dz * n3), dx * n3 - dz * c) : null };
-};
-var sparat = /* @__PURE__ */ new WeakMap();
-function sitsar(m) {
-  let o2 = sparat.get(m);
-  if (!o2) {
-    o2 = m.props.flatMap((p) => (MOBLER[p.t]?.(p) ?? []).map((q) => ut(p.x, p.y, p.z, p.r, q)));
-    sparat.set(m, o2);
+// src/shared/sim/nav.ts
+function nearestNode(m, x, z) {
+  let b = 0, d = 1e9;
+  for (const n3 of m.nav) {
+    const q = dist2(n3.x, n3.z, x, z);
+    if (q < d) {
+      d = q;
+      b = n3.id;
+    }
   }
-  return o2;
+  return b;
 }
-var egnaSitsar = (k) => DEPLOY[k] ? EGNA[k]?.length ?? 0 : 0;
-var egenSits = (d, i) => {
-  const q = EGNA[d.k]?.[i];
-  return q ? ut(d.x, d.y, d.z, d.yaw, q) : null;
-};
-var egetId = (dep, i) => -(dep * 4 + i) - 1;
-var urEgetId = (id) => [Math.floor((-id - 1) / 4), (-id - 1) % 4];
-
-// src/shared/world/gang.ts
-var GANG_B = 0.95;
-var GANG_H = 2.15;
-var GANG_DJUP = 2.7;
-var TACKE = 2.95;
-var SCHAKT = 0.55;
-var GROP = 1.7;
-var GANG_MIN = 6;
-var GANG_MAX = 45;
-var r3 = (n3) => Math.round(n3 * 1e3) / 1e3;
-var Gang = class {
-  constructor(id, a, b, h) {
-    this.id = id;
-    [this.ax, this.ay, this.az] = a.map(r3);
-    [this.bx, this.by, this.bz] = b.map(r3);
-    const dx = this.bx - this.ax, dz = this.bz - this.az;
-    this.L = Math.sqrt(dx * dx + dz * dz) || 1;
-    this.ux = dx / this.L;
-    this.uz = dz / this.L;
-    const n3 = Math.max(2, Math.ceil(this.L / 1.5));
-    this.st = this.L / n3;
-    for (let i = 0; i <= n3; i++) {
-      const s = i * this.st;
-      let y = this.ay + (this.by - this.ay) * (i / n3) - GANG_DJUP;
-      for (const u of [-GANG_B, 0, GANG_B]) y = Math.min(y, h(this.px(s, u), this.pz(s, u)) - TACKE);
-      this.g.push(y);
-    }
-    const max = this.st * 0.5;
-    for (let i = 1; i <= n3; i++) this.g[i] = Math.min(this.g[i], this.g[i - 1] + max);
-    for (let i = n3 - 1; i >= 0; i--) this.g[i] = Math.min(this.g[i], this.g[i + 1] + max);
+function roadEdge(m, x, z) {
+  let b = 1e9;
+  for (const r of m.roads) for (let i = 0; i < r.pts.length - 1; i++) {
+    const p = r.pts[i], q = r.pts[i + 1], d = segDist(x, z, p.x, p.z, q.x, q.z).d - r.w / 2;
+    if (d < b) b = d;
   }
-  id;
-  L;
-  /** riktningen från första luckan till den andra */
-  ux;
-  uz;
-  ax;
-  ay;
-  az;
-  bx;
-  by;
-  bz;
-  /** Grävda meter från varje lucka. */
-  da = 0;
-  db = 0;
-  g = [];
-  st;
-  px(s, u) {
-    return this.ax + this.ux * s - this.uz * u;
-  }
-  pz(s, u) {
-    return this.az + this.uz * s + this.ux * u;
-  }
-  /** Läget längs gången, 0 vid första luckan, och åt sidan. */
-  langs(x, z) {
-    return (x - this.ax) * this.ux + (z - this.az) * this.uz;
-  }
-  sida(x, z) {
-    return (z - this.az) * this.ux - (x - this.ax) * this.uz;
-  }
-  golv(s) {
-    const q = clamp(s / this.st, 0, this.g.length - 1), i = Math.min(this.g.length - 2, Math.floor(q)), f = q - i;
-    return this.g[i] + (this.g[i + 1] - this.g[i]) * f;
-  }
-  get klar() {
-    return this.da + this.db >= this.L - 0.01;
-  }
-  /** Den öppna biten på den sida där s ligger. */
-  oppen(s) {
-    return this.klar ? [-SCHAKT, this.L + SCHAKT] : s < (this.da + this.L - this.db) / 2 ? [-SCHAKT, this.da] : [this.L - this.db, this.L + SCHAKT];
-  }
-  /** Höjden på luckan i den ände som ligger närmast. */
-  lucka(s) {
-    return s < this.L / 2 ? this.ay : this.by;
-  }
-  /** Avståndet till närmaste schakts mitt. */
-  schakt(s) {
-    return s < this.L / 2 ? Math.abs(s) : Math.abs(s - this.L);
-  }
-  tak(s, u) {
-    return this.schakt(s) < SCHAKT && Math.abs(u) < SCHAKT ? this.lucka(s) : this.golv(s) + GANG_H;
-  }
-  /** Ligger punkten nere i gången? */
-  inne(x, y, z) {
-    const s = this.langs(x, z);
-    if (s < -SCHAKT - 0.05 || s > this.L + SCHAKT + 0.05) return false;
-    const u = this.sida(x, z);
-    return Math.abs(u) < GANG_B + 0.05 && y > this.golv(s) - 0.3 && y < this.tak(s, u);
-  }
-  /** Stråle inifrån gången. Träffar alltid något om max räcker till. */
-  strale(ox, oy, oz, dx, dy, dz, max) {
-    const s0 = this.langs(ox, oz), u0 = this.sida(ox, oz), ds2 = dx * this.ux + dz * this.uz, du = dz * this.ux - dx * this.uz, [lo, hi] = this.oppen(s0);
-    let t = max, k = 0;
-    if (Math.abs(du) > 1e-6) {
-      const q = ((du > 0 ? GANG_B : -GANG_B) - u0) / du;
-      if (q < t) {
-        t = Math.max(0, q);
-        k = 1;
+  return b;
+}
+function roadPath(m, a, b) {
+  const N2 = m.nav.length, g = new Float64Array(N2).fill(1e9), from = new Int32Array(N2).fill(-1), done = new Uint8Array(N2);
+  g[a] = 0;
+  const open = [a];
+  const T2 = m.nav[b];
+  while (open.length) {
+    let k = 0, bf = 1e9;
+    for (let i = 0; i < open.length; i++) {
+      const n4 = m.nav[open[i]];
+      const f = g[n4.id] + dist2(n4.x, n4.z, T2.x, T2.z);
+      if (f < bf) {
+        bf = f;
+        k = i;
       }
     }
-    if (Math.abs(ds2) > 1e-6) {
-      const q = ((ds2 > 0 ? hi : lo) - s0) / ds2;
-      if (q < t) {
-        t = Math.max(0, q);
-        k = 2;
+    const c2 = open.splice(k, 1)[0];
+    if (c2 === b) break;
+    if (done[c2]) continue;
+    done[c2] = 1;
+    const n3 = m.nav[c2];
+    for (const l of n3.links) {
+      const o2 = m.nav[l];
+      const q = g[c2] + dist2(n3.x, n3.z, o2.x, o2.z);
+      if (q < g[l]) {
+        g[l] = q;
+        from[l] = c2;
+        open.push(l);
       }
     }
-    const ut3 = (q) => {
-      const s = s0 + ds2 * q, y = oy + dy * q;
-      return y < this.golv(s) ? 3 : y > this.tak(s, u0 + du * q) ? 4 : 0;
-    };
-    for (let a = 0; a < t; ) {
-      let b = Math.min(t, a + 0.25);
-      const e = ut3(b);
-      if (!e) {
-        a = b;
+  }
+  if (a !== b && from[b] === -1) return [];
+  const out = [b];
+  let c = b;
+  while (c !== a) {
+    c = from[c];
+    out.push(c);
+  }
+  return out.reverse();
+}
+var G = 580;
+var O = 290;
+var FREE = 1;
+var WALL = 2;
+var DOOR = 3;
+var POL = 4;
+var BUILT = 5;
+var LAS = 6;
+var GOMD = 7;
+var hard = (c) => c === WALL || c === BUILT;
+var WalkGrid = class {
+  constructor(w2) {
+    this.w = w2;
+  }
+  w;
+  c = new Uint8Array(G * G);
+  ex = new Uint8Array(G * G);
+  ez = new Uint8Array(G * G);
+  h = new Float32Array(G * G);
+  g = new Float32Array(G * G);
+  from = new Int32Array(G * G);
+  st = new Uint32Array(G * G);
+  cl = new Uint32Array(G * G);
+  stamp = 0;
+  heap = [];
+  hf = [];
+  idx(x, z) {
+    const i = Math.floor(x + O), j = Math.floor(z + O);
+    return i < 0 || j < 0 || i >= G || j >= G ? -1 : j * G + i;
+  }
+  /** Glöm rutor kring en ändring i världen. */
+  dirty(x, z, r = 4) {
+    r += 1;
+    for (let j = Math.floor(z - r + O); j <= z + r + O; j++) for (let i = Math.floor(x - r + O); i <= x + r + O; i++) if (i >= 0 && j >= 0 && i < G && j < G) {
+      const k = j * G + i;
+      this.c[k] = this.ex[k] = this.ez[k] = 0;
+    }
+  }
+  tmp = [];
+  /** Får en kropp med fötterna på höjden y plats i punkten? */
+  test(l, x, z, y) {
+    const col = this.w.col;
+    let door = 0, built = false;
+    for (const q of l) {
+      const top = col.topAt(q, x, z), bot = q.th > 0 ? top - q.th : q.y0;
+      if (top <= y + 0.5 || bot >= y + 1.7 || !col.overlapXZ(q, x, z, 0.3)) continue;
+      if (q.own >= OWN_DOOR && q.own < OWN_PANE) {
+        const d = this.w.m.doors[q.own - OWN_DOOR];
+        if (d.lock === "none" || d.lock === "staff") {
+          door ||= DOOR;
+          continue;
+        }
+        if (d.lock === "police") {
+          door = POL;
+          continue;
+        }
+      }
+      if (q.own > 0 && q.own < 1e6) {
+        const d = this.w.deps.get(q.own);
+        if (d && DEPLOY[d.k].use === "door" && !(DEPLOY[d.k].link && q.hx < 0.2)) {
+          if (d.k === "lonn") door = GOMD;
+          else door ||= LAS;
+          continue;
+        }
+        built = true;
         continue;
       }
-      for (let i = 0; i < 6; i++) {
-        const m = (a + b) / 2;
-        if (ut3(m)) b = m;
-        else a = m;
-      }
-      t = a;
-      k = e;
-      break;
+      return WALL;
     }
-    if (!k) return null;
-    const f = k === 2 && !this.klar && (ds2 > 0 ? hi < this.L : lo > 0);
-    return k === 1 ? { t, nx: du > 0 ? this.uz : -this.uz, ny: 0, nz: du > 0 ? -this.ux : this.ux, front: false } : k === 2 ? { t, nx: ds2 > 0 ? -this.ux : this.ux, ny: 0, nz: ds2 > 0 ? -this.uz : this.uz, front: f } : { t, nx: 0, ny: k === 3 ? 1 : -1, nz: 0, front: false };
+    return built ? BUILT : door || FREE;
+  }
+  near(x, z) {
+    const col = this.w.col;
+    return col.query(x - 0.5, z - 0.5, x + 0.5, z + 0.5, this.tmp).filter((q) => q.f & F_MOVE && !col.dynamic.includes(q));
+  }
+  cell(k) {
+    const s = this.c[k];
+    if (s) return s;
+    const x = k % G - O + 0.5, z = Math.floor(k / G) - O + 0.5, col = this.w.col;
+    const t = col.height(x, z), sea = t < WATER_Y;
+    let y = t;
+    const l = this.near(x, z), hi = sea ? WATER_Y + 2.6 : t + 2.4, lo = sea ? WATER_Y + 2.2 : t + 1;
+    for (const q of l) {
+      const top = col.topAt(q, x, z);
+      if (top > y && top < hi && col.overlapXZ(q, x, z, 0.08) && (q.own < 1e6 || q.own >= OWN_LOS)) {
+        if (top <= lo || q.own > 0 && q.own < 1e6) y = Math.max(y, top);
+      }
+    }
+    this.h[k] = y;
+    return this.c[k] = y < WATER_Y + 0.5 ? WALL : this.test(l, x, z, y);
+  }
+  /** Kanten mellan rutan och nästa åt +x eller +z. Tunna väggar kan ligga precis mellan två fria rutor. */
+  edge(k, dz) {
+    const A = dz ? this.ez : this.ex;
+    const s = A[k];
+    if (s) return s;
+    const o2 = k + (dz ? G : 1);
+    if (this.cell(k) === WALL || this.cell(o2) === WALL) return A[k] = WALL;
+    const x = k % G - O + (dz ? 0.5 : 1), z = Math.floor(k / G) - O + (dz ? 1 : 0.5);
+    return A[k] = this.test(this.near(x, z), x, z, Math.max(this.h[k], this.h[o2]));
+  }
+  /** Går det att ta sig mellan två grannrutor? */
+  pass(k, dx, dz) {
+    if (!dz) return this.edge(dx > 0 ? k : k - 1, false);
+    if (!dx) return this.edge(dz > 0 ? k : k - G, true);
+    const kx = k + dx, kz = k + dz * G;
+    return this.edge(dx > 0 ? k : k - 1, false) === FREE && this.edge(dz > 0 ? k : k - G, true) === FREE && this.edge(dz > 0 ? kx : kx - G, true) === FREE && this.edge(dx > 0 ? kz : kz - 1, false) === FREE ? FREE : WALL;
+  }
+  free(x, z) {
+    const k = this.idx(x, z);
+    return k >= 0 && !hard(this.cell(k));
+  }
+  /** Närmaste fria ruta. */
+  snap(x, z, r = 4) {
+    const k = this.idx(x, z);
+    if (k >= 0 && !hard(this.cell(k))) return k;
+    let b = -1, bd = 1e9;
+    const R3 = Math.ceil(r);
+    for (let j = -R3; j <= R3; j++) for (let i = -R3; i <= R3; i++) {
+      const q = this.idx(x + i, z + j);
+      if (q < 0 || i * i + j * j >= bd || hard(this.cell(q))) continue;
+      bd = i * i + j * j;
+      b = q;
+    }
+    return b;
+  }
+  /** Närmaste fria punkt i världen. */
+  spot(x, z, r = 4) {
+    const k = this.snap(x, z, r);
+    return k < 0 ? null : k === this.idx(x, z) ? [x, z] : [k % G - O + 0.5, Math.floor(k / G) - O + 0.5];
+  }
+  push(k, f) {
+    const h = this.heap, v = this.hf;
+    let i = h.length;
+    h.push(k);
+    v.push(f);
+    while (i > 0) {
+      const p = i - 1 >> 1;
+      if (v[p] <= f) break;
+      h[i] = h[p];
+      v[i] = v[p];
+      i = p;
+    }
+    h[i] = k;
+    v[i] = f;
+  }
+  pop() {
+    const h = this.heap, v = this.hf, r = h[0];
+    const k = h.pop(), f = v.pop();
+    const n3 = h.length;
+    if (n3) {
+      let i = 0;
+      for (; ; ) {
+        let c = i * 2 + 1;
+        if (c >= n3) break;
+        if (c + 1 < n3 && v[c + 1] < v[c]) c++;
+        if (v[c] >= f) break;
+        h[i] = h[c];
+        v[i] = v[c];
+        i = c;
+      }
+      h[i] = k;
+      v[i] = f;
+    }
+    return r;
+  }
+  /** Sant om senaste vägen nådde ända fram. */
+  full = false;
+  /** A* med girig heuristik. cop = får gå genom polisens dörrar. breach = räkna med att slå sig igenom spelarbyggen. */
+  path(ax, az, bx, bz, max = 16e3, doorCost = 2, cop = false, breach2 = false) {
+    const no = (c) => c === WALL || (cop ? !breach2 && c >= BUILT : c === POL || c === BUILT && !breach2), cost = (c) => c < DOOR ? 0 : cop && c === LAS ? 14 : c === BUILT || cop && c === GOMD ? 26 : doorCost;
+    this.full = false;
+    const a = this.snap(ax, az), b = this.snap(bx, bz);
+    if (a < 0 || b < 0) return null;
+    if (a === b) {
+      this.full = true;
+      return [[bx, bz]];
+    }
+    const st = ++this.stamp;
+    this.heap.length = 0;
+    this.hf.length = 0;
+    const tx = b % G, tz = Math.floor(b / G);
+    const H4 = (k) => {
+      const dx = Math.abs(k % G - tx), dz = Math.abs(Math.floor(k / G) - tz);
+      return (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)) * 1.25;
+    };
+    this.g[a] = 0;
+    this.st[a] = st;
+    this.from[a] = -1;
+    this.push(a, H4(a));
+    let n3 = 0, best = a, bh = H4(a), ok = false;
+    const cl = this.cl;
+    while (this.heap.length) {
+      const k = this.pop();
+      if (k === b) {
+        ok = true;
+        best = b;
+        break;
+      }
+      if (cl[k] === st) continue;
+      cl[k] = st;
+      if (++n3 > max) break;
+      const hk = H4(k);
+      if (hk < bh) {
+        bh = hk;
+        best = k;
+      }
+      const x = k % G, z = Math.floor(k / G), hy = this.h[k], gk = this.g[k];
+      for (let d = 0; d < 8; d++) {
+        const dx = DX[d], dz = DZ[d], X = x + dx, Z = z + dz;
+        if (X < 1 || Z < 1 || X >= G - 1 || Z >= G - 1) continue;
+        const q = Z * G + X;
+        if (cl[q] === st) continue;
+        const s = this.cell(q);
+        if (no(s)) continue;
+        const dh = this.h[q] - hy;
+        if (dh > 0.62 || dh < -2.2) continue;
+        const e = this.pass(k, dx, dz);
+        if (no(e)) continue;
+        const c = gk + (dx && dz ? 1.414 : 1) + Math.abs(dh) * 1.5 + Math.max(cost(s), cost(e));
+        if (this.st[q] !== st || c < this.g[q]) {
+          this.st[q] = st;
+          this.g[q] = c;
+          this.from[q] = k;
+          this.push(q, c + H4(q));
+        }
+      }
+    }
+    this.full = ok;
+    if (!ok && bh > 26) return null;
+    const cells = [];
+    for (let k = best; k >= 0; k = this.from[k]) {
+      cells.push(k);
+      if (k === a) break;
+    }
+    cells.reverse();
+    return this.smooth(cells, ok ? [bx, bz] : null);
+  }
+  wide(k) {
+    const y = this.cell(k) === FREE ? this.h[k] : 1e9;
+    if (y > 1e8) return false;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const q = k + j * G + i;
+      if (q < 0 || q >= G * G || this.cell(q) !== FREE || Math.abs(this.h[q] - y) > 0.55) return false;
+    }
+    return true;
+  }
+  /** Bilbar väg från en parkering ut till närmaste gata. busy = rutor där andra bilar står, gates = egna grindar som öppnas på vägen. */
+  exit(x, z, busy, road, gates = [], max = 5e3) {
+    const a = this.idx(x, z);
+    if (a < 0) return null;
+    const st = ++this.stamp;
+    this.heap.length = 0;
+    this.hf.length = 0;
+    this.g[a] = 0;
+    this.st[a] = st;
+    this.from[a] = -1;
+    this.push(a, 0);
+    let n3 = 0;
+    while (this.heap.length) {
+      const k = this.pop();
+      if (this.cl[k] === st) continue;
+      this.cl[k] = st;
+      if (++n3 > max) return null;
+      const i = k % G, j = Math.floor(k / G);
+      if (n3 > 1 && road(i - O + 0.5, j - O + 0.5)) {
+        const l = [];
+        for (let q = k; q >= 0; q = this.from[q]) {
+          l.push(q);
+          if (q === a) break;
+        }
+        l.reverse();
+        const o2 = [];
+        for (let q = 3; q < l.length + 2; q += 3) {
+          const m = l[Math.min(q, l.length - 1)];
+          o2.push([m % G - O + 0.5, Math.floor(m / G) - O + 0.5]);
+        }
+        return o2.length ? o2 : [[i - O + 0.5, j - O + 0.5]];
+      }
+      for (let d = 0; d < 8; d++) {
+        const X = i + DX[d], Z = j + DZ[d];
+        if (X < 2 || Z < 2 || X >= G - 2 || Z >= G - 2) continue;
+        const q = Z * G + X;
+        if (this.cl[q] === st) continue;
+        const far = Math.abs(X - a % G) + Math.abs(Z - Math.floor(a / G)) > 3, s = this.cell(q);
+        let gd = 9;
+        for (const e of gates) gd = Math.min(gd, Math.hypot(X - O + 0.5 - e.x, Z - O + 0.5 - e.z));
+        if (s === WALL || (gd < 3 ? s === BUILT : far && !this.wide(q))) continue;
+        const c = this.g[k] + (DX[d] && DZ[d] ? 1.414 : 1) * (busy.has(q) ? 9 : gd < 3 ? 1 + gd * 1.5 : this.wide(q) ? 1 : 3);
+        if (this.st[q] !== st || c < this.g[q]) {
+          this.st[q] = st;
+          this.g[q] = c;
+          this.from[q] = k;
+          this.push(q, c);
+        }
+      }
+    }
+    return null;
+  }
+  step(p, q) {
+    if (p === q) return true;
+    const dx = q % G - p % G, dz = Math.floor(q / G) - Math.floor(p / G);
+    return Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && this.pass(p, dx, dz) === FREE;
+  }
+  clear(a, b) {
+    const ax = a % G + 0.5, az = Math.floor(a / G) + 0.5, bx = b % G + 0.5, bz = Math.floor(b / G) + 0.5;
+    const n3 = Math.ceil(Math.hypot(bx - ax, bz - az) * 2.5);
+    let ph = this.h[a], pk = a;
+    for (let i = 1; i <= n3; i++) {
+      const t = i / n3;
+      const X = ax + (bx - ax) * t, Z = az + (bz - az) * t;
+      const k = Math.floor(Z) * G + Math.floor(X);
+      if (this.cell(k) !== FREE || Math.abs(this.h[k] - ph) > 0.55 || !this.step(pk, k)) return false;
+      ph = this.h[k];
+      pk = k;
+      for (const [ox, oz] of OFF) if (!this.step(k, Math.floor(Z + oz) * G + Math.floor(X + ox))) return false;
+    }
+    return true;
+  }
+  smooth(c, end) {
+    const o2 = [];
+    let i = 0;
+    while (i < c.length - 1) {
+      let j = Math.min(c.length - 1, i + 28);
+      while (j > i + 1 && !this.clear(c[i], c[j])) j = j - i > 8 ? j - 4 : j - 1;
+      const k = c[j];
+      o2.push([k % G - O + 0.5, Math.floor(k / G) - O + 0.5]);
+      i = j;
+    }
+    if (end) {
+      if (o2.length) o2[o2.length - 1] = end;
+      else o2.push(end);
+    }
+    return o2;
   }
 };
+var OFF = [[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]];
+var DX = [1, -1, 0, 0, 1, 1, -1, -1];
+var DZ = [0, 0, 1, -1, 1, -1, 1, -1];
+function steerCar(c, tx, tz, want) {
+  const a = wrapAngle(yawTo(c.x, c.z, tx, tz) - c.yaw), v = c.vx * fwdX(c.yaw) + c.vz * fwdZ(c.yaw);
+  const mx = Math.max(-1, Math.min(1, -a * 2.4));
+  const lim = want * Math.max(0.28, 1 - Math.abs(a) * 0.9);
+  const d = lim - v;
+  if (Math.abs(a) > 2.2 && v < 3) return { mx: -mx, mz: -0.7, b: 0 };
+  return { mx, mz: d > 0 ? Math.min(1, 0.25 + d * 0.3) : d < -2 ? -0.8 : 0, b: 0 };
+}
 
 // src/shared/sim/move.ts
 var TICK = 1 / 30;
@@ -8296,151 +9312,6 @@ function stepMove(m, i, col, mod = MOD0, dt = TICK) {
   }
 }
 
-// src/shared/sim/drive.ts
-var n2 = { x: 0, z: 0 };
-var pt = { x: 0, z: 0 };
-function carCircles(k) {
-  const c = CARS[k];
-  const r = c.hw, L = c.hl - r;
-  return c.two ? [-L * 0.8, L * 0.8] : L > r * 1.7 ? [-L, 0, L] : [-L, 0, L];
-}
-function carShape(c) {
-  const d = CARS[c.k];
-  return boxShape(c.x, c.z, c.y + 0.18, c.y + d.h, d.hw, d.hl, c.yaw, F_MOVE | F_SHOT, "metal", c.id);
-}
-var carSpeed = (c) => c.vx * fwdX(c.yaw) + c.vz * fwdZ(c.yaw);
-var nara = [];
-var losa = [];
-function losaNara(col, c, r) {
-  losa.length = 0;
-  if (!col.losa.size) return losa;
-  for (const s of col.query(c.x - r, c.z - r, c.x + r, c.z + r, nara)) if (s.f & F_LOS) losa.push(s);
-  return losa;
-}
-function nuddar(c, s, hw, hl) {
-  const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
-  if (s.k !== SK_CYL) return satOverlap(c.x, c.z, hw, hl, cs, sn, s);
-  const dx = s.x - c.x, dz = s.z - c.z, qx = Math.max(Math.abs(dx * cs - dz * sn) - hw, 0), qz = Math.max(Math.abs(dx * sn + dz * cs) - hl, 0);
-  return qx * qx + qz * qz < s.hx * s.hx;
-}
-function stepCar(c, mx, mz, b, col, dt, grip = 1) {
-  const d = CARS[c.k];
-  const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), rx = -fz, rz = fx;
-  let vf = c.vx * fx + c.vz * fz, vs = c.vx * rx + c.vz * rz;
-  const hand = (b & B_JUMP) !== 0;
-  const dead = c.hp <= 0 || c.y < WATER_Y + 0.2;
-  if (dead) mz = 0;
-  c.thr = mz;
-  const sp = Math.abs(vf);
-  const dmg = c.flat ? 0.45 : 1;
-  const top = d.top * dmg * (grip < 0.85 ? 0.82 : 1);
-  if (c.gr) {
-    if (mz > 0.05) vf += vf < -0.5 ? 18 * mz * dt : d.acc * mz * dt * Math.max(0, 1 - (sp / top) ** 2) * (0.75 + 0.25 * grip);
-    else if (mz < -0.05) vf += vf > 0.6 ? 17 * mz * dt * Math.min(1, grip + 0.15) : d.acc * 0.75 * mz * dt * Math.max(0, 1 - sp / 9);
-    if (hand) vf -= Math.sign(vf) * Math.min(sp, 9 * dt);
-    vf -= vf * (0.035 + (Math.abs(mz) < 0.05 ? 0.28 : 0)) * dt;
-    if (Math.abs(mz) < 0.05 && sp < 0.35) vf = damp(vf, 0, 8, dt);
-    if (sp > top) vf = damp(vf, Math.sign(vf) * top, 1.6, dt);
-    const maxS = 0.62 / (1 + sp * sp * 42e-4);
-    c.steer = damp(c.steer, clamp(mx, -1, 1) * maxS, Math.abs(mx) > 0.05 ? 7 : 10, dt);
-    const lat = d.grip * grip * dmg * (hand ? 0.55 : 1);
-    let want = vf * Math.tan(c.steer) / d.wb;
-    const lim = lat / Math.max(2, sp);
-    want = clamp(want, -lim * 1.15, lim * 1.15) * (hand && sp > 5 ? 1.35 : 1);
-    c.yr = damp(c.yr, -want, hand ? 5 : 9, dt);
-    const slip = lat * (hand ? 0.5 : 1) * dt;
-    vs -= clamp(vs, -slip, slip);
-  } else c.yr = damp(c.yr, 0, 0.4, dt);
-  c.yaw += c.yr * dt;
-  c.vx = fx * vf + rx * vs;
-  c.vz = fz * vf + rz * vs;
-  if (c.gr) {
-    const q = c.yr * dt * (hand ? 0.3 : 0.93), cq = Math.cos(q), sq = Math.sin(q), x = c.vx;
-    c.vx = x * cq + c.vz * sq;
-    c.vz = -x * sq + c.vz * cq;
-  }
-  let hit = null;
-  const v = Math.hypot(c.vx, c.vz), steps = Math.max(1, Math.ceil(v * dt / 0.35)), sd = dt / steps;
-  const cs = carCircles(c.k);
-  const los = v > 0.03 ? losaNara(col, c, d.hl + 0.8 + v * dt) : null;
-  for (let k = 0; k < steps; k++) {
-    c.x += c.vx * sd;
-    c.z += c.vz * sd;
-    const ax2 = fwdX(c.yaw), az2 = fwdZ(c.yaw);
-    if (los?.length) for (const s of los) {
-      if (!col.shapes.has(s.id) || s.y1 < c.y + 0.06 || s.y0 > c.y + d.h * 0.85) continue;
-      const i = s.own - OWN_LOS, q = col.losa.get(i);
-      if (c.vx * c.vx + c.vz * c.vz < q.v * q.v || !nuddar(c, s, d.hw * 0.98, d.hl * 0.99)) continue;
-      const f = losBroms(q.m, d.two);
-      for (const e of q.s) col.remove(e);
-      col.onLos?.(i, c, f);
-      c.vx *= f;
-      c.vz *= f;
-    }
-    for (const o2 of cs) {
-      pt.x = c.x + ax2 * o2;
-      pt.z = c.z + az2 * o2;
-      const px = pt.x, pz = pt.z;
-      if (!col.pushOut(pt, d.hw * 0.96, c.y + 0.42, c.y + d.h * 0.85, n2, c.id)) continue;
-      const ddx = pt.x - px, ddz = pt.z - pz;
-      c.x += ddx;
-      c.z += ddz;
-      const nl = Math.hypot(ddx, ddz);
-      if (nl < 1e-5) continue;
-      const nx = ddx / nl, nz = ddz / nl;
-      const vn = c.vx * nx + c.vz * nz;
-      if (vn < 0) {
-        if (!hit || -vn > hit.v) hit = { v: -vn, x: pt.x - nx * d.hw, z: pt.z - nz * d.hw };
-        c.vx -= nx * vn * 1.18;
-        c.vz -= nz * vn * 1.18;
-        const fr2 = 0.985;
-        c.vx *= fr2;
-        c.vz *= fr2;
-        const arm2 = o2 * (ax2 * nz - az2 * nx);
-        c.yr += clamp(-arm2 * -vn * 0.05, -1.6, 1.6);
-      }
-    }
-  }
-  c.x = clamp(c.x, -295, 295);
-  c.z = clamp(c.z, -291, 289);
-  const ax = fwdX(c.yaw), az = fwdZ(c.yaw), L = d.wb / 2, W = d.hw * 0.8;
-  const h = (l, w2) => col.ground(c.x + ax * l - az * w2, c.z + az * l + ax * w2, 0.12, c.y + 0.75, c.id).y;
-  const fl = h(L, -W), fr = h(L, W), bl = h(-L, -W), br = h(-L, W);
-  const g = Math.max((fl + fr + bl + br) / 4, Math.max(fl, fr, bl, br) - 0.42);
-  c.vy -= 17 * dt;
-  const ny = c.y + c.vy * dt;
-  if (ny <= g + 0.02) {
-    if (c.vy < -8 && !hit) hit = { v: -c.vy * 0.5, x: c.x, z: c.z };
-    c.y = g > c.y ? damp(c.y, g, 22, dt) : Math.max(g, ny);
-    if (g - c.y > 0.3) c.y = g - 0.3;
-    c.vy = c.gr ? Math.max(c.vy, Math.min(0, (g - c.y) / dt)) : 0;
-    if (c.vy > 0) c.vy = 0;
-    c.gr = true;
-  } else {
-    c.y = ny;
-    c.gr = ny - g < 0.12;
-  }
-  if (c.y < WATER_Y - 0.6) {
-    c.y = WATER_Y - 0.6;
-    c.vy = 0;
-    c.vx *= 0.9;
-    c.vz *= 0.9;
-    c.hp = Math.min(c.hp, 0);
-  }
-  const tp2 = Math.atan2((fl + fr - bl - br) / 2, d.wb), tr = Math.atan2((fr + br - fl - bl) / 2, W * 2);
-  c.pitch = damp(c.pitch, c.gr ? tp2 : c.pitch, 10, dt);
-  c.roll = damp(c.roll, c.gr ? tr : c.roll, 10, dt);
-  return hit;
-}
-function seatPos(c, seat, o2 = { x: 0, y: 0, z: 0 }) {
-  const s = CARS[c.k].seats[seat] ?? [0, 0.5, 0];
-  const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
-  o2.x = c.x - fz * s[0] - fx * s[2];
-  o2.z = c.z + fx * s[0] - fz * s[2];
-  o2.y = c.y + s[1];
-  return o2;
-}
-
 // src/shared/sim/types.ts
 var CIV = 0;
 var CRIME = 1;
@@ -8476,19 +9347,19 @@ function fits(i, k, hasBag2) {
 }
 var hasBag = (a) => a.inv[S_BAG]?.k === "bag";
 function addTo(s, k, n3, d, m, order) {
-  const st2 = stackOf(k);
+  const st = stackOf(k);
   const idx = order ?? s.map((_, i) => i);
-  if (st2 > 1) for (const i of idx) {
+  if (st > 1) for (const i of idx) {
     const q = s[i];
-    if (q && same(q, k, d, m) && q.n < st2) {
-      const t = Math.min(n3, st2 - q.n);
+    if (q && same(q, k, d, m) && q.n < st) {
+      const t = Math.min(n3, st - q.n);
       q.n += t;
       n3 -= t;
       if (!n3) return 0;
     }
   }
   for (const i of idx) if (!s[i]) {
-    const t = Math.min(n3, st2);
+    const t = Math.min(n3, st);
     s[i] = mk(k, t, d, m);
     n3 -= t;
     if (!n3) return 0;
@@ -8496,9 +9367,9 @@ function addTo(s, k, n3, d, m, order) {
   return n3;
 }
 var rum = (s, k, d, m) => {
-  const st2 = stackOf(k);
+  const st = stackOf(k);
   let n3 = 0;
-  for (const q of s) n3 += !q ? st2 : same(q, k, d, m) ? Math.max(0, st2 - q.n) : 0;
+  for (const q of s) n3 += !q ? st : same(q, k, d, m) ? Math.max(0, st - q.n) : 0;
   return n3;
 };
 var MAIN_FIRST = [...Array.from({ length: 24 }, (_, i) => i + 6), ...Array.from({ length: 6 }, (_, i) => i)];
@@ -8578,1256 +9449,6 @@ var heavy = (s) => {
   return g ? Math.max(0.55, 0.9 - g * 0.05) : 1;
 };
 
-// src/shared/sim/building.ts
-var ROOF_H = 2.1;
-var TRI = [-1.5, -APO3, 1.5, -APO3, 0, 1.7320508];
-var SQ = [-APO, -APO, APO, -APO, APO, APO, -APO, APO];
-var isFloor = (k) => k === "floor" || k === "floortri" || k === "lucka";
-var isRoof = (k) => k === "roof" || k === "rooftri";
-var isCell = (k) => k === "fsq" || k === "ftri" || isFloor(k);
-var isTri = (k) => k === "ftri" || k === "floortri" || k === "rooftri";
-var isWall = (k) => k === "wall" || k === "door" || k === "win" || k === "half" || k === "racke" || k === "garage";
-var isBar = (k) => isWall(k) && k !== "half" && k !== "racke";
-var HAL = { z: 0.75, r: 0.55 };
-var STEGE_Z = 1.24;
-var RACKE_H = 1.02;
-var LUCKA_NER = 0.08;
-function edges(p) {
-  const a = isTri(p.k) ? [Math.PI, Math.PI / 3, -Math.PI / 3] : [0, Math.PI / 2, Math.PI, -Math.PI / 2], d = isTri(p.k) ? APO3 : APO;
-  return a.map((o2) => {
-    const y = p.yaw + o2;
-    return { x: p.x + Math.sin(y) * d, z: p.z + Math.cos(y) * d, y: p.y, yaw: y };
-  });
-}
-var near = (a, b, e = 0.2) => Math.abs(a.x - b.x) < e && Math.abs(a.z - b.z) < e && Math.abs(a.y - b.y) < e;
-var ut2 = (p, lx, lz) => {
-  const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
-  return [p.x + lx * c + lz * s, p.z - lx * s + lz * c];
-};
-var horn = (k, p, e) => {
-  const q = isTri(k) ? TRI : SQ, f = 1 - e / (isTri(k) ? APO3 : APO), o2 = [];
-  for (let i = 0; i < q.length; i += 2) o2.push(...ut2(p, q[i] * f, q[i + 1] * f));
-  return o2;
-};
-var over = (a, p, q) => {
-  if (Math.abs(p.y - q.y) > 0.5 || Math.abs(p.x - q.x) > 3.3 || Math.abs(p.z - q.z) > 3.3) return false;
-  const A = horn(a, p, 0.15), B2 = horn(q.k, q, 0.15);
-  return !separated(A, B2) && !separated(B2, A);
-};
-var cellSpot = (e, tri, out, y) => {
-  const n3 = out ? e.yaw : e.yaw + Math.PI, d = tri ? APO3 : APO;
-  return { x: e.x + Math.sin(n3) * d, z: e.z + Math.cos(n3) * d, y, yaw: n3, ok: true };
-};
-function pieceShapes(p) {
-  const mt = GRADES[p.g].mat, o2 = [], c = Math.cos(p.yaw), s = Math.sin(p.yaw), H4 = WALL_T / 2, own3 = p.id;
-  const loc = (lx, y0, y1, hx, hz = H4, lz = 0, f = F_SOLID) => o2.push(boxShape(p.x + lx * c + lz * s, p.z - lx * s + lz * c, p.y + y0, p.y + y1, hx, hz, p.yaw, f, mt, own3));
-  switch (p.k) {
-    case "fsq":
-      loc(0, -2.6, 0, APO, APO);
-      break;
-    case "floor":
-      loc(0, -FLOOR_T, 0, APO, APO);
-      break;
-    case "ftri":
-      o2.push(triShape(p.x, p.z, p.y - 2.6, p.y, TRI, p.yaw, F_SOLID, mt, own3));
-      break;
-    case "floortri":
-      o2.push(triShape(p.x, p.z, p.y - FLOOR_T, p.y, TRI, p.yaw, F_SOLID, mt, own3));
-      break;
-    case "lucka": {
-      const a = HAL.z - HAL.r, b = HAL.z + HAL.r, w2 = (APO - HAL.r) / 2;
-      loc(0, -FLOOR_T, 0, APO, (a + APO) / 2, (a - APO) / 2);
-      loc(0, -FLOOR_T, 0, APO, (APO - b) / 2, (APO + b) / 2);
-      for (const q of [-1, 1]) loc(q * (HAL.r + w2), -FLOOR_T, 0, w2, HAL.r, HAL.z);
-      loc(0, -WALL_H, 0, 0.26, 0.05, STEGE_Z, F_LADDER);
-      break;
-    }
-    case "wall":
-      loc(0, 0, WALL_H, APO);
-      break;
-    case "half":
-      loc(0, 0, 1.1, APO);
-      break;
-    case "racke":
-      loc(0, 0, RACKE_H, APO, 0.04, 0, F_MOVE);
-      loc(0, RACKE_H - 0.08, RACKE_H, APO, 0.04, 0, F_MOVE | F_SHOT);
-      for (const q of [-1.44, 0, 1.44]) loc(q, 0, RACKE_H, 0.05, 0.05, 0, F_MOVE | F_SHOT);
-      break;
-    /* man ser och skjuter mellan spjälorna */
-    case "door":
-      loc(-1.025, 0, WALL_H, 0.475);
-      loc(1.025, 0, WALL_H, 0.475);
-      loc(0, 2.2, WALL_H, 0.55);
-      break;
-    case "garage":
-      loc(-1.375, 0, WALL_H, 0.125);
-      loc(1.375, 0, WALL_H, 0.125);
-      loc(0, 2.5, WALL_H, 1.25);
-      break;
-    case "win":
-      loc(0, 0, 0.9, APO);
-      loc(0, 2, WALL_H, APO);
-      loc(-1.075, 0.9, 2, 0.425);
-      loc(1.075, 0.9, 2, 0.425);
-      break;
-    case "stairs":
-      o2.push(rampShape(p.x - 0.8 * c, p.z + 0.8 * s, p.y, p.y + WALL_H, 0.68, APO, p.yaw, 0.35, F_SOLID, mt, own3));
-      break;
-    case "roof": {
-      const m = p.h ?? 0;
-      o2.push(rampShape(p.x, p.z, p.y, p.y + ROOF_H, APO, APO, p.yaw, FLOOR_T, F_SOLID, mt, own3));
-      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) o2.push(rampShape(p.x + q * APO * c, p.z - q * APO * s, p.y, p.y + ROOF_H, H4, APO, p.yaw, 0, F_SOLID, mt, own3));
-      if (m & 4) loc(0, 0, ROOF_H, APO, H4, APO);
-      break;
-    }
-    case "rooftri": {
-      const m = p.h ?? 0, t = triShape(p.x, p.z, p.y - FLOOR_T, p.y + ROOF_H / 3, TRI, p.yaw, F_SOLID, mt, own3);
-      t.slope = ROOF_H * 2 / 3;
-      t.th = FLOOR_T;
-      o2.push(t);
-      for (const q of [-1, 1]) if (m & (q < 0 ? 1 : 2)) {
-        const [x, z] = ut2(p, q * 0.75, 0.4330127);
-        o2.push(rampShape(x, z, p.y, p.y + ROOF_H, H4, APO, p.yaw - q * Math.PI / 6, 0, F_SOLID, mt, own3));
-      }
-      break;
-    }
-    case "ramp":
-      o2.push(rampShape(p.x, p.z, p.y - (p.h ?? 1), p.y, APO, APO, p.yaw, 0, F_SOLID, mt, own3));
-      break;
-  }
-  return o2;
-}
-var TAK = { roof: { L: [-APO, -APO, -APO, APO], R: [APO, -APO, APO, APO], fot: -APO, topp: APO }, rooftri: { L: [-APO, -APO3, 0, 1.7320508], R: [APO, -APO3, 0, 1.7320508], fot: -APO3, topp: 0 } };
-function roofMask(p, all) {
-  const T2 = TAK[p.k], sq = p.k === "roof";
-  let m = sq ? 15 : 11;
-  const same2 = (a, b, e = 0.35) => Math.abs(a[0] - b[0]) < e && Math.abs(a[1] - b[1]) < e;
-  const side = (q, l) => [ut2(q, l[0], l[1]), ut2(q, l[2], l[3])], mid = (a) => [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2];
-  const L = side(p, T2.L), R3 = side(p, T2.R), lm = mid(L), rm = mid(R3), fot = ut2(p, 0, T2.fot), topp2 = ut2(p, 0, T2.topp);
-  for (const q of all) {
-    if (q.id === p.id || Math.abs(q.y - p.y) > 0.3 || Math.abs(q.x - p.x) > 3.6 || Math.abs(q.z - p.z) > 3.6) continue;
-    if (isRoof(q.k)) {
-      const U4 = TAK[q.k];
-      for (const l of [U4.L, U4.R]) {
-        const o2 = side(q, l);
-        if (same2(o2[0], L[0]) && same2(o2[1], L[1])) m &= ~1;
-        if (same2(o2[0], R3[0]) && same2(o2[1], R3[1])) m &= ~2;
-        if (same2(mid(o2), fot)) m &= ~8;
-      }
-      if (sq && q.k === "roof" && same2(ut2(q, 0, APO), topp2)) m &= ~4;
-      if (same2(ut2(q, 0, U4.fot), fot) || q.k === "roof" && same2(ut2(q, 0, APO), fot)) m &= ~8;
-    } else if (isBar(q.k)) {
-      const c = [q.x, q.z];
-      if (same2(c, lm)) m &= ~1;
-      else if (same2(c, rm)) m &= ~2;
-      else if (sq && same2(c, topp2)) m &= ~4;
-      else if (same2(c, fot)) m &= ~8;
-    } else if (isCell(q.k) && edges(q).some((e) => same2([e.x, e.z], fot))) m &= ~8;
-  }
-  return m;
-}
-function depShapes(d, def = DEPLOY[d.k]) {
-  if (d.k === "tunnel") return [boxShape(d.x, d.z, d.y + 0.02, d.y + 1.9, 0.5, 0.5, d.yaw, F_NOBUILD, "wood", d.id)];
-  if (!def.solid && def.at !== "door") return [];
-  if (def.link) return linkShapes(d, def);
-  if (def.use === "door" && d.on) return [];
-  const f = def.mat === "glass" ? F_MOVE | F_SHOT | F_GLASS : def.at === "win" ? F_MOVE | (d.k === "shut" ? F_SHOT | 4 : 0) : F_SOLID;
-  const y0 = def.at === "ceil" ? d.y - def.h : def.at === "wall" ? d.y - def.h / 2 : d.y;
-  return [boxShape(d.x, d.z, y0, y0 + def.h, def.w / 2, def.dp / 2, d.yaw, f, (def.mat === "glass" ? "glass" : def.mat) ?? "wood", d.id)];
-}
-var DIG = 2.2;
-var POST = 0.24;
-function linkShapes(d, def) {
-  const c = Math.cos(d.yaw), n3 = Math.sin(d.yaw), box = (lx, hw, y0) => boxShape(d.x + lx * c, d.z - lx * n3, d.y + y0, d.y + def.h, hw, def.dp / 2, d.yaw, F_SOLID, def.mat ?? "wood", d.id);
-  if (!def.use) return [box(0, def.w / 2, -DIG)];
-  const o2 = [box(-(def.w - POST) / 2, POST / 2, -DIG), box((def.w - POST) / 2, POST / 2, -DIG)];
-  if (!d.on) o2.push(box(0, def.w / 2 - POST, -0.4));
-  return o2;
-}
-var linkEnds = (d) => {
-  const w2 = DEPLOY[d.k].w / 2, c = Math.cos(d.yaw) * w2, n3 = Math.sin(d.yaw) * w2;
-  return [[d.x + c, d.z - n3], [d.x - c, d.z + n3]];
-};
-function zoneOk(m, x, z) {
-  if (x > CITY.x0 - 10 && x < CITY.x1 + 10 && z > CITY.z0 - 8) return "Inte inne i stan";
-  if (Math.abs(x) > 280 || z < -250 || z > 195) return "F\xF6r n\xE4ra kartans kant";
-  for (const v of m.villages) if (Math.hypot(x - v.x, z - v.z) < v.r + 8) return `F\xF6r n\xE4ra ${v.name}`;
-  for (const e of m.extracts) if (Math.hypot(x - e.x, z - e.z) < 34) return "F\xF6r n\xE4ra en extraktionsplats";
-  const h = m.hideout;
-  if (Math.hypot(x - h.x, z - h.z) < 18) return "F\xF6r n\xE4ra g\xF6mst\xE4llet";
-  for (const r of m.roads) for (let i = 0; i < r.pts.length - 1; i++) {
-    const a = r.pts[i], b = r.pts[i + 1];
-    if (Math.abs(a.x - x) > 14 && Math.abs(b.x - x) > 14) continue;
-    if (segDist(x, z, a.x, a.z, b.x, b.z).d < r.w / 2 + 2.4) return "F\xF6r n\xE4ra v\xE4gen";
-  }
-  return null;
-}
-var NEAR = 13;
-var HP2 = Math.PI / 2;
-var kvart = (face, yaw, rot) => Math.round((face - yaw) / HP2) * HP2 + yaw + Math.round(rot / HP2) * HP2;
-function nearPieces(c, x, y, z) {
-  const o2 = [];
-  for (const p of c.pieces) if (Math.abs(p.x - x) < NEAR && Math.abs(p.z - z) < NEAR && Math.abs(p.y - y) < NEAR) o2.push(p);
-  return o2;
-}
-function sockets(k, c, near22, face, rot) {
-  const P2 = PIECES[k], out = [];
-  const found = (q) => q.k === "fsq" || q.k === "ftri";
-  if (P2.sock === "found") {
-    const tri = k === "ftri";
-    for (const p of near22) if (found(p)) for (const e of edges(p)) {
-      if (near22.some((q) => q !== p && found(q) && edges(q).some((f) => near(e, f)))) continue;
-      out.push(cellSpot(e, tri, true, p.y));
-    }
-  } else if (P2.sock === "edge") {
-    for (const p of near22) if (isCell(p.k)) for (const e of edges(p)) {
-      const s = { x: e.x, y: e.y, z: e.z, yaw: e.yaw, ok: true };
-      if (near22.some((q) => isWall(q.k) && near(q, s)) || out.some((q) => near(q, s))) continue;
-      out.push(s);
-    }
-  } else if (P2.sock === "cell") {
-    const tri = isTri(k), taken3 = (s) => near22.some((q) => (isFloor(q.k) || isRoof(q.k)) && over(k, s, q)) || out.some((q) => near(q, s, 0.3) && Math.abs(Math.sin((q.yaw - s.yaw) / 2)) < 0.05);
-    const push = (s) => {
-      if (k === "lucka") s.yaw = kvart(face, s.yaw, rot);
-      if (!taken3(s)) out.push(s);
-    };
-    for (const p of near22) {
-      if (isBar(p.k)) for (const o2 of [true, false]) push(cellSpot({ x: p.x, z: p.z, y: 0, yaw: p.yaw }, tri, o2, p.y + WALL_H));
-      if (isFloor(p.k) && !isRoof(k)) for (const e of edges(p)) push(cellSpot(e, tri, true, p.y));
-    }
-  } else if (P2.sock === "inner") {
-    for (const p of near22) if (p.k === "fsq" || p.k === "floor") {
-      if (near22.some((q) => q.k === "stairs" && near(q, p, 0.3))) continue;
-      out.push({ x: p.x, y: p.y, z: p.z, yaw: kvart(face, p.yaw, rot), ok: true });
-    }
-  } else for (const p of near22) if (found(p)) for (const e of edges(p)) {
-    if (near22.some((q) => found(q) && q !== p && edges(q).some((f) => near(e, f)))) continue;
-    const s = cellSpot(e, false, true, p.y);
-    s.yaw = e.yaw + Math.PI;
-    const g = c.col.height(e.x + Math.sin(e.yaw) * 3, e.z + Math.cos(e.yaw) * 3);
-    s.h = Math.max(0.25, p.y - g + 0.1);
-    if (s.h > 2.6) {
-      s.ok = false;
-      s.why = "F\xF6r brant";
-    }
-    if (near22.some((q) => q.k === "ramp" && near(q, s, 0.5))) continue;
-    out.push(s);
-  }
-  return out;
-}
-var checkSpot = (s, k, c, near22) => {
-  if (PIECES[k].sock === "found") checkFound(s, k, c, near22);
-  else blocked(s, k, c);
-  return s;
-};
-function freeSpot(k, c, x, z, yaw) {
-  let mx = -1e9;
-  for (const [a, b] of corners(k === "ftri")) {
-    const cs = Math.cos(yaw), sn = Math.sin(yaw);
-    mx = Math.max(mx, c.col.height(x + a * cs + b * sn, z - a * sn + b * cs));
-  }
-  return { x, z, y: mx + 0.22, yaw, ok: true };
-}
-function verifySpot(k, c, w2) {
-  const near22 = nearPieces(c, w2.x, w2.y, w2.z);
-  let best = null, bd = 0.3;
-  for (const s of sockets(k, c, near22, w2.yaw, 0)) {
-    const d = Math.hypot(s.x - w2.x, s.y - w2.y, s.z - w2.z) + Math.abs(Math.sin((s.yaw - w2.yaw) / 2)) * (k === "stairs" || k === "lucka" || isRoof(k) ? 2 : 0);
-    if (d < bd) {
-      bd = d;
-      best = s;
-    }
-  }
-  if (best) return checkSpot(best, k, c, near22);
-  if (PIECES[k].sock !== "found") return { ...w2, ok: false, why: "M\xE5ste sitta ihop med n\xE5got" };
-  return checkSpot(freeSpot(k, c, w2.x, w2.z, w2.yaw), k, c, near22);
-}
-var corners = (tri) => tri ? [[-1.5, -APO3], [1.5, -APO3], [0, 1.732], [0, 0]] : [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5], [0, 0]];
-function checkFound(s, k, c, nearby) {
-  const cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
-  let lo = 1e9, hi = -1e9;
-  for (const [a, b] of corners(k === "ftri")) {
-    const h = c.col.height(s.x + a * cs + b * sn, s.z - a * sn + b * cs);
-    lo = Math.min(lo, h);
-    hi = Math.max(hi, h);
-  }
-  if (lo < 0.05) {
-    s.ok = false;
-    s.why = "F\xF6r n\xE4ra vattnet";
-    return;
-  }
-  if (hi > s.y - 0.02) {
-    s.ok = false;
-    s.why = "Marken sticker upp";
-    return;
-  }
-  if (s.y - lo > 2.3) {
-    s.ok = false;
-    s.why = "F\xF6r brant mark";
-    return;
-  }
-  const z = zoneOk(c.m, s.x, s.z);
-  if (z) {
-    s.ok = false;
-    s.why = z;
-    return;
-  }
-  const own3 = new Set(nearby.map((p) => p.id));
-  const r = k === "ftri" ? 0.95 : 1.42;
-  const o2 = c.col.overlapBox(s.x, s.z, s.y - 0.4, s.y + 0.6, r, r, s.yaw, F_MOVE | F_NOBUILD, (q) => !own3.has(q.own));
-  if (o2) {
-    s.ok = false;
-    s.why = "N\xE5got \xE4r i v\xE4gen";
-    return;
-  }
-  if (nearby.some((q) => (q.k === "fsq" || q.k === "ftri") && Math.hypot(q.x - s.x, q.z - s.z) < (k === "ftri" && q.k === "ftri" ? 1.6 : k === "ftri" || q.k === "ftri" ? 2.2 : 2.9))) {
-    s.ok = false;
-    s.why = "Krockar med en annan grund";
-  }
-}
-function blocked(s, k, c) {
-  if (!s.ok) return;
-  const pc = /* @__PURE__ */ new Set();
-  for (const p of c.pieces) pc.add(p.id);
-  const w2 = isWall(k);
-  const o2 = w2 ? c.col.overlapBox(s.x, s.z, s.y + 0.15, s.y + (k === "half" || k === "racke" ? 1 : 2.8), 1.35, 0.06, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : k === "stairs" ? c.col.overlapBox(s.x, s.z, s.y + 0.3, s.y + 2.4, 1.2, 1.2, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : k === "ramp" ? c.col.overlapBox(s.x, s.z, s.y - 0.1, s.y + 1.2, 1.3, 1.3, s.yaw, F_MOVE | F_NOBUILD, (q) => !pc.has(q.own)) : c.col.overlapBox(s.x, s.z, s.y - 0.18, s.y + (isRoof(k) ? 1.4 : 0.1), isTri(k) ? 0.8 : 1.3, isTri(k) ? 0.8 : 1.3, s.yaw, F_MOVE, (q) => !pc.has(q.own) && !(q.own >= 1e6));
-  if (o2) {
-    s.ok = false;
-    s.why = "N\xE5got \xE4r i v\xE4gen";
-    return;
-  }
-  if (k === "lucka") {
-    const [x, z] = ut2(s, 0, 0.95);
-    if (c.col.overlapBox(x, z, s.y - 2.6, s.y - 0.4, 0.28, 0.3, s.yaw, F_MOVE)) {
-      s.ok = false;
-      s.why = "Stegen f\xE5r inte plats under h\xE5let";
-    }
-  }
-}
-function stability(ps2) {
-  for (const p of ps2) p.st = p.k === "fsq" || p.k === "ftri" ? 1 : 0;
-  const cells = ps2.filter((p) => isCell(p.k)), walls = ps2.filter((p) => isBar(p.k));
-  const E = new Map(ps2.filter((p) => isCell(p.k) || isRoof(p.k)).map((c) => [c, edges(c)]));
-  const sup = /* @__PURE__ */ new Map();
-  for (const p of ps2) {
-    const a = [];
-    if (isWall(p.k)) {
-      for (const c of cells) if (Math.abs(c.y - p.y) < 0.2 && E.get(c).some((e) => near(e, p))) a.push({ p: c, f: 0.9 });
-    } else if (isFloor(p.k)) {
-      for (const e of E.get(p)) {
-        for (const w2 of walls) if (near({ x: w2.x, y: w2.y + WALL_H, z: w2.z }, e)) a.push({ p: w2, f: 0.9 });
-        for (const c of cells) if (c !== p && Math.abs(c.y - p.y) < 0.2 && E.get(c).some((q) => near(q, e))) a.push({ p: c, f: 0.62 });
-      }
-    } else if (isRoof(p.k)) {
-      for (const e of E.get(p)) for (const w2 of walls) if (near({ x: w2.x, y: w2.y + WALL_H, z: w2.z }, e)) a.push({ p: w2, f: 0.9 });
-    } else if (p.k === "stairs") {
-      for (const c of cells) if (near(c, p, 0.3)) a.push({ p: c, f: 0.9 });
-    } else if (p.k === "ramp") {
-      const e = { x: p.x + Math.sin(p.yaw) * APO, y: p.y, z: p.z + Math.cos(p.yaw) * APO };
-      for (const c of cells) if (E.get(c).some((q) => near(q, e, 0.3))) a.push({ p: c, f: 0.9 });
-    }
-    sup.set(p, a);
-  }
-  for (let it = 0; it < 24; it++) {
-    let ch = false;
-    for (const p of ps2) {
-      if (p.k === "fsq" || p.k === "ftri") continue;
-      let b = 0;
-      for (const s of sup.get(p)) b = Math.max(b, s.p.st * s.f);
-      if (Math.abs(b - p.st) > 1e-3) {
-        p.st = b;
-        ch = true;
-      }
-    }
-    if (!ch) break;
-  }
-  return ps2.filter((p) => p.st < 0.12);
-}
-var YARD = 24;
-function checkLink(k, c, x, z, yaw) {
-  const def = DEPLOY[k], gate2 = !!def.use, hw = def.w / 2, cs = Math.cos(yaw), sn = Math.sin(yaw), l = [-1, -0.5, 0, 0.5, 1].map((t) => c.col.height(x + cs * hw * t, z - sn * hw * t)), lo = Math.min(...l), y = Math.max(...l) - 0.03, s = { x, y, z, yaw, ok: true };
-  const bad = (w2) => {
-    s.ok = false;
-    s.why ??= w2;
-  };
-  const ds2 = [...c.deps];
-  if (!ds2.some((d) => d.k === "cupboard" && Math.hypot(d.x - x, d.z - z) < YARD)) bad(ds2.some((d) => d.k === "cupboard") ? "F\xF6r l\xE5ngt fr\xE5n byggsk\xE5pet" : "St\xE4ll ut ett byggsk\xE5p f\xF6rst");
-  if (lo < 0.05) bad("F\xF6r n\xE4ra vattnet");
-  if (y - lo > (gate2 ? 0.5 : 1.9)) bad(gate2 ? "En grind beh\xF6ver plan mark" : "F\xF6r brant mark");
-  const zo = zoneOk(c.m, x, z);
-  if (zo) bad(zo);
-  const walls = /* @__PURE__ */ new Set(), me = linkEnds({ k, x, z, yaw });
-  for (const d of ds2) {
-    const e = DEPLOY[d.k];
-    if (!e?.link) continue;
-    walls.add(d.id);
-    const r = Math.hypot(d.x - x, d.z - z);
-    if (r > (def.w + e.w) / 2 + 0.2) continue;
-    if (r < 1.3 && Math.abs(Math.sin(d.yaw - yaw)) < 0.5) bad("D\xE4r st\xE5r redan en mur");
-    if ((gate2 || e.use) && crossing(me, linkEnds(d), gate2, !!e.use)) bad("Muren hamnar i grindens \xF6ppning");
-  }
-  if (c.col.overlapBox(x, z, y + 0.35, y + def.h - 0.3, hw - 0.1, def.dp / 2, yaw, F_MOVE | F_NOBUILD, (q) => !walls.has(q.own))) bad("N\xE5got \xE4r i v\xE4gen");
-  return s;
-}
-function crossing(a, b, ga, gb) {
-  const [[ax, az], [bx, bz]] = a, [[cx, cz], [dx, dz]] = b;
-  const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, D7 = rx * sz - rz * sx;
-  if (Math.abs(D7) < 1e-3) return false;
-  const t = ((cx - ax) * sz - (cz - az) * sx) / D7, u = ((cx - ax) * rz - (cz - az) * rx) / D7;
-  const inn = (q, m) => q > m && q < 1 - m;
-  return inn(t, ga ? 0.07 : -0.01) && inn(u, gb ? 0.07 : -0.01);
-}
-var odd = (rot) => Math.round(rot / (Math.PI / 12)) % 2 !== 0;
-function linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach) {
-  const hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE);
-  if (!hit) return null;
-  const hw = DEPLOY[k].w / 2, ds2 = [];
-  for (const d of c.deps) if (DEPLOY[d.k]?.link && Math.hypot(d.x - hit.x, d.z - hit.z) < 9) ds2.push(d);
-  let bd = 2.7, best = null;
-  for (const d of ds2) linkEnds(d).forEach((e, i) => {
-    const l = Math.hypot(hit.x - e[0], hit.z - e[1]);
-    if (l < bd && !ds2.some((q) => q !== d && linkEnds(q).some((p) => Math.hypot(p[0] - e[0], p[1] - e[1]) < 0.35))) {
-      bd = l;
-      best = { e, s: i ? -1 : 1, d };
-    }
-  });
-  const B2 = best;
-  if (!B2) return hit.shape && hit.shape.own > 0 && ds2.some((d) => d.id === hit.shape.own) ? null : checkLink(
-    k,
-    c,
-    hit.x,
-    hit.z,
-    /* framsidan utåt, bort från den som bygger */
-    snapYaw(Math.atan2(dx, dz) + rot, null)
-  );
-  const ux = (hit.x - B2.e[0]) * B2.s, uz = (hit.z - B2.e[1]) * B2.s, st2 = Math.PI / 12;
-  let t = Math.round(wrapAngle(Math.atan2(-uz, ux) - B2.d.yaw) / st2) * st2;
-  if (Math.hypot(ux, uz) < 0.25 || Math.abs(t) > 2.2) t = 0;
-  const yaw = B2.d.yaw + t;
-  return checkLink(k, c, B2.e[0] + Math.cos(yaw) * hw * B2.s, B2.e[1] - Math.sin(yaw) * hw * B2.s, yaw + (odd(rot) ? Math.PI : 0));
-}
-function gangPar(c, x, z, skip = 0) {
-  let b = null, bl = 90;
-  for (const d of c.deps) {
-    if (d.k !== "tunnel" || d.lk || d.id === skip) continue;
-    const l = Math.hypot(d.x - x, d.z - z);
-    if (l < bl) {
-      bl = l;
-      b = d;
-    }
-  }
-  return b && { d: b, l: bl };
-}
-function gangNej(c, a, b) {
-  const l = Math.hypot(a.x - b.x, a.z - b.z);
-  if (l < GANG_MIN) return `Minst ${GANG_MIN} meter fr\xE5n den f\xF6rsta luckan`;
-  if (l > GANG_MAX) return `${Math.round(l)} meter till den f\xF6rsta luckan. H\xF6gst ${GANG_MAX}.`;
-  const g = new Gang(0, [a.x, a.y, a.z], [b.x, b.y, b.z], (x, z) => c.col.height(x, z));
-  for (let s = 0; s <= g.L; s += 1.5) if (c.col.height(g.px(s, 0), g.pz(s, 0)) < 0.05) return "Det g\xE5r inte att gr\xE4va under vatten";
-  if (Math.max(a.y - g.golv(0), b.y - g.golv(g.L)) > 8.5) return "F\xF6r stor h\xF6jdskillnad";
-  const m = /* @__PURE__ */ new Map();
-  for (const d of c.deps) if (d.k === "tunnel" && d.lk) m.set(d.id, d);
-  for (const d of m.values()) {
-    const e = m.get(d.lk);
-    if (e && d.id < e.id && strecken(a, b, d, e) < 2.6) return "Krockar med en annan tunnel";
-  }
-  return null;
-}
-function strecken(a, b, p, q) {
-  const si = (u, v, w2) => Math.sign((v.x - u.x) * (w2.z - u.z) - (v.z - u.z) * (w2.x - u.x));
-  if (si(a, b, p) !== si(a, b, q) && si(p, q, a) !== si(p, q, b)) return 0;
-  const d = (o2, u, v) => segDist(o2.x, o2.z, u.x, u.z, v.x, v.z).d;
-  return Math.min(d(a, p, q), d(b, p, q), d(p, a, b), d(q, a, b));
-}
-function rakYaw(y, s, tri) {
-  const b = s ? Math.atan2(s.s, s.c) : 0, H4 = tri ? Math.PI / 3 : Math.PI / 2;
-  return b + Math.round(wrapAngle(y - b) / H4) * H4;
-}
-function kanter(c, p) {
-  const alla = [...c.pieces];
-  return edges(p).filter((e) => alla.some((q) => isWall(q.k) && near(q, e, 0.4)) || !alla.some((q) => q !== p && isCell(q.k) && Math.abs(q.y - p.y) < 0.3 && Math.hypot(q.x - p.x, q.z - p.z) < 3.3 && edges(q).some((f) => near(f, e, 0.3))));
-}
-function innanfor(K, s, p, w2, dp) {
-  const D7 = (isTri(p.k) ? APO3 : APO) - WALL_T / 2 - 0.015, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
-  for (let i = 0; i < 2; i++) for (const e of K) {
-    const nx = Math.sin(e.yaw), nz = Math.cos(e.yaw), t = (s.x - p.x) * nx + (s.z - p.z) * nz + (Math.abs(nx * cs - nz * sn) * w2 + Math.abs(nx * sn + nz * cs) * dp) / 2 - D7;
-    if (t > 0) {
-      s.x -= nx * t;
-      s.z -= nz * t;
-    }
-  }
-}
-var GLID = [];
-for (let u = -15; u <= 15; u++) for (let v = -4; v <= 4; v++) GLID.push([u * 0.06, v * 0.12]);
-GLID.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
-  const def = DEPLOY[k];
-  if (!def) return null;
-  if (def.link) return linkSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach);
-  const face = Math.atan2(-dx, -dz);
-  if (def.at === "lucka") {
-    let best = null, bs = 1.3;
-    for (const p of c.pieces) {
-      if (p.k !== "lucka" || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue;
-      const [hx, hz] = ut2(p, 0, HAL.z), vx = hx - ox, vy = p.y - oy, vz = hz - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz), q = Math.hypot(ox + dx * t - hx, oy + dy * t - p.y, oz + dz * t - hz);
-      if (q >= bs) continue;
-      let taken3 = false;
-      for (const d of c.deps) if (d.pid === p.id) {
-        taken3 = true;
-        break;
-      }
-      bs = q;
-      best = { x: hx, y: p.y - LUCKA_NER, z: hz, yaw: p.yaw, ok: !taken3, why: taken3 ? "H\xE5let har redan en lucka" : void 0, pid: p.id };
-    }
-    return best;
-  }
-  if (def.at === "door" || def.at === "garage" || def.at === "win") {
-    const pk = def.at;
-    let best = null, bs = 1.6;
-    for (const p of c.pieces) {
-      if (p.k !== pk || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue;
-      const cy = p.y + (pk === "win" ? 1.45 : 1.1);
-      const vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz);
-      const q = Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z);
-      if (q >= bs) continue;
-      let taken3 = false;
-      for (const d of c.deps) if (d.pid === p.id && DEPLOY[d.k]?.at !== "karm") {
-        taken3 = true;
-        break;
-      }
-      const flip = (want !== void 0 ? Math.cos(want - p.yaw) < 0 : Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 !== odd(rot)) ? Math.PI : 0;
-      bs = q;
-      best = { x: p.x, y: p.y + (pk === "win" ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken3, why: taken3 ? "\xD6ppningen \xE4r redan fylld" : void 0, pid: p.id };
-    }
-    return best;
-  }
-  if (def.at === "karm") {
-    let best = null, bs = 1.5;
-    for (const p of c.pieces) {
-      if (p.k !== "door" && p.k !== "garage" || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue;
-      const cy = p.y + (p.k === "door" ? 2.31 : 2.62), vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz), q = Math.min(
-        Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z),
-        /* det räcker att titta på dörren */
-        Math.hypot(ox + dx * t - p.x, (oy + dy * t - p.y - 1.1) * 0.7, oz + dz * t - p.z) + 0.3
-      );
-      if (q >= bs) continue;
-      let taken3 = false;
-      for (const d of c.deps) if (d.pid === p.id && d.k === k) {
-        taken3 = true;
-        break;
-      }
-      const yaw = p.yaw + ((ox - p.x) * Math.sin(p.yaw) + (oz - p.z) * Math.cos(p.yaw) < 0 ? Math.PI : 0), n3 = WALL_T / 2 + def.dp / 2;
-      bs = q;
-      best = { x: p.x + Math.sin(yaw) * n3, y: cy, z: p.z + Math.cos(yaw) * n3, yaw, ok: !taken3, why: taken3 ? "H\xE4r sitter redan en d\xF6rr\xF6ppnare" : void 0, pid: p.id };
-    }
-    return best;
-  }
-  let hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE), mot2 = null;
-  if (!hit) return null;
-  const eget = (h) => !!h?.shape && h.shape.own > 0 && h.shape.own < 1e6;
-  if (def.at === "floor" && Math.abs(hit.ny) < 0.3 && !PAVAGG.has(k) && eget(hit)) {
-    const n3 = c.col.raycast(hit.x + hit.nx * 0.12, hit.y, hit.z + hit.nz * 0.12, 0, -1, 0, 3.2, F_MOVE);
-    if (n3 && n3.ny > 0.7 && eget(n3)) {
-      mot2 = Math.atan2(hit.nx, hit.nz);
-      hit = n3;
-    }
-  }
-  const s = { x: hit.x, y: hit.y, z: hit.z, yaw: face + rot, ok: true };
-  const bad = (w2) => {
-    s.ok = false;
-    s.why ??= w2;
-  };
-  const indoor = eget(hit);
-  let cell = null;
-  if (indoor) {
-    for (const p of c.pieces) if (p.id === hit.shape.own && isCell(p.k)) {
-      cell = p;
-      break;
-    }
-  }
-  if (indoor) {
-    for (const d of c.deps) if (d.id === hit.shape.own && DEPLOY[d.k]?.at === "lucka") {
-      bad("Inte p\xE5 en lucka");
-      break;
-    }
-  }
-  if (def.at === "wall") {
-    if (Math.abs(hit.ny) > 0.3) bad("M\xE5ste sitta p\xE5 en v\xE4gg");
-    s.yaw = Math.atan2(hit.nx, hit.nz);
-    s.x += hit.nx * (def.dp / 2 + 0.01);
-    s.z += hit.nz * (def.dp / 2 + 0.01);
-  } else if (def.at === "ceil") {
-    if (hit.ny > -0.5) bad("M\xE5ste h\xE4nga i ett tak");
-    s.y -= 0.01;
-    s.yaw = Math.round((face + rot) / (Math.PI / 4)) * (Math.PI / 4);
-  } else {
-    if (hit.ny < 0.7) {
-      if (PAVAGG.has(k) && hit.ny > -0.3) {
-        s.yaw = Math.atan2(hit.nx, hit.nz);
-        s.x += hit.nx * (def.dp / 2 + 0.01);
-        s.z += hit.nz * (def.dp / 2 + 0.01);
-        s.y -= def.h / 2;
-      } else bad("M\xE5ste st\xE5 p\xE5 plan yta");
-    }
-    s.yaw = hit.ny < 0.7 ? s.yaw : cell && def.at === "floor" ? rakYaw(mot2 ?? face, hit.shape, isTri(cell.k)) + rot : snapYaw(face + rot, hit.shape);
-    if (def.at === "floor" && !indoor && hit.shape) bad("Bygg en grund f\xF6rst");
-    if (def.at === "ground" && hit.shape) bad("M\xE5ste gr\xE4vas ner i mark");
-  }
-  if (k === "vapen" && s.ok) {
-    const c1 = Math.cos(s.yaw), n1 = Math.sin(s.yaw);
-    for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const x = s.x + u * (def.w / 2 - 0.05) * c1 + n1 * 0.1, z = s.z - u * (def.w / 2 - 0.05) * n1 + c1 * 0.1;
-      if (!c.col.raycast(x, s.y + v * (def.h / 2 - 0.05), z, -n1, 0, -c1, 0.4, F_MOVE)) {
-        bad("F\xE5r inte plats p\xE5 v\xE4ggen");
-        break;
-      }
-    }
-  }
-  const tun = k === "tunnel";
-  if (tun) {
-    let g = !hit.shape;
-    if (indoor) {
-      for (const p of c.pieces) if (p.id === hit.shape.own && (p.k === "fsq" || p.k === "ftri")) g = true;
-    }
-    if (!g) bad("M\xE5ste ligga p\xE5 marken eller p\xE5 en grund");
-    else if (!hit.shape) {
-      if (hit.ny < 0.88) bad("F\xF6r brant mark");
-      for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) s.y = Math.max(s.y, c.col.height(s.x + u * 0.45, s.z + v * 0.45) - 0.03);
-    }
-  }
-  if (want !== void 0 && (def.at === "ceil" || def.at !== "wall" && hit.ny >= 0.7)) s.yaw = want;
-  const pa = cell && def.at === "floor" && hit.ny >= 0.7 && !tun ? cell : null, K = pa && kanter(c, pa);
-  if (pa && K) innanfor(K, s, pa, def.w, def.dp);
-  if (!indoor) {
-    const z = zoneOk(c.m, s.x, s.z);
-    if (z && !def.cop) bad(z);
-    if (def.at === "floor" && !hit.shape && !["box1", "bedroll", "wb1", "planter", "cupboard", "dryer"].includes(k)) bad("Bygg en grund f\xF6rst");
-  }
-  const y0 = def.at === "ceil" ? s.y - def.h : def.at === "wall" ? s.y - def.h / 2 : s.y;
-  const trangt = (q) => !!c.col.overlapBox(
-    q.x,
-    q.z,
-    y0 + 0.06,
-    y0 + (tun ? 1.85 : Math.max(0.12, def.h - 0.05)),
-    def.w / 2 - 0.04,
-    Math.max(0.02, def.dp / 2 - 0.04),
-    q.yaw,
-    /* mattan får gömma en lucka */
-    k === "rug" ? F_MOVE : F_MOVE | F_NOBUILD
-  );
-  if (def.at !== "wall" && trangt(s)) {
-    let fri = null;
-    if (s.ok && pa && K && want === void 0) for (const t of [0, isTri(pa.k) ? Math.PI / 3 : Math.PI / 2]) {
-      for (const [u, v] of GLID) {
-        const [x, z] = ut2({ x: hit.x, z: hit.z, yaw: s.yaw + t }, u, v), q = { ...s, x, z, yaw: s.yaw + t };
-        innanfor(K, q, pa, def.w, def.dp);
-        if (!trangt(q)) {
-          fri = q;
-          break;
-        }
-      }
-      if (fri) break;
-    }
-    if (fri) Object.assign(s, fri);
-    else bad("N\xE5got \xE4r i v\xE4gen");
-  }
-  if (def.solid) for (const d of c.deps) {
-    const e = DEPLOY[d.k];
-    if (e.solid || Math.abs(d.y - s.y) > 0.3 || e.at !== def.at) continue;
-    void e;
-  }
-  if (k === "tap" && !c.m.poles.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 16)) bad("Ingen elstolpe inom 16 meter");
-  if (tun && s.ok) {
-    const q = gangPar(c, s.x, s.z), n3 = q && gangNej(c, q.d, s);
-    if (n3) bad(n3);
-    else s.info = q ? `Kopplas ihop med luckan ${Math.round(q.l)} meter bort` : `F\xF6rsta luckan. S\xE4tt n\xE4sta ${GANG_MIN} till ${GANG_MAX} meter bort.`;
-  }
-  if (def.dp > 0.5 && def.at === "floor" && k === "cupboard") {
-  }
-  return s;
-}
-var krok = (d, i) => {
-  const [x, z] = ut2(d, i % 2 ? 0.51 : -0.51, 0.06);
-  return [x, d.y + 0.4 - (i >> 1) * 0.36, z];
-};
-function snapYaw(y, s) {
-  const b = s ? Math.atan2(s.s, s.c) : 0;
-  return b + Math.round((y - b) / (Math.PI / 12)) * (Math.PI / 12);
-}
-
-// src/shared/sim/hus.ts
-var VAKT = ["T\xE4nder f\xF6r alla", "T\xE4nder f\xF6r fr\xE4mlingar", "Sl\xE4cker f\xF6r fr\xE4mlingar"];
-var VAKT_R = 8;
-var VAKT_T = 10;
-function ser(w2, d) {
-  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw), x = d.x + nx * 0.12, y = d.y + 0.16, z = d.z + nz * 0.12;
-  for (const a of w2.actors.values()) {
-    if (a.kind !== "pl" || a.gone || a.mv.tn || d.v && a.team === d.team || a.st !== OK && a.st !== DOWN) continue;
-    const dx = a.mv.x - x, dy = a.mv.y + 1 - y, dz = a.mv.z - z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (l < VAKT_R && (l < 1.2 || dx * nx + dz * nz > 0.08 * l) && w2.col.los(x, y, z, a.mv.x, a.mv.y + (a.st === DOWN ? 0.35 : 1.1), a.mv.z, F_SIGHT)) return true;
-  }
-  return false;
-}
-function vakter(w2, dt) {
-  let om = false;
-  for (const d of w2.deps.values()) {
-    if (d.k !== "sensor") continue;
-    d.t = ser(w2, d) ? VAKT_T : Math.max(0, d.t - dt);
-    const p = d.t > 0 !== (d.v === 2) ? 1 : 0;
-    if (p === d.p) continue;
-    d.p = p;
-    om = true;
-    w2.mark("D", d.id);
-    w2.snd("rela", d.x, d.y, d.z, 9);
-  }
-  if (om) power(w2);
-}
-function vaktLage(w2, a, d) {
-  d.v = ((d.v ?? 0) + 1) % VAKT.length;
-  d.t = 0;
-  w2.mark("D", d.id);
-  w2.snd("switch", d.x, d.y, d.z, 8);
-  w2.toast(a, VAKT[d.v], "info");
-  vakter(w2, 0);
-}
-var SLACKS = /* @__PURE__ */ new Set(["growlamp", "sprinkler", "lampc", "neon", "stereo", "tvset", "disco", "flood", "rig", "pc", "gen", "still", "packer", "fan", "ac", "rorpump", "skord", "dorrm"]);
-var PANIK_R = 25;
-function panik(w2, a, d) {
-  if (w2.t < d.t) return;
-  d.t = w2.t + 0.6;
-  if (!d.v) {
-    d.v = 1;
-    d.av = [];
-    for (const o2 of w2.deps.values()) {
-      if (o2.team !== d.team || Math.abs(o2.y - d.y) > 12 || Math.hypot(o2.x - d.x, o2.z - d.z) > PANIK_R) continue;
-      if (SLACKS.has(o2.k)) {
-        if (o2.on) {
-          o2.on = false;
-          d.av.push(o2.id);
-          w2.mark("D", o2.id);
-        }
-      } else if (DEPLOY[o2.k].use === "door" && o2.on) toggleDoor(w2, o2, false);
-    }
-    w2.team(d.team, `${a.name} slog p\xE5 panikknappen. Allt \xE4r sl\xE4ckt och st\xE4ngt.`, "bad");
-    w2.snd("panik", d.x, d.y, d.z, 26);
-  } else {
-    d.v = 0;
-    for (const id of d.av ?? []) {
-      const o2 = w2.deps.get(id);
-      if (o2 && !o2.on) {
-        o2.on = true;
-        w2.mark("D", id);
-      }
-    }
-    d.av = void 0;
-    w2.team(d.team, "Huset \xE4r ig\xE5ng igen", "good");
-    w2.snd("panikpa", d.x, d.y, d.z, 22);
-  }
-  w2.mark("D", d.id);
-  power(w2);
-}
-var BRINNER = { cloth: 5, bud: 6, weed: 6, pack: 4, seed: 10, dirty: 3e3, potato: 3, sugar: 3, evid: 1, bandage: 1, mask: 0.5, bag: 0.4, plan: 1, bat: 0.2, vest1: 0.2 };
-var FLAMMAR = { fuel: 5, moon: 1, powder: 15, molotov: 1 };
-var VED_T = 1.6;
-var VARME_R = 3.2;
-var brinner = (k) => BRINNER[k] ?? FLAMMAR[k] ?? (DEPLOY[k] && !DEPLOY[k].el && (DEPLOY[k].mat === "wood" || DEPLOY[k].mat === "cloth") ? 0.35 : 0);
-function elda(w2, d) {
-  bal(w2, d);
-  const v = grasrok(d) ? 1 : 0;
-  if (v !== (d.v ?? 0)) {
-    d.v = v;
-    w2.mark("D", d.id);
-  }
-}
-function bal(w2, d) {
-  const s = d.s, forut = d.p;
-  if (d.t > 0) d.t -= 1;
-  if (d.on && d.t <= 0 && take(s, "wood", 1)) d.t = Math.max(0, d.t) + VED_T;
-  d.p = d.on && d.t > 0 ? 1 : 0;
-  if (d.p !== forut) {
-    w2.mark("D", d.id);
-    if (d.p) w2.snd("whoosh", d.x, d.y + 0.5, d.z, 12, 0.4);
-  }
-  if (!d.p) return;
-  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw), x = d.x + nx * 0.4, y = d.y + 0.5, z = d.z + nz * 0.4;
-  let flamma = false;
-  for (let i = 0; i < s.length; i++) {
-    const q = s[i], r = q && q.k !== "wood" ? brinner(q.k) : 0;
-    if (!q || !r) continue;
-    const n3 = Math.min(q.n, r >= 1 ? r : w2.rng.chance(r) ? 1 : 0);
-    if (!n3) continue;
-    if (FLAMMAR[q.k]) flamma = true;
-    q.n -= n3;
-    if (q.n <= 0) s[i] = null;
-  }
-  if (flamma) {
-    w2.fx("sparks", x, y, z, 40);
-    w2.snd("whoosh", x, y, z, 26);
-  }
-  for (const a of w2.actors.values()) {
-    if (a.kind !== "pl" || a.st !== OK || a.car || Math.abs(a.mv.y - d.y) > 1.6) continue;
-    const l = Math.hypot(a.mv.x - x, a.mv.z - z);
-    if (l > VARME_R || !w2.col.los(x, y, z, a.mv.x, a.mv.y + 1.1, a.mv.z, F_SIGHT, d.id)) continue;
-    if (flamma && l < 1.9) w2.hurt(a, 14, null, "fire", { raw: true });
-    else if (a.hurtT > 4 && a.hp < 100) a.hp = Math.min(100, a.hp + 1.5);
-  }
-}
-var grasrok = (d) => d.k === "kamin" && d.p > 0 && d.s.some((q) => q && (q.k === "bud" || q.k === "weed" || q.k === "pack"));
-var HANGER = Object.values(ITEMS).filter((i) => i.cat === "gun" || i.cat === "melee" || i.cat === "tool").map((i) => i.k);
-var vapenSyns = (d) => d.k === "vapen" && d.s.some((q) => q && (ITEMS[q.k]?.hot ?? 0) >= 600);
-function vapenUse(a, d, add) {
-  const it = held(a), kan = it && HANGER.includes(it.k);
-  d.s.forEach((q, i) => {
-    const [x, y, z] = krok(d, i);
-    if (q) add("ner", d.id, `Ta ner ${itemName(q.k)}`, 0, x, y, z, 2.9, 0.26, { arg: i });
-    else if (kan) add("upp", d.id, `H\xE4ng upp ${itemName(it.k)}`, 0, x, y, z, 2.9, 0.26, { arg: i });
-  });
-  add("open", d.id, "Vapenv\xE4gg", 0, d.x, d.y, d.z, 2.9, 1);
-}
-function vapenTa(w2, a, d, i) {
-  const q = d.s[i];
-  if (!q) return;
-  const n3 = q.n;
-  if (a.sel >= 0 && a.sel < 6 && !a.inv[a.sel]) {
-    a.inv[a.sel] = q;
-    d.s[i] = null;
-    a.draw = 0.35;
-    a.rel = 0;
-  } else {
-    const kvar = give(a, q.k, q.n, q.d, q.m);
-    if (kvar) {
-      q.n = kvar;
-      w2.toast(a, "Ryggs\xE4cken \xE4r full", "bad");
-    } else d.s[i] = null;
-    if (kvar === n3) return;
-  }
-  w2.emit({ e: "got", to: a.id, k: q.k, n: 1 });
-  w2.emit({ e: "_inv", id: a.id });
-  w2.mark("D", d.id);
-  w2.snd("hakaner", d.x, d.y, d.z, 10);
-}
-function vapenHang(w2, a, d, i) {
-  const it = held(a);
-  if (!it || d.s[i] || !HANGER.includes(it.k)) return;
-  d.s[i] = it;
-  a.inv[a.sel] = null;
-  a.rel = 0;
-  a.ads = 0;
-  w2.emit({ e: "_inv", id: a.id });
-  w2.mark("D", d.id);
-  w2.snd("haka", d.x, d.y, d.z, 10);
-}
-
-// src/shared/sim/police.ts
-var D2 = { x: 0, y: 0, z: 0 };
-var EV_NEED = 60;
-var RAID_T = 300;
-var WAIT_T = 20;
-var HEAT = /* @__PURE__ */ new Set(["growlamp", "rig", "still", "gen", "dryer"]);
-var inBase = (b, d) => d.team === CRIME && dist2(b.x, b.z, d.x, d.z) < b.r + 6;
-var EV_CAP = { lukt: 45, v\u00E4rme: 45, el: 35, ljud: 25, syn: 55, vittnen: 35, tips: 30, gripanden: 36, krypto: 30, dr\u00F6nare: 40 };
-function takt(w2) {
-  const c = w2.players(COP).some((p) => !p.bot), k = w2.players(CRIME).some((p) => !p.bot);
-  return c === k ? 1 : (k ? [0.6, 1, 1.2] : [1.4, 1, 0.85])[w2.skill] ?? 1;
-}
-function addEv(w2, b, n3, src) {
-  if (b.imm > w2.t || b.state === "raid" || b.state === "wait" || n3 <= 0) return;
-  n3 *= clamp((w2.t - b.born - 90) / 390, 0.08, 1) * takt(w2);
-  const cap = EV_CAP[src] ?? 60;
-  const s = b.src[src] ?? 0;
-  const q = Math.min(n3, cap - s);
-  if (q <= 0) return;
-  b.src[src] = s + q;
-  const was = b.ev;
-  b.ev = Math.min(100, b.ev + q);
-  if (was < 20 && b.ev >= 20) {
-    w2.team(COP, `Spaning: misst\xE4nkt verksamhet i ${w2.place(b.x, b.z)}`, "cop", "Spaningsroteln");
-    w2.emit({ e: "ping", tm: COP, x: b.x + b.ox, y: b.y, z: b.z + b.oz, k: "tip", r: 70 });
-  }
-  if (b.ev >= EV_NEED && b.state === "none") {
-    b.state = "ready";
-    w2.team(COP, `Bevisen r\xE4cker! Beg\xE4r husrannsakan mot basen i ${w2.place(b.x, b.z)}.`, "good", "\xC5klagaren");
-    w2.team(CRIME, "Snacket g\xE5r: polisen har \xF6gonen p\xE5 ert hus", "bad", "Kontakten");
-  }
-  w2.mark("b", b.id);
-}
-function requestWarrant(w2, a, id) {
-  if (a.team !== COP) return;
-  const b = w2.bases.find((q) => q.id === id);
-  if (!b || b.state !== "ready") {
-    w2.toast(a, "Bevisen r\xE4cker inte \xE4n", "bad");
-    return;
-  }
-  if (w2.bases.some((q) => q.state === "wait" || q.state === "raid")) {
-    w2.toast(a, "En insats i taget", "bad");
-    return;
-  }
-  b.state = "wait";
-  b.t = WAIT_T;
-  w2.team(COP, `Husrannsakan godk\xE4nd. Klar om ${WAIT_T} sekunder. Samla er!`, "cop", "\xC5klagaren");
-  w2.mark("b", b.id);
-}
-function baseHot(w2, b) {
-  let v = 0;
-  for (const d of w2.deps.values()) if (inBase(b, d)) v += depHot(d);
-  return v;
-}
-function depHot(d) {
-  let v = DEPLOY[d.k].hot ?? 0;
-  if (d.k === "planter" && !d.pl?.some((p) => p)) v = 0;
-  if (d.pl) {
-    for (const p of d.pl) if (p) v += 250 + 1100 * p.gr;
-  }
-  if (d.s) {
-    for (const s of d.s) if (s) v += (s.k === "gpu" ? 1500 : ITEMS[s.k]?.hot ?? 0) * s.n;
-  }
-  return v;
-}
-function startRaid(w2, b) {
-  b.state = "raid";
-  b.t = RAID_T;
-  b.seized = b.av = 0;
-  b.hot = baseHot(w2, b);
-  w2.team(COP, "RAZZIA! Ni har fem minuter. Ta beslagen till polishuset.", "cop", "Insatsledaren");
-  w2.team(CRIME, "RAZZIA! Polisen har r\xE4tt att bryta sig in i ert hus!", "bad", "Kontakten");
-  w2.emit({ e: "raid", x: b.x, y: b.y, z: b.z, id: b.id });
-  w2.mark("b", b.id);
-}
-function endRaid(w2, b, why) {
-  b.state = "cool";
-  b.t = 0;
-  b.imm = w2.t + 360;
-  b.ev = 0;
-  b.src = {};
-  const p = b.seized;
-  if (p >= 5) w2.score(COP, 7, "Lyckad razzia");
-  w2.team(COP, `Razzian \xE4r \xF6ver. ${why} ${p} po\xE4ng i beslag.`, "cop", "Insatsledaren");
-  w2.team(CRIME, `Razzian \xE4r \xF6ver. Ni \xE4r skyddade i sex minuter.`, "good", "Kontakten");
-  w2.emit({ e: "raidend", p });
-  w2.mark("b", b.id);
-}
-var seizeCap = (b) => Math.max(10, Math.ceil(b.hot / 1e3 * 0.42));
-function seizeKvar(w2, a, b) {
-  const tak = seizeCap(b), k = tak - b.seized;
-  return a.bot && b.t > 60 && w2.players(COP).some((q) => !q.bot && q.st === OK && dist2(q.mv.x, q.mv.z, b.x, b.z) < b.r + 45) ? Math.min(k, Math.ceil(tak / 2) - (b.av ?? 0)) : k;
-}
-function seize(w2, a, d) {
-  const b = w2.bases.find((q) => q.state === "raid" && dist2(q.x, q.z, d.x, d.z) < q.r + 14);
-  if (!b || a.team !== COP) return;
-  const cap = seizeKvar(w2, a, b);
-  if (cap <= 0) {
-    w2.toast(a, "Ni har tagit allt som beslutet till\xE5ter", "cop");
-    return;
-  }
-  let v = 0;
-  const name = DEPLOY[d.k].n.toLowerCase();
-  if (d.pl) {
-    for (let i = 0; i < 4; i++) {
-      const p = d.pl[i];
-      if (p) {
-        v += 250 + 1100 * p.gr;
-        d.pl[i] = null;
-      }
-    }
-    v += 300;
-    removeDep(w2, d.id, false);
-    w2.fx("leaves", d.x, d.y + 0.8, d.z, 40);
-  } else {
-    if (d.s) for (let i = 0; i < d.s.length; i++) {
-      const s = d.s[i];
-      if (!s) continue;
-      const h = s.k === "gpu" ? 1500 : ITEMS[s.k]?.hot ?? 0;
-      if (!h) continue;
-      const room = Math.max(0, cap * 1e3 - v);
-      if (room <= 0) break;
-      const n4 = Math.min(s.n, Math.ceil(room / h));
-      v += h * n4;
-      s.n -= n4;
-      if (s.n <= 0) d.s[i] = null;
-    }
-    const self = DEPLOY[d.k].hot ?? 0;
-    if (self) {
-      v += self;
-      removeDep(w2, d.id, true);
-    } else w2.mark("D", d.id);
-  }
-  const n3 = Math.max(1, Math.min(cap, Math.round(v / 1e3)));
-  if (v < 200) {
-    w2.toast(a, "Inget olagligt h\xE4r", "info");
-    return;
-  }
-  b.seized += n3;
-  if (a.bot) b.av = (b.av ?? 0) + n3;
-  a.stats.seized += n3;
-  w2.giveOrDrop(a, "evid", n3);
-  w2.toast(a, `Beslagtog ${name}: ${n3} po\xE4ng. K\xF6r det till polishuset!`, "cop");
-  w2.team(CRIME, `Polisen tog ${name}`, "bad");
-  w2.snd("seize", d.x, d.y + 0.6, d.z, 24);
-  w2.mark("b", b.id);
-}
-function depositEvidence(w2, a) {
-  const n3 = count(a.inv, "evid");
-  if (!n3) return;
-  take(a.inv, "evid", n3);
-  for (const c of w2.cars.values()) if (c.team === COP && c.cont && dist2(c.x, c.z, w2.m.shells.find((s) => s.key === "polis").x, w2.m.shells.find((s) => s.key === "polis").z) < 46) {
-    const t = w2.conts.get(c.cont);
-    if (t) {
-      const m = count(t.s, "evid");
-      if (m) {
-        take(t.s, "evid", m);
-        w2.evStock += m;
-        w2.score(COP, m, "Beslag ur bilen");
-        w2.match.seized += m;
-        w2.budget += m * 25;
-      }
-    }
-  }
-  w2.evStock += n3;
-  w2.match.seized += n3;
-  w2.budget += n3 * 25;
-  w2.score(COP, n3, "Beslag inl\xE4mnat");
-  w2.snd("ding", a.mv.x, a.mv.y + 1, a.mv.z, 12);
-  w2.team(COP, `${a.name} l\xE4mnade in beslag: ${n3} po\xE4ng`, "good");
-  w2.mark("w", 0);
-  w2.m.heists.forEach((h, i) => {
-    if (h.k === "evidence") w2.mark("h", i);
-  });
-}
-function askPed(w2, a, b) {
-  const n3 = b.npc;
-  if (n3.talk > w2.t) {
-    w2.toast(a, `${b.name}: Jag har redan sagt allt jag vet.`, "info");
-    return;
-  }
-  n3.talk = w2.t + 150;
-  const vil = b.kind === "buyer" ? w2.m.villages.findIndex((v) => "handel-" + v.key === b.key) : -1;
-  if (vil >= 0 && w2.rng.chance(w2.villages[vil].rep * 0.09)) {
-    w2.toast(a, `${b.name}: Vi pratar inte med polisen h\xE4r.`, "bad");
-    return;
-  }
-  const near4 = w2.players(CRIME).filter((c) => c.st === OK && dist2(c.mv.x, c.mv.z, a.mv.x, a.mv.z) < 130 && (c.wanted > 0 || c.mask || w2.armed(c)))[0];
-  if (near4 && w2.rng.chance(0.75)) {
-    const r = 18, x = near4.mv.x + (w2.rng.next() - 0.5) * r * 2, z = near4.mv.z + (w2.rng.next() - 0.5) * r * 2;
-    w2.toast(a, `${b.name}: N\xE5gon skum typ gick mot ${w2.place(x, z)}!`, "cop");
-    w2.emit({ e: "ping", tm: COP, x, y: near4.mv.y, z, k: "tip", r });
-    return;
-  }
-  const base = w2.bases.filter((q) => q.hot > 0 && q.imm < w2.t).sort((p, q) => q.hot - p.hot)[0];
-  if (base && w2.rng.chance(vil >= 0 ? 0.85 : 0.6)) {
-    const e = w2.rng.range(3, 7) + (vil >= 0 ? 3 : 0);
-    addEv(w2, base, e, "vittnen");
-    w2.toast(a, `${b.name}: ${w2.rng.pick(["Det luktar konstigt", "Det lyser hela n\xE4tterna", "Folk b\xE4r l\xE5dor sent", "Elen blinkar j\xE4mt"])} i ${w2.place(base.x, base.z)}. (+${Math.round(e)} % bevis)`, "cop");
-    return;
-  }
-  w2.toast(a, `${b.name}: ${w2.rng.pick(["Inte sett n\xE5got.", "Fr\xE5ga p\xE5 macken.", "Lugnt h\xE4r, konstapeln.", "Jag har br\xE5ttom.", "Bra att ni syns ute!"])}`, "info");
-}
-function armoryBuy(w2, a, i) {
-  const r = ARMORY[i];
-  const h = w2.m.hq.armory;
-  if (!r || a.team !== COP || a.st !== OK || dist2(a.mv.x, a.mv.z, h.x, h.z) > 5) return;
-  if (w2.budget < r[2]) {
-    w2.toast(a, "Anslaget r\xE4cker inte", "bad");
-    return;
-  }
-  const g = GUNS[r[0]];
-  const left = give(a, r[0], r[1], g ? g.mag : r[0] === "vest2" ? 100 : void 0);
-  if (left) {
-    if (left < r[1]) take(a.inv, r[0], r[1] - left);
-    w2.toast(a, "Du har inte plats", "bad");
-    return;
-  }
-  w2.budget -= r[2];
-  w2.snd("equip", a.mv.x, a.mv.y + 1, a.mv.z, 10);
-  w2.mark("w", 0);
-}
-var JOBS = [
-  { k: "theft", txt: "Snatteri p\xE5 N\xE4rlivs", at: () => ({ x: -11.8, z: 86, shell: 189 }) },
-  { k: "fight", txt: "Br\xE5k utanf\xF6r Klubb Midnatt", at: () => ({ x: -6.6, z: 160 }) },
-  { k: "drunk", txt: "Berusad person i hamnen", at: (w2) => ({ x: w2.rng.range(-80, 80), z: 201 }) },
-  { k: "elk", txt: "\xC4lg p\xE5 v\xE4gen", at: (w2) => {
-    const n3 = w2.rng.pick(w2.m.nav.filter((q) => q.z < 0 && q.z > -120));
-    return { x: n3.x, z: n3.z };
-  } },
-  { k: "park", txt: "Felparkerad bil blockerar gatan", at: (w2) => {
-    const c = w2.rng.pick(w2.m.cars.filter((q) => q.z > 10 && Math.abs(q.x) < 120 && !q.k.startsWith("police")));
-    return { x: c.x + 1.8, z: c.z };
-  } },
-  { k: "noise", txt: "St\xF6rande musik i byn", at: (w2) => {
-    const v = w2.rng.pick(w2.m.villages);
-    return { x: v.x + 4, z: v.z + 3 };
-  } }
-];
-function spawnCall(w2) {
-  const j = w2.rng.pick(JOBS.filter((q) => !w2.calls.some((c) => c.k === q.k)));
-  const p = j.at(w2);
-  const y = w2.col.ground(p.x, p.z, 0.3, groundHeight(w2.m, p.x, p.z) + 1).y;
-  let npc = 0;
-  if (j.k !== "park") {
-    const a = w2.addActor(j.k === "elk" ? "elk" : "ped", CIV, j.k === "elk" ? "\xC4lg" : "Br\xE5kstake", randomLook(w2.rng.int(1, 1e6), true), p.x, y, p.z, w2.rng.next() * 6.28);
-    a.npc = { home: { x: p.x, y, z: p.z, yaw: a.yaw }, shell: -1, path: -1, pi: 0, dir: 1, mood: 0, t: 0, fx: 0, fz: 0, tgt: 0, robbed: 0, talk: 0, hold: 0 };
-    a.key = "call";
-    npc = a.id;
-    if (j.k === "drunk" || j.k === "fight") {
-      a.emote = j.k === "fight" ? 5 : 3;
-      a.emT = 1e9;
-    }
-  }
-  w2.calls.push({ id: w2.id(), k: j.k, x: p.x, y, z: p.z, t: 200, txt: j.txt, npc, shell: p.shell ?? 0 });
-  w2.team(COP, j.txt, "cop", "Sambandscentralen");
-  w2.mark("w", 0);
-}
-function endCall(w2, id) {
-  const i = w2.calls.findIndex((c2) => c2.id === id);
-  if (i < 0) return;
-  const c = w2.calls[i];
-  w2.calls.splice(i, 1);
-  const a = c.npc ? w2.actors.get(c.npc) : null;
-  if (a) w2.removeActor(a);
-  w2.mark("w", 0);
-}
-function callDone(w2, a, id) {
-  const c = w2.calls.find((q) => q.id === id);
-  if (!c) return;
-  w2.score(COP, 1, c.txt);
-  w2.budget += 250;
-  w2.toast(a, "Bra jobbat. +1 po\xE4ng, +250 i anslag", "good");
-  w2.emit({ e: "gjort", to: a.id, k: "call" });
-  const b = w2.bases.filter((q) => q.hot > 0)[0];
-  if (b && w2.rng.chance(0.45)) {
-    addEv(w2, b, 5, "tips");
-    w2.toast(a, "Du fick ett tips om en misst\xE4nkt odling", "cop");
-  }
-  endCall(w2, id);
-}
-function stepPolice(w2, dt) {
-  void dt;
-  if (w2.tick % 6 === 3) {
-    const cops = w2.players(COP).filter((c) => c.st === OK);
-    for (const a of w2.players(CRIME)) {
-      if (a.st !== OK && a.st !== 1) continue;
-      for (const c of cops) {
-        if (!w2.facing(c, a.mv.x, a.mv.z, 0.2) || w2.dold(a, c) || !w2.sees(c, a, 110)) continue;
-        const d = dist2(a.mv.x, a.mv.z, c.mv.x, c.mv.z);
-        if (a.wanted > 0 && (!a.car || d < 65)) {
-          a.hunt += Math.min(0.2, a.seenT);
-          a.seenT = 0;
-        }
-        const city = Math.abs(a.mv.x) < 131 && a.mv.z > 6;
-        if (w2.armed(a) && !a.car && d < 60 && a.wanted < 1) {
-          w2.crime(a, 1, "vapenbrott");
-        } else if (city && a.mask && !a.car && d < 26 && a.wanted < 1) {
-          a.wanted = 1;
-          a.wantT = 45;
-          a.seenT = 0;
-          w2.toast(a, "Polisen reagerar p\xE5 din mask", "bad");
-          w2.team(COP, `Maskerad person vid ${w2.place(a.mv.x, a.mv.z)}`, "cop");
-        }
-      }
-    }
-    for (const c of cops) if (heldK(c) === "scanner") {
-      const e = w2.eye(c);
-      dirFrom(c.ay, c.ap, D2);
-      for (const b of w2.bases) {
-        if (dist2(b.x, b.z, e.x, e.z) > 70 + b.r) continue;
-        for (const d of w2.deps.values()) {
-          if (!inBase(b, d) || !HEAT.has(d.k) || d.k !== "dryer" && d.p <= 0) continue;
-          const x = d.x - e.x, y = d.y + 0.5 - e.y, z = d.z - e.z, l = Math.hypot(x, y, z);
-          if (l > 46 || (x * D2.x + y * D2.y + z * D2.z) / l < 0.975) continue;
-          addEv(w2, b, 0.8, "v\xE4rme");
-          w2.emit({ e: "scan", to: c.id, id: d.id, x: d.x, y: d.y, z: d.z });
-          break;
-        }
-      }
-    }
-  }
-  if (w2.tick % 30 !== 17) return;
-  w2.budget += 1.5;
-  w2.callT -= 1;
-  if (w2.callT <= 0) {
-    w2.callT = 75 + w2.rng.next() * 70;
-    if (w2.calls.length < 3 && w2.players(COP).length) spawnCall(w2);
-  }
-  for (const c of [...w2.calls]) {
-    c.t -= 1;
-    if (c.t <= 0) endCall(w2, c.id);
-  }
-  for (const b of [...w2.bases]) {
-    if (b.state === "wait") {
-      b.t -= 1;
-      if (b.t <= 0) startRaid(w2, b);
-      w2.mark("b", b.id);
-      continue;
-    }
-    if (b.state === "raid") {
-      b.t -= 1;
-      if (b.t % 5 < 1) w2.mark("b", b.id);
-      const cap = seizeCap(b);
-      if (b.t <= 0) endRaid(w2, b, "Tiden \xE4r ute.");
-      else if (b.seized >= cap) endRaid(w2, b, "Allt som beslutet g\xE4llde \xE4r taget.");
-      else if (baseHot(w2, b) < 300 && b.t < RAID_T - 15) endRaid(w2, b, "Huset \xE4r t\xF6mt.");
-      continue;
-    }
-    if (b.state === "cool" && w2.t > b.imm) b.state = "none";
-    let smell = 0, pow = 0, hot = 0, gen = false;
-    const filt = [];
-    for (const d of w2.deps.values()) if (d.k === "filter" && d.p > 0.5 && inBase(b, d)) filt.push(d);
-    for (const d of w2.deps.values()) {
-      if (!inBase(b, d)) continue;
-      hot += depHot(d);
-      let s = 0;
-      if (d.pl) {
-        for (const p of d.pl) if (p) s += plantSmell(p);
-      }
-      if (d.s) s += count(d.s, "bud") * 0.03 + count(d.s, "weed") * 0.02;
-      if (d.k === "still" && d.t > 0) s += 0.8;
-      if (s > 0 && filt.some((f) => Math.hypot(f.x - d.x, f.z - d.z) < 8.5)) s *= 0.08;
-      if (grasrok(d)) s += 2.2;
-      smell += s;
-      if (d.k === "gen" && d.p > 0) gen = true;
-      if (d.k === "tap" && d.on) pow += 1;
-    }
-    if (pow) {
-      const act = [...w2.deps.values()].filter((d) => inBase(b, d) && d.p > 0 && (DEPLOY[d.k].pw ?? 0) < 0);
-      let use = 0;
-      for (const d of act) use += d.k === "rig" ? 1 + 3 * count(d.s, "gpu") : -DEPLOY[d.k].pw;
-      pow = use;
-    }
-    b.smell = smell;
-    b.pow = pow;
-    b.hot = hot;
-    if (hot > 0) {
-      addEv(w2, b, pow > 6 ? (pow - 6) * 7e-3 : 0, "el");
-      addEv(w2, b, smell * 0.024, "lukt");
-      for (const c of w2.players(COP)) {
-        if (c.st !== OK) continue;
-        const d = dist2(c.mv.x, c.mv.z, b.x, b.z);
-        if (!c.car && smell > 0.6 && d < b.r + 17) {
-          addEv(w2, b, 1, "lukt");
-          if (w2.t - (b.scan || -99) > 25) {
-            b.scan = w2.t;
-            w2.toast(c, "Det luktar gr\xE4s h\xE4r\u2026", "cop");
-          }
-        }
-        if (gen && d < b.r + 30) addEv(w2, b, 0.5, "ljud");
-        if (d < b.r + 28) {
-          const e = w2.eye(c);
-          for (const q of w2.deps.values()) {
-            if (!inBase(b, q) || !(q.pl && q.pl.some((p) => p) || q.k === "rig" || q.k === "still" || vapenSyns(q) || q.k === "growlamp" && q.p > 0)) continue;
-            const y = q.y + (q.k === "growlamp" ? -0.15 : q.k === "vapen" ? 0 : 0.6);
-            if (Math.hypot(q.x - e.x, q.z - e.z) < 26 && w2.facing(c, q.x, q.z, 0.35) && w2.col.los(e.x, e.y, e.z, q.x, y, q.z, F_SIGHT, q.id)) {
-              addEv(w2, b, 2.4, "syn");
-              break;
-            }
-          }
-        }
-      }
-    }
-    if (b.ev > 0 && b.state === "none") b.ev = Math.max(0, b.ev - 0.012);
-    if (w2.tick % 150 === 17) w2.mark("b", b.id);
-  }
-  void clamp;
-}
-
 // src/shared/sim/tunnel.ts
 var GRAV2 = { pick: 0.45, ram: 0.3, rock: 0.2, crowbar: 0.2, axe: 0.18, hammer: 0.14, bat: 0.06, baton: 0.06, knife: 0.04 };
 var OPPEN = 1.4;
@@ -9890,9 +9511,9 @@ function rasa(w2, d) {
     w2.mark("C", c.id);
   }
   for (const a of w2.actors.values()) if (a.mv.tn === g.id) {
-    const st2 = a.mv.st;
+    const st = a.mv.st;
     a.mv = newMove(e.x, e.y + 0.02, e.z);
-    a.mv.st = st2;
+    a.mv.st = st;
     a.tn = 0;
     a.act = null;
     w2.toast(a, "Tunneln rasade. Du hann precis ut!", "bad");
@@ -10063,6 +9684,177 @@ function narLucka(w2, a) {
   return (g.langs(a.mv.x, a.mv.z) < g.L / 2 ? p : q) ?? null;
 }
 
+// src/shared/sim/hus.ts
+var VAKT = ["T\xE4nder f\xF6r alla", "T\xE4nder f\xF6r fr\xE4mlingar", "Sl\xE4cker f\xF6r fr\xE4mlingar"];
+var VAKT_R = 8;
+var VAKT_T = 10;
+function ser(w2, d) {
+  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw), x = d.x + nx * 0.12, y = d.y + 0.16, z = d.z + nz * 0.12;
+  for (const a of w2.actors.values()) {
+    if (a.kind !== "pl" || a.gone || a.mv.tn || d.v && a.team === d.team || a.st !== OK && a.st !== DOWN) continue;
+    const dx = a.mv.x - x, dy = a.mv.y + 1 - y, dz = a.mv.z - z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (l < VAKT_R && (l < 1.2 || dx * nx + dz * nz > 0.08 * l) && w2.col.los(x, y, z, a.mv.x, a.mv.y + (a.st === DOWN ? 0.35 : 1.1), a.mv.z, F_SIGHT)) return true;
+  }
+  return false;
+}
+function vakter(w2, dt) {
+  let om = false;
+  for (const d of w2.deps.values()) {
+    if (d.k !== "sensor") continue;
+    d.t = ser(w2, d) ? VAKT_T : Math.max(0, d.t - dt);
+    const p = d.t > 0 !== (d.v === 2) ? 1 : 0;
+    if (p === d.p) continue;
+    d.p = p;
+    om = true;
+    w2.mark("D", d.id);
+    w2.snd("rela", d.x, d.y, d.z, 9);
+  }
+  if (om) power(w2);
+}
+function vaktLage(w2, a, d) {
+  d.v = ((d.v ?? 0) + 1) % VAKT.length;
+  d.t = 0;
+  w2.mark("D", d.id);
+  w2.snd("switch", d.x, d.y, d.z, 8);
+  w2.toast(a, VAKT[d.v], "info");
+  vakter(w2, 0);
+}
+var SLACKS = /* @__PURE__ */ new Set(["growlamp", "sprinkler", "lampc", "neon", "stereo", "tvset", "disco", "flood", "rig", "pc", "gen", "still", "packer", "fan", "ac", "rorpump", "skord", "dorrm"]);
+var PANIK_R = 25;
+function panik(w2, a, d) {
+  if (w2.t < d.t) return;
+  d.t = w2.t + 0.6;
+  if (!d.v) {
+    d.v = 1;
+    d.av = [];
+    for (const o2 of w2.deps.values()) {
+      if (o2.team !== d.team || Math.abs(o2.y - d.y) > 12 || Math.hypot(o2.x - d.x, o2.z - d.z) > PANIK_R) continue;
+      if (SLACKS.has(o2.k)) {
+        if (o2.on) {
+          o2.on = false;
+          d.av.push(o2.id);
+          w2.mark("D", o2.id);
+        }
+      } else if (o2.k === "saljlucka") {
+        if (o2.on) {
+          luckaOm(w2, o2, false);
+          d.av.push(o2.id);
+        }
+      } else if (DEPLOY[o2.k].use === "door" && o2.on) toggleDoor(w2, o2, false);
+    }
+    w2.team(d.team, `${a.name} slog p\xE5 panikknappen. Allt \xE4r sl\xE4ckt och st\xE4ngt.`, "bad");
+    w2.snd("panik", d.x, d.y, d.z, 26);
+  } else {
+    d.v = 0;
+    for (const id of d.av ?? []) {
+      const o2 = w2.deps.get(id);
+      if (o2 && !o2.on) {
+        if (o2.k === "saljlucka") luckaOm(w2, o2, true);
+        else {
+          o2.on = true;
+          w2.mark("D", id);
+        }
+      }
+    }
+    d.av = void 0;
+    w2.team(d.team, "Huset \xE4r ig\xE5ng igen", "good");
+    w2.snd("panikpa", d.x, d.y, d.z, 22);
+  }
+  w2.mark("D", d.id);
+  power(w2);
+}
+var BRINNER = { cloth: 5, bud: 6, weed: 6, pack: 4, seed: 10, dirty: 3e3, potato: 3, sugar: 3, evid: 1, bandage: 1, mask: 0.5, bag: 0.4, plan: 1, bat: 0.2, vest1: 0.2 };
+var FLAMMAR = { fuel: 5, moon: 1, powder: 15, molotov: 1 };
+var VED_T = 1.6;
+var VARME_R = 3.2;
+var brinner = (k) => BRINNER[k] ?? FLAMMAR[k] ?? (DEPLOY[k] && !DEPLOY[k].el && (DEPLOY[k].mat === "wood" || DEPLOY[k].mat === "cloth") ? 0.35 : 0);
+function elda(w2, d) {
+  bal(w2, d);
+  const v = grasrok(d) ? 1 : 0;
+  if (v !== (d.v ?? 0)) {
+    d.v = v;
+    w2.mark("D", d.id);
+  }
+}
+function bal(w2, d) {
+  const s = d.s, forut = d.p;
+  if (d.t > 0) d.t -= 1;
+  if (d.on && d.t <= 0 && take(s, "wood", 1)) d.t = Math.max(0, d.t) + VED_T;
+  d.p = d.on && d.t > 0 ? 1 : 0;
+  if (d.p !== forut) {
+    w2.mark("D", d.id);
+    if (d.p) w2.snd("whoosh", d.x, d.y + 0.5, d.z, 12, 0.4);
+  }
+  if (!d.p) return;
+  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw), x = d.x + nx * 0.4, y = d.y + 0.5, z = d.z + nz * 0.4;
+  let flamma = false;
+  for (let i = 0; i < s.length; i++) {
+    const q = s[i], r = q && q.k !== "wood" ? brinner(q.k) : 0;
+    if (!q || !r) continue;
+    const n3 = Math.min(q.n, r >= 1 ? r : w2.rng.chance(r) ? 1 : 0);
+    if (!n3) continue;
+    if (FLAMMAR[q.k]) flamma = true;
+    q.n -= n3;
+    if (q.n <= 0) s[i] = null;
+  }
+  if (flamma) {
+    w2.fx("sparks", x, y, z, 40);
+    w2.snd("whoosh", x, y, z, 26);
+  }
+  for (const a of w2.actors.values()) {
+    if (a.kind !== "pl" || a.st !== OK || a.car || Math.abs(a.mv.y - d.y) > 1.6) continue;
+    const l = Math.hypot(a.mv.x - x, a.mv.z - z);
+    if (l > VARME_R || !w2.col.los(x, y, z, a.mv.x, a.mv.y + 1.1, a.mv.z, F_SIGHT, d.id)) continue;
+    if (flamma && l < 1.9) w2.hurt(a, 14, null, "fire", { raw: true });
+    else if (a.hurtT > 4 && a.hp < 100) a.hp = Math.min(100, a.hp + 1.5);
+  }
+}
+var grasrok = (d) => d.k === "kamin" && d.p > 0 && d.s.some((q) => q && (q.k === "bud" || q.k === "weed" || q.k === "pack"));
+var HANGER = Object.values(ITEMS).filter((i) => i.cat === "gun" || i.cat === "melee" || i.cat === "tool").map((i) => i.k);
+var vapenSyns = (d) => d.k === "vapen" && d.s.some((q) => q && (ITEMS[q.k]?.hot ?? 0) >= 600);
+function vapenUse(a, d, add) {
+  const it = held(a), kan = it && HANGER.includes(it.k);
+  d.s.forEach((q, i) => {
+    const [x, y, z] = krok(d, i);
+    if (q) add("ner", d.id, `Ta ner ${itemName(q.k)}`, 0, x, y, z, 2.9, 0.26, { arg: i });
+    else if (kan) add("upp", d.id, `H\xE4ng upp ${itemName(it.k)}`, 0, x, y, z, 2.9, 0.26, { arg: i });
+  });
+  add("open", d.id, "Vapenv\xE4gg", 0, d.x, d.y, d.z, 2.9, 1);
+}
+function vapenTa(w2, a, d, i) {
+  const q = d.s[i];
+  if (!q) return;
+  const n3 = q.n;
+  if (a.sel >= 0 && a.sel < 6 && !a.inv[a.sel]) {
+    a.inv[a.sel] = q;
+    d.s[i] = null;
+    a.draw = 0.35;
+    a.rel = 0;
+  } else {
+    const kvar = give(a, q.k, q.n, q.d, q.m);
+    if (kvar) {
+      q.n = kvar;
+      w2.toast(a, "Ryggs\xE4cken \xE4r full", "bad");
+    } else d.s[i] = null;
+    if (kvar === n3) return;
+  }
+  w2.emit({ e: "got", to: a.id, k: q.k, n: 1 });
+  w2.emit({ e: "_inv", id: a.id });
+  w2.mark("D", d.id);
+  w2.snd("hakaner", d.x, d.y, d.z, 10);
+}
+function vapenHang(w2, a, d, i) {
+  const it = held(a);
+  if (!it || d.s[i] || !HANGER.includes(it.k)) return;
+  d.s[i] = it;
+  a.inv[a.sel] = null;
+  a.rel = 0;
+  a.ads = 0;
+  w2.emit({ e: "_inv", id: a.id });
+  w2.mark("D", d.id);
+  w2.snd("haka", d.x, d.y, d.z, 10);
+}
+
 // src/shared/data/ror.ts
 var ROR_MAX = 12;
 var PUMP_R = 14;
@@ -10080,6 +9872,8 @@ var ROR = {
   kamin: { in: ["wood"], ut: null, full: 2 },
   cupboard: { in: ["wood", "stone", "metal", "tech"], ut: null, full: 3 },
   lastare: { in: "*", ut: null, full: 99 },
+  /* luckan får bara lite i taget, så att det mesta ligger i säkerhet */
+  saljlucka: { in: Object.keys(LUCKA_VAROR), ut: ["dirty"], full: 0.4, fack: LUCKA_PLATS },
   box1: lada,
   box2: lada,
   safebox: lada,
@@ -10097,11 +9891,217 @@ var rorTakt = (k) => {
   const s = ITEMS[k]?.stack ?? 1;
   return s > 5e3 ? 1e3 : s >= 500 ? 25 : s >= 200 ? 8 : s >= 50 ? 4 : 1;
 };
-var FLER = { pack: "weedp\xE5sar", gpu: "grafikkort", seed: "fr\xF6n" };
+var FLER = { pack: "weedp\xE5sar", gpu: "grafikkort", seed: "fr\xF6n", dirty: "pengar" };
 var rorTxt = (v) => v === "*" ? "allt" : v ? v.map((k) => FLER[k] ?? itemName(k).toLowerCase()).join(", ").replace(/, ([^,]*)$/, " och $1") : "ingenting";
-var BEST = { dryer: "torkst\xE4llningen", packer: "packbordet", still: "hembr\xE4nningsapparaten", skord: "sk\xF6rdearmen", gen: "elverket", rig: "riggen", trap: "sj\xE4lvskottet", kamin: "kaminen", cupboard: "byggsk\xE5pet", lastare: "lastr\xF6ret", box1: "tr\xE4l\xE5dan", box2: "den stora l\xE5dan", safebox: "kassask\xE5pet", shelf: "bokhyllan" };
+var BEST = { dryer: "torkst\xE4llningen", packer: "packbordet", still: "hembr\xE4nningsapparaten", skord: "sk\xF6rdearmen", gen: "elverket", rig: "riggen", trap: "sj\xE4lvskottet", kamin: "kaminen", cupboard: "byggsk\xE5pet", lastare: "lastr\xF6ret", saljlucka: "s\xE4ljluckan", box1: "tr\xE4l\xE5dan", box2: "den stora l\xE5dan", safebox: "kassask\xE5pet", shelf: "bokhyllan" };
 var rorNamn = (k) => BEST[k] ?? (DEPLOY[k]?.n ?? k).toLowerCase();
 var versal = (s) => s[0].toUpperCase() + s.slice(1);
+
+// src/shared/world/sitsar.ts
+var H3 = Math.PI / 2;
+var RITAD = 0.46;
+var rund = (n3, r, a, h = RITAD) => Array.from({ length: n3 }, (_, i) => {
+  const v = a(i);
+  return [Math.sin(v) * r, Math.cos(v) * r, -Math.sin(v), -Math.cos(v), h];
+});
+var rad = (n3, x, z, h) => Array.from({ length: n3 }, (_, i) => [x(i), z, 0, 1, h]);
+var MOBLER = {
+  bench: () => rad(2, (i) => i ? -0.42 : 0.42, 0, RITAD),
+  parasol: (p) => rund(4, 0.78, (i) => i * H3 + 0.5 + p.v),
+  cafetable: () => rund(3, 0.72, (i) => [0.4, 2.6, 4.6][i]),
+  picnic: () => [1, -1].flatMap((s) => [-0.45, 0.45].map((x) => [x, s * 0.72, 0, -s, RITAD])),
+  longtable: (p) => {
+    const w2 = (p.w ?? 5) / 2, o2 = [];
+    for (const s of [1, -1]) for (let x = 0.6 - w2; x < w2 - 0.3; x += 0.85) o2.push([x, s * 0.86, 0, -s, RITAD]);
+    return o2;
+  },
+  waitbench: (p) => {
+    const w2 = p.w ?? 3, n3 = Math.round(w2 / 0.62);
+    return rad(n3, (i) => -w2 / 2 + (i + 0.5) * w2 / n3, 0, 0.47);
+  },
+  lockbench: (p) => {
+    const w2 = p.w ?? 2.4;
+    return rad(2, (i) => i ? w2 * 0.42 : 0, 0, 0.465);
+  },
+  sofa: (p) => {
+    const w2 = p.w ?? 2.2, n3 = Math.max(1, Math.round((w2 - 0.4) / 0.75)), a = (w2 - 0.42) / n3;
+    return rad(n3, (i) => -w2 / 2 + 0.21 + (i + 0.5) * a, 0.06, 0.48);
+  },
+  couch: () => rad(2, (i) => i ? 0.44 : -0.44, 0.06, 0.54),
+  armchair: () => rad(1, () => 0, 0.05, 0.48),
+  booth: () => rad(2, (i) => i ? 0.5 : -0.5, -0.24, 0.45),
+  chair: () => rad(1, () => 0, 0, 0.5),
+  stool: () => [[0, 0, 0, 0, 0.585]],
+  desk: (p) => p.v > 0.3 ? [[0.1, 0.72, -0.2, -0.98, 0.5]] : [],
+  station: () => [[0.05, 1.16, 0.296, -0.955, 0.5], [-0.17, -1.16, 0.479, 0.878, 0.5]],
+  cellbord: () => [[0.62, 0, -1, 0, RITAD], [-0.62, 0, 1, 0, RITAD]]
+};
+var EGNA = { sofa: rad(2, (i) => i ? 0.387 : -0.387, 0.07, 0.49), chairw: rad(1, () => 0, 0.01, 0.48) };
+var ut2 = (x, y, z, r, [lx, lz, dx, dz, h]) => {
+  const c = Math.cos(r), n3 = Math.sin(r);
+  return { x: x + lx * c + lz * n3, y: y + h - RITAD, z: z - lx * n3 + lz * c, yaw: dx || dz ? Math.atan2(-(dx * c + dz * n3), dx * n3 - dz * c) : null };
+};
+var sparat = /* @__PURE__ */ new WeakMap();
+function sitsar(m) {
+  let o2 = sparat.get(m);
+  if (!o2) {
+    o2 = m.props.flatMap((p) => (MOBLER[p.t]?.(p) ?? []).map((q) => ut2(p.x, p.y, p.z, p.r, q)));
+    sparat.set(m, o2);
+  }
+  return o2;
+}
+var egnaSitsar = (k) => DEPLOY[k] ? EGNA[k]?.length ?? 0 : 0;
+var egenSits = (d, i) => {
+  const q = EGNA[d.k]?.[i];
+  return q ? ut2(d.x, d.y, d.z, d.yaw, q) : null;
+};
+var egetId = (dep, i) => -(dep * 4 + i) - 1;
+var urEgetId = (id) => [Math.floor((-id - 1) / 4), (-id - 1) % 4];
+
+// src/shared/sim/drive.ts
+var n2 = { x: 0, z: 0 };
+var pt = { x: 0, z: 0 };
+function carCircles(k) {
+  const c = CARS[k];
+  const r = c.hw, L = c.hl - r;
+  return c.two ? [-L * 0.8, L * 0.8] : L > r * 1.7 ? [-L, 0, L] : [-L, 0, L];
+}
+function carShape(c) {
+  const d = CARS[c.k];
+  return boxShape(c.x, c.z, c.y + 0.18, c.y + d.h, d.hw, d.hl, c.yaw, F_MOVE | F_SHOT, "metal", c.id);
+}
+var carSpeed = (c) => c.vx * fwdX(c.yaw) + c.vz * fwdZ(c.yaw);
+var nara = [];
+var losa = [];
+function losaNara(col, c, r) {
+  losa.length = 0;
+  if (!col.losa.size) return losa;
+  for (const s of col.query(c.x - r, c.z - r, c.x + r, c.z + r, nara)) if (s.f & F_LOS) losa.push(s);
+  return losa;
+}
+function nuddar(c, s, hw, hl) {
+  const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+  if (s.k !== SK_CYL) return satOverlap(c.x, c.z, hw, hl, cs, sn, s);
+  const dx = s.x - c.x, dz = s.z - c.z, qx = Math.max(Math.abs(dx * cs - dz * sn) - hw, 0), qz = Math.max(Math.abs(dx * sn + dz * cs) - hl, 0);
+  return qx * qx + qz * qz < s.hx * s.hx;
+}
+function stepCar(c, mx, mz, b, col, dt, grip = 1) {
+  const d = CARS[c.k];
+  const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), rx = -fz, rz = fx;
+  let vf = c.vx * fx + c.vz * fz, vs = c.vx * rx + c.vz * rz;
+  const hand = (b & B_JUMP) !== 0;
+  const dead = c.hp <= 0 || c.y < WATER_Y + 0.2;
+  if (dead) mz = 0;
+  c.thr = mz;
+  const sp = Math.abs(vf);
+  const dmg = c.flat ? 0.45 : 1;
+  const top = d.top * dmg * (grip < 0.85 ? 0.82 : 1);
+  if (c.gr) {
+    if (mz > 0.05) vf += vf < -0.5 ? 18 * mz * dt : d.acc * mz * dt * Math.max(0, 1 - (sp / top) ** 2) * (0.75 + 0.25 * grip);
+    else if (mz < -0.05) vf += vf > 0.6 ? 17 * mz * dt * Math.min(1, grip + 0.15) : d.acc * 0.75 * mz * dt * Math.max(0, 1 - sp / 9);
+    if (hand) vf -= Math.sign(vf) * Math.min(sp, 9 * dt);
+    vf -= vf * (0.035 + (Math.abs(mz) < 0.05 ? 0.28 : 0)) * dt;
+    if (Math.abs(mz) < 0.05 && sp < 0.35) vf = damp(vf, 0, 8, dt);
+    if (sp > top) vf = damp(vf, Math.sign(vf) * top, 1.6, dt);
+    const maxS = 0.62 / (1 + sp * sp * 42e-4);
+    c.steer = damp(c.steer, clamp(mx, -1, 1) * maxS, Math.abs(mx) > 0.05 ? 7 : 10, dt);
+    const lat = d.grip * grip * dmg * (hand ? 0.55 : 1);
+    let want = vf * Math.tan(c.steer) / d.wb;
+    const lim = lat / Math.max(2, sp);
+    want = clamp(want, -lim * 1.15, lim * 1.15) * (hand && sp > 5 ? 1.35 : 1);
+    c.yr = damp(c.yr, -want, hand ? 5 : 9, dt);
+    const slip = lat * (hand ? 0.5 : 1) * dt;
+    vs -= clamp(vs, -slip, slip);
+  } else c.yr = damp(c.yr, 0, 0.4, dt);
+  c.yaw += c.yr * dt;
+  c.vx = fx * vf + rx * vs;
+  c.vz = fz * vf + rz * vs;
+  if (c.gr) {
+    const q = c.yr * dt * (hand ? 0.3 : 0.93), cq = Math.cos(q), sq = Math.sin(q), x = c.vx;
+    c.vx = x * cq + c.vz * sq;
+    c.vz = -x * sq + c.vz * cq;
+  }
+  let hit = null;
+  const v = Math.hypot(c.vx, c.vz), steps = Math.max(1, Math.ceil(v * dt / 0.35)), sd = dt / steps;
+  const cs = carCircles(c.k);
+  const los = v > 0.03 ? losaNara(col, c, d.hl + 0.8 + v * dt) : null;
+  for (let k = 0; k < steps; k++) {
+    c.x += c.vx * sd;
+    c.z += c.vz * sd;
+    const ax2 = fwdX(c.yaw), az2 = fwdZ(c.yaw);
+    if (los?.length) for (const s of los) {
+      if (!col.shapes.has(s.id) || s.y1 < c.y + 0.06 || s.y0 > c.y + d.h * 0.85) continue;
+      const i = s.own - OWN_LOS, q = col.losa.get(i);
+      if (c.vx * c.vx + c.vz * c.vz < q.v * q.v || !nuddar(c, s, d.hw * 0.98, d.hl * 0.99)) continue;
+      const f = losBroms(q.m, d.two);
+      for (const e of q.s) col.remove(e);
+      col.onLos?.(i, c, f);
+      c.vx *= f;
+      c.vz *= f;
+    }
+    for (const o2 of cs) {
+      pt.x = c.x + ax2 * o2;
+      pt.z = c.z + az2 * o2;
+      const px = pt.x, pz = pt.z;
+      if (!col.pushOut(pt, d.hw * 0.96, c.y + 0.42, c.y + d.h * 0.85, n2, c.id)) continue;
+      const ddx = pt.x - px, ddz = pt.z - pz;
+      c.x += ddx;
+      c.z += ddz;
+      const nl = Math.hypot(ddx, ddz);
+      if (nl < 1e-5) continue;
+      const nx = ddx / nl, nz = ddz / nl;
+      const vn = c.vx * nx + c.vz * nz;
+      if (vn < 0) {
+        if (!hit || -vn > hit.v) hit = { v: -vn, x: pt.x - nx * d.hw, z: pt.z - nz * d.hw };
+        c.vx -= nx * vn * 1.18;
+        c.vz -= nz * vn * 1.18;
+        const fr2 = 0.985;
+        c.vx *= fr2;
+        c.vz *= fr2;
+        const arm2 = o2 * (ax2 * nz - az2 * nx);
+        c.yr += clamp(-arm2 * -vn * 0.05, -1.6, 1.6);
+      }
+    }
+  }
+  c.x = clamp(c.x, -295, 295);
+  c.z = clamp(c.z, -291, 289);
+  const ax = fwdX(c.yaw), az = fwdZ(c.yaw), L = d.wb / 2, W = d.hw * 0.8;
+  const h = (l, w2) => col.ground(c.x + ax * l - az * w2, c.z + az * l + ax * w2, 0.12, c.y + 0.75, c.id).y;
+  const fl = h(L, -W), fr = h(L, W), bl = h(-L, -W), br = h(-L, W);
+  const g = Math.max((fl + fr + bl + br) / 4, Math.max(fl, fr, bl, br) - 0.42);
+  c.vy -= 17 * dt;
+  const ny = c.y + c.vy * dt;
+  if (ny <= g + 0.02) {
+    if (c.vy < -8 && !hit) hit = { v: -c.vy * 0.5, x: c.x, z: c.z };
+    c.y = g > c.y ? damp(c.y, g, 22, dt) : Math.max(g, ny);
+    if (g - c.y > 0.3) c.y = g - 0.3;
+    c.vy = c.gr ? Math.max(c.vy, Math.min(0, (g - c.y) / dt)) : 0;
+    if (c.vy > 0) c.vy = 0;
+    c.gr = true;
+  } else {
+    c.y = ny;
+    c.gr = ny - g < 0.12;
+  }
+  if (c.y < WATER_Y - 0.6) {
+    c.y = WATER_Y - 0.6;
+    c.vy = 0;
+    c.vx *= 0.9;
+    c.vz *= 0.9;
+    c.hp = Math.min(c.hp, 0);
+  }
+  const tp2 = Math.atan2((fl + fr - bl - br) / 2, d.wb), tr = Math.atan2((fr + br - fl - bl) / 2, W * 2);
+  c.pitch = damp(c.pitch, c.gr ? tp2 : c.pitch, 10, dt);
+  c.roll = damp(c.roll, c.gr ? tr : c.roll, 10, dt);
+  return hit;
+}
+function seatPos(c, seat, o2 = { x: 0, y: 0, z: 0 }) {
+  const s = CARS[c.k].seats[seat] ?? [0, 0.5, 0];
+  const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
+  o2.x = c.x - fz * s[0] - fx * s[2];
+  o2.z = c.z + fx * s[0] - fz * s[2];
+  o2.y = c.y + s[1];
+  return o2;
+}
 
 // src/shared/sim/klad.ts
 var BYTE_T = 2.6;
@@ -10165,6 +10165,20 @@ function kladStart(w2, a, v) {
   a.act = { k: "klad", id: 0, t: 0, dur: BYTE_T, x: a.mv.x, z: a.mv.z, label: "Byter om", arg: 1 };
   w2.snd("cloth", a.mv.x, a.mv.y + 1, a.mv.z, 7);
 }
+function vasten(w2, a, av) {
+  const I3 = a.inv;
+  if (av === !I3[S_VEST]) return;
+  let j = -1;
+  if (av) {
+    for (let i = BELT; i < MAIN && j < 0; i++) if (!I3[i]) j = i;
+  } else for (const k of ["vest1", "vest2"]) {
+    const i = I3.findIndex((s, i2) => s?.k === k && i2 !== S_VEST);
+    if (i >= 0) j = i;
+  }
+  if (j < 0) return;
+  moveSlot(I3, av ? S_VEST : j, I3, av ? j : S_VEST, 0, () => true, () => true);
+  w2.toast(a, av ? "V\xE4sten ligger i v\xE4skan. I civila kl\xE4der kan du handla i s\xE4ljluckor." : "Du tog p\xE5 dig v\xE4sten igen", "info");
+}
 function kladByt(w2, a) {
   const q = kladPlats(w2, a), n3 = a.nyk, cop = a.team === COP, g = kladsel(a.look, cop);
   a.nyk = null;
@@ -10172,7 +10186,9 @@ function kladByt(w2, a) {
     a.act = null;
     return;
   }
+  const uni = a.look.uni;
   a.look = kladOm(a.look, n3, cop);
+  if (cop && uni === 4 !== (a.look.uni === 4)) vasten(w2, a, a.look.uni === 4);
   a.act.arg = q.pris ? 3 : 2;
   if (!cop && olika(g, n3) < 2) a.act.arg = 1;
   if (a.team === CRIME && a.inv[S_MASK]) toggleMask(w2, a);
@@ -10196,413 +10212,6 @@ function kladKlar(w2, a, arg2) {
     w2.team(COP, `Tips fr\xE5n kl\xE4dbutiken: en kund hade br\xE5ttom. ${t}.`, "cop", "Sambandscentralen");
     w2.emit({ e: "ping", tm: COP, x, y, z, k: "tip", r: 25 });
   } });
-}
-
-// src/shared/sim/nav.ts
-function nearestNode(m, x, z) {
-  let b = 0, d = 1e9;
-  for (const n3 of m.nav) {
-    const q = dist2(n3.x, n3.z, x, z);
-    if (q < d) {
-      d = q;
-      b = n3.id;
-    }
-  }
-  return b;
-}
-function roadEdge(m, x, z) {
-  let b = 1e9;
-  for (const r of m.roads) for (let i = 0; i < r.pts.length - 1; i++) {
-    const p = r.pts[i], q = r.pts[i + 1], d = segDist(x, z, p.x, p.z, q.x, q.z).d - r.w / 2;
-    if (d < b) b = d;
-  }
-  return b;
-}
-function roadPath(m, a, b) {
-  const N2 = m.nav.length, g = new Float64Array(N2).fill(1e9), from = new Int32Array(N2).fill(-1), done = new Uint8Array(N2);
-  g[a] = 0;
-  const open = [a];
-  const T2 = m.nav[b];
-  while (open.length) {
-    let k = 0, bf = 1e9;
-    for (let i = 0; i < open.length; i++) {
-      const n4 = m.nav[open[i]];
-      const f = g[n4.id] + dist2(n4.x, n4.z, T2.x, T2.z);
-      if (f < bf) {
-        bf = f;
-        k = i;
-      }
-    }
-    const c2 = open.splice(k, 1)[0];
-    if (c2 === b) break;
-    if (done[c2]) continue;
-    done[c2] = 1;
-    const n3 = m.nav[c2];
-    for (const l of n3.links) {
-      const o2 = m.nav[l];
-      const q = g[c2] + dist2(n3.x, n3.z, o2.x, o2.z);
-      if (q < g[l]) {
-        g[l] = q;
-        from[l] = c2;
-        open.push(l);
-      }
-    }
-  }
-  if (a !== b && from[b] === -1) return [];
-  const out = [b];
-  let c = b;
-  while (c !== a) {
-    c = from[c];
-    out.push(c);
-  }
-  return out.reverse();
-}
-var G = 580;
-var O = 290;
-var FREE = 1;
-var WALL = 2;
-var DOOR = 3;
-var POL = 4;
-var BUILT = 5;
-var LAS = 6;
-var GOMD = 7;
-var hard = (c) => c === WALL || c === BUILT;
-var WalkGrid = class {
-  constructor(w2) {
-    this.w = w2;
-  }
-  w;
-  c = new Uint8Array(G * G);
-  ex = new Uint8Array(G * G);
-  ez = new Uint8Array(G * G);
-  h = new Float32Array(G * G);
-  g = new Float32Array(G * G);
-  from = new Int32Array(G * G);
-  st = new Uint32Array(G * G);
-  cl = new Uint32Array(G * G);
-  stamp = 0;
-  heap = [];
-  hf = [];
-  idx(x, z) {
-    const i = Math.floor(x + O), j = Math.floor(z + O);
-    return i < 0 || j < 0 || i >= G || j >= G ? -1 : j * G + i;
-  }
-  /** Glöm rutor kring en ändring i världen. */
-  dirty(x, z, r = 4) {
-    r += 1;
-    for (let j = Math.floor(z - r + O); j <= z + r + O; j++) for (let i = Math.floor(x - r + O); i <= x + r + O; i++) if (i >= 0 && j >= 0 && i < G && j < G) {
-      const k = j * G + i;
-      this.c[k] = this.ex[k] = this.ez[k] = 0;
-    }
-  }
-  tmp = [];
-  /** Får en kropp med fötterna på höjden y plats i punkten? */
-  test(l, x, z, y) {
-    const col = this.w.col;
-    let door = 0, built = false;
-    for (const q of l) {
-      const top = col.topAt(q, x, z), bot = q.th > 0 ? top - q.th : q.y0;
-      if (top <= y + 0.5 || bot >= y + 1.7 || !col.overlapXZ(q, x, z, 0.3)) continue;
-      if (q.own >= OWN_DOOR && q.own < OWN_PANE) {
-        const d = this.w.m.doors[q.own - OWN_DOOR];
-        if (d.lock === "none" || d.lock === "staff") {
-          door ||= DOOR;
-          continue;
-        }
-        if (d.lock === "police") {
-          door = POL;
-          continue;
-        }
-      }
-      if (q.own > 0 && q.own < 1e6) {
-        const d = this.w.deps.get(q.own);
-        if (d && DEPLOY[d.k].use === "door" && !(DEPLOY[d.k].link && q.hx < 0.2)) {
-          if (d.k === "lonn") door = GOMD;
-          else door ||= LAS;
-          continue;
-        }
-        built = true;
-        continue;
-      }
-      return WALL;
-    }
-    return built ? BUILT : door || FREE;
-  }
-  near(x, z) {
-    const col = this.w.col;
-    return col.query(x - 0.5, z - 0.5, x + 0.5, z + 0.5, this.tmp).filter((q) => q.f & F_MOVE && !col.dynamic.includes(q));
-  }
-  cell(k) {
-    const s = this.c[k];
-    if (s) return s;
-    const x = k % G - O + 0.5, z = Math.floor(k / G) - O + 0.5, col = this.w.col;
-    const t = col.height(x, z), sea = t < WATER_Y;
-    let y = t;
-    const l = this.near(x, z), hi = sea ? WATER_Y + 2.6 : t + 2.4, lo = sea ? WATER_Y + 2.2 : t + 1;
-    for (const q of l) {
-      const top = col.topAt(q, x, z);
-      if (top > y && top < hi && col.overlapXZ(q, x, z, 0.08) && (q.own < 1e6 || q.own >= OWN_LOS)) {
-        if (top <= lo || q.own > 0 && q.own < 1e6) y = Math.max(y, top);
-      }
-    }
-    this.h[k] = y;
-    return this.c[k] = y < WATER_Y + 0.5 ? WALL : this.test(l, x, z, y);
-  }
-  /** Kanten mellan rutan och nästa åt +x eller +z. Tunna väggar kan ligga precis mellan två fria rutor. */
-  edge(k, dz) {
-    const A = dz ? this.ez : this.ex;
-    const s = A[k];
-    if (s) return s;
-    const o2 = k + (dz ? G : 1);
-    if (this.cell(k) === WALL || this.cell(o2) === WALL) return A[k] = WALL;
-    const x = k % G - O + (dz ? 0.5 : 1), z = Math.floor(k / G) - O + (dz ? 1 : 0.5);
-    return A[k] = this.test(this.near(x, z), x, z, Math.max(this.h[k], this.h[o2]));
-  }
-  /** Går det att ta sig mellan två grannrutor? */
-  pass(k, dx, dz) {
-    if (!dz) return this.edge(dx > 0 ? k : k - 1, false);
-    if (!dx) return this.edge(dz > 0 ? k : k - G, true);
-    const kx = k + dx, kz = k + dz * G;
-    return this.edge(dx > 0 ? k : k - 1, false) === FREE && this.edge(dz > 0 ? k : k - G, true) === FREE && this.edge(dz > 0 ? kx : kx - G, true) === FREE && this.edge(dx > 0 ? kz : kz - 1, false) === FREE ? FREE : WALL;
-  }
-  free(x, z) {
-    const k = this.idx(x, z);
-    return k >= 0 && !hard(this.cell(k));
-  }
-  /** Närmaste fria ruta. */
-  snap(x, z, r = 4) {
-    const k = this.idx(x, z);
-    if (k >= 0 && !hard(this.cell(k))) return k;
-    let b = -1, bd = 1e9;
-    const R3 = Math.ceil(r);
-    for (let j = -R3; j <= R3; j++) for (let i = -R3; i <= R3; i++) {
-      const q = this.idx(x + i, z + j);
-      if (q < 0 || i * i + j * j >= bd || hard(this.cell(q))) continue;
-      bd = i * i + j * j;
-      b = q;
-    }
-    return b;
-  }
-  /** Närmaste fria punkt i världen. */
-  spot(x, z, r = 4) {
-    const k = this.snap(x, z, r);
-    return k < 0 ? null : k === this.idx(x, z) ? [x, z] : [k % G - O + 0.5, Math.floor(k / G) - O + 0.5];
-  }
-  push(k, f) {
-    const h = this.heap, v = this.hf;
-    let i = h.length;
-    h.push(k);
-    v.push(f);
-    while (i > 0) {
-      const p = i - 1 >> 1;
-      if (v[p] <= f) break;
-      h[i] = h[p];
-      v[i] = v[p];
-      i = p;
-    }
-    h[i] = k;
-    v[i] = f;
-  }
-  pop() {
-    const h = this.heap, v = this.hf, r = h[0];
-    const k = h.pop(), f = v.pop();
-    const n3 = h.length;
-    if (n3) {
-      let i = 0;
-      for (; ; ) {
-        let c = i * 2 + 1;
-        if (c >= n3) break;
-        if (c + 1 < n3 && v[c + 1] < v[c]) c++;
-        if (v[c] >= f) break;
-        h[i] = h[c];
-        v[i] = v[c];
-        i = c;
-      }
-      h[i] = k;
-      v[i] = f;
-    }
-    return r;
-  }
-  /** Sant om senaste vägen nådde ända fram. */
-  full = false;
-  /** A* med girig heuristik. cop = får gå genom polisens dörrar. breach = räkna med att slå sig igenom spelarbyggen. */
-  path(ax, az, bx, bz, max = 16e3, doorCost = 2, cop = false, breach2 = false) {
-    const no = (c) => c === WALL || (cop ? !breach2 && c >= BUILT : c === POL || c === BUILT && !breach2), cost = (c) => c < DOOR ? 0 : cop && c === LAS ? 14 : c === BUILT || cop && c === GOMD ? 26 : doorCost;
-    this.full = false;
-    const a = this.snap(ax, az), b = this.snap(bx, bz);
-    if (a < 0 || b < 0) return null;
-    if (a === b) {
-      this.full = true;
-      return [[bx, bz]];
-    }
-    const st2 = ++this.stamp;
-    this.heap.length = 0;
-    this.hf.length = 0;
-    const tx = b % G, tz = Math.floor(b / G);
-    const H4 = (k) => {
-      const dx = Math.abs(k % G - tx), dz = Math.abs(Math.floor(k / G) - tz);
-      return (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)) * 1.25;
-    };
-    this.g[a] = 0;
-    this.st[a] = st2;
-    this.from[a] = -1;
-    this.push(a, H4(a));
-    let n3 = 0, best = a, bh = H4(a), ok = false;
-    const cl = this.cl;
-    while (this.heap.length) {
-      const k = this.pop();
-      if (k === b) {
-        ok = true;
-        best = b;
-        break;
-      }
-      if (cl[k] === st2) continue;
-      cl[k] = st2;
-      if (++n3 > max) break;
-      const hk = H4(k);
-      if (hk < bh) {
-        bh = hk;
-        best = k;
-      }
-      const x = k % G, z = Math.floor(k / G), hy = this.h[k], gk = this.g[k];
-      for (let d = 0; d < 8; d++) {
-        const dx = DX[d], dz = DZ[d], X = x + dx, Z = z + dz;
-        if (X < 1 || Z < 1 || X >= G - 1 || Z >= G - 1) continue;
-        const q = Z * G + X;
-        if (cl[q] === st2) continue;
-        const s = this.cell(q);
-        if (no(s)) continue;
-        const dh = this.h[q] - hy;
-        if (dh > 0.62 || dh < -2.2) continue;
-        const e = this.pass(k, dx, dz);
-        if (no(e)) continue;
-        const c = gk + (dx && dz ? 1.414 : 1) + Math.abs(dh) * 1.5 + Math.max(cost(s), cost(e));
-        if (this.st[q] !== st2 || c < this.g[q]) {
-          this.st[q] = st2;
-          this.g[q] = c;
-          this.from[q] = k;
-          this.push(q, c + H4(q));
-        }
-      }
-    }
-    this.full = ok;
-    if (!ok && bh > 26) return null;
-    const cells = [];
-    for (let k = best; k >= 0; k = this.from[k]) {
-      cells.push(k);
-      if (k === a) break;
-    }
-    cells.reverse();
-    return this.smooth(cells, ok ? [bx, bz] : null);
-  }
-  wide(k) {
-    const y = this.cell(k) === FREE ? this.h[k] : 1e9;
-    if (y > 1e8) return false;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-      const q = k + j * G + i;
-      if (q < 0 || q >= G * G || this.cell(q) !== FREE || Math.abs(this.h[q] - y) > 0.55) return false;
-    }
-    return true;
-  }
-  /** Bilbar väg från en parkering ut till närmaste gata. busy = rutor där andra bilar står, gates = egna grindar som öppnas på vägen. */
-  exit(x, z, busy, road, gates = [], max = 5e3) {
-    const a = this.idx(x, z);
-    if (a < 0) return null;
-    const st2 = ++this.stamp;
-    this.heap.length = 0;
-    this.hf.length = 0;
-    this.g[a] = 0;
-    this.st[a] = st2;
-    this.from[a] = -1;
-    this.push(a, 0);
-    let n3 = 0;
-    while (this.heap.length) {
-      const k = this.pop();
-      if (this.cl[k] === st2) continue;
-      this.cl[k] = st2;
-      if (++n3 > max) return null;
-      const i = k % G, j = Math.floor(k / G);
-      if (n3 > 1 && road(i - O + 0.5, j - O + 0.5)) {
-        const l = [];
-        for (let q = k; q >= 0; q = this.from[q]) {
-          l.push(q);
-          if (q === a) break;
-        }
-        l.reverse();
-        const o2 = [];
-        for (let q = 3; q < l.length + 2; q += 3) {
-          const m = l[Math.min(q, l.length - 1)];
-          o2.push([m % G - O + 0.5, Math.floor(m / G) - O + 0.5]);
-        }
-        return o2.length ? o2 : [[i - O + 0.5, j - O + 0.5]];
-      }
-      for (let d = 0; d < 8; d++) {
-        const X = i + DX[d], Z = j + DZ[d];
-        if (X < 2 || Z < 2 || X >= G - 2 || Z >= G - 2) continue;
-        const q = Z * G + X;
-        if (this.cl[q] === st2) continue;
-        const far = Math.abs(X - a % G) + Math.abs(Z - Math.floor(a / G)) > 3, s = this.cell(q);
-        let gd = 9;
-        for (const e of gates) gd = Math.min(gd, Math.hypot(X - O + 0.5 - e.x, Z - O + 0.5 - e.z));
-        if (s === WALL || (gd < 3 ? s === BUILT : far && !this.wide(q))) continue;
-        const c = this.g[k] + (DX[d] && DZ[d] ? 1.414 : 1) * (busy.has(q) ? 9 : gd < 3 ? 1 + gd * 1.5 : this.wide(q) ? 1 : 3);
-        if (this.st[q] !== st2 || c < this.g[q]) {
-          this.st[q] = st2;
-          this.g[q] = c;
-          this.from[q] = k;
-          this.push(q, c);
-        }
-      }
-    }
-    return null;
-  }
-  step(p, q) {
-    if (p === q) return true;
-    const dx = q % G - p % G, dz = Math.floor(q / G) - Math.floor(p / G);
-    return Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && this.pass(p, dx, dz) === FREE;
-  }
-  clear(a, b) {
-    const ax = a % G + 0.5, az = Math.floor(a / G) + 0.5, bx = b % G + 0.5, bz = Math.floor(b / G) + 0.5;
-    const n3 = Math.ceil(Math.hypot(bx - ax, bz - az) * 2.5);
-    let ph = this.h[a], pk = a;
-    for (let i = 1; i <= n3; i++) {
-      const t = i / n3;
-      const X = ax + (bx - ax) * t, Z = az + (bz - az) * t;
-      const k = Math.floor(Z) * G + Math.floor(X);
-      if (this.cell(k) !== FREE || Math.abs(this.h[k] - ph) > 0.55 || !this.step(pk, k)) return false;
-      ph = this.h[k];
-      pk = k;
-      for (const [ox, oz] of OFF) if (!this.step(k, Math.floor(Z + oz) * G + Math.floor(X + ox))) return false;
-    }
-    return true;
-  }
-  smooth(c, end) {
-    const o2 = [];
-    let i = 0;
-    while (i < c.length - 1) {
-      let j = Math.min(c.length - 1, i + 28);
-      while (j > i + 1 && !this.clear(c[i], c[j])) j = j - i > 8 ? j - 4 : j - 1;
-      const k = c[j];
-      o2.push([k % G - O + 0.5, Math.floor(k / G) - O + 0.5]);
-      i = j;
-    }
-    if (end) {
-      if (o2.length) o2[o2.length - 1] = end;
-      else o2.push(end);
-    }
-    return o2;
-  }
-};
-var OFF = [[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]];
-var DX = [1, -1, 0, 0, 1, 1, -1, -1];
-var DZ = [0, 0, 1, -1, 1, -1, 1, -1];
-function steerCar(c, tx, tz, want) {
-  const a = wrapAngle(yawTo(c.x, c.z, tx, tz) - c.yaw), v = c.vx * fwdX(c.yaw) + c.vz * fwdZ(c.yaw);
-  const mx = Math.max(-1, Math.min(1, -a * 2.4));
-  const lim = want * Math.max(0.28, 1 - Math.abs(a) * 0.9);
-  const d = lim - v;
-  if (Math.abs(a) > 2.2 && v < 3) return { mx: -mx, mz: -0.7, b: 0 };
-  return { mx, mz: d > 0 ? Math.min(1, 0.25 + d * 0.3) : d < -2 ? -0.8 : 0, b: 0 };
 }
 
 // src/shared/sim/traffic.ts
@@ -10719,13 +10328,13 @@ function stepTraffic(w2) {
         if (A.wait > 14) A.wait = 0;
       }
     } else A.wait = 0;
-    const st2 = want > 0 ? steerCar(c, tx, tz, want) : { mx: 0, mz: -1, b: 1 };
+    const st = want > 0 ? steerCar(c, tx, tz, want) : { mx: 0, mz: -1, b: 1 };
     const vf = c.vx * fx + c.vz * fz;
     if (want === 0 && vf < 0.4) {
       c.vx = c.vz = 0;
       c.yr = 0;
     } else {
-      const h = stepCar(c, st2.mx, st2.mz, want === 0 && vf > 0 ? 0 : st2.b, w2.col, TICK);
+      const h = stepCar(c, st.mx, st.mz, want === 0 && vf > 0 ? 0 : st.b, w2.col, TICK);
       if (h && h.v > 3) w2.crash(c, h.v * 0.5, h.x, h.z, null);
     }
     c.t = w2.t;
@@ -10781,425 +10390,44 @@ function abandon(w2, c) {
   w2.emit({ e: "_driverout", id: c.id });
 }
 
-// src/shared/sim/econ.ts
-function unitPrice(w2, vi, k) {
-  const v = w2.m.villages[vi], s = w2.villages[vi];
-  const b = DEMAND[v.key]?.[k];
-  if (!b) return k === "evid" ? 600 : 0;
-  return (ITEMS[k]?.v ?? 0) * b * (s.dem[k] ?? 1) * (1 + Math.min(10, s.rep) * 0.015);
+// src/shared/sim/transport.ts
+var OWN_TRANSPORT = 14e5;
+var RUNWAY = -0.4 - Math.PI / 2;
+function transportSpot(m, q) {
+  if (q.kind === "boat") return { x: q.x + 4.6, y: WATER_Y, z: q.z - 1.5, yaw: 0 };
+  if (q.kind === "train") return { x: q.x, y: 3.4, z: -268, yaw: Math.PI / 2 };
+  const x = q.x + Math.sin(RUNWAY) * 5.5, z = q.z + Math.cos(RUNWAY) * 5.5;
+  return { x, y: groundHeight(m, x, z) + 0.02, z, yaw: RUNWAY };
 }
-function usbPrice(w2, vi, coins) {
-  const v = w2.m.villages[vi];
-  return coins * w2.rate * (DEMAND[v.key]?.usb ?? 0) * (1 + Math.min(10, w2.villages[vi].rep) * 0.01);
+function transportShapes(m, q) {
+  const p = transportSpot(m, q), s = Math.sin(p.yaw), c = Math.cos(p.yaw), own3 = OWN_TRANSPORT + q.id;
+  const at = (lz, y0, y1, hx, hz) => boxShape(p.x + s * lz, p.z + c * lz, p.y + y0, p.y + y1, hx, hz, p.yaw, F_SOLID, "metal", own3);
+  if (q.kind === "boat") return [at(-0.6, -0.4, 0.34, 1.3, 3.9)];
+  if (q.kind === "train") return [at(21, 0, 3.9, 1.45, 6), at(7, 0.3, 3.77, 1.48, 5.5), at(-6.5, 0.3, 3.77, 1.48, 5.5), at(-20, 0.3, 4, 1.3, 5.5)];
+  return [at(-0.4, 0.4, 2.3, 0.7, 3.2), at(0.5, 2.48, 2.7, 5.2, 0.75)];
 }
-function sellGoods(w2, a, k, n3) {
-  if (a.team !== CRIME) return;
-  const vi = w2.m.villages.findIndex((v2) => dist2(v2.buyer.x, v2.buyer.z, a.mv.x, a.mv.z) < 7);
-  if (vi < 0) return;
-  const s = w2.villages[vi], v = w2.m.villages[vi];
-  let sum = 0, sold = 0;
-  if (k === "usb") {
-    for (let i = 0; i < a.inv.length; i++) {
-      const q = a.inv[i];
-      if (q?.k === "usb" && q.d) {
-        sum += usbPrice(w2, vi, q.d);
-        a.inv[i] = null;
-        sold++;
-      }
-    }
-  } else {
-    n3 = Math.min(Math.floor(n3), count(a.inv, k));
-    if (n3 <= 0) return;
-    const o2 = s.order;
-    const bonus = o2 && o2.k === k && n3 >= o2.n;
-    for (let i = 0; i < n3; i++) {
-      const p = unitPrice(w2, vi, k) * (bonus && i < o2.n ? 1 + o2.bonus : 1);
-      if (p <= 0) break;
-      sum += p;
-      sold++;
-      s.dem[k] = Math.max(0.35, (s.dem[k] ?? 1) - (ITEMS[k]?.v ?? 500) / 26e3);
-    }
-    take(a.inv, k, sold);
-    if (bonus) {
-      w2.toast(a, `Best\xE4llningen levererad! +${Math.round(o2.bonus * 100)} %`, "good");
-      s.order = null;
-      s.orderT = w2.t + 160 + w2.rng.next() * 160;
-      s.rep += 1;
+var Transports = class {
+  constructor(m, col) {
+    this.m = m;
+    this.col = col;
+  }
+  m;
+  col;
+  on = /* @__PURE__ */ new Map();
+  /** Ställer dit eller tar bort transporten ur kollisionsvärlden. */
+  set(i, here2) {
+    const o2 = this.on.get(i);
+    if (here2 && !o2) this.on.set(i, transportShapes(this.m, this.m.extracts[i]).map((s) => this.col.add(s)));
+    else if (!here2 && o2) {
+      for (const s of o2) this.col.remove(s);
+      this.on.delete(i);
     }
   }
-  if (sum <= 0) return;
-  sum = Math.round(sum);
-  w2.giveOrDrop(a, "dirty", sum);
-  a.stats.earn += sum;
-  w2.sellRest += sum;
-  if (w2.sellRest >= 3e3) {
-    const p = Math.floor(w2.sellRest / 3e3);
-    w2.sellRest -= p * 3e3;
-    w2.score(CRIME, p, `Aff\xE4rer i ${v.name}`);
-  }
-  s.sold += sum;
-  s.rep = Math.min(10, s.rep + sum / 5e3);
-  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 14);
-  w2.toast(a, `S\xE5lde ${sold} \xD7 ${(ITEMS[k]?.n ?? k).toLowerCase()} f\xF6r ${kr(sum)}`, "money");
-  w2.mark("w", 0);
-  if (w2.rng.chance(0.6 - s.rep * 0.05)) {
-    const at = w2.t + 6 + w2.rng.next() * 12;
-    w2.later.push({ t: at, f: () => {
-      w2.team(COP, `Tips: n\xE5gon s\xE4ljer ${k === "usb" ? "krypto" : "varor"} i ${v.name}`, "cop", "Sambandscentralen");
-      w2.emit({ e: "ping", tm: COP, x: v.x, y: v.y, z: v.z, k: "tip", r: v.r });
-      for (const b of w2.bases) if (b.hot > 0) addEv(w2, b, 2.5, "tips");
-    } });
-  }
-}
-function buyCoins(w2, a, how, n3) {
-  if (a.team !== CRIME) return;
-  const pc = [...w2.deps.values()].find((d) => d.k === "pc" && d.team === a.team && d.p > 0.4 && Math.hypot(d.x - a.mv.x, d.z - a.mv.z) < 4);
-  if (!pc) return;
-  n3 = clamp(n3, 0, w2.coins);
-  if (n3 < 0.01) return;
-  if (how === "usb") {
-    const i = a.inv.findIndex((q2) => q2?.k === "usb" && !q2.d);
-    if (i < 0) {
-      w2.toast(a, "Du beh\xF6ver en tom h\xE5rdvarupl\xE5nbok", "bad");
-      return;
-    }
-    const q = a.inv[i];
-    w2.coins -= n3;
-    const d = Math.round(n3 * 1e3) / 1e3;
-    if (q.n > 1) {
-      q.n--;
-      if (give(a, "usb", 1, d)) {
-        q.n++;
-        w2.coins += n3;
-        w2.toast(a, "Fullt", "bad");
-        return;
-      }
-    } else q.d = d;
-    w2.toast(a, `${n3.toFixed(2)} NORR p\xE5 pl\xE5nboken`, "good");
-    w2.snd("ding", a.mv.x, a.mv.y + 1, a.mv.z, 6);
-    return;
-  }
-  const v = Math.round(n3 * w2.rate * 0.82);
-  w2.coins -= n3;
-  w2.rate = Math.max(480, w2.rate * (1 - Math.min(0.12, v / 26e4)));
-  w2.giveOrDrop(a, "dirty", v);
-  a.stats.earn += v;
-  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 10);
-  w2.toast(a, `S\xE5lde ${n3.toFixed(2)} NORR f\xF6r ${kr(v)}`, "money");
-  const b = w2.bases.find((q) => dist2(q.x, q.z, pc.x, pc.z) < q.r + 8);
-  if (b) {
-    addEv(w2, b, Math.min(14, 1 + v / 2200), "krypto");
-  }
-}
-var GRABS = { register: 1, safe: 1, display: 1, vault: 5, goldrack: 2, crates: 3, evidence: 4 };
-function heistUse(w2, a, i) {
-  if (a.team !== CRIME) return null;
-  const h = w2.m.heists[i], s = w2.heists[i], sh = w2.m.shells.find((q) => q.id === h.shell);
-  if (s.cool > w2.t) return { k: "info", label: h.k === "display" ? "Krossad" : "Tomt", dur: 0 };
-  const left = GRABS[h.k] - s.amt;
-  const sub = GRABS[h.k] > 1 ? `${left} kvar` : void 0;
-  switch (h.k) {
-    case "register":
-      return { k: "hgrab", label: "T\xF6m kassan", dur: 4.5, bad: true };
-    case "display":
-      return { k: "hgrab", label: "Krossa montern", dur: 1.3, bad: true };
-    case "safe":
-      return count(a.inv, "drill") ? { k: "hdrill", label: "Borra kassask\xE5pet", dur: 7, bad: true } : count(a.inv, "pickset") ? { k: "hpick", label: "Dyrka kassask\xE5pet", dur: 13, bad: true } : { k: "info", label: "Kassask\xE5p: kr\xE4ver dyrkset eller borr", dur: 0, bad: true };
-    case "vault": {
-      const d = w2.m.doors.findIndex((q) => q.shell === h.shell && q.lock === "vault");
-      if (d >= 0 && !w2.doors[d].open) return null;
-      return { k: "hgrab", label: "Fyll v\xE4skan", dur: 3.6, bad: true, sub };
-    }
-    case "goldrack": {
-      const d = w2.m.doors.findIndex((q) => q.shell === h.shell && q.lock === "vault");
-      if (d >= 0 && !w2.doors[d].open) return null;
-      return { k: "hgrab", label: "Ta guldtackor", dur: 3, bad: true, sub };
-    }
-    case "crates":
-      return { k: "hgrab", label: "Bryt upp l\xE5dan", dur: 4, bad: true, sub };
-    case "evidence":
-      return w2.evStock > 0 ? { k: "hgrab", label: "Stj\xE4l beslag", dur: 4, bad: true, sub: `${w2.evStock} p i hyllorna` } : { k: "info", label: "Inget beslag h\xE4r \xE4n", dur: 0 };
-  }
-  void sh;
-  return null;
-}
-var ROB_P = { narlivs: 3, mack: 3, lager: 5, guld: 6, klubb: 6, bank: 10 };
-function heistDone(w2, a, i, how) {
-  const h = w2.m.heists[i], s = w2.heists[i], sh = w2.m.shells.find((q) => q.id === h.shell), r = w2.rng;
-  if (s.cool > w2.t) return;
-  const big = sh.kind === "bank" ? 2 : sh.kind === "mack" || sh.kind === "klubb" ? 1.35 : 1;
-  let n3 = 0;
-  if (how === "hpick" && r.chance(0.35)) take(a.inv, "pickset", 1);
-  switch (h.k) {
-    case "register":
-      n3 = Math.round(r.int(1400, 2600) * big);
-      w2.giveOrDrop(a, "dirty", n3);
-      w2.snd("register", h.x, h.y + 1, h.z, 25);
-      break;
-    case "safe":
-      n3 = Math.round((sh.kind === "lager" ? 7e3 : sh.kind === "klubb" ? 11e3 : sh.kind === "guld" ? 9e3 : sh.kind === "bank" ? 9e3 : 4200) * r.range(0.8, 1.25));
-      w2.giveOrDrop(a, "dirty", n3);
-      w2.snd("safeopen", h.x, h.y + 0.6, h.z, 20);
-      if (r.chance(0.4)) w2.giveOrDrop(a, "a357", 6);
-      break;
-    case "display": {
-      const q = r.int(2, 4);
-      w2.giveOrDrop(a, "jewel", q);
-      n3 = q * 1500;
-      w2.snd("glass", h.x, h.y + 1, h.z, 70);
-      w2.fx("glass", h.x, h.y + 1.05, h.z, 50, { hw: 0.9, hh: 0.2, yaw: h.key.length });
-      break;
-    }
-    case "vault":
-      n3 = r.int(6200, 8200);
-      w2.giveOrDrop(a, "dirty", n3);
-      w2.snd("cash", h.x, h.y + 1, h.z, 16);
-      break;
-    case "goldrack":
-      w2.giveOrDrop(a, "gold", 1);
-      n3 = 9e3;
-      w2.snd("clink", h.x, h.y + 1, h.z, 16);
-      break;
-    case "crates": {
-      const q = r.int(2, 3);
-      w2.giveOrDrop(a, "stolen", q);
-      n3 = q * 1200;
-      w2.snd("crate", h.x, h.y + 1, h.z, 24);
-      break;
-    }
-    case "evidence": {
-      const q = Math.min(6, w2.evStock);
-      w2.evStock -= q;
-      w2.giveOrDrop(a, "evid", q);
-      w2.score(COP, -q, "Beslag stulet");
-      n3 = q * 600;
-      break;
-    }
-  }
-  if (h.k !== "evidence" && (w2.robbed.get(sh.id) ?? -1) < w2.t) {
-    w2.robbed.set(sh.id, w2.t + 300);
-    w2.score(CRIME, ROB_P[sh.kind] ?? 3, `R\xE5n: ${nice(sh.name)}`);
-  }
-  a.stats.heist += n3;
-  a.stats.earn += n3;
-  s.amt++;
-  s.by = a.id;
-  if (s.amt >= GRABS[h.k]) {
-    s.amt = 0;
-    s.st = 1;
-    s.cool = w2.t + (sh.kind === "bank" ? 760 : sh.kind === "guld" ? 560 : h.k === "evidence" ? 60 : 380) + r.next() * 60;
-    if (h.k === "vault") w2.score(CRIME, 5, "Bankvalvet t\xF6mt");
-  }
-  w2.mark("h", i);
-  startAlarm(w2, h.shell, a, "r\xE5n");
-  w2.crime(a, sh.kind === "bank" || sh.kind === "polis" ? 4 : sh.kind === "narlivs" ? 2 : 3, "r\xE5n");
-}
-function startAlarm(w2, shell, a, what) {
-  const sh = w2.m.shells.find((q) => q.id === shell);
-  if (!sh || sh.kind === "handel" || sh.kind === "gomstalle" || sh.kind === "skrot") return;
-  const o2 = w2.alarms.get(shell);
-  if (o2 && o2.t > w2.t) {
-    o2.t = Math.max(o2.t, w2.t + 40);
-    return;
-  }
-  const j = w2.jam.find((q) => dist2(q.x, q.z, sh.x, sh.z) < 45);
-  const delay = j ? j.t - w2.t : sh.kind === "narlivs" || sh.kind === "mack" ? 9 : sh.kind === "bank" ? 4 : 6;
-  w2.alarms.set(shell, { shell, t: w2.t + 90 + delay, jam: w2.t + delay, told: false });
-  void a;
-  void what;
-}
-function spawnTruckLoot(w2, x, y, z) {
-  for (let i = 0; i < 3; i++) w2.dropBag([mk("dirty", w2.rng.int(13500, 17500)), i === 0 ? mk("gold", 1) : null], x + (w2.rng.next() - 0.5) * 2.6, y, z + (w2.rng.next() - 0.5) * 2.6 + i * 1.2, CIV);
-}
-function callExtract(w2, a, i) {
-  const e = w2.ext[i], q = w2.m.extracts[i];
-  if (e.st !== "idle") return;
-  if (w2.ext.some((o2) => o2.st === "called" || o2.st === "here")) {
-    w2.toast(a, "En annan transport \xE4r redan p\xE5 v\xE4g", "bad");
-    return;
-  }
-  e.st = "called";
-  e.t = 45;
-  e.by = a.id;
-  e.sum = 0;
-  w2.mark("x", i);
-  w2.team(CRIME, `${q.name} \xE4r p\xE5 v\xE4g. 45 sekunder kvar.`, "crime", "Kontakten");
-  w2.later.push({ t: w2.t + 25, f: () => {
-    w2.team(COP, `Radiotrafik tyder p\xE5 en \xF6verl\xE4mning vid ${q.kind === "boat" ? "kajen" : q.kind === "train" ? "j\xE4rnv\xE4gen i norr" : "f\xE4ltet i \xF6ster"}`, "cop", "Sambandscentralen");
-    w2.emit({ e: "ping", tm: COP, x: q.x, y: q.y, z: q.z, k: "tip", r: 70 });
-  } });
-}
-var EXPORT = { pack: 0.8, weed: 0.7, moon: 0.75, jewel: 0.85, gold: 0.95, stolen: 0.8, evid: 0, gpu: 0.3 };
-var CHANGE = 1e3;
-function depositExtract(w2, a, i) {
-  const e = w2.ext[i], q = w2.m.extracts[i];
-  if (e.st !== "here" || a.team !== CRIME) return;
-  let sum = 0, change = CHANGE;
-  const all = [a.inv];
-  for (const c of w2.cars.values()) if (c.cont && !CARS_COP.has(c.k) && dist2(c.x, c.z, q.x, q.z) < q.r + 9) {
-    const t = w2.conts.get(c.cont);
-    if (t) all.push(t.s);
-  }
-  for (const s of all) for (let j = 0; j < s.length; j++) {
-    const o2 = s[j];
-    if (!o2) continue;
-    if (o2.k === "dirty") {
-      const keep = s === a.inv ? Math.min(change, o2.n) : 0;
-      change -= keep;
-      sum += o2.n - keep;
-      if (keep) o2.n = keep;
-      else s[j] = null;
-    } else if (o2.k === "usb" && o2.d) {
-      sum += o2.d * w2.rate * 0.85;
-      s[j] = null;
-    } else if (o2.k === "evid") {
-      sum += o2.n * 700;
-      s[j] = null;
-    } else if (EXPORT[o2.k]) {
-      sum += o2.n * (ITEMS[o2.k].v ?? 0) * EXPORT[o2.k];
-      s[j] = null;
-    }
-  }
-  sum = Math.round(sum);
-  if (sum <= 0) {
-    w2.toast(a, "Du har inget att lasta", "bad");
-    return;
-  }
-  e.sum += sum;
-  w2.match.washed += sum;
-  w2.washRest += sum;
-  const p = Math.floor(w2.washRest / 1e3);
-  w2.washRest -= p * 1e3;
-  w2.score(CRIME, p, `Tv\xE4ttade ${kr(sum)}`);
-  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 30);
-  w2.snd("ding", a.mv.x, a.mv.y + 1, a.mv.z, 30);
-  w2.team(CRIME, `${kr(sum)} \xE4r tv\xE4ttade och s\xE4kra`, "money");
-  w2.mark("x", i);
-}
-var CARS_COP = /* @__PURE__ */ new Set(["police", "policevan", "armored"]);
-function stepEcon(w2, dt) {
-  if (w2.later.length) {
-    const l = w2.later.filter((q) => q.t <= w2.t);
-    if (l.length) {
-      w2.later = w2.later.filter((q) => q.t > w2.t);
-      for (const q of l) q.f();
-    }
-  }
-  if (w2.tick % 30 !== 13) return;
-  dt = 1;
-  w2.villages.forEach((s, i) => {
-    const v = w2.m.villages[i];
-    for (const k in s.dem) s.dem[k] = Math.min(1, s.dem[k] + dt / 300);
-    if (s.order) {
-      s.order.t -= dt;
-      if (s.order.t <= 0) {
-        s.order = null;
-        s.orderT = w2.t + 120 + w2.rng.next() * 150;
-        w2.mark("w", 0);
-      }
-    } else if (w2.t > s.orderT) {
-      const ks = Object.keys(DEMAND[v.key]).filter((k2) => ["pack", "weed", "moon", "jewel", "stolen"].includes(k2));
-      const k = w2.rng.pick(ks);
-      const n3 = k === "moon" ? w2.rng.int(4, 10) : k === "jewel" || k === "stolen" ? w2.rng.int(2, 5) : w2.rng.int(12, 40);
-      s.order = { k, n: n3, bonus: w2.rng.int(3, 6) / 10, t: 300 };
-      s.orderT = 1e9;
-      w2.team(CRIME, `${v.name} vill ha ${n3} \xD7 ${ITEMS[k].n.toLowerCase()}. Betalar ${Math.round(s.order.bonus * 100)} % extra.`, "money", v.name);
-      w2.mark("w", 0);
-    }
-    if (s.rep >= 1.5 && w2.t > s.warn) {
-      for (const c of w2.players(COP)) if (dist2(c.mv.x, c.mv.z, v.x, v.z) < v.r + 45 && w2.players(CRIME).some((a) => dist2(a.mv.x, a.mv.z, v.x, v.z) < v.r + 70)) {
-        s.warn = w2.t + 60;
-        w2.team(CRIME, `Polis p\xE5 v\xE4g mot ${v.name}!`, "bad", "Spejaren");
-        w2.emit({ e: "ping", tm: CRIME, x: c.mv.x, y: c.mv.y, z: c.mv.z, k: "enemy" });
-        break;
-      }
-    }
-  });
-  w2.ext.forEach((e, i) => {
-    if (e.st === "idle") return;
-    e.t -= dt;
-    const q = w2.m.extracts[i];
-    if (e.st === "called" && e.t <= 0) {
-      e.st = "here";
-      e.t = 55;
-      w2.trans.set(i, true);
-      w2.snd("horn_" + q.kind, q.x, q.y + 2, q.z, 260);
-      w2.team(CRIME, `${q.name} \xE4r h\xE4r! Lasta inom ${e.t} sekunder.`, "good", "Kontakten");
-      w2.team(COP, `${q.name} har synts p\xE5 plats!`, "cop", "Sambandscentralen");
-      w2.emit({ e: "ping", tm: COP, x: q.x, y: q.y, z: q.z, k: "tip", r: 20 });
-      w2.mark("x", i);
-    } else if (e.st === "here" && e.t <= 0) {
-      e.st = "cool";
-      e.t = 75;
-      w2.trans.set(i, false);
-      w2.snd("horn_" + q.kind, q.x, q.y + 2, q.z, 260);
-      w2.mark("x", i);
-    } else if (e.st === "cool" && e.t <= 0) {
-      e.st = "idle";
-      w2.mark("x", i);
-    } else if (Math.floor(e.t) % 5 === 0) w2.mark("x", i);
-  });
-  for (const [id, al] of w2.alarms) {
-    const sh = w2.m.shells.find((s) => s.id === id);
-    if (!al.told && w2.t >= al.jam) {
-      al.told = true;
-      w2.mark("a", id);
-      w2.team(COP, `Larm: ${nice(sh.name)}`, "bad", "Larmcentralen");
-      w2.emit({ e: "ping", tm: COP, x: sh.x, y: sh.y, z: sh.z, k: "alarm" });
-      w2.snd("alarmstart", sh.x, sh.y + 3, sh.z, 120);
-    }
-    if (w2.t > al.t) {
-      w2.alarms.delete(id);
-      w2.mark("a", id);
-    }
-  }
-  w2.heists.forEach((h, i) => {
-    if (h.st && w2.t > h.cool) {
-      h.st = 0;
-      h.amt = 0;
-      w2.mark("h", i);
-      const q = w2.m.heists[i];
-      if (q.k === "vault") w2.doors.forEach((d, j) => {
-        if (w2.m.doors[j].shell === q.shell && w2.m.doors[j].lock === "vault") {
-          d.lock = true;
-          d.hp = 2e3;
-          w2.setDoor(j, false);
-        }
-      });
-    }
-  });
-  w2.doors.forEach((d, j) => {
-    const q = w2.m.doors[j];
-    if (!d.open && !d.lock && ["locked", "police", "cell"].includes(q.lock) && w2.tick % 1800 < 30 && !w2.actorNear(q.x, q.z, 12)) d.lock = true;
-  });
-  w2.van.t -= dt;
-  if (w2.van.st === 0 && w2.van.t <= 0) {
-    spawnVan(w2);
-    if (w2.van.st === 1) {
-      w2.team(CRIME, "En v\xE4rdetransport har k\xF6rt in i stan. 50 000 kr ombord.", "money", "Kontakten");
-      w2.team(COP, "V\xE4rdetransport i stan. Eskortera den till hamnen.", "cop", "Sambandscentralen");
-    }
-  } else if (w2.van.st > 0 && !w2.cars.has(w2.van.car)) {
-    w2.van = { car: 0, t: 460, st: 0 };
-    w2.mark("w", 0);
-  } else if (w2.van.st === 2 && w2.van.t <= 0) {
-    const c = w2.cars.get(w2.van.car);
-    if (c) w2.removeCar(c);
-  }
-  for (const [id, t] of w2.atms) if (w2.t > t) {
-    w2.atms.delete(id);
-    w2.mark("m", id);
-  }
-  for (const b of w2.players(CRIME)) if (b.car && w2.night) {
-    const c = w2.cars.get(b.car);
-    if (c && !c.lights && b.seat === 0) {
-      c.lights = true;
-      w2.mark("V", c.id);
-    }
-  }
-  void fwdX;
-  void fwdZ;
-}
+};
+
+// src/shared/data/emotes.ts
+var SITTER = 13;
+var PRATAR = 14;
 
 // src/shared/sim/dronare.ts
 var DRON_R = 0.28;
@@ -11218,7 +10446,7 @@ var KON = 0.8;
 var STOR_R = 40;
 var LIGGER = 240;
 var N = { x: 0, z: 0 };
-var D3 = { x: 0, y: 0, z: 0 };
+var D2 = { x: 0, y: 0, z: 0 };
 function stepDron(d, mx, mz, upp3, yaw, pitch, fart, col, dt = TICK) {
   const l = Math.sqrt(mx * mx + mz * mz);
   if (l > 1) {
@@ -11440,14 +10668,14 @@ var kyld = (w2, q) => {
 };
 function ser2(w2, d, x, y, z, max, genom2 = false, ig = 0) {
   const dx = x - d.x, dy = y - d.y, dz = z - d.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  if (l > max || l < 0.1 || (dx * D3.x + dy * D3.y + dz * D3.z) / l < KON) return 0;
+  if (l > max || l < 0.1 || (dx * D2.x + dy * D2.y + dz * D2.z) / l < KON) return 0;
   if (genom2) return l;
   if (w2.smokes.length && w2.smokeBetween(d.x, d.y, d.z, x, y, z)) return 0;
   return w2.col.los(d.x, d.y - 0.1, d.z, x, y, z, F_SIGHT, ig) ? l : 0;
 }
 var misstankt = (w2, p) => p.wanted > 0 || p.mask || w2.armed(p) || w2.bases.some((b) => b.ev >= 8 && dist2(b.x, b.z, p.mv.x, p.mv.z) < b.r + 6);
 function spana(w2, d) {
-  dirFrom(d.yaw, d.pitch, D3);
+  dirFrom(d.yaw, d.pitch, D2);
   const dag = w2.sun() > 0.1;
   d.fynd = [];
   d.ev = -1;
@@ -11493,11 +10721,11 @@ function spana(w2, d) {
 function hetaPunkter(w2, d) {
   const o2 = [], r = (n3) => Math.round(n3 * 10) / 10;
   if (!d.varm) return o2;
-  dirFrom(d.yaw, d.pitch, D3);
+  dirFrom(d.yaw, d.pitch, D2);
   for (const q of w2.deps.values()) {
     if (!varmt(q) || dist2(q.x, q.z, d.x, d.z) > DRON_VARM) continue;
     const l = Math.hypot(q.x - d.x, q.y - d.y, q.z - d.z);
-    if (l > (kyld(w2, q) ? DRON_KYLD : DRON_VARM) || l > 6 && ((q.x - d.x) * D3.x + (q.y - d.y) * D3.y + (q.z - d.z) * D3.z) / l < 0.3) continue;
+    if (l > (kyld(w2, q) ? DRON_KYLD : DRON_VARM) || l > 6 && ((q.x - d.x) * D2.x + (q.y - d.y) * D2.y + (q.z - d.z) * D2.z) / l < 0.3) continue;
     o2.push([r(q.x), r(q.y + (q.k === "growlamp" ? -0.1 : 0.5)), r(q.z), q.k === "dryer" ? 0.5 : q.k === "growlamp" ? 0.8 : 1]);
     if (o2.length > 47) break;
   }
@@ -11621,2337 +10849,6 @@ function laddaDronare(w2) {
   }
 }
 
-// src/shared/sim/uses.ts
-var D4 = { x: 0, y: 0, z: 0 };
-var tool = (a, k) => count(a.inv, k) > 0;
-var LETA = "Leta igenom bokhyllan";
-function findUse(w2, a, want) {
-  if (a.st !== OK || a.stun > 0 || a.hands || a.dr) return null;
-  const me = a.mv;
-  if (a.car) return null;
-  if (a.sits) return want && want.k !== "sitt" ? null : { k: "sitt", id: a.sits.id, label: "Res dig", dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w2, a) };
-  const e = w2.eye(a);
-  dirFrom(a.ay, a.ap, D4);
-  let best = null;
-  const crime = a.team === CRIME, cop = a.team === COP;
-  const add = (k, id, label, dur, x, y, z, r = 2.6, wide = 0.75, o2 = {}) => {
-    const px = x - e.x, py = y - e.y, pz = z - e.z, d = Math.hypot(px, pz);
-    if (d > r || Math.abs(y - me.y - 1) > 2.1) return;
-    if (want) {
-      if (k === want.k && (want.id < 0 || id === want.id) && (!best || d < best.q)) best = { k, id, label, dur, q: d, x, y, z, ...o2 };
-      return;
-    }
-    const t = Math.max(0, px * D4.x + py * D4.y + pz * D4.z);
-    const miss = Math.hypot(e.x + D4.x * t - x, e.y + D4.y * t - y, e.z + D4.z * t - z);
-    if (miss > wide + (d < 1 ? 0.5 : 0)) return;
-    const q = miss + d * 0.16;
-    if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o2 };
-  };
-  const sits = (id, s) => {
-    if (Math.abs(s.x - me.x) > 2.3 || Math.abs(s.z - me.z) > 2.3 || Math.abs(s.y - me.y) > 0.9 || w2.sitsTagen(s.x, s.z, s.y, a)) return;
-    const fl = Math.hypot(D4.x, D4.z);
-    add("sitt", id, "S\xE4tt dig", 0, s.x, clamp(e.y + (fl > 0.05 ? D4.y / fl : -9) * Math.hypot(s.x - e.x, s.z - e.z), s.y + 0.35, s.y + 1.15), s.z, 2, 0.42);
-  };
-  const vaska = (c) => {
-    if (Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) return;
-    if (nItems(c.s) === 1) {
-      const q = c.s.find((s) => s);
-      add("grab", c.id, `Plocka upp ${itemName(q.k).toLowerCase()}${q.n > 1 ? ` \xD7 ${q.n}` : ""}`, 0, c.x, c.y + 0.2, c.z, 2.6, 0.7);
-    } else add("open", c.id, c.ev ? "Beslagsv\xE4ska" : "V\xE4ska", 0, c.x, c.y + 0.2, c.z, 2.6, 0.7);
-  };
-  for (const b of w2.actors.values()) {
-    if (b === a || b.gone || b.st === JAIL || Math.abs(b.mv.x - me.x) > 4 || Math.abs(b.mv.z - me.z) > 4) continue;
-    const y = b.mv.y + (b.st === DOWN || b.st === DEAD ? 0.35 : 1.2), p = b.mv;
-    if (b.kind === "pl") {
-      if (b.car) continue;
-      if (b.team === a.team && b.st === DOWN) add("revive", b.id, `Hj\xE4lp upp ${b.name}`, 4, p.x, y, p.z, 2.4, 1.1);
-      else if (cop && b.team === CRIME && (b.st === DOWN || b.stun > 0 || b.hands)) add("cuff", b.id, `Grip ${b.name}`, b.st === DOWN ? 2 : 1.6, p.x, y, p.z, 2.4, 1.2);
-      else if (crime && b.team === COP && b.st === DOWN) add("strip", b.id, "Ta polisens utrustning", 3, p.x, y, p.z, 2.3, 1);
-      continue;
-    }
-    if (b.st !== OK) continue;
-    if (b.kind === "dealer" && crime) add("shop", b.id, "Handla med Rostig", 0, p.x, y, p.z, 3.4, 1);
-    else if (b.kind === "buyer") {
-      if (crime) add("trade", b.id, "Handla med byn", 0, p.x, y, p.z, 3.6, 1.1);
-      else add("ask", b.id, "Fr\xE5ga ut", 2.5, p.x, y, p.z, 3.4, 1);
-    } else if (b.kind === "desk" && cop) add("desk", b.id, "L\xE4gesrapport", 0, p.x, y, p.z, 3, 0.9);
-    else if (b.kind === "bartender") add("beer", b.id, "K\xF6p en l\xE4tt\xF6l, 60 kr", 0, p.x, y, p.z, 2.9, 0.9);
-    else if (b.kind === "ped" || b.kind === "dancer" || b.kind === "seller") {
-      const s = b.kind === "seller" && !b.npc?.mood && !w2.armed(a) ? SNACK[b.key] : void 0;
-      if (s) add("snack", b.id, `K\xF6p ${s.n}, ${s.p} kr`, 0, p.x, y, p.z, 3.3, 1);
-      else if (cop) add("ask", b.id, "Fr\xE5ga ut vittne", 2, p.x, y, p.z, 2.6, 0.8);
-      else if (crime && b.npc && b.npc.robbed < w2.t && (w2.armed(a) || heldK(a) === "knife" || heldK(a) === "bat")) add("mug", b.id, "R\xE5na", 2.5, p.x, y, p.z, 2.6, 0.8, { bad: true });
-    }
-  }
-  const under = me.tn ? w2.col.gangar.find((g) => g.id === me.tn) : void 0;
-  if (me.tn) {
-    if (under) {
-      gangUse(w2, a, add);
-      for (const c of w2.conts.values()) if (c.k === "bag" && under.inne(c.x, c.y + 0.2, c.z)) vaska(c);
-    }
-    return best;
-  }
-  w2.m.doors.forEach((q, i) => {
-    if (Math.abs(q.x - me.x) > 4.5 || Math.abs(q.z - me.z) > 4.5) return;
-    const d = w2.doors[i], y = q.y + 1.15, W = Math.max(0.85, q.w * 0.5);
-    if (d.open) {
-      if (q.look !== "vault") add("door", i, "St\xE4ng", 0, q.x, y, q.z, 2.6, W);
-      return;
-    }
-    if (!d.lock || cop && q.lock !== "vault") {
-      if (q.lock === "cell" && cop && [...w2.actors.values()].some((b) => b.st === JAIL)) return;
-      add("door", i, q.lock === "staff" && crime ? "\xD6ppna (personal)" : "\xD6ppna", 0, q.x, y, q.z, 2.9, W + 0.2);
-      return;
-    }
-    if (!crime) return;
-    if (q.lock === "vault") {
-      if (tool(a, "drill")) add("drill", i, "Borra upp valvet", 34, q.x, y, q.z, 3, 1.4, { bad: true, arg: 1 });
-      else add("info", i, "Valv: kr\xE4ver borrmaskin eller spr\xE4ngdeg", 0, q.x, y, q.z, 3, 1.4, { bad: true });
-      return;
-    }
-    const j = q.lock === "cell" && [...w2.actors.values()].some((b) => b.st === JAIL && b.team === CRIME && dist2(b.mv.x, b.mv.z, q.x, q.z) < 8);
-    if (tool(a, "pickset")) add("pick", i, j ? "Bryt ut din kompis" : "Dyrka upp", q.lock === "cell" ? 7 : q.lock === "police" ? 9 : 5, q.x, y, q.z, 2.7, W + 0.2, { bad: true });
-    else add("info", i, "L\xE5st. Kr\xE4ver dyrkset.", 0, q.x, y, q.z, 2.7, W + 0.2, { bad: true });
-  });
-  for (const d of w2.deps.values()) {
-    if (Math.abs(d.x - me.x) > 4 || Math.abs(d.z - me.z) > 4) continue;
-    const f = DEPLOY[d.k], own3 = d.team === a.team;
-    const y = f.at === "ceil" ? d.y - f.h / 2 : f.at === "wall" ? d.y : d.y + Math.min(1.1, f.h * 0.6);
-    for (let i = egnaSitsar(d.k) - 1; i >= 0; i--) {
-      const s = egenSits(d, i);
-      sits(egetId(d.id, i), s);
-    }
-    if (f.use === "door") {
-      const L = f.at === "lucka", dy = L ? d.y + 0.06 : d.y + 1.1;
-      if (own3) {
-        add("dep", d.id, (d.on ? "St\xE4ng" : "\xD6ppna") + (L ? " luckan" : ""), 0, d.x, dy, d.z, 2.9, L ? me.lad > 0 && !d.on ? 2.8 : 0.85 : f.w * 0.55 + 0.3);
-        if (L && d.on) add("dep", d.id, "St\xE4ng luckan", 0, d.x + Math.sin(d.yaw) * 0.54, d.y + 0.6, d.z + Math.cos(d.yaw) * 0.54, 2.9, 0.6);
-      } else if (cop && !d.on && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + (f.link ? 28 : 14))) {
-        if (d.k === "lonn") add("leta", d.id, LETA, 3, d.x, dy, d.z, 2.7, 0.8);
-        else add("info", d.id, `Sl\xE5 in ${f.link ? "grinden" : L ? "luckan" : "d\xF6rren"} med murbr\xE4cka, skott eller spr\xE4ngdeg`, 0, d.x, dy, d.z, 2.6, f.link ? 2 : 0.9, { bad: true });
-      }
-      continue;
-    }
-    if (f.use === "tunnel") {
-      luckUse(w2, a, d, add);
-      continue;
-    }
-    if (d.k === "rug" && cop && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) add("matta", d.id, "Titta under mattan", 1.5, d.x, d.y + 0.1, d.z, 2.6, 0.9);
-    if (own3) {
-      const wd = Math.max(0.5, f.w * 0.45);
-      if (f.use === "store") add("open", d.id, f.n, 0, d.x, y, d.z, 2.7, wd);
-      else if (f.use === "plant") plantUse(w2, a, d, add);
-      else if (f.use === "tank") add("info", d.id, `Vatten: ${Math.floor(d.wtr)} liter`, 0, d.x, y, d.z, 2.4, 0.7);
-      else if (f.use === "pc") add("pc", d.id, d.p > 0.4 ? "Anv\xE4nd datorn" : "Datorn saknar str\xF6m", 0, d.x, y, d.z, 2.5, 0.8);
-      else if (f.use === "switch") add("toggle", d.id, d.on ? "Sl\xE5 av" : "Sl\xE5 p\xE5", 0, d.x, y, d.z, 2.5, 0.5);
-      else if (f.use === "bed") add("bed", d.id, a.bed === d.id ? "Du vaknar h\xE4r" : "G\xF6r till din s\xE4ng", 0, d.x, y, d.z, 2.3, 0.8);
-      else if (f.use === "bench") add("bench", d.id, "Tillverka", 0, d.x, y, d.z, 2.7, 1);
-      else if (f.use === "text") add("text", d.id, "Skriv p\xE5 skylten", 0, d.x, y, d.z, 3, 0.8);
-      else if (f.use === "sensor") add("vakt", d.id, "St\xE4ll om vakten", 0, d.x, y, d.z, 2.5, 0.4, { sub: `Nu: ${VAKT[d.v ?? 0].toLowerCase()}` });
-      else if (f.use === "dorrm") add("oppnare", d.id, "St\xE4ll om d\xF6rr\xF6ppnaren", 0, d.x, d.y, d.z, 2.9, 0.4, { sub: d.p > 0.4 ? `Nu: ${OPPNARE[d.v ?? 0].toLowerCase()}` : "Saknar str\xF6m" });
-      else if (f.use === "panik") add("panik", d.id, d.v ? "S\xE4tt p\xE5 allt igen" : "PANIK! Sl\xE4ck och st\xE4ng allt", 0, d.x, y, d.z, 2.7, 0.45, { bad: !d.v });
-      else if (f.use === "vapen") vapenUse(a, d, add);
-      else if (f.use === "klad") add("klad", d.id, "Byt kl\xE4der", 0, d.x, y, d.z, 2.7, 0.7, kladHint(w2, a, { pris: 0, x: d.x, z: d.z }));
-      else if (f.el && d.k !== "cam") add("toggle", d.id, d.on ? "Sl\xE5 av" : "Sl\xE5 p\xE5", 0, d.x, y, d.z, 2.4, 0.45);
-    } else if (cop && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) {
-      const h = (d.pl ? d.pl.some((p) => p) : false) || d.s && nItems(d.s) > 0 || f.hot && d.k !== "planter";
-      if (h || d.k === "shelf") add(h ? "seize" : "leta", d.id, d.pl ? "Beslagta odlingen" : d.k === "shelf" ? LETA : `Genoms\xF6k ${f.n.toLowerCase()}`, d.k === "safebox" ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5));
-    } else if (crime && f.cop && !own3) add("info", d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
-  }
-  for (const q of w2.dron.values()) if (q.st === 3) add("dron", q.id, q.own === a.id ? "Ta upp din dr\xF6nare" : q.team === a.team ? "Ta upp dr\xF6naren" : "Ta dr\xF6naren", 0.7, q.x, q.y + 0.1, q.z, 2.6, 0.7);
-  for (const c of w2.conts.values()) {
-    if (c.k === "trunk" || Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) continue;
-    if (c.k === "bag") {
-      vaska(c);
-      continue;
-    }
-    if (c.k === "loot" && nItems(c.s) === 0) continue;
-    add("open", c.id, LOOT[c.lk ?? "crate"] ?? "L\xE5da", 0, c.x, c.y + 0.5, c.z, 2.6, 0.7);
-  }
-  for (const c of w2.cars.values()) {
-    const dx = c.x - me.x, dz = c.z - me.z;
-    if (dx * dx + dz * dz > 25 || c.hp <= 0) continue;
-    const d = CARS[c.k];
-    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
-    const vel = Math.hypot(c.vx, c.vz);
-    if (vel > 4) continue;
-    const b = -(dx * fx + dz * fz), s = -(dx * -fz + dz * fx);
-    const back = b < -d.hl * 0.72 && Math.abs(s) < d.hw + 0.5;
-    if (back && d.trunk && !d.two) {
-      const own3 = c.team === CIV_ || c.team === a.team || !c.lock;
-      add(own3 ? "open" : "info", c.cont, d.n === "Pickup" || c.k === "epa" ? "Flaket" : "Bagageutrymmet", 0, c.x - fx * d.hl, c.y + 0.9, c.z - fz * d.hl, 2.6, d.hw + 0.4);
-      if (c.k !== "armored") continue;
-    }
-    if (c.k === "armored") {
-      if (crime && back) {
-        if (w2.van.st === 1) {
-          if (tool(a, "drill")) add("van", c.id, "Borra upp bakd\xF6rren", 18, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true });
-          else add("info", c.id, "Kr\xE4ver borrmaskin eller spr\xE4ngdeg", 0, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true });
-        }
-      }
-      continue;
-    }
-    if (cop && c.seats.some((q) => {
-      const o2 = w2.actors.get(q);
-      return o2 && o2.team === CRIME && vel < 1.8;
-    })) {
-      const o2 = w2.actors.get(c.seats.find((q) => w2.actors.get(q)?.team === CRIME));
-      add("drag", o2.id, `Dra ut ${o2.name}`, 1.7, c.x - fz * s * 0.5, c.y + 0.9, c.z + fx * s * 0.5, 3, 1.6);
-      continue;
-    }
-    const side = clamp(s, -d.hw, d.hw), bb = clamp(b, -d.hl * 0.6, d.hl * 0.6);
-    const X = c.x + fx * bb - fz * side, Z = c.z + fz * bb + fx * side;
-    if (c.lock && !(cop && c.team === COP)) {
-      if (crime || cop) {
-        if (tool(a, "pickset")) add("carpick", c.id, "Dyrka upp bilen", 4, X, c.y + 0.8, Z, 2.4, 1, { bad: true });
-        else add("info", c.id, "L\xE5st bil. Kr\xE4ver dyrkset.", 0, X, c.y + 0.8, Z, 2.4, 1, { bad: true });
-      }
-      continue;
-    }
-    const st2 = b > d.hl * 0.1 || d.two || c.seats.length < 3 ? s < 0 || d.two ? 0 : 1 : s < 0 ? 2 : 3;
-    const free = !c.seats[0] ? 0 : c.seats[st2] ? c.seats.indexOf(0) : st2;
-    if (free >= 0) {
-      const dr = free === 0;
-      add("car", c.id, dr ? c.team === COP && crime ? "Stj\xE4l polisbilen" : "K\xF6r" : "\xC5k med", 0, X, c.y + 0.8, Z, 2.4, 1, { arg: free });
-    }
-  }
-  w2.m.heists.forEach((h, i) => {
-    if (Math.abs(h.x - me.x) > 4 || Math.abs(h.z - me.z) > 4) return;
-    const u = heistUse(w2, a, i);
-    if (u) add(u.k, i, u.label, u.dur, h.x, h.y + (h.k === "safe" ? 0.6 : 1), h.z, h.r + 1.1, 1, { bad: u.bad, sub: [u.sub, u.dur && !a.mask ? "Utan mask k\xE4nner folk igen dig" : ""].filter(Boolean).join(" \xB7 ") || void 0 });
-  });
-  w2.m.extracts.forEach((q, i) => {
-    if (dist2(q.x, q.z, me.x, me.z) > q.r + 1.5) return;
-    const s = w2.ext[i];
-    if (crime) {
-      if (s.st === "idle") add("call", i, `Ring in ${q.name.toLowerCase()}`, 2, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
-      else if (s.st === "here") add("load", i, `Lasta p\xE5 ${q.name.toLowerCase()}`, 2.2, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
-      else add("info", i, s.st === "called" ? `${q.name} kommer om ${Math.ceil(s.t)} s` : `${q.name} \xE4r tillbaka om ${Math.ceil(s.t)} s`, 0, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
-    }
-  });
-  const hq = w2.m.hq;
-  if (cop) {
-    add("armory", 0, "Vapenf\xF6rr\xE5det", 0, hq.armory.x, hq.armory.y + 1.1, hq.armory.z, 3, 1.3);
-    if (count(a.inv, "evid") > 0) add("evid", 0, `L\xE4mna in beslag (${count(a.inv, "evid")} p)`, 1.2, hq.evidence.x, hq.evidence.y + 1, hq.evidence.z, 3.6, 2);
-    add("board", 0, "Spaningstavlan", 0, hq.board.x, hq.board.y + 1.5, hq.board.z, 3.2, 1.6);
-  }
-  for (const q of w2.m.klad) if (q.t === a.team) add("klad", 0, q.pris ? `K\xF6p nya kl\xE4der, ${q.pris} kr` : cop ? "Byt uniform" : "Byt kl\xE4der", 0, q.x, q.y + 1.2, q.z, 2.9, q.v + 0.3, kladHint(w2, a, q));
-  if (crime) {
-    const h = w2.m.hideout;
-    add("bench", 0, "Tillverka", 0, h.bench.x, h.bench.y + 0.9, h.bench.z, 2.8, 1);
-    add("hstash", 0, "G\xF6mst\xE4llets l\xE5da", 0, h.stash.x, h.stash.y + 0.5, h.stash.z, 2.8, 0.9);
-  }
-  for (const c of w2.calls) if (cop && dist2(c.x, c.z, me.x, me.z) < 4.5) add("job", c.id, CALLS[c.k] ?? "Ta hand om det", 3, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
-  for (const p of w2.m.props) {
-    if (Math.abs(p.x - me.x) > 3 || Math.abs(p.z - me.z) > 3) continue;
-    if (p.t === "pump") add("fuel", p.id, "Tanka 10 liter, 120 kr", 1, p.x, p.y + 1, p.z, 2.6, 0.8);
-    else if (p.t === "vending") add("soda", p.id, "Energidryck, 40 kr", 0, p.x, p.y + 1, p.z, 2.4, 0.7);
-  }
-  sitsar(w2.m).forEach((s, i) => sits(i, s));
-  return best;
-}
-var vila = (w2, a) => a.wanted > 0 ? a.sits.id < 0 ? "" : a.mask ? "Ta av masken s\xE5 sm\xE4lter du in" : a.seenT < 2 ? "Polisen ser dig!" : "Du sm\xE4lter in bland folket" : a.hp < 100 ? a.hurtT > 5 ? "Du vilar och l\xE4ker" : "" : "";
-var CIV_ = 0;
-var LOOT = { trash: "Sopcontainer", crate: "Tr\xE4l\xE5da", tool: "Verktygsl\xE5da", weapon: "Vapenl\xE5da", tech: "Tekniksk\xE5p" };
-var CALLS = { theft: "Ta fast snattaren", fight: "Avbryt br\xE5ket", elk: "Mota bort \xE4lgen", drunk: "Hj\xE4lp den berusade", park: "Skriv b\xF6ter", noise: "Kontrollera st\xF6rningen" };
-var plantPos = (d, i) => {
-  const lx = i % 2 ? 0.4 : -0.4, lz = i < 2 ? -0.4 : 0.4, c = Math.cos(d.yaw), s = Math.sin(d.yaw);
-  return [d.x + lx * c + lz * s, d.z - lx * s + lz * c];
-};
-function plantUse(w2, a, d, add) {
-  const it = held(a);
-  d.pl.forEach((p, i) => {
-    const [x, z] = plantPos(d, i), y = d.y + 0.6;
-    const id = d.id * 4 + i;
-    if (!p) {
-      if (count(a.inv, "seed")) add("sow", id, "S\xE5 ett fr\xF6", 0.6, x, y, z, 2.7, 0.42);
-      else add("info", id, "Tom kruka. Beh\xF6ver fr\xF6.", 0, x, y, z, 2.6, 0.4);
-      return;
-    }
-    const g = `Vuxen till ${Math.floor(Math.min(1, p.gr) * 100)} %  \xB7  Vatten ${Math.round(p.w * 100)} %  \xB7  Gener ${p.g}`;
-    if (p.gr >= 1) add("harvest", id, `Sk\xF6rda ${plantYield(p)} knoppar`, 1.1, x, y + 0.4, z, 2.8, 0.5, { sub: g });
-    else if (it?.k === "soil" && p.f <= 0) add("feed", id, "Ge n\xE4ring", 0.6, x, y, z, 2.7, 0.45, { sub: g });
-    else if (p.gr > 0.5 && !p.cut) add("clone", id, "Ta sticklingar", 1.4, x, y + 0.2, z, 2.7, 0.45, { sub: g });
-    else add("info", id, p.w < 0.25 ? "Torstig planta" : d.dose < 0.3 ? "Beh\xF6ver mer ljus" : "V\xE4xer", 0, x, y, z, 2.7, 0.45, { sub: g, bad: p.w < 0.25 || d.dose < 0.3 });
-  });
-  void w2;
-}
-function startUse(w2, a, k, id, near4 = false) {
-  if (a.act) return false;
-  const u = findUse(w2, a, near4 ? { k, id } : void 0);
-  if (!u || u.k === "info") {
-    if (u?.k === "info" && u.bad) w2.toast(a, u.label, "bad");
-    return false;
-  }
-  const as = k === "open" && u.k === "grab" ? "open" : u.k;
-  if (k && as !== k) return false;
-  if (u.dur <= 0) {
-    finish(w2, a, as, u.id, u.arg ?? 0);
-    return true;
-  }
-  a.act = { k: as, id: u.id, t: 0, dur: actDur(w2, a, u), x: a.mv.x, z: a.mv.z, label: u.label, arg: u.arg };
-  a.rel = 0;
-  onStart(w2, a);
-  return true;
-}
-function actDur(w2, a, u) {
-  void w2;
-  void a;
-  return u.dur;
-}
-function onStart(w2, a) {
-  const c = a.act;
-  const p = a.mv;
-  if (c.k === "drill" || c.k === "van" || c.k === "hdrill") w2.snd("drill", p.x, p.y + 1, p.z, 60);
-  if (c.k === "pick" || c.k === "carpick") w2.snd("pick", p.x, p.y + 1, p.z, 12);
-  if (c.k === "mug") {
-    const b = w2.actors.get(c.id);
-    if (b?.npc) {
-      b.npc.hold = 3;
-    }
-  }
-  if (c.k === "pick" || c.k === "drill") {
-    const q = w2.m.doors[c.id];
-    if (q.lock === "police" || q.lock === "cell") w2.team(COP, "N\xE5gon bryter sig in p\xE5 polishuset!", "bad");
-    else if (q.lock === "vault") startAlarm(w2, q.shell, a, "inbrott");
-  }
-  if (c.k === "hgrab" || c.k === "hpick" || c.k === "hdrill") {
-    const h = w2.m.heists[c.id];
-    startAlarm(w2, h.shell, a, "r\xE5n");
-  }
-  if (c.k === "van") w2.team(COP, "V\xE4rdetransporten bryts upp!", "bad");
-}
-function startHeal(w2, a, k) {
-  if (a.act) return;
-  if (k !== "energy" && a.hp >= 100) {
-    w2.toast(a, "Du \xE4r redan hel", "info");
-    return;
-  }
-  a.act = { k: "heal", id: 0, t: 0, dur: k === "medkit" ? 4 : k === "energy" ? 1 : 2.2, x: a.mv.x, z: a.mv.z, label: k === "energy" ? "Dricker" : "L\xE4gger om" };
-  w2.snd(k === "energy" ? "can" : "cloth", a.mv.x, a.mv.y + 1, a.mv.z, 8);
-}
-function stopUse(a) {
-  if (a.act && a.act.k !== "heal") a.act = null;
-}
-function stepAct(w2, a, dt) {
-  const c = a.act;
-  if (!c) return;
-  if (a.st !== OK || a.stun > 0 || a.car) {
-    a.act = null;
-    return;
-  }
-  if (c.k !== "heal" && dist2(a.mv.x, a.mv.z, c.x, c.z) > 1.1) {
-    a.act = null;
-    return;
-  }
-  if (c.k === "heal") {
-    const k = heldK(a);
-    if (ITEMS[k]?.cat !== "med") {
-      a.act = null;
-      return;
-    }
-  }
-  if (c.k === "revive" || c.k === "cuff" || c.k === "strip" || c.k === "mug" || c.k === "ask" || c.k === "drag") {
-    const b = w2.actors.get(c.id);
-    if (!b || b.gone || c.k !== "drag" && dist2(b.mv.x, b.mv.z, a.mv.x, a.mv.z) > 3.6 || c.k === "revive" && b.st !== DOWN || c.k === "cuff" && !(b.st === DOWN || b.st === OK && (b.stun > 0 || b.hands)) || c.k === "drag" && !b.car) {
-      a.act = null;
-      return;
-    }
-    if (c.k === "cuff" && b.st === OK && c.t > c.dur * 0.45) b.stun = Math.max(b.stun, 0.3);
-    if (c.k === "revive") b.stT = Math.max(b.stT, 3);
-    if (c.k === "mug" && b.npc) b.npc.hold = 1;
-  }
-  c.t += dt;
-  if ((c.k === "drill" || c.k === "hdrill" || c.k === "van") && Math.floor(c.t / 1.6) !== Math.floor((c.t - dt) / 1.6)) {
-    w2.snd("drill", a.mv.x, a.mv.y + 1, a.mv.z, 60);
-    w2.fx("sparks", a.mv.x + fwdX(a.yaw) * 0.9, a.mv.y + 1.1, a.mv.z + fwdZ(a.yaw) * 0.9, 40);
-    a.noise = 50;
-  }
-  if (c.k === "klad" && a.nyk && c.t >= c.dur / 2) {
-    kladByt(w2, a);
-    if (!a.act) return;
-  }
-  if (c.t < c.dur) return;
-  a.act = null;
-  if (c.k === "heal") {
-    heal(w2, a);
-    return;
-  }
-  finish(w2, a, c.k, c.id, c.arg ?? 0);
-}
-function heal(w2, a) {
-  const it = held(a);
-  if (!it) return;
-  const k = it.k;
-  if (k === "bandage") a.hp = Math.min(100, a.hp + 25);
-  else if (k === "medkit") a.hp = Math.min(100, a.hp + 80);
-  else if (k === "energy") {
-    a.hp = Math.min(100, a.hp + 10);
-    a.mv.st = 1;
-    a.food = 45;
-  } else return;
-  it.n--;
-  if (it.n <= 0) a.inv[a.sel] = null;
-  w2.emit({ e: "healed", to: a.id, k });
-}
-function finish(w2, a, k, id, arg2) {
-  const p = a.mv;
-  const b = w2.actors.get(id);
-  switch (k) {
-    case "revive":
-      if (b) {
-        b.st = OK;
-        b.hp = 35;
-        b.stT = 0;
-        b.protect = 1.2;
-        w2.toast(b, `${a.name} hj\xE4lpte dig upp`, "good");
-        w2.snd("revive", p.x, p.y, p.z, 12);
-        w2.mark("A", b.id);
-      }
-      break;
-    case "cuff":
-      if (b) w2.jail(b, a);
-      break;
-    case "dron":
-      taDron(w2, a, id);
-      break;
-    case "drag":
-      if (b && b.car) {
-        w2.leaveCar(b);
-        b.stun = 2.6;
-        w2.toast(b, "Du blev utdragen ur bilen", "bad");
-      }
-      break;
-    case "strip":
-      if (b) {
-        for (const [i, s] of b.inv.entries()) if (s && ["a9", "a12", "a556", "smg", "pump", "rifle", "flash", "smoke", "medkit", "evid", "drone"].includes(s.k)) {
-          b.inv[i] = null;
-          w2.giveOrDrop(a, s.k, s.n, s.d, s.m);
-        }
-        w2.crime(a, 3, "v\xE5ld mot tj\xE4nsteman");
-      }
-      break;
-    case "mug":
-      if (b?.npc) {
-        b.npc.robbed = w2.t + 400;
-        const n3 = w2.rng.int(150, 900);
-        w2.giveOrDrop(a, "dirty", n3);
-        if (w2.rng.chance(0.15)) w2.giveOrDrop(a, "jewel", 1);
-        a.stats.earn += n3;
-        w2.crime(a, 1, "personr\xE5n");
-        b.npc.mood = 2;
-        b.npc.t = 9;
-        b.npc.fx = a.mv.x;
-        b.npc.fz = a.mv.z;
-      }
-      break;
-    case "ask":
-      if (b) askPed(w2, a, b);
-      break;
-    case "door": {
-      const d = w2.doors[id];
-      w2.setDoor(id, !d.open);
-      break;
-    }
-    case "pick":
-    case "drill": {
-      const d = w2.doors[id], q = w2.m.doors[id];
-      if (k === "pick" && w2.rng.chance(0.25)) {
-        take(a.inv, "pickset", 1);
-        w2.toast(a, "Dyrken gick av", "bad");
-      }
-      d.lock = false;
-      w2.setDoor(id, true);
-      d.t = w2.t + (q.look === "vault" ? 1e9 : 25);
-      w2.crime(a, q.lock === "police" || q.lock === "cell" ? 3 : 1, "inbrott");
-      if (q.lock === "cell") {
-        for (const c of w2.actors.values()) if (c.st === JAIL && dist2(c.mv.x, c.mv.z, q.x, q.z) < 8) {
-          w2.release(c, true);
-          w2.score(CRIME, 5, "Fritagning");
-        }
-      }
-      if (q.lock !== "police" && q.lock !== "cell") w2.emit({ e: "_break", id: a.id, shell: q.shell, x: q.x, z: q.z });
-      break;
-    }
-    case "carpick": {
-      const c = w2.cars.get(id);
-      if (c) {
-        c.lock = false;
-        w2.mark("V", c.id);
-        w2.crime(a, 1, "bilst\xF6ld");
-        w2.snd("cardoor", c.x, c.y, c.z, 20);
-        if (w2.rng.chance(0.2)) take(a.inv, "pickset", 1);
-      }
-      break;
-    }
-    case "car": {
-      const c = w2.cars.get(id);
-      if (c) {
-        if (c.team === COP && a.team === CRIME) w2.crime(a, 2, "st\xF6ld av polisbil");
-        w2.enterCar(a, c, arg2);
-      }
-      break;
-    }
-    case "van":
-      w2.emit({ e: "_van", id: a.id });
-      break;
-    case "grab": {
-      const c = w2.conts.get(id), i = c ? c.s.findIndex((q) => q) : -1, it = c?.s[i];
-      if (!c || !it) break;
-      const S3 = store(w2, a, id);
-      if (!S3) break;
-      const left = give(a, it.k, it.n, it.d, it.m);
-      if (left < it.n) w2.emit({ e: "got", to: a.id, k: it.k, n: it.n - left });
-      if (left) {
-        it.n = left;
-        w2.toast(a, "Ryggs\xE4cken \xE4r full", "bad");
-      } else c.s[i] = null;
-      touch(w2, a, S3);
-      break;
-    }
-    case "open": {
-      const c = w2.conts.get(id), d = w2.deps.get(id);
-      if (c || d && d.s) {
-        a.open = id;
-        if (c && c.k === "loot") w2.snd("lootopen", c.x, c.y, c.z, 10);
-        else w2.snd("open", p.x, p.y + 0.6, p.z, 8);
-      }
-      break;
-    }
-    case "hstash": {
-      let c = [...w2.conts.values()].find((q) => q.k === "stash");
-      if (!c) {
-        const h = w2.m.hideout.stash;
-        c = w2.addCont("stash", h.x, h.y, h.z, 0, 24, CRIME);
-      }
-      a.open = c.id;
-      break;
-    }
-    case "bench":
-    case "shop":
-    case "trade":
-    case "armory":
-    case "board":
-    case "desk":
-    case "pc":
-    case "text":
-    case "klad":
-      if (k === "klad" && arg2) {
-        kladKlar(w2, a, arg2);
-        break;
-      }
-      if (k === "pc" && (w2.deps.get(id)?.p ?? 0) < 0.4) {
-        w2.toast(a, "Datorn saknar str\xF6m", "bad");
-        break;
-      }
-      a.open = 0;
-      w2.emit({ e: "ui", to: a.id, k: k === "desk" ? "board" : k, id, key: b?.key ?? "" });
-      break;
-    case "dep": {
-      const d = w2.deps.get(id);
-      if (d) {
-        const till2 = !d.on;
-        toggleDoor(w2, d, till2);
-        if (d.on !== till2) w2.toast(a, "N\xE5gon st\xE5r i v\xE4gen", "bad");
-      }
-      break;
-    }
-    case "toggle": {
-      const d = w2.deps.get(id);
-      if (d) {
-        d.on = !d.on;
-        w2.mark("D", d.id);
-        w2.snd("switch", d.x, d.y, d.z, 8);
-      }
-      break;
-    }
-    case "vakt": {
-      const d = w2.deps.get(id);
-      if (d) vaktLage(w2, a, d);
-      break;
-    }
-    case "oppnare": {
-      const d = w2.deps.get(id);
-      if (d) oppnarLage(w2, a, d);
-      break;
-    }
-    case "panik": {
-      const d = w2.deps.get(id);
-      if (d) panik(w2, a, d);
-      break;
-    }
-    case "ner":
-    case "upp": {
-      const d = w2.deps.get(id);
-      if (d?.s) (k === "ner" ? vapenTa : vapenHang)(w2, a, d, arg2);
-      break;
-    }
-    case "sitt":
-      if (a.sits) w2.res(a);
-      else w2.sitt(a, id);
-      break;
-    case "bed":
-      a.bed = id;
-      w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
-      break;
-    case "sow":
-    case "harvest":
-    case "feed":
-    case "clone":
-      plantAct(w2, a, k, id);
-      break;
-    case "seize": {
-      const d = w2.deps.get(id);
-      if (d) seize(w2, a, d);
-      break;
-    }
-    case "leta": {
-      const d = w2.deps.get(id);
-      if (!d) break;
-      if (d.k !== "lonn") {
-        w2.toast(a, "Bara b\xF6cker", "info");
-        break;
-      }
-      toggleDoor(w2, d, true);
-      d.t = w2.t + 90;
-      w2.toast(a, "En l\xF6nnd\xF6rr!", "good");
-      break;
-    }
-    case "tunnel": {
-      const d = w2.deps.get(id);
-      if (d) gaNer(w2, a, d);
-      break;
-    }
-    case "sok": {
-      const d = w2.deps.get(id);
-      if (d) hitta(w2, d, a);
-      break;
-    }
-    case "riv": {
-      const d = w2.deps.get(id);
-      if (d) {
-        removeDep(w2, id, true);
-        w2.score(COP, 2, "Tunnel f\xF6rst\xF6rd");
-      }
-      break;
-    }
-    case "matta": {
-      const m = w2.deps.get(id);
-      if (!m) break;
-      const d = [...w2.deps.values()].find((q) => q.k === "tunnel" && Math.abs(q.y - m.y) < 0.4 && dist2(q.x, q.z, m.x, m.z) < 1.4);
-      if (d) hitta(w2, d, a);
-      else w2.toast(a, "Bara golv", "info");
-      break;
-    }
-    case "hgrab":
-    case "hpick":
-    case "hdrill":
-      heistDone(w2, a, id, k);
-      break;
-    case "call":
-      callExtract(w2, a, id);
-      break;
-    case "load":
-      depositExtract(w2, a, id);
-      break;
-    case "evid":
-      depositEvidence(w2, a);
-      break;
-    case "job":
-      callDone(w2, a, id);
-      break;
-    case "fuel":
-      if (w2.pay(a, 120)) {
-        w2.giveOrDrop(a, "fuel", 10);
-        w2.snd("pour", p.x, p.y, p.z, 10);
-      }
-      break;
-    case "soda":
-      if (a.team === COP ? w2.budget >= 40 && (w2.budget -= 40, true) : w2.pay(a, 40)) {
-        w2.giveOrDrop(a, "energy", 1);
-        w2.snd("vend", p.x, p.y, p.z, 12);
-      }
-      break;
-    case "snack": {
-      const s = SNACK[b?.key ?? ""];
-      if (!s) break;
-      if (a.food > 60) {
-        w2.toast(a, "Du \xE4r redan m\xE4tt", "info");
-        break;
-      }
-      if (a.team === COP ? w2.budget >= s.p && (w2.budget -= s.p, true) : w2.pay(a, s.p)) {
-        a.hp = Math.min(100, a.hp + s.hp);
-        a.food = Math.max(a.food, s.t);
-        w2.snd("munch", p.x, p.y + 1.4, p.z, 8);
-      }
-      break;
-    }
-    case "beer":
-      if (a.team === COP) {
-        w2.toast(a, "Inte i tj\xE4nsten!", "bad");
-        break;
-      }
-      if (w2.pay(a, 60)) {
-        a.hp = Math.min(100, a.hp + 8);
-        w2.emit({ e: "drunk", to: a.id });
-        w2.snd("can", p.x, p.y, p.z, 8);
-      }
-      break;
-  }
-}
-function plantAct(w2, a, k, id) {
-  const d = w2.deps.get(Math.floor(id / 4)), i = id % 4;
-  if (!d?.pl) return;
-  const p = d.pl[i];
-  if (k === "sow" && !p) {
-    const h = held(a);
-    let s = h?.k === "seed" ? a.sel : -1;
-    if (s < 0) s = a.inv.findIndex((q2) => q2?.k === "seed");
-    const q = a.inv[s];
-    if (!q) return;
-    const G2 = a.team === CRIME && w2.groddar > 0;
-    if (G2 && w2.groddar-- === 4) w2.toast(a, "Startfr\xF6na \xE4r f\xF6rgrodda, s\xE5 f\xF6rsta sk\xF6rden g\xE5r fort", "good");
-    d.pl[i] = { g: q.m ?? w2.gene(), gr: G2 ? GRODD : 0, w: 0.6, hp: 1, x: false, f: 0 };
-    q.n--;
-    if (q.n <= 0) a.inv[s] = null;
-    w2.snd("plant", d.x, d.y, d.z, 10);
-  } else if (k === "harvest") {
-    const q = skorda(w2, d, i);
-    if (q) {
-      w2.giveOrDrop(a, "bud", q.bud);
-      if (q.fro) w2.giveOrDrop(a, "seed", q.fro, void 0, q.g);
-    }
-  } else if (k === "feed" && p) {
-    if (take(a.inv, "soil", 1)) {
-      p.f = 200;
-      w2.snd("plant", d.x, d.y, d.z, 10);
-    }
-  } else if (k === "clone" && p && p.gr > 0.5) {
-    w2.giveOrDrop(a, "seed", 2, void 0, p.g);
-    p.gr = 0.3;
-    p.cut = true;
-    w2.snd("harvest", d.x, d.y + 0.5, d.z, 14);
-  }
-  w2.mark("D", d.id);
-}
-var DEP_OK = { rig: ["gpu"], gen: ["fuel"], still: ["potato", "sugar", "moon"], dryer: ["bud", "weed"], packer: ["weed", "pack"], skord: ["seed", "bud"], trap: ["a12"], cupboard: ["wood", "stone", "metal", "tech"], vapen: HANGER };
-function store(w2, a, id = a.open) {
-  if (!id) return null;
-  const c = w2.conts.get(id);
-  if (c) {
-    if (Math.hypot(c.x - a.mv.x, c.z - a.mv.z) > 4.4) return null;
-    const car = c.ref ? w2.cars.get(c.ref) : null;
-    if (car && Math.abs(carSpeed(car)) > 2) return null;
-    return { s: c.s, ok: () => true, pos: c, id, c };
-  }
-  const d = w2.deps.get(id);
-  if (d?.s && d.team === a.team) {
-    if (Math.hypot(d.x - a.mv.x, d.z - a.mv.z) > 4.2) return null;
-    const l = DEP_OK[d.k];
-    return { s: d.s, ok: (_, k) => !l || l.includes(k), pos: d, id, d };
-  }
-  return null;
-}
-var own = (a) => (i, k) => fits(i, k, hasBag(a));
-var fler = (S3, k) => S3.d?.k === "rig" && k === "gpu" ? Math.max(0, 4 - count(S3.s, "gpu")) : Infinity;
-function command(w2, a, c, v) {
-  const n3 = (i, d = 0) => {
-    const q = Number(v[i]);
-    return Number.isFinite(q) ? q : d;
-  };
-  const s = (i) => String(v[i] ?? "");
-  const ok = a.st === OK;
-  switch (c) {
-    case "sel": {
-      const i = n3(0, -1);
-      if (i === a.sel || i < -1 || i >= BELT) break;
-      a.sel = i;
-      a.rel = 0;
-      a.ads = 0;
-      a.swing = 0;
-      a.draw = GUNS[heldK(a)]?.draw ?? 0.22;
-      if (a.act?.k === "heal") a.act = null;
-      break;
-    }
-    case "use":
-      startUse(w2, a, s(0), n3(1, -1));
-      break;
-    case "unuse":
-      stopUse(a);
-      break;
-    case "close": {
-      const d = store(w2, a)?.d;
-      if (d && LAGER.has(d.k)) w2.mark("D", d.id);
-      a.open = 0;
-      break;
-    }
-    case "mv": {
-      if (!ok) break;
-      const [A, i, B2, j, m] = [n3(0), n3(1), n3(2), n3(3), n3(4)];
-      const S3 = A || B2 ? store(w2, a) : null;
-      const f = A ? S3 : { s: a.inv, ok: own(a) }, t = B2 ? S3 : { s: a.inv, ok: own(a) };
-      if (!f || !t) break;
-      if (!B2 && j >= XTRA && !hasBag(a)) break;
-      if (!A && i === S_BAG && a.inv.slice(XTRA).some((q) => q)) {
-        w2.toast(a, "T\xF6m v\xE4skan f\xF6rst", "bad");
-        break;
-      }
-      const it = f.s[i];
-      let hur = Math.floor(m);
-      if (S3 && B2 && !A && it) {
-        const r = fler(S3, it.k);
-        if (r <= 0) {
-          w2.toast(a, "Riggen har bara plats f\xF6r fyra kort", "bad");
-          break;
-        }
-        if (r < (hur || it.n)) hur = r;
-      }
-      if (moveSlot(f.s, i, t.s, j, hur, f.ok, t.ok)) touch(w2, a, S3);
-      break;
-    }
-    case "quick": {
-      if (!ok) break;
-      const S3 = store(w2, a), i = n3(1);
-      if (n3(0)) {
-        if (S3) {
-          const it = S3.s[i];
-          if (!it) break;
-          const left = give(a, it.k, it.n, it.d, it.m);
-          if (left) it.n = left;
-          else S3.s[i] = null;
-          if (left) w2.toast(a, "Ryggs\xE4cken \xE4r full", "bad");
-          touch(w2, a, S3);
-        }
-      } else {
-        const it = a.inv[i];
-        if (!it) break;
-        if (i === S_BAG && a.inv.slice(XTRA).some((q) => q)) break;
-        if (S3) {
-          const r = fler(S3, it.k);
-          if (r < it.n) {
-            if (r <= 0) w2.toast(a, "Riggen har bara plats f\xF6r fyra kort", "bad");
-            else {
-              it.n -= r - addTo(S3.s, it.k, r, it.d, it.m);
-              touch(w2, a, S3);
-            }
-          } else if (S3.ok(0, it.k) && quick(a.inv, i, S3.s)) touch(w2, a, S3);
-        } else {
-          const ws = it.k.startsWith("vest") ? 30 : it.k === "mask" ? 31 : it.k === "bag" ? 32 : -1;
-          if (ws >= 0 && i !== ws) {
-            const o2 = a.inv[ws] ?? null;
-            a.inv[ws] = it;
-            a.inv[i] = o2;
-          } else if (i < BELT || i >= 30) quick(a.inv, i, a.inv, range(6, 30));
-          else quick(a.inv, i, a.inv, range(0, 6));
-        }
-      }
-      break;
-    }
-    case "all": {
-      const S3 = store(w2, a);
-      if (!ok || !S3) break;
-      S3.s.forEach((it, i) => {
-        if (!it) return;
-        const left = give(a, it.k, it.n, it.d, it.m);
-        if (left) it.n = left;
-        else S3.s[i] = null;
-      });
-      touch(w2, a, S3);
-      break;
-    }
-    case "dump": {
-      const S3 = store(w2, a);
-      if (!ok || !S3) break;
-      for (let i = 6; i < INV; i++) {
-        const it = a.inv[i];
-        if (!it || i === 30 || i === 31 || i === 32) continue;
-        if (!S3.ok(0, it.k) || fler(S3, it.k) < it.n) continue;
-        if (!S3.s.some((q) => q?.k === it.k) && S3.c?.k !== "trunk" && n3(0) !== 1) continue;
-        quick(a.inv, i, S3.s);
-      }
-      touch(w2, a, S3);
-      break;
-    }
-    case "drop": {
-      if (!ok) break;
-      const i = n3(0), it = a.inv[i];
-      if (!it) break;
-      if (i === S_BAG && a.inv.slice(XTRA).some((q) => q)) break;
-      const m = n3(1) > 0 ? Math.min(it.n, Math.floor(n3(1))) : it.n;
-      it.n -= m;
-      if (it.n <= 0) a.inv[i] = null;
-      w2.dropBag([mk(it.k, m, it.d, it.m)], a.mv.x + fwdX(a.yaw) * 0.8, a.mv.y, a.mv.z + fwdZ(a.yaw) * 0.8, a.team, it.k === "evid");
-      w2.snd("drop", a.mv.x, a.mv.y, a.mv.z, 10);
-      break;
-    }
-    case "craft":
-      w2.craft(a, n3(0), n3(1, 1));
-      break;
-    case "uncraft":
-      w2.cancelCraft(a, n3(0));
-      break;
-    case "place":
-      placePiece(w2, a, s(0), n3(1), n3(2), n3(3), n3(4));
-      break;
-    case "up":
-      upgradePiece(w2, a, n3(0), n3(1));
-      break;
-    case "fix":
-      repair(w2, a, n3(0));
-      break;
-    case "raze":
-      demolish(w2, a, n3(0));
-      break;
-    case "dep":
-      placeDep(w2, a, n3(0), n3(1), n3(2), n3(3), n3(4));
-      break;
-    case "wire":
-      cmdWire(w2, a, n3(0), n3(1));
-      break;
-    case "ror":
-      cmdRor(w2, a, n3(0), n3(1));
-      break;
-    case "av": {
-      const d = ok ? store(w2, a)?.d : void 0;
-      if (d && (DEPLOY[d.k].el || d.k === "kamin")) {
-        d.on = !d.on;
-        w2.mark("D", d.id);
-        w2.snd("switch", d.x, d.y + 0.5, d.z, 10);
-        if (d.k === "kamin") {
-          if (!d.on) {
-            d.t = 0;
-            d.p = 0;
-          }
-        } else power(w2);
-      }
-      break;
-    }
-    case "text": {
-      const d = w2.deps.get(n3(0));
-      if (d && d.team === a.team && DEPLOY[d.k].use === "text" && dist2(d.x, d.z, a.mv.x, a.mv.z) < 5) {
-        d.txt = s(1).replace(/[^\p{L}\p{N} !?.,&+*#-]/gu, "").slice(0, 14);
-        w2.mark("D", d.id);
-      }
-      break;
-    }
-    case "buy":
-      buy(w2, a, s(0), n3(1), n3(2, 1));
-      break;
-    case "sell":
-      sellGoods(w2, a, s(0), n3(1));
-      break;
-    case "coin":
-      buyCoins(w2, a, s(0), n3(1));
-      break;
-    case "bribe":
-      bribe(w2, a);
-      break;
-    case "arm":
-      armoryBuy(w2, a, n3(0));
-      break;
-    case "warrant":
-      requestWarrant(w2, a, n3(0));
-      break;
-    case "exit":
-      if (a.car && ok) w2.leaveCar(a);
-      break;
-    case "seat": {
-      const c2 = w2.cars.get(a.car);
-      if (c2) {
-        const j = n3(0);
-        if (j >= 0 && j < c2.seats.length && !c2.seats[j]) {
-          c2.seats[a.seat] = 0;
-          if (a.seat === 0) c2.engine = false;
-          c2.seats[j] = a.id;
-          a.seat = j;
-          if (j === 0) {
-            c2.engine = true;
-          }
-          w2.mark("V", c2.id);
-        }
-      }
-      break;
-    }
-    case "siren": {
-      const c2 = w2.cars.get(a.car);
-      if (c2 && CARS[c2.k].cop && a.seat === 0) {
-        c2.siren = !c2.siren;
-        w2.mark("V", c2.id);
-      }
-      break;
-    }
-    case "lights": {
-      const c2 = w2.cars.get(a.car);
-      if (c2 && a.seat === 0) {
-        c2.lights = !c2.lights;
-        w2.mark("V", c2.id);
-      } else {
-        const q = a.dr ? w2.dron.get(a.dr) : null;
-        if (q) q.lamp = !q.lamp;
-        else a.lamp = !a.lamp;
-      }
-      break;
-    }
-    case "mask":
-      if (ok && !a.hands && a.team === CRIME && w2.t - a.maskT > 0.8) toggleMask(w2, a);
-      break;
-    case "klad":
-      kladStart(w2, a, v);
-      break;
-    case "hands":
-      if (ok && !a.car) {
-        a.hands = !a.hands;
-        a.rel = 0;
-        a.act = null;
-      }
-      break;
-    case "emote":
-      if (ok && !a.car && a.mv.gr) {
-        a.emote = clamp(n3(0), 0, 12);
-        a.emT = 8;
-      }
-      break;
-    case "giveup":
-      if (a.st === DOWN) w2.kill(a, w2.actors.get(a.lastHit) ?? null, "bleed");
-      break;
-    case "ping": {
-      const x = n3(0), y = n3(1), z = n3(2);
-      w2.emit({ e: "ping", tm: a.team, x, y, z, k: "mate", a: a.id });
-      break;
-    }
-    case "jam":
-      jamma(w2, a);
-      break;
-    case "dron":
-      if (a.dr) slappDron(w2, a);
-      break;
-  }
-}
-var range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
-function touch(w2, a, S3) {
-  w2.emit({ e: "_inv", id: a.id });
-  if (S3?.d) w2.mark("D", S3.d.id);
-  if (S3?.c) {
-    w2.mark("C", S3.c.id);
-    if (S3.c.k === "bag" && nItems(S3.c.s) === 0) w2.dropCont(S3.c.id);
-  }
-  w2.snd("cloth", a.mv.x, a.mv.y + 1, a.mv.z, 5);
-}
-function buy(w2, a, shop, i, n3) {
-  const S3 = SHOPS[shop], r = S3?.sells[i];
-  if (!r || a.st !== OK || a.team !== CRIME) return;
-  if (!nearShop(w2, a, shop)) return;
-  n3 = clamp(Math.floor(n3), 1, 10);
-  const vi = w2.m.villages.findIndex((v) => v.key === shop), rep = vi >= 0 ? w2.villages[vi].rep : 0;
-  const pr = Math.round(r[2] * (1 - Math.min(0.15, rep * 0.015))) * n3;
-  if (!w2.pay(a, pr)) return;
-  const g = GUNS[r[0]];
-  const left = give(a, r[0], r[1] * n3, g ? Math.ceil(g.mag / 2) : r[0] === "vest1" ? 50 : r[0] === "vest2" ? 100 : r[0] === "can" ? 0 : void 0, r[0] === "seed" ? w2.gene(0.36) : void 0);
-  if (left) w2.dropBag([mk(r[0], left)], a.mv.x, a.mv.y, a.mv.z, a.team);
-  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 12);
-  w2.toast(a, `K\xF6pte ${ITEMS[r[0]].n.toLowerCase()} f\xF6r ${kr(pr)}`, "money");
-}
-function nearShop(w2, a, shop) {
-  for (const b of w2.actors.values()) if ((b.kind === "buyer" || b.kind === "dealer") && (b.key === shop || b.key === "handel-" + shop) && dist2(b.mv.x, b.mv.z, a.mv.x, a.mv.z) < 5.5) return true;
-  return false;
-}
-function bribe(w2, a) {
-  if (!nearShop(w2, a, "skrot")) return;
-  const b = w2.bases.filter((q) => q.state !== "raid" && q.ev > 0).sort((p, q) => q.ev - p.ev)[0];
-  if (!b) {
-    w2.toast(a, "Polisen har inga bevis att sopa undan", "info");
-    return;
-  }
-  if (!w2.pay(a, 6e3)) return;
-  b.ev = Math.max(0, b.ev - 30);
-  if (b.ev < 60 && b.state === "ready") b.state = "none";
-  w2.toast(a, 'Kontakten har "tappat bort" en p\xE4rm p\xE5 stationen', "crime");
-}
-
-// src/shared/sim/ror.ts
-var avst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-function kapa(w2, p, id) {
-  const i = p.rr?.indexOf(id) ?? -1;
-  if (i < 0) return;
-  p.rr.splice(i, 1);
-  p.rk?.splice(i, 1);
-  p.rt?.splice(i, 1);
-  w2.mark("D", p.id);
-}
-function rorBort(w2, d) {
-  let n3 = d.rr?.length ?? 0;
-  if (n3) {
-    d.rr = [];
-    d.rk = [];
-    d.rt = [];
-    w2.mark("D", d.id);
-  }
-  for (const o2 of w2.deps.values()) if (o2.rr?.includes(d.id)) {
-    kapa(w2, o2, d.id);
-    n3++;
-  }
-  return n3;
-}
-var inne = (w2, d) => {
-  let n3 = 0;
-  for (const o2 of w2.deps.values()) if (o2.rr?.includes(d.id)) n3++;
-  return n3;
-};
-var lada2 = (d) => ROR[d.k]?.in === "*" && ROR[d.k].ut === "*";
-function runt(w2, a, b) {
-  if (!lada2(a) || !lada2(b)) return false;
-  const sett = /* @__PURE__ */ new Set([a.id]), q = [a];
-  while (q.length) for (const id of q.pop().rr ?? []) {
-    if (id === b.id) return true;
-    const o2 = w2.deps.get(id);
-    if (o2 && !sett.has(id) && lada2(o2)) {
-      sett.add(id);
-      q.push(o2);
-    }
-  }
-  return false;
-}
-function pumpKraft(P2, a, b) {
-  let k = 0;
-  for (const d of P2) if (d.k === "rorpump" && d.team === a.team && d.p > k && Math.min(avst(d, a), avst(d, b)) <= PUMP_R) k = d.p;
-  return k;
-}
-function cmdRor(w2, a, i, j) {
-  let p = w2.deps.get(i), q = w2.deps.get(j);
-  if (heldK(a) !== "rortang" || a.st !== OK || !p || p.team !== a.team || !ROR[p.k] || avst(p, a.mv) > (q ? ROR_MAX + 9 : 12)) return;
-  if (!q) {
-    const n3 = rorBort(w2, p);
-    if (n3) {
-      w2.toast(a, n3 > 1 ? "R\xF6ren nedmonterade" : "R\xF6ret nedmonterat", "info");
-      w2.snd("rorlos", p.x, p.y + 0.5, p.z, 12);
-    }
-    return;
-  }
-  if (p === q || q.team !== a.team || !ROR[q.k] || avst(q, a.mv) > 12) return;
-  if (!rorVad(p.k, q.k)) {
-    if (!rorVad(q.k, p.k)) {
-      w2.toast(a, `${versal(rorNamn(p.k))} har inget att skicka till ${rorNamn(q.k)}`, "bad");
-      return;
-    }
-    [p, q] = [q, p];
-  }
-  if (p.rr?.includes(q.id)) {
-    kapa(w2, p, q.id);
-    w2.toast(a, "R\xF6ret nedmonterat", "info");
-    w2.snd("rorlos", q.x, q.y + 0.5, q.z, 12);
-    return;
-  }
-  const bak = !!q.rr?.includes(p.id);
-  let nej = "";
-  if (avst(p, q) > ROR_MAX) nej = `R\xF6ret r\xE4cker bara ${ROR_MAX} meter`;
-  else if ((p.rr?.length ?? 0) >= ROR_UT) nej = `H\xF6gst ${ROR_UT} r\xF6r ut ur samma sak`;
-  else if (inne(w2, q) >= ROR_IN) nej = `H\xF6gst ${ROR_IN} r\xF6r in i samma sak`;
-  if (!nej && bak) kapa(w2, q, p.id);
-  if (!nej && runt(w2, q, p)) {
-    nej = "D\xE5 \xE5ker varorna bara runt i en ring";
-    if (bak) dra(w2, q, p);
-  }
-  if (nej) {
-    w2.toast(a, nej, "bad");
-    return;
-  }
-  dra(w2, p, q);
-  w2.snd("rorsatt", q.x, q.y + 0.5, q.z, 16);
-  w2.toast(a, `${versal(rorNamn(p.k))} skickar ${rorTxt(rorVad(p.k, q.k))} till ${rorNamn(q.k)}`, "good");
-  if (!pumpKraft(w2.deps.values(), p, q)) w2.toast(a, "R\xF6ren beh\xF6ver en r\xF6rpump med str\xF6m i n\xE4rheten", "bad");
-}
-function dra(w2, p, q) {
-  (p.rr ??= []).push(q.id);
-  (p.rk ??= []).push("");
-  (p.rt ??= []).push(0);
-  w2.mark("D", p.id);
-}
-function bilVid(w2, d) {
-  let b = null, bd = 3.4;
-  for (const c of w2.cars.values()) {
-    if (!c.cont || c.hp <= 0 || c.lock || c.team === COP || Math.abs(c.y - d.y) > 1.6 || c.vx * c.vx + c.vz * c.vz > 0.4) continue;
-    const l = CARS[c.k].hl * 0.75, q = Math.hypot(c.x - fwdX(c.yaw) * l - d.x, c.z - fwdZ(c.yaw) * l - d.z);
-    if (q < bd) {
-      bd = q;
-      b = c;
-    }
-  }
-  return b;
-}
-var FRO_IN = 4;
-var FRO_KVAR = 8;
-function plats(q, T2, k, d, m) {
-  const R3 = ROR[q.k], r = rum(T2, k, d, m);
-  if (R3.in === "*") return r;
-  return Math.min(r, (q.k === "skord" ? FRO_IN : R3.full * stackOf(k)) - count(T2, k));
-}
-function fora(w2, d, q, kraft) {
-  const S3 = d.s, vad = rorVad(d.k, q.k);
-  if (!S3 || !vad || kraft <= 0) return "";
-  const bil = q.k === "lastare" ? bilVid(w2, q) : null, C4 = bil ? w2.conts.get(bil.cont) : void 0, T2 = C4 ? C4.s : q.s;
-  if (!T2) return "";
-  const syskon = ROR[q.k].in === "*" ? d.rr.map((id) => ROR[w2.deps.get(id)?.k ?? ""]?.in).filter((v) => !!v && v !== "*") : [];
-  let b = -1, bf = 9, bn = 0;
-  S3.forEach((s, i) => {
-    if (!s || vad !== "*" && !vad.includes(s.k) || /* en låda får det som blir över när maskinerna har sagt sitt */
-    syskon.some((v) => v.includes(s.k))) return;
-    const kvar = d.k === "skord" && s.k === "seed" ? count(S3, "seed") - FRO_KVAR : s.n, r = Math.min(kvar, plats(q, T2, s.k, s.d, s.m));
-    if (r <= 0) return;
-    const f = ROR[q.k].in === "*" ? 0 : count(T2, s.k) / stackOf(s.k);
-    if (f < bf) {
-      b = i;
-      bf = f;
-      bn = r;
-    }
-  });
-  const it = S3[b];
-  if (!it) return "";
-  const k = it.k, n3 = Math.min(it.n, bn, Math.max(1, Math.floor(rorTakt(k) * kraft))), m = n3 - addTo(T2, k, n3, it.d, it.m);
-  if (m <= 0) return "";
-  it.n -= m;
-  if (it.n <= 0) S3[b] = null;
-  w2.mark("D", d.id);
-  if (C4) w2.mark("C", C4.id);
-  else w2.mark("D", q.id);
-  return k;
-}
-function rorpost(w2) {
-  const P2 = [...w2.deps.values()].filter((d) => d.k === "rorpump" && d.p > 0), s = Math.floor(w2.t);
-  for (const d of w2.deps.values()) {
-    const R3 = d.rr;
-    if (!R3?.length) continue;
-    const K = d.rk ??= [], T2 = d.rt ??= [];
-    let om = false;
-    for (let n3 = 0; n3 < R3.length; n3++) {
-      const i = (n3 + s) % R3.length, q = w2.deps.get(R3[i]), k = q ? fora(w2, d, q, pumpKraft(P2, d, q)) : "";
-      if (k) {
-        T2[i] = w2.t;
-        if (K[i] !== k) {
-          K[i] = k;
-          om = true;
-        }
-      } else if (K[i] === void 0 || K[i] && w2.t - (T2[i] ?? 0) > 1.6) {
-        K[i] = "";
-        om = true;
-      }
-    }
-    if (om) w2.mark("D", d.id);
-  }
-}
-var SKORD_R = 2.5;
-var KLIPP_T = 3;
-var SA_T = 2;
-var froVarde = (g) => {
-  let n3 = 0;
-  for (const c of g ?? "XXXXXX") n3 += c === "S" ? 1.2 : c === "G" ? 1 : c === "X" ? -1 : c === "T" ? -0.6 : 0.6;
-  return n3;
-};
-function sparaFro(S3, g, n3) {
-  const F = S3.map((s, i) => s?.k === "seed" ? i : -1).filter((i) => i >= 0);
-  if (F.length >= 2 && !F.some((i) => S3[i].m === g)) {
-    const i = F.reduce((a, b) => froVarde(S3[a].m) <= froVarde(S3[b].m) ? a : b);
-    if (froVarde(S3[i].m) >= froVarde(g)) return;
-    S3[i] = null;
-  }
-  addTo(S3, "seed", n3, void 0, g);
-}
-function skorda(w2, d, i) {
-  const p = d.pl?.[i];
-  if (!p || p.gr < 1) return null;
-  const o2 = { bud: plantYield(p), fro: w2.rng.chance(0.75) ? w2.rng.int(1, 2) : 0, g: p.g };
-  d.pl[i] = null;
-  w2.snd("harvest", d.x, d.y + 0.5, d.z, 14);
-  w2.fx("leaves", d.x, d.y + 0.9, d.z, 30);
-  w2.mark("D", d.id);
-  return o2;
-}
-function skordar(w2, dt) {
-  const A = [];
-  for (const d of w2.deps.values()) if (d.k === "skord") A.push(d);
-  if (!A.length) return;
-  const tagna = new Set(A.map((d) => d.v ?? 0));
-  for (const d of A) {
-    const S3 = d.s;
-    let v = d.v ?? 0;
-    if (d.p <= 0) {
-      if (v) {
-        d.v = 0;
-        w2.mark("D", d.id);
-      }
-      continue;
-    }
-    const vaxt = (n3) => ({ P: w2.deps.get(Math.floor((n3 - 1) / 4)), i: (n3 - 1) % 4 });
-    if (v) {
-      d.t -= dt * d.p;
-      const { P: P2, i } = vaxt(v);
-      if (P2?.pl && d.t > 0.01) continue;
-      if (P2?.pl) {
-        const q = skorda(w2, P2, i);
-        if (q) {
-          const over2 = addTo(S3, "bud", q.bud);
-          if (over2) w2.dropBag([{ k: "bud", n: over2 }], P2.x, P2.y, P2.z, d.team);
-          if (q.fro) sparaFro(S3, q.g, q.fro);
-        } else if (!P2.pl[i]) {
-          let j = -1;
-          S3.forEach((s2, n3) => {
-            if (s2?.k === "seed" && (j < 0 || froVarde(s2.m) > froVarde(S3[j].m))) j = n3;
-          });
-          const s = S3[j];
-          if (s) {
-            P2.pl[i] = { g: s.m ?? w2.gene(), gr: 0, w: 0.6, hp: 1, x: false, f: 0 };
-            if (--s.n <= 0) S3[j] = null;
-            w2.snd("plant", P2.x, P2.y, P2.z, 10);
-            w2.mark("D", P2.id);
-          }
-        }
-      }
-      tagna.delete(v);
-      d.v = v = 0;
-      w2.mark("D", d.id);
-    }
-    const fro = count(S3, "seed") > 0, fullt = rum(S3, "bud") < 20;
-    let b = 0, bs = 1e9, mogen = false;
-    for (const P2 of w2.deps.values()) {
-      if (!P2.pl || P2.team !== d.team || d.y - P2.y < 0.9 || d.y - P2.y > 4 || Math.hypot(P2.x - d.x, P2.z - d.z) > SKORD_R + 0.6) continue;
-      for (let i = 0; i < 4; i++) {
-        const p = P2.pl[i], [x, z] = plantPos(P2, i), l = Math.hypot(x - d.x, z - d.z), n3 = P2.id * 4 + i + 1;
-        if (l > SKORD_R || tagna.has(n3) || (p ? p.gr < 1 : !fro)) continue;
-        if (p) mogen = true;
-        if (p && fullt) continue;
-        const s = l + (p ? 0 : 10);
-        if (s < bs && w2.col.los(d.x, d.y - 0.55, d.z, x, d.y - 0.55, z, F_MOVE, P2.id)) {
-          bs = s;
-          b = n3;
-        }
-      }
-    }
-    if (mogen && fullt) w2.saga("armfull" + d.team, 90, d.team, "Sk\xF6rdearmen \xE4r full. T\xF6m den eller dra ett r\xF6r till torkst\xE4llningen.", "bad");
-    if (b) {
-      const { P: P2, i } = vaxt(b);
-      d.v = b;
-      tagna.add(b);
-      d.t = P2.pl[i] ? KLIPP_T : SA_T;
-      w2.snd("arm", d.x, d.y - 0.5, d.z, 9);
-      w2.mark("D", d.id);
-    }
-  }
-}
-var OPPNARE = ["\xD6ppnar n\xE4r n\xE5gon i laget kommer", "\xD6ppen s\xE5 l\xE4nge den f\xE5r str\xF6m"];
-var dorrVid = (w2, d) => {
-  for (const o2 of w2.deps.values()) if (o2.pid === d.pid && DEPLOY[o2.k].use === "door") return o2;
-  return null;
-};
-function kommer(w2, d, D7) {
-  const port = DEPLOY[D7.k].w > 2;
-  for (const a of w2.actors.values()) {
-    if (a.kind !== "pl" || a.team !== d.team || a.st !== OK || a.gone || a.mv.tn || Math.abs(a.mv.y - D7.y) > 1.6) continue;
-    const c = a.car ? w2.cars.get(a.car) : void 0, q = c ?? a.mv;
-    if (c && !port) continue;
-    const dx = D7.x - q.x, dz = D7.z - q.z, l = Math.hypot(dx, dz) || 0.01, mot2 = (q.vx * dx + q.vz * dz) / l;
-    if (D7.on && l < (c ? 5 : port ? 1.8 : 1.3)) return true;
-    if (l < (c ? 13 : port ? 3.6 : 2.4) && mot2 > 0.6) return true;
-  }
-  return false;
-}
-function dorrar(w2, dt) {
-  for (const d of w2.deps.values()) {
-    if (d.k !== "dorrm") continue;
-    const D7 = dorrVid(w2, d);
-    if (!D7) {
-      d.opp = false;
-      continue;
-    }
-    d.t = d.p > 0.4 && (d.v === 1 || kommer(w2, d, D7)) ? d.v === 1 ? 0.3 : 0.9 : Math.max(0, d.t - dt);
-    if (d.t > 0) {
-      if (!D7.on) {
-        toggleDoor(w2, D7, true);
-        w2.snd("servo", d.x, d.y, d.z, 10);
-      }
-      D7.t = w2.t + 1.2;
-      d.opp = true;
-    } else if (d.opp) {
-      if (!D7.on) {
-        d.opp = false;
-        continue;
-      }
-      let mitt = false;
-      for (const a of w2.actors.values()) if (!a.gone && !a.car && Math.abs(a.mv.y - D7.y) < 1.6 && Math.hypot(a.mv.x - D7.x, a.mv.z - D7.z) < 0.85) {
-        mitt = true;
-        break;
-      }
-      if (mitt) {
-        D7.t = w2.t + 1.2;
-        continue;
-      }
-      toggleDoor(w2, D7, false);
-      d.opp = D7.on;
-      if (!D7.on) w2.snd("servo", d.x, d.y, d.z, 10);
-    }
-  }
-}
-function oppnarLage(w2, a, d) {
-  d.v = d.v ? 0 : 1;
-  d.t = 0;
-  w2.mark("D", d.id);
-  w2.snd("switch", d.x, d.y, d.z, 8);
-  w2.toast(a, OPPNARE[d.v], "info");
-}
-
-// src/shared/sim/base.ts
-var buildCtx = (w2) => ({ m: w2.m, col: w2.col, get pieces() {
-  return w2.pieces.values();
-}, get deps() {
-  return w2.deps.values();
-} });
-var ctx = buildCtx;
-var raiding = (w2, x, z, m = 14) => w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, x, z) < b.r + m);
-var raidOn = (w2, d) => DEPLOY[d.k].link ? raiding(w2, d.x, d.z, 28) || !w2.bases.some((b) => dist2(b.x, b.z, d.x, d.z) < b.r + 28) : raiding(w2, d.x, d.z);
-var dRef = (d) => ({ x: d.x, y: d.y, z: d.z });
-function addPiece(w2, team, k, x, y, z, yaw, g, h) {
-  const p = { id: w2.id(), k, x, y, z, yaw, g, hp: pieceHp(k, g), st: 1, b: 0, h, team, hurt: -99 };
-  if (isRoof(k)) p.h = roofMask(p, w2.pieces.values());
-  w2.pieces.set(p.id, p);
-  const s = pieceShapes(p);
-  for (const q of s) w2.col.add(q);
-  w2.shp.set(p.id, s);
-  w2.grid.dirty(x, z, 3);
-  w2.mark("P", p.id);
-  w2.stabDirty = w2.baseDirty = true;
-  gables(w2, x, y, z);
-  return p;
-}
-function gables(w2, x, y, z) {
-  for (const p of w2.pieces.values()) {
-    if (!isRoof(p.k) || Math.abs(p.y - y) > 0.3 || Math.abs(p.x - x) > 3.6 || Math.abs(p.z - z) > 3.6) continue;
-    const m = roofMask(p, w2.pieces.values());
-    if (m === p.h) continue;
-    p.h = m;
-    for (const s of w2.shp.get(p.id) ?? []) w2.col.remove(s);
-    const q = pieceShapes(p);
-    for (const s of q) w2.col.add(s);
-    w2.shp.set(p.id, q);
-    w2.mark("P", p.id);
-  }
-}
-function removePiece(w2, id, fx = true) {
-  const p = w2.pieces.get(id);
-  if (!p) return;
-  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
-  w2.shp.delete(id);
-  w2.pieces.delete(id);
-  w2.grid.dirty(p.x, p.z, 3);
-  w2.mark("P", id);
-  w2.stabDirty = w2.baseDirty = true;
-  gables(w2, p.x, p.y, p.z);
-  if (fx) {
-    w2.fx("break", p.x, p.y + 1.2, p.z, 90, { m: GRADES[p.g].mat, pk: p.k, yaw: p.yaw });
-    w2.snd("break_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 80);
-  }
-  for (const d of [...w2.deps.values()]) if (d.pid === id) removeDep(w2, d.id, true);
-}
-function placePiece(w2, a, k, x, y, z, yaw) {
-  if (!PIECES[k] || a.st !== OK || heldK(a) !== "plan" || a.team !== CRIME || a.mv.tn) return false;
-  const e = w2.eye(a);
-  if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) > 10) return false;
-  const s = verifySpot(k, ctx(w2), { x, y, z, yaw });
-  if (!s.ok) {
-    w2.toast(a, s.why ?? "G\xE5r inte att bygga h\xE4r", "bad");
-    return false;
-  }
-  for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && !isFloor(k) && !isRoof(k) && Math.abs(b.mv.y - s.y) < 2.4) {
-    const t = pieceShapes({ id: 0, k, x: s.x, y: s.y, z: s.z, yaw: s.yaw, g: 0, hp: 1, st: 1, b: 0, h: s.h });
-    if (t.some((q) => q.y1 > b.mv.y + 0.6 && q.y0 < b.mv.y + 1.6 && q.slope === 0 && w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
-      w2.toast(a, "N\xE5gon st\xE5r i v\xE4gen", "bad");
-      return false;
-    }
-  }
-  if (!pay(a.inv, pieceCost(k, 0))) {
-    w2.toast(a, `Beh\xF6ver ${pieceCost(k, 0).wood} tr\xE4`, "bad");
-    return false;
-  }
-  addPiece(w2, a.team, k, s.x, s.y, s.z, s.yaw, 0, s.h);
-  a.stats.built++;
-  w2.snd("place_wood", s.x, s.y + 1, s.z, 35);
-  w2.fx("dust", s.x, s.y + 0.2, s.z, 40);
-  return true;
-}
-function upgradePiece(w2, a, id, g) {
-  const p = w2.pieces.get(id);
-  if (!p || a.st !== OK || heldK(a) !== "hammer" || p.team !== a.team || !near2(w2, a, p.x, p.y + 1, p.z, 7.5) || g <= p.g || g > 4) return false;
-  if (w2.t - p.hurt < 8) {
-    w2.toast(a, "Nyligen skadad, v\xE4nta lite", "bad");
-    return false;
-  }
-  const c = pieceCost(p.k, g);
-  if (!pay(a.inv, c)) {
-    w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
-    return false;
-  }
-  p.g = g;
-  p.hp = pieceHp(p.k, g);
-  const mt = GRADES[g].mat;
-  for (const s of w2.shp.get(id) ?? []) s.mat = mt;
-  w2.mark("P", id);
-  w2.snd("place_" + mt, p.x, p.y + 1, p.z, 45);
-  w2.fx("upgrade", p.x, p.y + 1.4, p.z, 50, { m: mt, pk: p.k, yaw: p.yaw });
-  return true;
-}
-var costTxt = (c) => Object.entries(c).map(([k, n3]) => `${n3} ${(ITEMS[k]?.n ?? k).toLowerCase()}`).join(" + ");
-function repair(w2, a, id) {
-  const p = w2.pieces.get(id), d = w2.deps.get(id);
-  if (heldK(a) !== "hammer" || a.st !== OK) return false;
-  if (p && p.team === a.team) {
-    const m = pieceHp(p.k, p.g);
-    if (p.hp >= m || w2.t - p.hurt < 8) return false;
-    const c = Object.fromEntries(Object.entries(pieceCost(p.k, p.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.2))]));
-    if (!pay(a.inv, c)) {
-      w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
-      return false;
-    }
-    p.hp = Math.min(m, p.hp + m * 0.34);
-    w2.mark("P", id);
-    w2.snd("place_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 30);
-    return true;
-  }
-  if (d && d.team === a.team) {
-    const m = DEPLOY[d.k].hp;
-    if (d.hp >= m || w2.t - d.hurt < 8) return false;
-    if (!pay(a.inv, { metal: 10 })) return false;
-    d.hp = Math.min(m, d.hp + m * 0.34);
-    w2.mark("D", id);
-    w2.snd("place_metal", d.x, d.y + 0.5, d.z, 30);
-    return true;
-  }
-  return false;
-}
-function demolish(w2, a, id) {
-  if (heldK(a) !== "hammer" || a.st !== OK) return false;
-  const p = w2.pieces.get(id), d = w2.deps.get(id);
-  if (p && p.team === a.team && near2(w2, a, p.x, p.y + 1, p.z, 7.5)) {
-    if (w2.t - p.hurt < 15) {
-      w2.toast(a, "Huset \xE4r under attack", "bad");
-      return false;
-    }
-    for (const [k, n3] of Object.entries(pieceCost(p.k, p.g))) w2.giveOrDrop(a, k, Math.floor(n3 * 0.6));
-    removePiece(w2, id);
-    return true;
-  }
-  if (d && d.team === a.team && near2(w2, a, d.x, d.y, d.z, 6)) {
-    if (w2.t - d.hurt < 15) return false;
-    if (d.s && nItems(d.s)) {
-      w2.toast(a, "T\xF6m den f\xF6rst", "bad");
-      return false;
-    }
-    if (d.pl?.some((q) => q)) {
-      w2.toast(a, "Sk\xF6rda eller riv plantorna f\xF6rst", "bad");
-      return false;
-    }
-    removeDep(w2, id, false);
-    w2.giveOrDrop(a, d.k, 1);
-    return true;
-  }
-  return false;
-}
-var near2 = (w2, a, x, y, z, r) => {
-  const e = w2.eye(a);
-  return Math.hypot(e.x - x, e.y - y, e.z - z) < r;
-};
-var PM = [2, 1, 0.12, 0.04, 0.01];
-var stiff = (k) => {
-  const f = DEPLOY[k];
-  return f.use === "door" || k === "safebox" || f.mat === "metal" || f.mat === "stone";
-};
-var bite = (w2, id) => {
-  const p = w2.pieces.get(id), k = w2.deps.get(id)?.k;
-  return p ? PM[p.g] : !k ? 1 : k === "door1" || k === "grind1" ? 1.6 : stiff(k) ? 0.12 : 1.5;
-};
-function hurtPiece(w2, id, dmg, how, by, tool2 = "") {
-  const p = w2.pieces.get(id);
-  if (!p) return;
-  if (by && by.team === COP && p.team === CRIME && !raiding(w2, p.x, p.z)) {
-    if (w2.t - by.fx > 4) {
-      by.fx = w2.t;
-      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6r att bryta er in h\xE4r", "cop");
-    }
-    return;
-  }
-  if (how === "bullet") dmg *= [1, 0.7, 0.25, 0.12, 0.05][p.g];
-  else if (how === "melee") dmg *= bite(w2, id) * (tool2 === "axe" && p.g < 2 ? 2.2 : tool2 === "pick" && p.g >= 2 ? 3 : 1);
-  else if (how === "ram") dmg *= [3, 1.6, 0.8, 0.5, 0.3][p.g];
-  else if (how === "fire") dmg *= [3, 1, 0, 0, 0][p.g];
-  if (dmg <= 0) return;
-  p.hp -= dmg;
-  p.hurt = w2.t;
-  w2.mark("P", id);
-  if (p.hp <= 0) removePiece(w2, id);
-}
-var nyDep = (k) => {
-  const f = DEPLOY[k];
-  return { id: 0, k, x: 0, y: 0, z: 0, yaw: 0, hp: f.hp, team: 0, own: 0, on: f.use !== "door" && f.use !== "tunnel", s: f.store ? Array.from({ length: f.store }, () => null) : null, pl: k === "planter" ? [null, null, null, null] : null, wtr: k === "tank" ? 80 : 0, p: 0, t: 0, cn: [], net: 0, heat: 20, coin: 0, chg: 0, code: 0, hurt: -99, dose: 0 };
-};
-var nyBas = () => ({ id: 0, x: 0, y: 0, z: 0, r: 3, ev: 0, hot: 0, smell: 0, pow: 0, state: "none", t: 0, seized: 0, scan: 0, ox: 30, oz: 0, imm: 0, born: 0, src: {} });
-function addDep(w2, team, k, x, y, z, yaw, own3, pid) {
-  const def = DEPLOY[k];
-  const d = { ...nyDep(k), id: w2.id(), x, y, z, yaw, team, own: own3, pid };
-  w2.deps.set(d.id, d);
-  syncShape(w2, d);
-  if (def.el) autoWire(w2, d);
-  w2.mark("D", d.id);
-  w2.baseDirty = true;
-  return d;
-}
-function syncShape(w2, d) {
-  for (const s2 of w2.shp.get(d.id) ?? []) w2.col.remove(s2);
-  w2.shp.delete(d.id);
-  const s = depShapes(d);
-  if (s.length) w2.shp.set(d.id, s.map((q) => w2.col.add(q)));
-  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
-}
-function toggleDoor(w2, d, open) {
-  if (d.on === open) return;
-  const wide = DEPLOY[d.k].w > 2;
-  if (!open && (wide ? inWay(w2, d) : DEPLOY[d.k].at === "lucka" && iHalet(w2, d))) {
-    d.t = w2.t + 1.5;
-    return;
-  }
-  d.on = open;
-  syncShape(w2, d);
-  d.t = w2.t + (wide ? 8 : 6);
-  w2.mark("D", d.id);
-  w2.snd(SOUND[d.k] ?? "doorsteel", d.x, d.y + 1, d.z, wide ? 38 : 24);
-}
-var SOUND = { gdoor: "garage", door1: "doorwood", grind1: "grindtra", grind2: "grindstal", lonn: "lonndorr", lucka1: "luckatra", lucka2: "luckastal" };
-var iHalet = (w2, d) => {
-  const q = depShapes({ ...d, on: false })[0];
-  for (const a of w2.actors.values()) if (!a.gone && !a.car && a.mv.y < d.y + 0.05 && a.mv.y + 1.75 > d.y && w2.col.overlapXZ(q, a.mv.x, a.mv.z, 0.28)) return true;
-  return false;
-};
-var inWay = (w2, d) => {
-  const q = depShapes({ ...d, on: false }).at(-1);
-  return !!q && [...w2.cars.values()].some((c) => {
-    const D7 = CARS[c.k];
-    if (dist2(c.x, c.z, d.x, d.z) > 6 || Math.abs(c.y - d.y) > 2) return false;
-    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
-    return [-1, -0.5, 0, 0.5, 1].some((t) => w2.col.overlapXZ(q, c.x + fx * D7.hl * t, c.z + fz * D7.hl * t, D7.hw * 0.8));
-  });
-};
-function honk(w2, a, x, z) {
-  let b = null, bd = 15;
-  for (const d of w2.deps.values()) {
-    if (d.team !== a.team || d.on || !gate(d)) continue;
-    const l = dist2(d.x, d.z, x, z);
-    if (l < bd) {
-      bd = l;
-      b = d;
-    }
-  }
-  if (b) toggleDoor(w2, b, true);
-}
-var gate = (d) => DEPLOY[d.k].use === "door" && DEPLOY[d.k].w > 2;
-function removeDep(w2, id, drop) {
-  const d = w2.deps.get(id);
-  if (!d) return;
-  w2.deps.delete(id);
-  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
-  w2.shp.delete(id);
-  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
-  if (d.k === "tunnel") rasa(w2, d);
-  rorBort(w2, d);
-  for (const c of d.cn) {
-    const o2 = w2.deps.get(c);
-    if (o2) {
-      o2.cn = o2.cn.filter((q) => q !== id);
-      w2.mark("D", c);
-    }
-  }
-  if (drop && d.s) w2.dropBag(d.s, d.x, d.y + 0.3, d.z, d.team);
-  if (drop) {
-    const f = DEPLOY[d.k];
-    w2.fx("break", d.x, d.y + (f.link ? 0 : 0.4), d.z, f.link ? 100 : 70, { m: f.mat ?? "wood", pk: f.link ? "mur" : "dep", yaw: d.yaw });
-    w2.snd("break_" + (f.mat === "metal" || f.mat === "stone" ? f.mat : "wood"), d.x, d.y, d.z, f.link ? 90 : 50);
-  }
-  for (const a of w2.actors.values()) {
-    if (a.open === id) a.open = 0;
-    if (a.bed === id) {
-      a.bed = 0;
-      if (drop) w2.toast(a, "Din s\xE4ng \xE4r f\xF6rst\xF6rd", "bad");
-    }
-  }
-  w2.mark("D", id);
-  w2.baseDirty = true;
-}
-function hurtDep(w2, id, dmg, how, by) {
-  const d = w2.deps.get(id);
-  if (!d) return;
-  const def = DEPLOY[d.k];
-  if (by && by.team === COP && d.team === CRIME && !raidOn(w2, d)) {
-    if (w2.t - by.fx > 4) {
-      by.fx = w2.t;
-      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6rst", "cop");
-    }
-    return;
-  }
-  if (by && by.team === d.team && how === "bullet" && def.mat !== "glass") return;
-  if (how === "bullet") dmg *= stiff(d.k) ? 0.3 : 0.8;
-  else if (how === "melee") dmg *= bite(w2, id);
-  else if (how === "ram") dmg *= def.use === "door" ? 1.15 : 1;
-  else if (how === "fire") dmg *= def.mat === "wood" || def.mat === "cloth" ? 1 : 0.1;
-  d.hp -= dmg;
-  d.hurt = w2.t;
-  w2.mark("D", id);
-  if (d.hp <= 0) {
-    if (def.mat === "glass") {
-      w2.fx("glass", d.x, d.y + def.h / 2, d.z, 60, { hw: def.w / 2 - 0.05, hh: def.h / 2 - 0.05, yaw: d.yaw });
-      w2.snd("glass", d.x, d.y, d.z, 45);
-      removeDep(w2, id, false);
-      return;
-    }
-    if (d.k === "gen" || d.k === "still") w2.fx("sparks", d.x, d.y + 0.5, d.z, 60);
-    removeDep(w2, id, true);
-  }
-}
-function placeDep(w2, a, slot, x, y, z, yaw) {
-  const it = a.inv[slot];
-  if (!it || a.st !== OK) return false;
-  const def = DEPLOY[it.k];
-  if (!def) return false;
-  if (a.mv.tn) {
-    w2.toast(a, "H\xE4r nere g\xE5r det inte att st\xE4lla n\xE5got", "bad");
-    return false;
-  }
-  if (a.team === COP && !def.cop) {
-    w2.toast(a, "Det h\xE4r \xE4r inte tj\xE4nsteutrustning", "bad");
-    return false;
-  }
-  const e = w2.eye(a);
-  if (def.link) return placeLink(w2, a, slot, x, z, yaw);
-  const ty = def.at === "door" || def.at === "garage" ? y + 1.1 : def.at === "win" ? y + 0.55 : y;
-  const l = Math.hypot(x - e.x, ty - e.y, z - e.z);
-  if (l > 6.5) return false;
-  const s = findDepSpot(it.k, ctx(w2), e.x, e.y, e.z, (x - e.x) / l, (ty - e.y) / l, (z - e.z) / l, 0, 6.6, yaw);
-  if (!s) return false;
-  if (s.ok && Math.hypot(s.x - x, s.z - z) > 0.6) {
-    s.ok = false;
-    s.why = "N\xE5got \xE4r i v\xE4gen";
-  }
-  if (s.ok && it.k === "cupboard" && [...w2.deps.values()].some((d2) => d2.k === "cupboard" && d2.team === a.team && dist2(d2.x, d2.z, s.x, s.z) < 22)) {
-    s.ok = false;
-    s.why = "Ni har redan ett byggsk\xE5p h\xE4r";
-  }
-  if (s.ok) for (const d2 of w2.deps.values()) {
-    const q = DEPLOY[d2.k];
-    if (q.solid || q.at !== def.at || def.at === "door") continue;
-    if (Math.abs(d2.y - s.y) < 0.3 && Math.abs(d2.x - s.x) < (q.w + def.w) * 0.4 && Math.abs(d2.z - s.z) < (q.w + def.w) * 0.4 && d2.k !== "rug" && it.k !== "rug" && d2.k !== "spikes") {
-      s.ok = false;
-      s.why = "N\xE5got sitter redan d\xE4r";
-      break;
-    }
-  }
-  if (!s.ok) {
-    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
-    return false;
-  }
-  const d = addDep(w2, a.team, it.k, s.x, s.y, s.z, s.yaw, a.id, s.pid);
-  if (it.d) {
-    if (d.k === "tank") d.wtr = it.d;
-  }
-  it.n--;
-  if (it.n <= 0) a.inv[slot] = null;
-  w2.snd("place_" + (def.mat === "metal" ? "metal" : "wood"), s.x, s.y, s.z, 25);
-  if (d.k === "bedroll" || d.k === "bed2") {
-    a.bed = d.id;
-    w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
-  }
-  if (d.k === "poster" || d.k === "rug") d.v = w2.rng.int(0, 7);
-  if (d.k === "tunnel") knyt(w2, d, a);
-  return true;
-}
-function placeLink(w2, a, slot, x, z, yaw) {
-  const it = a.inv[slot], def = DEPLOY[it.k];
-  if (dist2(a.mv.x, a.mv.z, x, z) > 8.5) return false;
-  const s = checkLink(it.k, ctx(w2), x, z, yaw);
-  const t = depShapes({ id: 0, k: it.k, x, y: s.y, z, yaw, hp: 1, team: a.team, own: 0, on: false });
-  if (s.ok) {
-    for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && Math.abs(b.mv.y - s.y) < 2.4 && t.some((q) => w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
-      s.ok = false;
-      s.why = "N\xE5gon st\xE5r i v\xE4gen";
-      break;
-    }
-  }
-  if (!s.ok) {
-    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
-    return false;
-  }
-  addDep(w2, a.team, it.k, x, s.y, z, yaw, a.id);
-  it.n--;
-  if (it.n <= 0) a.inv[slot] = null;
-  a.stats.built++;
-  const m = def.mat === "metal" || def.mat === "stone" ? def.mat : "wood";
-  w2.snd("place_" + m, x, s.y + 1, z, 40);
-  w2.fx("dust", x, s.y + 0.2, z, 40);
-  return true;
-}
-var WIRE_MAX = 14;
-function autoWire(w2, d) {
-  let b = null, bd = 7;
-  for (const o2 of w2.deps.values()) {
-    if (o2 === d || o2.team !== d.team || !DEPLOY[o2.k].el) continue;
-    const q = Math.hypot(o2.x - d.x, o2.y - d.y, o2.z - d.z) - (DEPLOY[o2.k].pw > 0 || o2.net ? 1.2 : 0);
-    if (q < bd) {
-      bd = q;
-      b = o2;
-    }
-  }
-  if (b) link(w2, d, b);
-}
-function link(w2, a, b) {
-  if (!a.cn.includes(b.id)) a.cn.push(b.id);
-  if (!b.cn.includes(a.id)) b.cn.push(a.id);
-  w2.mark("D", a.id);
-  w2.mark("D", b.id);
-}
-function cmdWire(w2, a, i, j) {
-  const p = w2.deps.get(i), q = w2.deps.get(j);
-  if (heldK(a) !== "wire" || !p || a.st !== OK) return;
-  if (!q) {
-    for (const c of p.cn) {
-      const o2 = w2.deps.get(c);
-      if (o2) {
-        o2.cn = o2.cn.filter((r) => r !== p.id);
-        w2.mark("D", o2.id);
-      }
-    }
-    p.cn = [];
-    w2.mark("D", p.id);
-    w2.toast(a, "Kablarna klippta", "info");
-    return;
-  }
-  if (p === q || p.team !== a.team || q.team !== a.team || !DEPLOY[p.k].el || !DEPLOY[q.k].el) return;
-  if (p.cn.includes(q.id)) {
-    p.cn = p.cn.filter((r) => r !== q.id);
-    q.cn = q.cn.filter((r) => r !== p.id);
-    w2.mark("D", p.id);
-    w2.mark("D", q.id);
-    w2.snd("snip", q.x, q.y, q.z, 10);
-    return;
-  }
-  if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > WIRE_MAX) {
-    w2.toast(a, `Kabeln r\xE4cker bara ${WIRE_MAX} meter`, "bad");
-    return;
-  }
-  link(w2, p, q);
-  w2.snd("plug", q.x, q.y, q.z, 12);
-}
-var gpus = (d) => count(d.s, "gpu");
-var draw = (d) => {
-  const q = DEPLOY[d.k];
-  if (!q.pw || q.pw > 0 || !d.on) return 0;
-  if (d.k === "rig") {
-    const g = gpus(d);
-    return g ? 1 + 3 * g : 0;
-  }
-  if (d.k === "packer") return count(d.s, "weed") ? 2 : 0;
-  if (d.k === "still") return d.t > 0 || count(d.s, "potato") >= 10 ? 3 : 0;
-  return -q.pw;
-};
-var bruten = (d) => d.k === "switch" && !d.on || d.k === "sensor" && d.p < 0.5;
-function power(w2) {
-  let id = 0;
-  const seen = /* @__PURE__ */ new Set();
-  const sun = w2.sun(), sleep = (d) => d.k === "flood" && sun > 0.35;
-  w2.nets.clear();
-  for (const s of w2.deps.values()) {
-    if (seen.has(s.id) || !DEPLOY[s.k].el) continue;
-    id++;
-    const q = [s], g = [];
-    seen.add(s.id);
-    while (q.length) {
-      const d = q.pop();
-      g.push(d);
-      if (bruten(d)) continue;
-      for (const c of d.cn) {
-        const o2 = w2.deps.get(c);
-        if (o2 && !seen.has(o2.id) && !bruten(o2)) {
-          seen.add(o2.id);
-          q.push(o2);
-        }
-      }
-    }
-    let sup = 0, dem = 0;
-    const gens = [], bats = [];
-    for (const d of g) {
-      d.net = id;
-      if (!sleep(d)) dem += draw(d);
-      if (d.k === "solar") {
-        d.p = clamp(sun * 1.05, 0, 1);
-        sup += 6 * d.p;
-      } else if (d.k === "tap") {
-        d.p = d.on ? 1 : 0;
-        sup += d.on ? 26 : 0;
-      } else if (d.k === "gen") gens.push(d);
-      else if (d.k === "battery") bats.push(d);
-    }
-    for (const e of gens) {
-      const need = dem > sup + 0.01 || bats.some((b) => b.chg < 0.98);
-      const run = !!e.on && need && (e.t > 0 || count(e.s, "fuel") > 0);
-      const was = e.p;
-      if (run) {
-        if (e.t <= 0) {
-          take(e.s, "fuel", 1);
-          e.t = 9;
-        }
-        e.t -= 0.55 + 0.45 * clamp((dem - sup) / 16, 0, 1);
-        sup += 16;
-        e.p = 1;
-      } else e.p = 0;
-      if (was !== e.p) w2.mark("D", e.id);
-    }
-    let extra = sup - dem;
-    for (const b of bats) {
-      const old = Math.round(b.chg * 10);
-      if (extra > 0) {
-        const c = Math.min(extra, 14, (1 - b.chg) * 900);
-        b.chg = Math.min(1, b.chg + c / 900);
-        extra -= c;
-      } else if (extra < 0 && b.chg > 0) {
-        const c = Math.min(-extra, 14, b.chg * 900);
-        b.chg -= c / 900;
-        extra += c;
-        sup += c;
-      }
-      b.p = b.chg > 0.01 ? 1 : 0;
-      if (Math.round(b.chg * 10) !== old) w2.mark("D", b.id);
-    }
-    const r = dem > 0 ? clamp(sup / dem, 0, 1) : sup > 0 ? 1 : 0, p = r > 0.985 ? 1 : r < 0.45 ? 0 : r;
-    for (const d of g) {
-      const def = DEPLOY[d.k];
-      if ((def.pw ?? 0) >= 0 && d.k !== "switch") continue;
-      const n3 = d.on && !sleep(d) ? p : 0;
-      if (Math.abs(n3 - d.p) > 0.04 || n3 === 0 !== (d.p === 0) || n3 === 1 !== (d.p === 1)) {
-        d.p = n3;
-        w2.mark("D", d.id);
-      }
-    }
-    w2.nets.set(id, { id, sup, dem, bat: bats.reduce((q2, b) => q2 + b.chg, 0), cap: bats.length, n: g.length });
-  }
-}
-var gn = (p, c) => {
-  let n3 = 0;
-  for (const q of p.g) if (q === c) n3++;
-  return n3;
-};
-var plantYield = (p) => Math.max(3, Math.round((10 + gn(p, "S") * 2.2 - gn(p, "X") * 0.8) * (0.55 + 0.45 * p.hp) * (p.f > 0 ? 1.18 : 1)));
-function outdoors(w2, x, y, z) {
-  return w2.col.ceiling(x, z, 0.2, y + 0.4) > 1e8;
-}
-var VAXT_T = 270;
-var NATT_L = 0.45;
-var GRODD = 0.35;
-function grow(w2, dt) {
-  const L = [], S3 = [], T2 = [];
-  for (const d of w2.deps.values()) {
-    if (d.k === "growlamp" && d.p > 0) L.push(d);
-    else if (d.k === "sprinkler" && d.p > 0) S3.push(d);
-    else if (d.k === "tank") {
-      T2.push(d);
-      const o2 = d.wtr;
-      d.wtr = Math.min(400, d.wtr + dt * (w2.rain > 0.1 && outdoors(w2, d.x, d.y + 1.6, d.z) ? 4 * w2.rain : 0.35));
-      if (Math.floor(o2 / 40) !== Math.floor(d.wtr / 40)) w2.mark("D", d.id);
-    }
-  }
-  for (const d of w2.deps.values()) {
-    if (!d.pl || !d.pl.some((p) => p)) continue;
-    const lamp = L.reduce((q, l) => dist2(l.x, l.z, d.x, d.z) < 4.2 && l.y - d.y > 0.4 && l.y - d.y < 5 ? Math.max(q, l.p) : q, 0);
-    const out = lamp < 1 && outdoors(w2, d.x, d.y, d.z);
-    const light = Math.max(lamp, out ? clamp(w2.sun() * 1.3, NATT_L, 1) : 0.06);
-    d.dose = light;
-    const sp = S3.find((s) => dist2(s.x, s.z, d.x, d.z) < 4.2 && s.y > d.y && s.y - d.y < 5);
-    const tank = sp ? T2.find((t) => t.wtr > 1 && Math.hypot(t.x - sp.x, t.z - sp.z) < 9) : void 0;
-    let ch = false, mogen = false, torst = false;
-    for (let i = 0; i < 4; i++) {
-      const p = d.pl[i];
-      if (!p) continue;
-      const g0 = p.gr, w0 = p.w;
-      const T22 = gn(p, "T"), H4 = gn(p, "H");
-      const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
-      p.w -= dt / 240 * (1 + 0.32 * T22) * Math.max(0.4, 1 - 0.13 * H4) * /* en mogen planta dricker mindre */
-      (p.gr >= 1 ? 0.4 : 1);
-      if (sp && tank && p.w < 0.75) {
-        p.w += 0.05 * dt * sp.p;
-        tank.wtr -= 0.22 * dt;
-      }
-      if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
-      p.w = clamp(p.w, 0, 1);
-      const lt = Math.min(1, light * (1 + 0.1 * H4));
-      if (p.w < 0.03) {
-        const h0 = p.hp;
-        p.hp -= dt / (180 + H4 * 30);
-        if (h0 >= 0.6 && p.hp < 0.6) w2.saga("vissnar" + d.team, 60, d.team, "Plantorna vissnar! Vattna dem nu.", "bad");
-      } else p.hp = Math.min(1, p.hp + dt / 90);
-      if (p.gr < 1) {
-        p.gr = Math.min(1, p.gr + dt / VAXT_T * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
-      } else p.hp = p.hp;
-      p.f = Math.max(0, p.f - dt);
-      if (!p.x && p.gr > 0.5) {
-        p.x = true;
-        cross(w2, d.pl, i);
-        ch = true;
-      }
-      if (p.hp <= 0) {
-        d.pl[i] = null;
-        ch = true;
-        w2.team(d.team, "En planta torkade ut och dog", "bad");
-        continue;
-      }
-      if (g0 < 1 && p.gr >= 1) mogen = true;
-      if (w0 >= 0.2 && p.w < 0.2) torst = true;
-      if (Math.floor(p.gr * 40) !== old || Math.floor(p.w * 5) !== ow) ch = true;
-    }
-    if (ch) w2.mark("D", d.id);
-    if (mogen) w2.saga("mogen" + d.team, 40, d.team, "Sk\xF6rden \xE4r mogen", "good");
-    if (torst) w2.saga("torst" + d.team, 60, d.team, "Plantorna \xE4r t\xF6rstiga. Vattna snart.", "bad");
-  }
-}
-function cross(w2, pl, i) {
-  const me = pl[i];
-  let o2 = "";
-  for (let s = 0; s < 6; s++) {
-    const v = {};
-    pl.forEach((p, j) => {
-      if (!p || j !== i && p.gr < 0.25) return;
-      const c = p.g[s];
-      v[c] = (v[c] ?? 0) + (c === "X" || c === "T" ? 1 : 0.62) + (j === i ? 0.01 : 0);
-    });
-    let b = me.g[s], bv = -1;
-    for (const [c, n3] of Object.entries(v)) if (n3 > bv + 1e-6) {
-      bv = n3;
-      b = c;
-    }
-    o2 += b;
-  }
-  if (o2 !== me.g) {
-    me.g = o2;
-  }
-  void w2;
-}
-function plantSmell(p) {
-  return p.gr > 0.55 ? Math.max(0.15, 0.9 - 0.2 * gn(p, "D")) : 0.1;
-}
-function waterCan(w2, a, it) {
-  const e = w2.eye(a), f = { x: e.x + fwdX(a.ay) * 1.4, z: e.z + fwdZ(a.ay) * 1.4 };
-  const src = waterNear(w2, a);
-  let t = null, bd = 1.7, vid = 99;
-  for (const d of w2.deps.values()) if (d.pl && Math.abs(d.y - a.mv.y) < 1.5) {
-    const n3 = dist2(d.x, d.z, a.mv.x, a.mv.z), q = Math.min(
-      dist2(d.x, d.z, f.x, f.z),
-      /* den man står i eller tätt intill går också bra */
-      n3 + 0.4
-    );
-    vid = Math.min(vid, n3);
-    if (q < bd) {
-      bd = q;
-      t = d;
-    }
-  }
-  if (t && (it.d ?? 0) > 0) {
-    let any = false;
-    for (const p of t.pl) if (p && p.w < 0.97) {
-      p.w = Math.min(1, p.w + 0.09);
-      any = true;
-    }
-    if (any) {
-      it.d = Math.max(0, (it.d ?? 0) - 2.5);
-      w2.mark("D", t.id);
-      w2.fx("water", clamp(f.x, t.x - 0.6, t.x + 0.6), t.y + 0.38, clamp(f.z, t.z - 0.6, t.z + 0.6), 25);
-      w2.snd("pour", t.x, t.y, t.z, 12);
-    } else {
-      a.cool = 1.4;
-      w2.toast(a, t.pl.some((p) => p) ? "Plantorna har f\xE5tt nog med vatten" : "S\xE5 ett fr\xF6 f\xF6rst", "info");
-    }
-    return;
-  }
-  if (src && (it.d ?? 0) < 100) {
-    if (src !== true) {
-      if (src.wtr < 4) {
-        w2.toast(a, "Tanken \xE4r tom", "bad");
-        a.cool = 1;
-        return;
-      }
-      src.wtr -= 3;
-      if (w2.rng.chance(0.2)) w2.mark("D", src.id);
-    }
-    it.d = Math.min(100, (it.d ?? 0) + 6);
-    w2.snd("pour", a.mv.x, a.mv.y, a.mv.z, 12);
-    return;
-  }
-  if ((it.d ?? 0) <= 0) {
-    a.cool = 1.2;
-    w2.toast(a, "Kannan \xE4r tom. Fyll den vid vatten, brunn, brandpost eller tank.", "bad");
-  } else if (!src) {
-    a.cool = 1.4;
-    w2.toast(a, vid < 6 ? "G\xE5 n\xE4rmare odlingsl\xE5dan" : "H\xE4r finns inget att vattna", "info");
-  }
-}
-function waterNear(w2, a) {
-  for (const d of w2.deps.values()) if (d.k === "tank" && Math.hypot(d.x - a.mv.x, d.z - a.mv.z) < 2.4 && Math.abs(d.y - a.mv.y) < 2) return d;
-  if (a.mv.sw || a.mv.y < -0.9 && !a.mv.tn) return true;
-  for (const p of w2.m.props) if ((p.t === "hydrant" || p.t === "well" || p.t === "fountain") && dist2(p.x, p.z, a.mv.x, a.mv.z) < (p.t === "fountain" ? 3.6 : 2.2)) return true;
-  return w2.col.height(a.mv.x + fwdX(a.ay) * 2, a.mv.z + fwdZ(a.ay) * 2) < -1.4 ? true : null;
-}
-function machines(w2, dt) {
-  const rig = [], cool = [], rout = [];
-  for (const d of w2.deps.values()) {
-    if (d.k === "rig") rig.push(d);
-    else if ((d.k === "ac" || d.k === "fan") && d.p > 0) cool.push(d);
-    else if (d.k === "router" && d.p > 0.5) rout.push(d);
-  }
-  for (const d of rig) {
-    const g = gpus(d);
-    let tgt = (w2.night ? 14 : 20) + (outdoors(w2, d.x, d.y, d.z) ? -8 : 0);
-    if (d.p > 0) tgt += 11 * g;
-    for (const o2 of rig) if (o2 !== d && o2.p > 0 && Math.hypot(o2.x - d.x, o2.z - d.z) < 5 && Math.abs(o2.y - d.y) < 2.5) tgt += 5 * gpus(o2);
-    for (const c of cool) if (Math.hypot(c.x - d.x, c.z - d.z) < 6 && Math.abs(c.y - d.y) < 3) tgt -= (c.k === "ac" ? 34 : 11) * c.p;
-    const oh = d.heat;
-    d.heat = damp(d.heat, Math.max(8, tgt), 0.03, dt);
-    const eff = d.heat < 60 ? 1 : d.heat < 80 ? 0.6 : 0.25;
-    if (d.p > 0 && g) {
-      d.coin += g * 0.4 / 60 * dt * d.p * eff;
-      if (d.heat > 86 && w2.rng.chance(0.012 * dt)) {
-        take(d.s, "gpu", 1);
-        w2.fx("sparks", d.x, d.y + 0.6, d.z, 40);
-        w2.snd("zap", d.x, d.y, d.z, 30);
-        w2.team(d.team, "Ett grafikkort brann upp av v\xE4rmen!", "bad");
-        w2.mark("D", d.id);
-      }
-    }
-    if (d.coin > 0 && rout.some((r) => r.team === d.team && Math.hypot(r.x - d.x, r.z - d.z) < 30)) {
-      w2.coins += d.coin;
-      d.coin = 0;
-      d.v = 1;
-    } else if (d.coin > 0.01) d.v = 0;
-    if (Math.floor(oh / 5) !== Math.floor(d.heat / 5)) w2.mark("D", d.id);
-  }
-  for (const d of w2.deps.values()) {
-    if (d.k === "dryer" && count(d.s, "bud")) {
-      d.t += dt * (d.p ? 1.4 : 1);
-      while (d.t >= 0.9 && count(d.s, "bud")) {
-        d.t -= 0.9;
-        const left = conv(d.s, "bud", 1, "weed", 1);
-        if (!left) break;
-      }
-      w2.mark("D", d.id);
-    } else if (d.k === "packer" && d.p > 0 && count(d.s, "weed")) {
-      d.t += dt * d.p;
-      while (d.t >= 0.7 && count(d.s, "weed")) {
-        d.t -= 0.7;
-        if (!conv(d.s, "weed", 1, "pack", 1)) break;
-      }
-      if (w2.tick % 60 < 30) w2.snd("pack", d.x, d.y + 0.8, d.z, 14);
-      w2.mark("D", d.id);
-    } else if (d.k === "still") {
-      const tank = [...w2.deps.values()].find((t) => t.k === "tank" && t.team === d.team && t.wtr >= 8 && Math.hypot(t.x - d.x, t.z - d.z) < 9);
-      if (d.t > 0) {
-        if (d.p > 0) {
-          d.t -= dt * d.p;
-          if (d.t <= 0) {
-            d.t = 0;
-            addTo(d.s, "moon", 3);
-            w2.snd("ding", d.x, d.y + 1, d.z, 25);
-          }
-          w2.mark("D", d.id);
-        }
-      } else if (d.p > 0 && tank && count(d.s, "potato") >= 10 && count(d.s, "sugar") >= 3) {
-        take(d.s, "potato", 10);
-        take(d.s, "sugar", 3);
-        tank.wtr -= 8;
-        d.t = 55;
-        w2.mark("D", d.id);
-      }
-    } else if (DEPLOY[d.k].use === "door" && d.on && w2.t > d.t) {
-      let any = false;
-      for (const a of w2.actors.values()) if (!a.gone && Math.hypot(a.mv.x - d.x, a.mv.z - d.z) < (DEPLOY[d.k].w > 2 ? 3 : 1.6)) {
-        any = true;
-        break;
-      }
-      if (!any && DEPLOY[d.k].w > 2) {
-        for (const c of w2.cars.values()) if (dist2(c.x, c.z, d.x, d.z) < 5.5) any = true;
-      }
-      if (any) d.t = w2.t + 1.5;
-      else toggleDoor(w2, d, false);
-    } else if (d.k === "mur") {
-      for (const a of w2.actors.values()) if (a.kind === "pl" && a.st === OK && !a.car && Math.abs(a.mv.y - d.y - 3) < 0.6 && dist2(a.mv.x, a.mv.z, d.x, d.z) < 2.2) w2.hurt(a, 14, null, "taggtr\xE5d", { raw: true });
-    } else if (d.k === "cam" && d.p > 0.5) sentry(w2, d, 20, 0.45, rout.some((r) => Math.hypot(r.x - d.x, r.z - d.z) < 30));
-    else if (d.k === "alarm" && d.p > 0.5) {
-      for (const a of w2.actors.values()) if (a.kind === "pl" && a.team !== d.team && a.st === OK && !a.mv.tn && Math.hypot(a.mv.x - d.x, a.mv.y + 1 - d.y, a.mv.z - d.z) < 7 && w2.t > d.t) {
-        d.t = w2.t + 12;
-        w2.snd("alarmhome", d.x, d.y, d.z, 90);
-        w2.team(d.team, "R\xF6relselarmet tjuter!", "bad");
-        w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
-      }
-    } else if (d.k === "cupboard" && w2.tick % 90 < 30) {
-      let b = null;
-      for (const p of w2.pieces.values()) if (p.team === d.team && p.hp < pieceHp(p.k, p.g) - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < 20 && (!b || p.hp / pieceHp(p.k, p.g) < b.hp / pieceHp(b.k, b.g))) b = p;
-      if (b) {
-        const c = Object.fromEntries(Object.entries(pieceCost(b.k, b.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
-        if (canPay(d.s, c)) {
-          pay(d.s, c);
-          b.hp = Math.min(pieceHp(b.k, b.g), b.hp + pieceHp(b.k, b.g) * 0.25);
-          w2.mark("P", b.id);
-        }
-      } else {
-        let e = null;
-        for (const p of w2.deps.values()) {
-          const f = DEPLOY[p.k];
-          if (p.team === d.team && (f.link || f.use === "door") && p.hp < f.hp - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < YARD + 2 && (!e || p.hp / f.hp < e.hp / DEPLOY[e.k].hp)) e = p;
-        }
-        if (e) {
-          const f = DEPLOY[e.k], c = Object.fromEntries(Object.entries(f.cost).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
-          if (canPay(d.s, c)) {
-            pay(d.s, c);
-            e.hp = Math.min(f.hp, e.hp + f.hp * 0.25);
-            w2.mark("D", e.id);
-          }
-        }
-      }
-    } else if (d.k === "spikes") for (const c of w2.cars.values()) {
-      if (c.flat || Math.hypot(c.vx, c.vz) < 2 || dist2(c.x, c.z, d.x, d.z) > CARS[c.k].hl + 1.6) continue;
-      c.flat = true;
-      w2.snd("tire", c.x, c.y, c.z, 60);
-      w2.mark("V", c.id);
-      hurtDep(w2, d.id, 60, "melee", null);
-    }
-    else if (d.k === "kamin") elda(w2, d);
-    else if (d.k === "switch" || d.k === "stereo") d.p = d.k === "switch" ? d.on ? 1 : 0 : d.p;
-  }
-}
-function conv(s, a, n3, b, m) {
-  take(s, a, n3);
-  if (addTo(s, b, m) > 0) {
-    addTo(s, a, n3);
-    return false;
-  }
-  return true;
-}
-function sentry(w2, d, r, cone, net) {
-  if (!net || w2.t < d.t) return;
-  for (const a of w2.actors.values()) {
-    if (a.kind !== "pl" || a.team === d.team || a.st !== OK) continue;
-    const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
-    if (l > r || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < cone) continue;
-    if (!w2.col.los(d.x + Math.sin(d.yaw) * 0.3, d.y, d.z + Math.cos(d.yaw) * 0.3, a.mv.x, a.mv.y + 1.3, a.mv.z)) continue;
-    d.t = w2.t + 14;
-    w2.team(d.team, "Kameran ser polis vid huset!", "bad");
-    w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
-    return;
-  }
-}
-function traps(w2) {
-  for (const d of w2.deps.values()) {
-    if (d.k !== "trap" || w2.t < d.t || !count(d.s, "a12")) continue;
-    for (const a of w2.actors.values()) {
-      if (a.kind !== "pl" || a.team === d.team || a.st !== OK || a.car) continue;
-      const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
-      if (l > 8.5 || Math.abs(a.mv.y - d.y) > 1.6 || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < 0.72 || !w2.col.los(d.x + Math.sin(d.yaw) * 0.5, d.y + 0.75, d.z + Math.cos(d.yaw) * 0.5, a.mv.x, a.mv.y + 1.1, a.mv.z, F_SHOT)) continue;
-      take(d.s, "a12", 1);
-      d.t = w2.t + 1.3;
-      w2.snd("shotgun", d.x, d.y + 0.8, d.z, 200);
-      w2.emit({ e: "shot", a: 0, g: "shotgun", ...dRef(d), y: d.y + 0.78, h: [a.mv.x, a.mv.y + 1.1, a.mv.z, 6], r: 200 });
-      w2.hurt(a, 52 * (1 - l / 14), null, "trap", { dx: dx / l, dz: dz / l });
-      w2.mark("D", d.id);
-      break;
-    }
-  }
-}
-var vaggBakom = (w2, d, h) => {
-  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw);
-  return !!w2.col.raycast(d.x + nx * 0.2, d.y + h, d.z + nz * 0.2, -nx, 0, -nz, 0.8, F_MOVE, d.id);
-};
-function collapse(w2) {
-  const l = [...w2.pieces.values()];
-  const before = l.map((p) => p.st);
-  const bad = stability(l);
-  l.forEach((p, i) => {
-    if (Math.abs(p.st - before[i]) > 0.05) w2.mark("P", p.id);
-  });
-  w2.stabDirty = false;
-  if (bad.length) {
-    for (const p of bad) removePiece(w2, p.id);
-    w2.snd("collapse", bad[0].x, bad[0].y, bad[0].z, 120);
-    w2.stabDirty = true;
-  }
-  for (const d of [...w2.deps.values()]) {
-    const def = DEPLOY[d.k];
-    if (def.link) continue;
-    if (d.pid) {
-      if (!w2.pieces.has(d.pid)) removeDep(w2, d.id, true);
-      continue;
-    }
-    if (def.at === "floor" || def.at === "any" || def.at === "ground") {
-      const g = w2.col.ground(d.x, d.z, 0.15, d.y + 0.12, d.id).y;
-      if (d.y - g > 0.25 && !(PAVAGG.has(d.k) && vaggBakom(w2, d, def.h / 2))) removeDep(w2, d.id, true);
-    } else if (def.at === "ceil") {
-      const c = w2.col.ceiling(d.x, d.z, 0.1, d.y - 0.2, d.id);
-      if (c > d.y + 0.3) removeDep(w2, d.id, true);
-    } else if (def.at === "wall" && !vaggBakom(w2, d, 0)) removeDep(w2, d.id, true);
-  }
-}
-function cluster(w2) {
-  w2.baseDirty = false;
-  const pts = [];
-  for (const p of w2.pieces.values()) if (p.team === CRIME) pts.push({ x: p.x, y: p.y, z: p.z, h: 0 });
-  for (const d of w2.deps.values()) if (d.team === CRIME && d.k !== "stash" && d.k !== "tunnel" && !DEPLOY[d.k].link) pts.push({ x: d.x, y: d.y, z: d.z, h: DEPLOY[d.k].hot ?? 0, d });
-  const used = new Array(pts.length).fill(false);
-  const old = w2.bases;
-  const out = [];
-  for (let i = 0; i < pts.length; i++) {
-    if (used[i]) continue;
-    const g = [i];
-    used[i] = true;
-    for (let q = 0; q < g.length; q++) for (let j = 0; j < pts.length; j++) if (!used[j] && dist2(pts[g[q]].x, pts[g[q]].z, pts[j].x, pts[j].z) < 13) {
-      used[j] = true;
-      g.push(j);
-    }
-    if (g.length < 3 && !g.some((q) => pts[q].h > 0)) continue;
-    let x = 0, y = 0, z = 0;
-    for (const q of g) {
-      x += pts[q].x;
-      y += pts[q].y;
-      z += pts[q].z;
-    }
-    x /= g.length;
-    y /= g.length;
-    z /= g.length;
-    let r = 3;
-    for (const q of g) r = Math.max(r, dist2(x, z, pts[q].x, pts[q].z) + 2);
-    const m = old.find((b2) => !out.includes(b2) && dist2(b2.x, b2.z, x, z) < Math.max(18, b2.r));
-    const an = w2.rng.next() * 6.28, of = 22 + w2.rng.next() * 38;
-    const b = m ?? { ...nyBas(), id: w2.id(), ox: Math.cos(an) * of, oz: Math.sin(an) * of, born: w2.t };
-    b.x = x;
-    b.y = y;
-    b.z = z;
-    b.r = r;
-    out.push(b);
-  }
-  for (const b of old) if (!out.includes(b) && b.state === "raid") out.push(b);
-  w2.bases = out;
-}
-function stepBase(w2, dt) {
-  if (w2.stabDirty && w2.tick % 3 === 0) collapse(w2);
-  if (w2.baseDirty && w2.tick % 15 === 1) cluster(w2);
-  const s = w2.tick % 30;
-  if (s === 2) power(w2);
-  if (s === 5) grow(w2, 1);
-  if (s === 9) machines(w2, 1);
-  if (s === 13) rorpost(w2);
-  if (s === 15) skordar(w2, 1);
-  if (w2.tick % 6 === 4) {
-    traps(w2);
-    vakter(w2, 0.2);
-    dorrar(w2, 0.2);
-  }
-  void dt;
-}
-
 // src/shared/sim/combat.ts
 var MATS = ["stone", "wood", "metal", "glass", "dirt", "grass", "flesh", "cloth", "water", "sand"];
 function gunSpread(g, ads, speed, cr, air, kick) {
@@ -13959,7 +10856,7 @@ function gunSpread(g, ads, speed, cr, air, kick) {
   const mv = Math.min(1, speed / 6.5) * (0.03 - 0.017 * ads);
   return b * (1 - cr * 0.25) + mv + (air ? 0.05 : 0) + kick * (1 - ads * 0.35);
 }
-var D5 = { x: 0, y: 0, z: 0 };
+var D3 = { x: 0, y: 0, z: 0 };
 function past(a, t) {
   const h = a.hist;
   for (let i = h.length - 5; i >= 0; i -= 5) if (h[i] <= t) {
@@ -14021,14 +10918,14 @@ function shoot(w2, a, k, g, i) {
   const sp = gunSpread(g, a.ads, Math.hypot(a.mv.vx, a.mv.vz), a.mv.cr, !a.mv.gr && !a.car, a.spread);
   const out = [];
   const ig = a.car;
-  const taken3 = /* @__PURE__ */ new Map();
+  const taken4 = /* @__PURE__ */ new Map();
   for (let p = 0; p < g.pellets; p++) {
     const an = w2.rng.next() * 6.283, rr = Math.sqrt(w2.rng.next()) * sp;
-    dirFrom(i.ay + Math.cos(an) * rr / Math.max(0.3, Math.cos(i.ap)), i.ap + Math.sin(an) * rr, D5);
+    dirFrom(i.ay + Math.cos(an) * rr / Math.max(0.3, Math.cos(i.ap)), i.ap + Math.sin(an) * rr, D3);
     let ox = e.x, oy = e.y, oz = e.z, left = g.stun ? 9 : 420, gone = 0, end = null;
     const broke = /* @__PURE__ */ new Set();
     for (let q = 0; q < 6; q++) {
-      const h = w2.col.raycast(ox, oy, oz, D5.x, D5.y, D5.z, left, F_SHOT, ig, (s) => !broke.has(s.id));
+      const h = w2.col.raycast(ox, oy, oz, D3.x, D3.y, D3.z, left, F_SHOT, ig, (s) => !broke.has(s.id));
       if (h && h.shape && h.shape.f & F_GLASS) {
         broke.add(h.shape.id);
         glassHit(w2, h.shape.own, 30, a);
@@ -14046,7 +10943,7 @@ function shoot(w2, a, k, g, i) {
     let bt = tw, ba = null, bh = false;
     for (const b of w2.actors.values()) {
       if (b === a || b.gone || b.st === DEAD || b.st === JAIL || b.car && b.car === a.car) continue;
-      const h = rayActor(w2, b, e.x, e.y, e.z, D5, rt);
+      const h = rayActor(w2, b, e.x, e.y, e.z, D3, rt);
       if (h.t >= 0 && h.t < bt + (b.car ? 1.4 : 0) && (!b.car || h.t < bt + 1.4)) {
         bt = Math.min(bt, h.t);
         ba = b;
@@ -14056,22 +10953,22 @@ function shoot(w2, a, k, g, i) {
     let bd = null;
     for (const b of w2.dron.values()) {
       if (b.st === 4 || b.team === a.team) continue;
-      const q = dronDa(b, rt), t = raySphere(e.x, e.y, e.z, D5, q.x, q.y, q.z, 0.36);
+      const q = dronDa(b, rt), t = raySphere(e.x, e.y, e.z, D3, q.x, q.y, q.z, 0.36);
       if (t >= 0 && t < bt) {
         bt = t;
         bd = b;
       }
     }
-    const x = e.x + D5.x * bt, y = e.y + D5.y * bt, z = e.z + D5.z * bt;
+    const x = e.x + D3.x * bt, y = e.y + D3.y * bt, z = e.z + D3.z * bt;
     const fall = g.min + (1 - g.min) * clamp(1 - (bt - g.r0) / (g.r1 - g.r0), 0, 1);
     if (bd) {
       hurtDron(w2, bd, g.stun ? 99 : g.dmg * fall, a, k);
       out.push(rd(x), rd(y), rd(z), 2);
     } else if (ba) {
-      const v = taken3.get(ba) ?? { d: 0, h: false, dx: D5.x, dz: D5.z };
+      const v = taken4.get(ba) ?? { d: 0, h: false, dx: D3.x, dz: D3.z };
       v.d += g.dmg * fall * (bh ? g.head : 1);
       v.h ||= bh;
-      taken3.set(ba, v);
+      taken4.set(ba, v);
       out.push(rd(x), rd(y), rd(z), 6);
     } else if (end) {
       const m = matAt(w2, end);
@@ -14079,7 +10976,7 @@ function shoot(w2, a, k, g, i) {
       if (end.shape && end.shape.own) hitOwn(w2, end.shape.own, g.bdmg, "bullet", a, x, y, z);
     } else out.push(rd(x), rd(y), rd(z), -1);
   }
-  for (const [b, v] of taken3) {
+  for (const [b, v] of taken4) {
     if (g.stun) {
       if (b.team !== a.team || b.kind !== "pl") {
         b.stun = Math.max(b.stun, g.stun);
@@ -14268,8 +11165,8 @@ function meleeHit(w2, a, i) {
   const k = heldK(a) === a.swingK ? a.swingK : "";
   const m = MELEE[k] ?? MELEE[""];
   const e = w2.eye(a);
-  dirFrom(i.ay, i.ap, D5);
-  let h = w2.col.raycast(e.x, e.y, e.z, D5.x, D5.y, D5.z, m.reach + 0.35, F_SHOT);
+  dirFrom(i.ay, i.ap, D3);
+  let h = w2.col.raycast(e.x, e.y, e.z, D3.x, D3.y, D3.z, m.reach + 0.35, F_SHOT);
   let tw = h ? h.t : m.reach + 0.35, best = null, bh = false;
   for (const b of w2.actors.values()) {
     if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL || a.team !== CIV && b.team === a.team) continue;
@@ -14280,19 +11177,19 @@ function meleeHit(w2, a, i) {
     if (!best || d < tw) {
       best = b;
       tw = Math.max(0, d - 0.3);
-      bh = Math.abs(e.y + D5.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22;
+      bh = Math.abs(e.y + D3.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22;
     }
   }
   if (best) {
     const back = Math.abs(wrapAngle(best.yaw - a.yaw)) < 0.9;
-    w2.hurt(best, m.dmg * (bh ? 1.35 : 1) * (k === "knife" && back ? 2.4 : 1), a, k || "fist", { head: bh, dx: D5.x, dz: D5.z });
+    w2.hurt(best, m.dmg * (bh ? 1.35 : 1) * (k === "knife" && back ? 2.4 : 1), a, k || "fist", { head: bh, dx: D3.x, dz: D3.z });
     if (m.stun) best.stun = Math.max(best.stun, m.stun);
     w2.snd("hit_" + m.snd, best.mv.x, best.mv.y + 1.2, best.mv.z, 24);
-    w2.fx("blood", best.mv.x, best.mv.y + 1.2, best.mv.z, 40, { dx: D5.x, dz: D5.z });
+    w2.fx("blood", best.mv.x, best.mv.y + 1.2, best.mv.z, 40, { dx: D3.x, dz: D3.z });
     return;
   }
   for (const d of w2.dron.values()) if (d.st !== 4 && d.team !== a.team && Math.hypot(d.x - e.x, d.y - e.y, d.z - e.z) < m.reach + 0.5) {
-    const t = raySphere(e.x, e.y, e.z, D5, d.x, d.y, d.z, 0.55);
+    const t = raySphere(e.x, e.y, e.z, D3, d.x, d.y, d.z, 0.55);
     if (t >= 0 && t < tw + 0.5) {
       hurtDron(w2, d, m.dmg, a, k || "fist");
       w2.snd("hit_metal", d.x, d.y, d.z, 26);
@@ -14315,7 +11212,7 @@ function meleeHit(w2, a, i) {
   for (const s of w2.m.scraps) {
     const nd = w2.scraps.get(s.id);
     if (nd && nd.left <= 0) continue;
-    const px = e.x + D5.x * Math.min(tw, 1.9), pz = e.z + D5.z * Math.min(tw, 1.9);
+    const px = e.x + D3.x * Math.min(tw, 1.9), pz = e.z + D3.z * Math.min(tw, 1.9);
     if (Math.hypot(s.x - px, s.z - pz) > 1.05 && Math.hypot(s.x - a.mv.x, s.z - a.mv.z) > 1) continue;
     if (Math.abs(s.y - a.mv.y) > 1.5) continue;
     const n3 = nd ?? { left: SCRAP_AMT, t: 0 };
@@ -14395,9 +11292,9 @@ function meleeHit(w2, a, i) {
 }
 function throwIt(w2, a, k, i) {
   const e = w2.eye(a);
-  dirFrom(i.ay, clamp(i.ap + 0.12, -1.5, 1.5), D5);
+  dirFrom(i.ay, clamp(i.ap + 0.12, -1.5, 1.5), D3);
   const v = k === "charge" ? 8 : 17;
-  w2.thrown.push({ id: w2.id(), k, x: e.x + D5.x * 0.4, y: e.y + D5.y * 0.4 - 0.1, z: e.z + D5.z * 0.4, vx: D5.x * v + a.mv.vx * 0.5, vy: D5.y * v + 1.2, vz: D5.z * v + a.mv.vz * 0.5, t: k === "flash" ? 1.6 : k === "smoke" ? 1.8 : k === "charge" ? 7 : 9, own: a.id, stuck: 0, team: a.team });
+  w2.thrown.push({ id: w2.id(), k, x: e.x + D3.x * 0.4, y: e.y + D3.y * 0.4 - 0.1, z: e.z + D3.z * 0.4, vx: D3.x * v + a.mv.vx * 0.5, vy: D3.y * v + 1.2, vz: D3.z * v + a.mv.vz * 0.5, t: k === "flash" ? 1.6 : k === "smoke" ? 1.8 : k === "charge" ? 7 : 9, own: a.id, stuck: 0, team: a.team });
   w2.emit({ e: "anim", a: a.id, k: "throw", x: a.mv.x, z: a.mv.z, r: 60 });
   a.protect = 0;
 }
@@ -14535,7 +11432,7 @@ function stepFires(w2, dt) {
 // src/shared/sim/npc.ts
 var MEN = ["G\xF6ran", "Lennart", "Kjell", "Olle", "Stig", "Ahmed", "Micke", "Tobbe", "Sven", "Hassan", "Jocke", "Urban", "Bosse", "Ali", "Elias"];
 var WOMEN = ["Berit", "Gunilla", "Anneli", "Fatima", "Siv", "Maja", "Linda", "\xC5sa", "Ingrid", "Samira", "Ebba", "Kerstin", "Yasmin", "Tove", "Stina"];
-var st = (x, y, z, yaw, shell) => ({ home: { x, y, z, yaw }, shell, path: -1, pi: 0, dir: 1, mood: 0, t: 0, fx: 0, fz: 0, tgt: 0, robbed: 0, talk: 0, hold: 0 });
+var nyNpc = (x, y, z, yaw, shell) => ({ home: { x, y, z, yaw }, shell, path: -1, pi: 0, dir: 1, mood: 0, t: 0, fx: 0, fz: 0, tgt: 0, robbed: 0, talk: 0, hold: 0 });
 function dress2(k, l, key = "") {
   if (k === "guard") {
     l.top = 3;
@@ -14623,7 +11520,7 @@ function initNpcs(w2) {
     const l = randomLook(w2.rng.int(1, 1e6), true);
     dress2(s.k, l, s.key);
     const a = w2.addActor(s.k, s.k === "guard" ? GUARD : CIV, s.k === "guard" ? "Vakt" : s.k === "dealer" ? "Rostig" : w2.rng.pick(l.sex ? WOMEN : MEN), l, s.x, s.y, s.z, s.yaw);
-    a.npc = st(s.x, s.y, s.z, s.yaw, s.shell);
+    a.npc = nyNpc(s.x, s.y, s.z, s.yaw, s.shell);
     a.key = s.key;
     if (s.k === "ped" && s.key !== "runt") {
       a.emote = s.key === "sitt" ? SITTER : PRATAR;
@@ -14644,7 +11541,7 @@ function initNpcs(w2) {
       const k = w2.rng.int(0, p.pts.length - 1), a0 = p.pts[k], b0 = p.pts[(k + 1) % p.pts.length], t = w2.rng.next();
       const x = a0.x + (b0.x - a0.x) * t, z = a0.z + (b0.z - a0.z) * t;
       const a = w2.addActor("ped", CIV, w2.rng.pick(l.sex ? WOMEN : MEN), l, x, w2.col.ground(x, z, 0.3, w2.col.height(x, z) + 0.6).y, z, 0);
-      a.npc = st(x, a.mv.y, z, 0, -1);
+      a.npc = nyNpc(x, a.mv.y, z, 0, -1);
       a.npc.path = i;
       a.npc.pi = k;
       a.npc.dir = w2.rng.sign();
@@ -14653,14 +11550,14 @@ function initNpcs(w2) {
   });
 }
 var I2 = noInput();
-function walk(w2, a, x, z, run, turn = true) {
+function walk(w2, a, x, z, run, turn = true, mod = MOD0) {
   const d = dist2(a.mv.x, a.mv.z, x, z);
   I2.mx = 0;
   I2.mz = d > 0.15 ? 1 : 0;
   I2.yaw = yawTo(a.mv.x, a.mv.z, x, z);
   I2.b = run ? B_SPRINT : 128;
   if (turn) a.yaw = dampAngle(a.yaw, I2.yaw, 9, TICK);
-  stepMove(a.mv, I2, w2.col, MOD0);
+  stepMove(a.mv, I2, w2.col, mod);
   if (run) a.mv.st = 1;
   return d;
 }
@@ -14690,7 +11587,7 @@ function stepNpc(w2, a, dt) {
     a.emote = 0;
     a.stT -= dt;
     if (!a.gone && a.stT <= 0) {
-      if (a.key === "flyer" || a.key === "call" || a.key === "vakt") {
+      if (a.key === "flyer" || a.key === "call" || a.key === "vakt" || a.key === "kund") {
         w2.removeActor(a);
         return;
       }
@@ -14726,6 +11623,10 @@ function stepNpc(w2, a, dt) {
     n3.hold -= dt;
     a.hands = true;
     if (n3.hold <= 0) a.hands = false;
+    return;
+  }
+  if (a.key === "kund") {
+    stepKund(w2, a, n3, dt, near4);
     return;
   }
   if (a.kind === "guard") {
@@ -14788,7 +11689,7 @@ function stepNpc(w2, a, dt) {
     return;
   }
   if (folk) {
-    plats2(w2, a, n3, dt, near4);
+    plats(w2, a, n3, dt, near4);
     return;
   }
   if (a.kind === "seller") {
@@ -14864,18 +11765,18 @@ function stepNpc(w2, a, dt) {
   }
 }
 function hemgang(w2, a, n3) {
-  const hem2 = w2.hour > 23.4 || w2.hour < 6.6 || a.key === "sitt" && w2.rain > 0.4;
-  if (hem2 === a.gone || n3.mood) return;
+  const hem3 = w2.hour > 23.4 || w2.hour < 6.6 || a.key === "sitt" && w2.rain > 0.4;
+  if (hem3 === a.gone || n3.mood) return;
   for (const p of w2.players()) if (!p.bot && dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 120) return;
-  if (!hem2 && w2.sitsTagen(n3.home.x, n3.home.z, n3.home.y, a)) return;
-  a.gone = hem2;
-  if (!hem2) {
+  if (!hem3 && w2.sitsTagen(n3.home.x, n3.home.z, n3.home.y, a)) return;
+  a.gone = hem3;
+  if (!hem3) {
     a.mv = newMove(n3.home.x, n3.home.y, n3.home.z);
     a.yaw = n3.home.yaw;
   }
   w2.mark("A", a.id);
 }
-function plats2(w2, a, n3, dt, near4) {
+function plats(w2, a, n3, dt, near4) {
   if (a.key !== "runt") {
     const d = dist2(a.mv.x, a.mv.z, n3.home.x, n3.home.z);
     if (d > 0.3) {
@@ -15049,7 +11950,7 @@ function spawnGuard(w2, x, y, z, tgt) {
   const l = randomLook(w2.rng.int(1, 1e6), true);
   dress2("guard", l);
   const a = w2.addActor("guard", GUARD, "V\xE4rdetransportvakt", l, x, y, z, 0);
-  a.npc = st(x, y, z, 0, -1);
+  a.npc = nyNpc(x, y, z, 0, -1);
   a.key = "vakt";
   a.inv[0] = mk("pistol", 1, 999);
   a.sel = 0;
@@ -15065,7 +11966,7 @@ function spawnGuard(w2, x, y, z, tgt) {
 function spawnFlyer(w2, x, y, z, fx, fz) {
   const l = randomLook(w2.rng.int(1, 1e6), true);
   const a = w2.addActor("ped", CIV, w2.rng.pick(l.sex ? WOMEN : MEN), l, x, y, z, 0);
-  a.npc = st(x, y, z, 0, -1);
+  a.npc = nyNpc(x, y, z, 0, -1);
   a.key = "flyer";
   panic(w2, a, fx, fz, 12);
 }
@@ -15264,7 +12165,7 @@ var Pilot = class {
   /** Kör framåt i tanken. o = sidoläge på banan, eller fast styrutslag om k är satt. */
   roll(T2, f, vt, o2, k, n3, r) {
     const { D: D7, w: w2 } = this, dt = 0.12;
-    let { x, z, yaw, v, st: st2, s } = f, d = 0;
+    let { x, z, yaw, v, st, s } = f, d = 0;
     r.hit = 0;
     r.t = n3 * dt;
     void w2;
@@ -15279,10 +12180,10 @@ var Pilot = class {
         const a = wrapAngle(yawTo(x, z, tp.x, tp.z) - yaw);
         want = clamp(-Math.atan(2 * D7.wb * Math.sin(a) / L) * (Math.abs(a) > 1.57 ? 3 : 1), -mx, mx);
       } else want = k * mx;
-      st2 = damp(st2, want, 7, dt);
+      st = damp(st, want, 7, dt);
       v += clamp(vt - v, -13 * dt, (v < -0.3 ? 15 : D7.acc) * 0.85 * dt);
       const lim = D7.grip * 1.1 / Math.max(2, Math.abs(v));
-      yaw -= clamp(v * Math.tan(st2) / D7.wb, -lim, lim) * dt;
+      yaw -= clamp(v * Math.tan(st) / D7.wb, -lim, lim) * dt;
       x += fwdX(yaw) * v * dt;
       z += fwdZ(yaw) * v * dt;
       d += Math.abs(v) * dt;
@@ -15306,7 +12207,7 @@ var Pilot = class {
   }
 };
 function* wriggle(pl, T2, c, s0, look, max = 900) {
-  const D7 = CARS[c.k], step = 0.9, open = [{ x: c.x, z: c.z, yaw: c.yaw, g: 0, f: 0, dir: 0, k: 0, up: null }], done = /* @__PURE__ */ new Set(), o2 = mk3();
+  const D7 = CARS[c.k], step = 0.9, open = [{ x: c.x, z: c.z, yaw: c.yaw, g: 0, f: 0, dir: 0, k: 0, up: null }], done = /* @__PURE__ */ new Set(), o2 = mk2();
   let n3 = 0;
   const key = (q) => (Math.round((q.x - c.x) * 2) + 90) * 200 * 24 + (Math.round((q.z - c.z) * 2) + 90) * 24 + (Math.round(q.yaw / 0.2618) % 24 + 24) % 24;
   while (open.length && n3 < max) {
@@ -15354,8 +12255,8 @@ function* wriggle(pl, T2, c, s0, look, max = 900) {
   }
   return null;
 }
-var mk3 = () => ({ hit: 0, d: 0, t: 0, x: 0, z: 0, yaw: 0, v: 0, s: 0, lat: 0, err: 0 });
-var O1 = mk3();
+var mk2 = () => ({ hit: 0, d: 0, t: 0, x: 0, z: 0, yaw: 0, v: 0, s: 0, lat: 0, err: 0 });
+var O1 = mk2();
 var OFFS = [0, 1.3, -1.6, 2.4, -3, -4.4, -5.8, 3.6];
 function* driveTo(b, x, z, r, o2) {
   const { w: w2, a } = b;
@@ -16287,9 +13188,9 @@ var Bot = class {
       const l = Math.hypot(this.wx, this.wz), x = this.wx / l, z = this.wz / l, fx = fwdX(yaw), fz = fwdZ(yaw), s = Math.min(1, l);
       i.mz = (x * fx + z * fz) * s;
       i.mx = (-x * fz + z * fx) * s;
-      const st2 = a.mv.st;
-      if (st2 < 0.06) this.tired = true;
-      else if (st2 > 0.42) this.tired = false;
+      const st = a.mv.st;
+      if (st < 0.06) this.tired = true;
+      else if (st > 0.42) this.tired = false;
       if (this.wr && !this.tired && i.mz > 0.3) i.b |= B_SPRINT;
     }
     return i;
@@ -16757,9 +13658,9 @@ var Bot = class {
       const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), s = (seat === 1 ? -1 : 1) * (q ? -1 : 1), p = [c.x + fz * (D7.hw + 0.7) * s, c.z - fx * (D7.hw + 0.7) * s];
       if (!(yield* this.walk(p[0], p[1], 0.8, { t: 6 + this.dist(p[0], p[1]) * 0.45, stop: () => Math.hypot(c.vx, c.vz) > 5 || seat === 0 && !!c.seats[0] && c.seats[0] !== a.id })) && this.dist(c.x, c.z) > 3) continue;
       if (c.hp <= 0 || Math.hypot(c.vx, c.vz) > 4 || this.dist(c.x, c.z) > D7.hl + 2) continue;
-      const st2 = c.seats[seat] ? c.seats.indexOf(0) : seat;
-      if (st2 < 0) return false;
-      if (w2.enterCar(a, c, st2)) {
+      const st = c.seats[seat] ? c.seats.indexOf(0) : seat;
+      if (st < 0) return false;
+      if (w2.enterCar(a, c, st)) {
         yield;
         return true;
       }
@@ -16956,49 +13857,49 @@ var Bot = class {
 
 // src/shared/sim/blueprint.ts
 var P = (k, x, z, r = 0, y = 0) => ({ k, x, y, z, r });
-var D6 = (k, x, z, r = 0, y = 0, over2) => ({ k, x, y, z, r, over: over2 });
+var D4 = (k, x, z, r = 0, y = 0, over2) => ({ k, x, y, z, r, over: over2 });
 var FOUND = [P("fsq", 0, -1.5), P("fsq", 0, 1.5), P("fsq", -3, -1.5), P("fsq", -3, 1.5), P("fsq", 3, -1.5), P("fsq", 3, 1.5)];
 var WALLS = [P("door", 0, 3), P("win", -3, 3), P("win", 3, 3), P("wall", -4.5, 1.5, 3), P("wall", -4.5, -1.5, 3), P("wall", -3, -3, 2), P("wall", 0, -3, 2), P("wall", 3, -3, 2), P("wall", 4.5, -1.5, 1), P("win", 4.5, 1.5, 1)];
 var CEIL = [P("floor", -3, -1.5, 0, 3), P("floor", -3, 1.5, 0, 3), P("floor", 0, -1.5, 0, 3), P("floor", 0, 1.5, 0, 3), P("floor", 3, -1.5, 0, 3), P("floor", 3, 1.5, 0, 3)];
 var UPPER = [P("wall", 4.5, -1.5, 1, 3), P("win", 4.5, 1.5, 1, 3), P("wall", 3, -3, 2, 3), P("win", 0, -3, 2, 3), P("win", 3, 3, 0, 3), P("win", 0, 3, 0, 3), P("wall", -1.5, 1.5, 3, 3), P("wall", -1.5, -1.5, 3, 3), P("roof", 3, 1.5, 2, 6), P("roof", 0, 1.5, 2, 6), P("roof", 3, -1.5, 0, 6), P("roof", 0, -1.5, 0, 6), P("half", -4.5, 1.5, 3, 3), P("half", -4.5, -1.5, 3, 3), P("half", -3, 3, 0, 3), P("half", -3, -3, 2, 3)];
 var DEPS = {
-  door1: D6("door1", 0, 3),
-  door2: D6("door2", 0, 3, 0, 0, "door1"),
-  pl0: D6("planter", -3.5, -1.98),
-  pl1: D6("planter", -1.7, -1.98),
-  pl2: D6("planter", -3.5, 1.98),
-  tank: D6("tank", -1.72, 2.28, 2),
-  gen: D6("gen", 3.6, -2.5),
-  lamp: D6("growlamp", -2.6, 0, 0, 2.8),
-  spr: D6("sprinkler", -2.6, -0.9, 0, 2.8),
-  dryer: D6("dryer", 0.15, -2.62),
-  packer: D6("packer", 1.85, -2.5),
-  cup: D6("cupboard", -4.12, 0, 1),
-  gl0: D6("pane", 3, 3, 0, 3.9),
-  gl1: D6("pane", 0, 3, 0, 3.9),
-  gl2: D6("pane", 4.5, 1.5, 1, 3.9),
-  gl3: D6("pane", 0, -3, 2, 3.9),
-  box: D6("box2", 1.9, 2.45, 2),
-  pc: D6("pc", 3.65, 2.5, 2),
-  rig0: D6("rig", 4.12, -1.25, 3),
-  rig1: D6("rig", 4.12, -0.1, 3),
-  rig2: D6("rig", 4.12, 1.05, 3),
-  router: D6("router", 4.4, 0.5, 3, 2.3),
-  filter: D6("filter", -0.95, 0.1, 1, 2.8),
-  bed: D6("bedroll", 1.95, -0.3, 1),
-  light: D6("lampc", 1.6, 0.6, 0, 2.8),
-  sh0: D6("shut", -3, 3, 0, 0.9),
-  sh1: D6("shut", 4.5, 1.5, 1, 0.9),
-  sh2: D6("bars", 3, 3, 0, 0.9),
-  neon: D6("neon", 0, 3.1, 0, 2.62),
-  fan: D6("fan", 2.75, 0.95, 1),
-  poster: D6("poster", 0.2, -2.9, 0, 2.12),
-  bar0: D6("barricade", -2.6, 6.2),
-  bar1: D6("barricade", 2.6, 6.2),
-  wb: D6("wb1", 5.3, -1.4, 1),
-  gen1: D6("gen", 1.4, -4.2, 2),
-  gen2: D6("gen", 3.2, -4.2, 2),
-  cam: D6("cam", -1.2, 3.1, 0, 2.6)
+  door1: D4("door1", 0, 3),
+  door2: D4("door2", 0, 3, 0, 0, "door1"),
+  pl0: D4("planter", -3.5, -1.98),
+  pl1: D4("planter", -1.7, -1.98),
+  pl2: D4("planter", -3.5, 1.98),
+  tank: D4("tank", -1.72, 2.28, 2),
+  gen: D4("gen", 3.6, -2.5),
+  lamp: D4("growlamp", -2.6, 0, 0, 2.8),
+  spr: D4("sprinkler", -2.6, -0.9, 0, 2.8),
+  dryer: D4("dryer", 0.15, -2.62),
+  packer: D4("packer", 1.85, -2.5),
+  cup: D4("cupboard", -4.12, 0, 1),
+  gl0: D4("pane", 3, 3, 0, 3.9),
+  gl1: D4("pane", 0, 3, 0, 3.9),
+  gl2: D4("pane", 4.5, 1.5, 1, 3.9),
+  gl3: D4("pane", 0, -3, 2, 3.9),
+  box: D4("box2", 1.9, 2.45, 2),
+  pc: D4("pc", 4.05, 2.25, 3),
+  rig0: D4("rig", 4.12, -1.25, 3),
+  rig1: D4("rig", 4.12, -0.1, 3),
+  rig2: D4("rig", 4.12, 1.05, 3),
+  router: D4("router", 4.4, 0.5, 3, 2.3),
+  filter: D4("filter", -0.95, 0.1, 1, 2.8),
+  bed: D4("bedroll", 1.95, -0.3, 1),
+  light: D4("lampc", 1.6, 0.6, 0, 2.8),
+  sh0: D4("shut", -3, 3, 0, 0.9),
+  sh1: D4("shut", 4.5, 1.5, 1, 0.9),
+  sh2: D4("saljlucka", 3, 3, 0, 0.9),
+  neon: D4("neon", 0, 3.1, 0, 2.62),
+  fan: D4("fan", 2.75, 0.95, 1),
+  poster: D4("poster", 0.2, -2.9, 0, 2.12),
+  bar0: D4("barricade", -2.6, 6.2),
+  bar1: D4("barricade", 5.7, 5.3),
+  wb: D4("wb1", 5.3, -1.4, 1),
+  gen1: D4("gen", 1.4, -4.2, 2),
+  gen2: D4("gen", 3.2, -4.2, 2),
+  cam: D4("cam", -1.2, 3.1, 0, 2.6)
 };
 var ps = (l, n3) => l.map((p, i) => ({ id: n3 + i, t: "p", p }));
 var ds = (...k) => k.map((key) => ({ id: key, t: "d", d: DEPS[key], key }));
@@ -17009,10 +13910,10 @@ var STEPS = [
   ...ps(CEIL, "c"),
   ...ds("door1", "wb", "pl0", "tank", "gen", "lamp", "spr", "sh0", "sh1", "pl1", "dryer", "bed"),
   ...us(WALLS, 1, "w"),
-  ...ds("pl2", "box", "packer", "cup", "gen1", "router", "rig0", "pc"),
+  ...ds("pl2", "box", "packer", "cup", "sh2", "gen1", "router", "rig0", "pc"),
   ...us(FOUND, 1, "f"),
   ...us(CEIL, 1, "c"),
-  ...ds("filter", "door2", "sh2", "light"),
+  ...ds("filter", "door2", "light"),
   ...us(WALLS, 2, "w"),
   ...ds("fan", "rig1", "gen2", "neon", "bar0", "bar1"),
   ...ps(UPPER, "o"),
@@ -17181,8 +14082,8 @@ function* spanaFran(b, x, z, o2 = {}) {
   } finally {
     if (a.dr === d.id) slappDron(w2, a);
   }
-  const hem2 = w2.t + 24;
-  while (w2.dron.has(d.id) && d.st < 3 && w2.t < hem2) {
+  const hem3 = w2.t + 24;
+  while (w2.dron.has(d.id) && d.st < 3 && w2.t < hem3) {
     b.lookAt(d.x, d.y, d.z, 4);
     yield;
   }
@@ -17273,15 +14174,108 @@ var tappad = (b) => {
   return null;
 };
 
+// src/shared/sim/botlucka.ts
+var HYLLA = 15;
+var SNALT = 7;
+var FULL_KASSA = 1500;
+var taken = (b, k) => {
+  const c = b.mind.claims.get(k);
+  return !!c && c.by !== b.a.id && c.t > b.w.t && b.w.actors.has(c.by);
+};
+var saljluckor = (w2) => [...w2.deps.values()].filter((d) => d.k === "saljlucka" && d.team === CRIME);
+var egna = (w2) => saljluckor(w2).filter((d) => w2.actors.get(d.own)?.bot !== false || !w2.players(CRIME).some((p) => !p.bot));
+var lager = (d) => Object.keys(LUCKA_VAROR).reduce((n3, k) => n3 + count(d.s, k), 0);
+var lugnt = (b, d) => !b.w.bases.some((q) => (q.state === "raid" || q.state === "wait") && dist2(q.x, q.z, d.x, d.z) < q.r + 12);
+function* framme(b, d) {
+  return (yield* b.use("open", d.id, d.x, d.y + 0.5, d.z, 2.2, { own: d.id, fx: -Math.sin(d.yaw), fz: -Math.cos(d.yaw), t: 20 })) && (yield* b.wait(0.4), true);
+}
+function snal(b) {
+  if (b.n("pack") + b.n("moon") < 4) return null;
+  return saljluckor(b.w).filter((d) => d.on && b.dist(d.x, d.z) < 45 && lager(d) < SNALT && lugnt(b, d) && !b.shunned("lk" + d.id) && !taken(b, "lk" + d.id)).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0] ?? null;
+}
+function* fyllLuckan(b, d) {
+  b.claim("lk" + d.id, 25);
+  let n3 = 0;
+  if (yield* framme(b, d)) {
+    n3 = b.put("pack", HYLLA - lager(d));
+    n3 += b.put("moon", Math.min(3, HYLLA - lager(d)));
+    command(b.w, b.a, "close", []);
+  }
+  b.drop("lk" + d.id);
+  if (!n3) {
+    b.shun("lk" + d.id, 45);
+    return false;
+  }
+  b.say("Jag fyllde p\xE5 luckan", 150, "crime");
+  return true;
+}
+function kassan(b, minst = FULL_KASSA, R3 = 60) {
+  return egna(b.w).find((d) => count(d.s, "dirty") >= minst && b.dist(d.x, d.z) < R3 && !b.shunned("ks" + d.id) && !taken(b, "ks" + d.id)) ?? null;
+}
+function* tomKassan(b, d) {
+  b.claim("ks" + d.id, 25);
+  const n3 = (yield* framme(b, d)) ? b.grab("dirty") : 0;
+  command(b.w, b.a, "close", []);
+  b.drop("ks" + d.id);
+  if (!n3) b.shun("ks" + d.id, 45);
+  return n3 > 0;
+}
+function* tomLuckan(b, d) {
+  if (!(yield* framme(b, d))) return false;
+  for (const k of ["dirty", ...Object.keys(LUCKA_VAROR)]) b.grab(k);
+  command(b.w, b.a, "close", []);
+  return true;
+}
+var kassor = (w2) => egna(w2).reduce((n3, d) => n3 + (d.s[KASSA]?.n ?? 0), 0);
+function kundMedPase(b, R3 = 34) {
+  const { w: w2 } = b;
+  let o2 = null, bs = R3;
+  for (const q of w2.actors.values()) {
+    if (q.key !== "kund" || q.gone || q.st !== OK) continue;
+    const g = q.ai;
+    if (g.klar || !g.kop || b.shunned("kund" + q.id) || taken(b, "kund" + q.id)) continue;
+    const l = b.dist(q.mv.x, q.mv.z);
+    if (l < bs && b.sees(q)) {
+      bs = l;
+      o2 = q;
+    }
+  }
+  return o2;
+}
+function* stoppaKund(b, q) {
+  const { w: w2, a } = b, g = q.ai, e = w2.t + 18, k = "kund" + q.id;
+  b.claim(k, 20);
+  b.say(`Jag stoppar n\xE5gon som kommer fr\xE5n ett hus vid ${w2.place(q.mv.x, q.mv.z)}`, 60, "cop");
+  try {
+    while (w2.t < e && w2.actors.has(q.id) && q.st === OK && !g.klar) {
+      yield* b.beat();
+      if (a.car) {
+        yield* b.alight();
+        continue;
+      }
+      if (b.dist(q.mv.x, q.mv.z) > 2) {
+        yield* b.walk(q.mv.x + q.mv.vx * 0.5, q.mv.z + q.mv.vz * 0.5, 1.3, { run: true, t: 1.2, stop: () => b.dist(q.mv.x, q.mv.z) < 1.8 });
+        continue;
+      }
+      yield* b.act("visit", q.id, () => b.lookAt(q.mv.x, q.mv.y + 1.2, q.mv.z));
+      if (!g.klar) yield* b.wait(0.2);
+    }
+    return g.klar;
+  } finally {
+    b.drop(k);
+    b.shun(k, 200);
+  }
+}
+
 // src/shared/sim/botcrime.ts
-var own2 = (w2, k) => [...w2.deps.values()].filter((d) => d.team === CRIME && d.k === k);
+var own = (w2, k) => [...w2.deps.values()].filter((d) => d.team === CRIME && d.k === k);
 var boxes = (w2) => [...w2.deps.values()].filter((d) => d.team === CRIME && (d.k === "box2" || d.k === "box1" || d.k === "safebox"));
 function worth(s) {
   let v = 0;
   for (const q of s) if (q) v += q.k === "dirty" ? q.n : (EXPORT[q.k] ?? 0) * (ITEMS[q.k]?.v ?? 0) * q.n;
   return v;
 }
-var stashWorth = (w2) => boxes(w2).reduce((n3, d) => n3 + worth(d.s), 0);
+var stashWorth = (w2) => boxes(w2).reduce((n3, d) => n3 + worth(d.s), 0) + kassor(w2);
 function site(b, make = true) {
   const M = b.mind, w2 = b.w;
   if (M.site) {
@@ -17577,14 +14571,14 @@ function* buildStep(b, S3, t) {
   if (t.d.over) {
     const o2 = [...w2.deps.values()].find((d) => d.k === t.d.over && dist2(d.x, d.z, depSpot(w2, S3, t.d).x, depSpot(w2, S3, t.d).z) < 0.8);
     if (o2) {
-      if (!(yield* near3(b, o2.x, o2.z, 4)) || !(yield* ready(b, "hammer", o2.x, o2.y + 1, o2.z))) return false;
+      if (!(yield* near2(b, o2.x, o2.z, 4)) || !(yield* ready(b, "hammer", o2.x, o2.y + 1, o2.z))) return false;
       command(w2, a, "raze", [o2.id]);
       yield;
     }
   }
   return yield* putDown(b, k, depSpot(w2, S3, t.d));
 }
-function* near3(b, x, z, r) {
+function* near2(b, x, z, r) {
   if (b.dist(x, z) < r) return true;
   const s = b.stand(x, b.w.grid.h[b.w.grid.idx(x, z)] + 1, z, r);
   return yield* b.walk(s?.[0] ?? x, s?.[1] ?? z, s ? 0.6 : r);
@@ -17648,7 +14642,7 @@ function* construct(b) {
   for (let n3 = 0; n3 < 40; n3++) {
     const S3 = site(b);
     if (!S3) return false;
-    const l = nextSteps(w2, S3, 9, (t2) => b.shunned("s" + t2.id) || taken(b, "s" + t2.id));
+    const l = nextSteps(w2, S3, 9, (t2) => b.shunned("s" + t2.id) || taken2(b, "s" + t2.id));
     if (!l.length) return false;
     const t = l.find((q) => can(b, q));
     if (!t) return n3 > 0;
@@ -17690,7 +14684,7 @@ function utplats(b, i) {
 }
 function tunnelbehov(b, S3) {
   const { w: w2 } = b;
-  if (b.skill < 1 || w2.t < 300 || b.shunned("tunnla") || taken(b, "tunnel") || !depAt(w2, S3, DEPS.cup)) return null;
+  if (b.skill < 1 || w2.t < 300 || b.shunned("tunnla") || taken2(b, "tunnel") || !depAt(w2, S3, DEPS.cup)) return null;
   const l = luckor(b, S3);
   if (l.some((d) => gangAv(w2, d)?.klar)) return null;
   const n3 = Math.max(0, 2 - l.length - b.n("tunnel")), C4 = DEPLOY.tunnel.cost, P2 = b.n("pick") ? {} : RECIPES[recipeFor("pick")].in, o2 = {};
@@ -17724,7 +14718,7 @@ function* tunnla(b, S3) {
     b.drop("tunnel");
   }
 }
-var taken = (b, k) => {
+var taken2 = (b, k) => {
   const c = b.mind.claims.get(k);
   return !!c && c.by !== b.a.id && c.t > b.w.t && b.w.actors.has(c.by);
 };
@@ -17732,7 +14726,7 @@ function lack(b, n3 = 6) {
   const S3 = site(b);
   if (!S3) return {};
   const need = {};
-  for (const t of nextSteps(b.w, S3, n3, (q) => b.shunned("s" + q.id) || taken(b, "s" + q.id))) {
+  for (const t of nextSteps(b.w, S3, n3, (q) => b.shunned("s" + q.id) || taken2(b, "s" + q.id))) {
     if (t.t === "d" && b.n(t.d.k)) continue;
     for (const [k, v] of Object.entries(stepCost(t))) need[k] = (need[k] ?? 0) + v;
   }
@@ -17744,7 +14738,7 @@ function lack(b, n3 = 6) {
   return o2;
 }
 var fuelLow = (b) => {
-  const g = own2(b.w, "gen");
+  const g = own(b.w, "gen");
   if (!g.length || b.n("fuel") >= 5) return false;
   let dem = 0;
   for (const n3 of b.w.nets.values()) dem = Math.max(dem, n3.dem);
@@ -17773,7 +14767,7 @@ function skrotList(b, need) {
       c -= n3 * p;
     }
   };
-  if (b.n("fuel") < 25 && (fuelLow(b) || b.w.t < 240 && !own2(b.w, "gen").length)) add("fuel", b.w.t < 240 ? 1 : 2, 320);
+  if (b.n("fuel") < 25 && (fuelLow(b) || b.w.t < 240 && !own(b.w, "gen").length)) add("fuel", b.w.t < 240 ? 1 : 2, 320);
   if (need.tech) add("tech", Math.min(4, Math.ceil(need.tech / 8)), 520);
   if (need.metal && need.metal > 50) add("metal", Math.min(2, Math.ceil(need.metal / 200)), 520);
   if (c > 2200) add("fuel", 1, 320);
@@ -17781,7 +14775,7 @@ function skrotList(b, need) {
 }
 function* procure(b, need) {
   const cash = b.n("dirty");
-  if (((need.tech ?? 0) > 0 || (need.metal ?? 0) > 120) && cash > 900 && !b.shunned("shopskrot") && !taken(b, "skrothandel")) {
+  if (((need.tech ?? 0) > 0 || (need.metal ?? 0) > 120) && cash > 900 && !b.shunned("shopskrot") && !taken2(b, "skrothandel")) {
     b.claim("skrothandel", 70);
     const ok = yield* shopRun(b, "skrot", skrotList(b, need));
     b.drop("skrothandel");
@@ -17798,11 +14792,11 @@ function* procure(b, need) {
   if (need.cloth && cash > 900 && !b.shunned("shopbjorkby") && b.w.rng.chance(0.3)) return yield* shopRun(b, "bjorkby", [["cloth", 2]]);
   return yield* scavenge(b, need.tech ? ["tech", "tool", "crate", "trash"] : ["trash", "crate"], 3);
 }
-var wet = (w2, d) => own2(w2, "sprinkler").some((s) => s.p > 0 && dist2(s.x, s.z, d.x, d.z) < 4.2 && own2(w2, "tank").some((t) => t.wtr > 6 && dist2(t.x, t.z, s.x, s.z) < 9));
+var wet = (w2, d) => own(w2, "sprinkler").some((s) => s.p > 0 && dist2(s.x, s.z, d.x, d.z) < 4.2 && own(w2, "tank").some((t) => t.wtr > 6 && dist2(t.x, t.z, s.x, s.z) < 9));
 var siege = (w2, x, z) => w2.bases.some((q) => (q.state === "raid" || q.state === "wait") && dist2(q.x, q.z, x, z) < q.r + 12);
 var powerLeft = (w2) => {
   let m = 0;
-  for (const n3 of w2.nets.values()) m = Math.max(m, n3.sup + own2(w2, "gen").filter((g) => g.net === n3.id && !g.p && count(g.s, "fuel") > 3).length * 16 - n3.dem);
+  for (const n3 of w2.nets.values()) m = Math.max(m, n3.sup + own(w2, "gen").filter((g) => g.net === n3.id && !g.p && count(g.s, "fuel") > 3).length * 16 - n3.dem);
   return m;
 };
 function chore(b) {
@@ -17810,7 +14804,7 @@ function chore(b) {
   let o2 = null;
   const add = (n3, pr, d, g) => {
     const key = n3 + d.id;
-    if (b.shunned(key) || taken(b, key)) return;
+    if (b.shunned(key) || taken2(b, key)) return;
     const p = pr - Math.min(8, b.dist(d.x, d.z) * 0.02);
     if (!o2 || p > o2.pr) o2 = { n: n3, pr: p, x: d.x, z: d.z, g: function* () {
       b.claim(key, 40);
@@ -17835,7 +14829,7 @@ function chore(b) {
       if (b.n("bud")) add("torkar", 55, d, () => fill(b, d, "bud", 1e9));
       else if (count(d.s, "weed") >= 12 && !count(d.s, "bud")) add("h\xE4mtar", 53, d, () => empty(b, d, ["weed"]));
     } else if (d.k === "packer") {
-      if (b.n("weed") && d.p >= 0 && own2(w2, "gen").some((g) => g.p > 0 || count(g.s, "fuel") > 0)) add("packar", 55, d, () => fill(b, d, "weed", 1e9));
+      if (b.n("weed") && d.p >= 0 && own(w2, "gen").some((g) => g.p > 0 || count(g.s, "fuel") > 0)) add("packar", 55, d, () => fill(b, d, "weed", 1e9));
       else if (count(d.s, "pack") >= 10 && !count(d.s, "weed")) add("h\xE4mtar", 53, d, () => empty(b, d, ["pack"]));
     } else if (d.k === "rig" && b.n("gpu") && count(d.s, "gpu") < 4 && powerLeft(w2) > 3) add("monterar", 52, d, () => fill(b, d, "gpu", Math.min(4 - count(d.s, "gpu"), Math.floor(powerLeft(w2) / 3))));
     else if (d.k === "pc" && d.p > 0.4 && w2.coins * w2.rate > 2600) add("s\xE4ljer krypto", 49, d, function* () {
@@ -17845,6 +14839,10 @@ function chore(b) {
       return true;
     });
     else if ((d.k === "box2" || d.k === "box1" || d.k === "safebox") && nItems(d.s) < d.s.length - 2 && (b.n("dirty") > 5500 || b.n("jewel") + b.n("gold") + b.n("stolen") > 0) && b.dist(d.x, d.z) < 60) add("g\xF6mmer", 47, d, () => hide(b, d));
+    else if (d.k === "saljlucka") {
+      if (snal(b) === d) add("fyller luckan", 55, d, () => fyllLuckan(b, d));
+      else if (kassan(b) === d) add("t\xF6mmer kassan", 51, d, () => tomKassan(b, d));
+    }
     void f;
   }
   return o2;
@@ -17881,12 +14879,12 @@ function* sow(b, d) {
 var gene = (m = "") => [...m].reduce((n3, c) => n3 + (c === "S" ? 3 : c === "G" ? 2.4 : c === "H" ? 1 : c === "D" ? 1.2 : -1.5), 0);
 function* pour(b, d) {
   const { w: w2, a } = b;
-  const T2 = own2(w2, "tank").filter((t) => t.wtr > 20 && dist2(t.x, t.z, d.x, d.z) < 14)[0];
+  const T2 = own(w2, "tank").filter((t) => t.wtr > 20 && dist2(t.x, t.z, d.x, d.z) < 14)[0];
   for (let n3 = 0; n3 < 3; n3++) {
     const c = a.inv.find((s) => s?.k === "can");
     if (!c) return false;
     if ((c.d ?? 0) < 20) {
-      if (!T2 || !(yield* near3(b, T2.x, T2.z, 2))) return false;
+      if (!T2 || !(yield* near2(b, T2.x, T2.z, 2))) return false;
       const e2 = w2.t + 6;
       while (w2.t < e2 && (c.d ?? 0) < 95) {
         b.lookAt(T2.x, T2.y + 0.8, T2.z);
@@ -17894,7 +14892,7 @@ function* pour(b, d) {
         yield;
       }
     }
-    if (!(yield* near3(b, d.x, d.z, 1.9))) return false;
+    if (!(yield* near2(b, d.x, d.z, 1.9))) return false;
     const e = w2.t + 7;
     while (w2.t < e && (c.d ?? 0) > 0 && d.pl.some((p) => p && p.w < 0.92)) {
       b.lookAt(d.x, d.y + 0.5, d.z);
@@ -17997,6 +14995,10 @@ function* wash(b, force = -1) {
       }
     }
   }
+  {
+    const d = kassan(b, 500, 90);
+    if (d) yield* tomKassan(b, d);
+  }
   if (worth(a.inv) < 1500) {
     b.drop("wash");
     return false;
@@ -18055,7 +15057,7 @@ function jobList(b) {
   const o2 = [];
   for (const s of w2.m.shells) {
     const r = RISK[s.kind];
-    if (r === void 0 || b.shunned("rob" + s.id) || taken(b, "rob" + s.id) || r > 1 && (!gun || b.a.arm < 20 || b.a.hp < 85 || !b.n("bandage")) || r === 3 && b.skill < 2 || (w2.alarms.get(s.id)?.t ?? 0) > w2.t) continue;
+    if (r === void 0 || b.shunned("rob" + s.id) || taken2(b, "rob" + s.id) || r > 1 && (!gun || b.a.arm < 20 || b.a.hp < 85 || !b.n("bandage")) || r === 3 && b.skill < 2 || (w2.alarms.get(s.id)?.t ?? 0) > w2.t) continue;
     let v = 0;
     w2.m.heists.forEach((h, i) => {
       if (h.shell !== s.id || w2.heists[i].cool > w2.t) return;
@@ -18092,7 +15094,7 @@ function* rob(b, s) {
   const door = w2.m.doors.filter((d) => d.shell === s.id && d.lock === "none")[0] ?? { x: s.x, z: s.z, yaw: 0 };
   const out = Math.sign((door.x - s.x) * Math.sin(door.yaw) + (door.z - s.z) * Math.cos(door.yaw)) || 1;
   const ox = door.x + Math.sin(door.yaw) * out * 5, oz = door.z + Math.cos(door.yaw) * out * 5;
-  if (!b.n("pickset") && !b.n("drill") && b.n("metal") >= 40 && b.n("tech") >= 2 && own2(w2, "wb1").some((d) => b.dist(d.x, d.z) < 70)) yield* craft(b, "pickset");
+  if (!b.n("pickset") && !b.n("drill") && b.n("metal") >= 40 && b.n("tech") >= 2 && own(w2, "wb1").some((d) => b.dist(d.x, d.z) < 70)) yield* craft(b, "pickset");
   b.say(`Jag tar ${s.name.toLowerCase()}. H\xE5ll utkik!`, 90, "crime");
   b.mask(false);
   if (!(yield* b.travel(ox, oz, 3, { park: 6 }))) {
@@ -18142,7 +15144,7 @@ function* rob(b, s) {
   const H4 = home(b) ?? w2.m.hideout, c = b.findCar(60);
   if (c) yield* b.board(c);
   b.mem.masked = w2.t - 3;
-  if (worth(a.inv) > 12e3 && !taken(b, "wash")) return yield* wash(b);
+  if (worth(a.inv) > 12e3 && !taken2(b, "wash")) return yield* wash(b);
   yield* b.travel(H4.x, H4.z + 6, 8, { fast: true });
   return true;
 }
@@ -18305,7 +15307,8 @@ function* evacuate(b, x, z) {
       command(w2, a, "close", []);
     }
   }
-  for (const d of own2(w2, "packer")) if (count(d.s, "pack") > 5 && b.dist(d.x, d.z) < 30) yield* empty(b, d, ["pack"]);
+  for (const d of saljluckor(w2)) if (worth(d.s) > 500 && dist2(d.x, d.z, x, z) < 20 && b.dist(d.x, d.z) < 50) yield* tomLuckan(b, d);
+  for (const d of own(w2, "packer")) if (count(d.s, "pack") > 5 && b.dist(d.x, d.z) < 30) yield* empty(b, d, ["pack"]);
   const T2 = b.dist(x, z) < 16 ? flyktvag(b, 30) : null;
   if (T2) {
     b.say("Jag tar tunneln ut!", 40, "bad");
@@ -18339,7 +15342,7 @@ function bank(b) {
 }
 function ombyte(b, max) {
   const { w: w2, a } = b, L = w2.m.klad.filter((q) => q.t === CRIME);
-  for (const d of own2(w2, "garderob")) L.push({ n: "g" + d.id, pris: 0, x: d.x, y: d.y, z: d.z });
+  for (const d of own(w2, "garderob")) L.push({ n: "g" + d.id, pris: 0, x: d.x, y: d.y, z: d.z });
   let o2 = null, bs = max;
   for (const q of L) {
     const d = b.dist(q.x, q.z) + (q.pris ? 12 : 0);
@@ -18412,7 +15415,7 @@ function crimePlan(b, min2) {
     if (q && min2 < 86 && !(a.car && b.dist(q.mv.x, q.mv.z) > 60)) return mk4("flyr", 86, () => flee(b));
   }
   if (min2 < 84) {
-    for (const q of w2.players(CRIME)) if (q !== a && q.st === DOWN && b.dist(q.mv.x, q.mv.z) < 60 && !taken(b, "up" + q.id) && !(danger && b.dist(b.fx, b.fz) < 22)) return mk4("hj\xE4lper", 84, () => revive(b, q));
+    for (const q of w2.players(CRIME)) if (q !== a && q.st === DOWN && b.dist(q.mv.x, q.mv.z) < 60 && !taken2(b, "up" + q.id) && !(danger && b.dist(b.fx, b.fz) < 22)) return mk4("hj\xE4lper", 84, () => revive(b, q));
   }
   if (min2 < 78 && !danger && a.hp < 55 && b.n("bandage") + b.n("medkit") > 0) return mk4("l\xE4gger om", 78, () => b.heal(80));
   if (min2 < 56 && !danger && a.hp < 78 && b.n("bandage") > 0 && !a.car) return mk4("l\xE4gger om", 56, () => b.heal(80));
@@ -18420,7 +15423,7 @@ function crimePlan(b, min2) {
   if (min2 < 74) {
     for (const q of w2.bases) if ((q.state === "wait" || q.state === "ready" || q.state === "raid" && b.dist(q.x, q.z) < 40) && t > (b.mem.evac ?? 0) && b.dist(q.x, q.z) < 90) {
       let v = 0;
-      for (const d of boxes(w2)) if (dist2(d.x, d.z, q.x, q.z) < 20) v += worth(d.s);
+      for (const d of [...boxes(w2), ...egna(w2)]) if (dist2(d.x, d.z, q.x, q.z) < 20) v += worth(d.s);
       if (q.state === "raid" && b.gun(15) && b.skill > 0 && a.hp > 60) continue;
       if (v > 800 || q.state !== "ready") return mk4("evakuerar", 74, () => evacuate(b, q.x, q.z));
     }
@@ -18436,8 +15439,8 @@ function crimePlan(b, min2) {
     if (d) return mk4("skjuter p\xE5 dr\xF6naren", luft, () => skjutNer(b, d));
   }
   if (min2 < 66 && hot && inCity2(a.mv.x, a.mv.z)) return mk4("drar sig undan", 66, () => lieLow(b));
-  const left0 = w2.match.mode === "match" ? (w2.match.days - w2.day + 1) * 720 - w2.time : 1e9, rigs = left0 > 600 ? own2(w2, "rig").reduce((n3, d) => n3 + 4 - count(d.s, "gpu"), 0) - b.n("gpu") : 0;
-  if (min2 < 61 && rigs > 0 && !hot && !taken(b, "gpu") && !b.shunned("shopostervik")) {
+  const left0 = w2.match.mode === "match" ? (w2.match.days - w2.day + 1) * 720 - w2.time : 1e9, rigs = left0 > 600 ? own(w2, "rig").reduce((n3, d) => n3 + 4 - count(d.s, "gpu"), 0) - b.n("gpu") : 0;
+  if (min2 < 61 && rigs > 0 && !hot && !taken2(b, "gpu") && !b.shunned("shopostervik")) {
     const spare = powerLeft(w2) - b.n("gpu") * 3, purse = b.n("dirty") + stashCash(b);
     if (spare > 3.5 && purse > 4300) return mk4("k\xF6per grafikkort", 61, function* () {
       b.claim("gpu", 150);
@@ -18448,20 +15451,22 @@ function crimePlan(b, min2) {
   }
   const left = w2.match.mode === "match" ? (w2.match.days - w2.day + 1) * 720 - w2.time : 1e9, late = left < 330;
   const all = mine + stashWorth(w2);
-  if (min2 < 62 && !taken(b, "wash") && t > (b.mem.wash ?? 0) && all > (late ? 2e3 : [17500, 16500, 11500][b.skill] - (w2.bases.some((q) => q.ev > 40) ? 4e3 : 0))) {
+  if (min2 < 62 && !taken2(b, "wash") && t > (b.mem.wash ?? 0) && all > (late ? 2e3 : [17500, 16500, 11500][b.skill] - (w2.bases.some((q) => q.ev > 40) ? 4e3 : 0))) {
     b.mem.wash = t + 45;
     return mk4("tv\xE4ttar", 62, () => wash(b), 73);
   }
   if (min2 < 60) {
-    const packs = b.n("pack") * 100 + b.n("moon") * 400 + (own2(w2, "packer").length ? 0 : b.n("weed") * 60);
+    const packs = b.n("pack") * 100 + b.n("moon") * 400 + (own(w2, "packer").length ? 0 : b.n("weed") * 60);
     if (packs > (late ? 800 : 3400) && t > (b.mem.sell ?? 0)) {
+      const L = snal(b);
+      if (L) return mk4("fyller luckan", 60, () => fyllLuckan(b, L), 64);
       b.mem.sell = t + 25;
       return mk4("s\xE4ljer", 60, () => sell(b), 64);
     }
   }
   if (min2 < 57) {
     const l = [...w2.conts.values()].filter((c) => c.k === "bag" && !b.shunned("b" + c.id) && b.dist(c.x, c.z) < 38 && c.s.some((s) => s && (USEFUL[s.k] ?? 0) >= 6)).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0];
-    if (l && b.room() > 2 && (l.team === CRIME ? !taken(b, "b" + l.id) : true)) {
+    if (l && b.room() > 2 && (l.team === CRIME ? !taken2(b, "b" + l.id) : true)) {
       b.shun("b" + l.id, 25);
       return mk4("plockar upp", 57, () => rummage(b, l));
     }
@@ -18486,16 +15491,16 @@ function crimePlan(b, min2) {
     const g = arm(b);
     if (g) return mk4("skaffar vapen", 49, g, 63);
   }
-  const seedless = own2(w2, "planter").some((d) => d.pl.some((p) => !p)) && !b.n("seed");
+  const seedless = own(w2, "planter").some((d) => d.pl.some((p) => !p)) && !b.n("seed");
   const S3 = hb || hum && t < 260 && !M.site ? null : site(b);
   const fuel = fuelLow(b);
   const cash = b.n("dirty");
-  if (!hot && fuel && cash + stashCash(b) > 330 && !taken(b, "skrothandel")) return mk4("k\xF6per bensin", 48, function* () {
+  if (!hot && fuel && cash + stashCash(b) > 330 && !taken2(b, "skrothandel")) return mk4("k\xF6per bensin", 48, function* () {
     b.claim("skrothandel", 90);
     if (b.n("dirty") < 660) yield* fetchCash(b, 1400);
     return yield* shopRun(b, "skrot", skrotList(b, S3 && cash > 1400 ? lack(b, 8) : {}));
   }, 63);
-  if (seedless && cash > 500 && t > (b.mem.seed ?? 0) && !taken(b, "fr\xF6n")) {
+  if (seedless && cash > 500 && t > (b.mem.seed ?? 0) && !taken2(b, "fr\xF6n")) {
     b.mem.seed = t + 60;
     return mk4("k\xF6per fr\xF6n", 47, function* () {
       b.claim("fr\xF6n", 150);
@@ -18503,7 +15508,7 @@ function crimePlan(b, min2) {
     }, 63);
   }
   if (S3 && !siege(w2, S3.x, S3.z)) {
-    const l = nextSteps(w2, S3, 9, (q) => b.shunned("s" + q.id) || taken(b, "s" + q.id)), T2 = !hot && left0 > 420 ? tunnelbehov(b, S3) : null;
+    const l = nextSteps(w2, S3, 9, (q) => b.shunned("s" + q.id) || taken2(b, "s" + q.id)), T2 = !hot && left0 > 420 ? tunnelbehov(b, S3) : null;
     if (T2 && !T2.wood && !T2.metal && min2 < 45) return mk4("gr\xE4ver tunnel", 45, () => tunnla(b, S3), 52);
     if (T2 && !l.length && min2 < 40) return mk4("samlar", 40, () => procure(b, T2), 48);
     if (l.length) {
@@ -18548,7 +15553,7 @@ function arm(b) {
 }
 
 // src/shared/sim/botcop.ts
-var taken2 = (b, k) => {
+var taken3 = (b, k) => {
   const c = b.mind.claims.get(k);
   return !!c && c.by !== b.a.id && c.t > b.w.t && b.w.actors.has(c.by);
 };
@@ -18849,7 +15854,7 @@ function* raid(b, id) {
     }
     let o2 = null, bs = 1e9;
     for (const d of w2.deps.values()) {
-      if (d.team !== CRIME || no.has(d.id) || dist2(d.x, d.z, q.x, q.z) > q.r + 6 || !holds(d) || taken2(b, "z" + d.id)) continue;
+      if (d.team !== CRIME || no.has(d.id) || dist2(d.x, d.z, q.x, q.z) > q.r + 6 || !holds(d) || taken3(b, "z" + d.id)) continue;
       const s = b.dist(d.x, d.z) + Math.abs(d.y - a.mv.y - 0.5) * 2.5 + (DEPLOY[d.k].at === "ceil" ? 6 : 0);
       if (s < bs) {
         bs = s;
@@ -18879,7 +15884,7 @@ function* raid(b, id) {
 function* letaLucka(b, id) {
   const { w: w2 } = b, q = w2.bases.find((r) => r.id === id && r.state === "raid");
   if (!q) return false;
-  const T2 = [...w2.deps.values()].find((d) => d.k === "tunnel" && d.team === CRIME && !d.v && dist2(d.x, d.z, q.x, q.z) < q.r + 6 && !b.shunned("lucka" + d.id) && !taken2(b, "lucka" + d.id));
+  const T2 = [...w2.deps.values()].find((d) => d.k === "tunnel" && d.team === CRIME && !d.v && dist2(d.x, d.z, q.x, q.z) < q.r + 6 && !b.shunned("lucka" + d.id) && !taken3(b, "lucka" + d.id));
   if (!T2) return false;
   b.shun("lucka" + T2.id, 400);
   b.claim("lucka" + T2.id, 40);
@@ -19033,22 +16038,24 @@ function copPlan(b, min2) {
   const danger = b.vis || t - b.seen < 4 && b.foe !== 0;
   if (min2 < 88 && danger) {
     const q = b.target();
-    if (q && (q.st === OK || q.st === DOWN && !taken2(b, "cuff" + q.id))) return mk4("jagar", 88, () => chase(b));
+    if (q && (q.st === OK || q.st === DOWN && !taken3(b, "cuff" + q.id))) return mk4("jagar", 88, () => chase(b));
   }
   if (min2 < 84) {
-    for (const q of w2.players(COP)) if (q !== a && q.st === DOWN && b.dist(q.mv.x, q.mv.z) < 70 && !taken2(b, "up" + q.id)) return mk4("hj\xE4lper", 84, () => revive(b, q));
+    for (const q of w2.players(COP)) if (q !== a && q.st === DOWN && b.dist(q.mv.x, q.mv.z) < 70 && !taken3(b, "up" + q.id)) return mk4("hj\xE4lper", 84, () => revive(b, q));
   }
   if (min2 < 78 && !danger && a.hp < 55 && b.n("bandage") + b.n("medkit") > 0) return mk4("l\xE4gger om", 78, () => b.heal(80));
-  const evid = b.n("evid"), R3 = w2.bases.find((q) => q.state === "raid");
+  const evid = b.n("evid"), R3 = w2.bases.find((q) => q.state === "raid"), H4 = w2.m.hq.evidence;
+  if (!evid) b.mem.evT = t;
+  const lamna = evid > 2 || evid > 0 && (t - (b.mem.evT ?? t) > 150 || b.dist(H4.x, H4.z) < 70);
   if (min2 < 77) {
-    const bag = [...w2.conts.values()].find((c) => c.k === "bag" && c.ev && nItems(c.s) > 0 && b.dist(c.x, c.z) < 60 && !b.shunned("b" + c.id) && !taken2(b, "b" + c.id));
+    const bag = [...w2.conts.values()].find((c) => c.k === "bag" && c.ev && nItems(c.s) > 0 && b.dist(c.x, c.z) < 60 && !b.shunned("b" + c.id) && !taken3(b, "b" + c.id));
     if (bag) {
       b.claim("b" + bag.id, 20);
       b.shun("b" + bag.id, 20);
       return mk4("tar beslaget", 77, () => rummage(b, bag));
     }
   }
-  if (min2 < 75 && R3 && R3.t > 110 && t - (b.mem.ram ?? -99) < 40 && !taken2(b, "murbr\xE4cka") && wish(b).includes("ram")) return mk4("h\xE4mtar murbr\xE4ckan", 75, function* () {
+  if (min2 < 75 && R3 && R3.t > 110 && t - (b.mem.ram ?? -99) < 40 && !taken3(b, "murbr\xE4cka") && wish(b).includes("ram")) return mk4("h\xE4mtar murbr\xE4ckan", 75, function* () {
     b.claim("murbr\xE4cka", 90);
     const ok = yield* equip(b);
     b.drop("murbr\xE4cka");
@@ -19056,8 +16063,8 @@ function copPlan(b, min2) {
     if (ok) b.bad.delete("raid" + R3.id);
     return ok;
   });
-  if (min2 < 76 && evid > 0 && (!R3 || evid >= seizeCap(R3) * 0.6 || R3.t < 30)) return mk4("l\xE4mnar beslag", 76, () => deliver(b));
-  if (min2 < 75 && R3 && R3.t > 40 && !b.shunned("vakt" + R3.id) && !taken2(b, "vakt" + R3.id) && !b.n("ram") && w2.players(COP).some((q) => q !== a && q.st === OK && (q.bot || dist2(q.mv.x, q.mv.z, R3.x, R3.z) < R3.r + 40))) {
+  if (min2 < 76 && lamna && (!R3 || evid >= seizeCap(R3) * 0.6 || R3.t < 30)) return mk4("l\xE4mnar beslag", 76, () => deliver(b));
+  if (min2 < 75 && R3 && R3.t > 40 && !b.shunned("vakt" + R3.id) && !taken3(b, "vakt" + R3.id) && !b.n("ram") && w2.players(COP).some((q) => q !== a && q.st === OK && (q.bot || dist2(q.mv.x, q.mv.z, R3.x, R3.z) < R3.r + 40))) {
     const d = utgang(b, R3.x, R3.z, R3.r);
     if (d) return mk4("vaktar tunneln", 75, function* () {
       b.claim("vakt" + R3.id, 90);
@@ -19082,7 +16089,7 @@ function copPlan(b, min2) {
   if (min2 < 71 && !R3 && !wt) {
     const q = w2.bases.find((r) => r.state === "ready");
     if (q && !w2.players(COP).some((p) => count(p.inv, "ram")) && wish(b).includes("ram")) {
-      if (!taken2(b, "murbr\xE4cka")) return mk4("h\xE4mtar murbr\xE4ckan", 71, function* () {
+      if (!taken3(b, "murbr\xE4cka")) return mk4("h\xE4mtar murbr\xE4ckan", 71, function* () {
         b.claim("murbr\xE4cka", 90);
         const ok = yield* equip(b);
         b.drop("murbr\xE4cka");
@@ -19097,12 +16104,16 @@ function copPlan(b, min2) {
       } else if (human(w2)) b.say("Bevisen r\xE4cker! Beg\xE4r husrannsakan vid tavlan eller p\xE5 kartan.", 60, "cop");
     }
   }
+  if (min2 < 67 && !R3 && !wt && !danger) {
+    const q = kundMedPase(b);
+    if (q) return mk4("stoppar en kund", 67, () => stoppaKund(b, q));
+  }
   if (min2 < 66) {
     let o2 = null, bs = 1e9;
     for (const p of w2.pings) {
       if (p.tm !== COP || p.k !== "alarm" && p.k !== "tip" && !(p.k === "enemy" && w2.actors.get(p.a)?.dr)) continue;
       const age = t - p.t, key = `p${Math.round(p.x / 12)},${Math.round(p.z / 12)}`;
-      if (age > (p.k === "alarm" ? 70 : 55) || age < [7, 4, 1.5][b.skill] || b.shunned(key) || taken2(b, key) && (p.k === "tip" || b.dist(p.x, p.z) > 90)) continue;
+      if (age > (p.k === "alarm" ? 70 : 55) || age < [7, 4, 1.5][b.skill] || b.shunned(key) || taken3(b, key) && (p.k === "tip" || b.dist(p.x, p.z) > 90)) continue;
       const s = b.dist(p.x, p.z) + age * 3 - (p.k === "alarm" ? 130 : 0);
       if (s < bs) {
         bs = s;
@@ -19129,7 +16140,7 @@ function copPlan(b, min2) {
     return yield* sokUppifran(b, b.fx, b.fz);
   }, 70);
   if (min2 < 56) {
-    const l = w2.calls.filter((c) => !b.shunned("job" + c.id) && !taken2(b, "job" + c.id) && b.dist(c.x, c.z) / 7 < c.t && ledig(w2, c)).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0];
+    const l = w2.calls.filter((c) => !b.shunned("job" + c.id) && !taken3(b, "job" + c.id) && b.dist(c.x, c.z) / 7 < c.t && ledig(w2, c)).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0];
     if (l) return mk4("utryckning", 56, () => job(b, l.id));
   }
   if (min2 < 53 && t > (b.mem.eq ?? 25)) {
@@ -19142,7 +16153,7 @@ function copPlan(b, min2) {
   }
   const luft = flygklar(b) && !b.shunned("flyg"), kollega = !luft && w2.players(COP).some((q) => q !== a && q.bot && q.st === OK && (q.ai?.pr ?? 99) < 48 && flygklar(q.ai));
   if (min2 < 48 && !kollega) {
-    const l = w2.bases.filter((q) => (q.ev >= 8 || M.known.has(q.id)) && q.state === "none" && q.imm < t && t - (M.tips.get("i" + q.id) ?? -999) > [230, 170, 110][b.skill] && !b.shunned("i" + q.id) && !taken2(b, "i" + q.id)).sort((p, q) => q.ev - p.ev)[0];
+    const l = w2.bases.filter((q) => (q.ev >= 8 || M.known.has(q.id)) && q.state === "none" && q.imm < t && t - (M.tips.get("i" + q.id) ?? -999) > [230, 170, 110][b.skill] && !b.shunned("i" + q.id) && !taken3(b, "i" + q.id)).sort((p, q) => q.ev - p.ev)[0];
     if (l) return mk4("spanar", 48, () => investigate(b, l), luft ? 66 : 48);
     const d = min2 < 46 ? tappad(b) : null;
     if (d) return mk4("h\xE4mtar dr\xF6naren", 46, function* () {
@@ -19591,6 +16602,8 @@ var World = class {
   evStock = 0;
   washRest = 0;
   sellRest = 0;
+  /** kunderna vid säljluckorna */
+  kund = nyKund();
   /** förgrodda frön som är kvar */
   groddar = 4;
   robbed = /* @__PURE__ */ new Map();
@@ -20205,7 +17218,7 @@ var World = class {
       a.emT = 0;
     }
     if (Math.abs(a.mv.x - s.x) > 0.5 || Math.abs(a.mv.z - s.z) > 0.5) return;
-    const c = Math.cos(s.yaw), n3 = Math.sin(s.yaw), st2 = a.mv.st;
+    const c = Math.cos(s.yaw), n3 = Math.sin(s.yaw), st = a.mv.st;
     let to = [s.bx, s.by, s.bz];
     for (const [f, r] of [[0.6, 0], [0.85, 0], [0.5, 0.6], [0.5, -0.6], [0, 0.8], [0, -0.8], [-0.66, 0]]) {
       const p = { x: s.x - n3 * f + c * r, z: s.z - c * f - n3 * r }, x = p.x, z = p.z;
@@ -20216,7 +17229,7 @@ var World = class {
       break;
     }
     a.mv = newMove(...to);
-    a.mv.st = st2;
+    a.mv.st = st;
   }
   /** Den som sitter bland folket utan mask är svår att känna igen, så länge polisen inte redan hade ögonen på en eller kommer riktigt nära. */
   smalter(a) {
@@ -20227,8 +17240,8 @@ var World = class {
   }
   // ---------- Input ----------
   modOf(a) {
-    const st2 = a.st !== OK && a.st !== DOWN;
-    return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== "heal" ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st2 || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, "gold") > 1, own: 0, lad: !a.bot || !!a.kl, las: a.mv.tn ? gangLas(this, a) : 0 };
+    const st = a.st !== OK && a.st !== DOWN;
+    return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== "heal" ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, "gold") > 1, own: 0, lad: !a.bot || !!a.kl, las: a.mv.tn ? gangLas(this, a) : 0 };
   }
   applyInput(a, i) {
     if (a.dr) {
@@ -20817,6 +17830,7 @@ var World = class {
       }
       if (c.k === "bag" && (nItems(c.s) === 0 || this.t > c.t && !c.ev)) this.dropCont(c.id);
     }
+    stepKunder(this);
     laddaDronare(this);
     this.jam = this.jam.filter((j) => j.t > this.t);
     if (this.tick % 300 < 30) this.stepRate();
@@ -20849,6 +17863,3613 @@ var LOCKED = /* @__PURE__ */ new Set(["locked", "vault", "cell"]);
 var FREEZE = /* @__PURE__ */ new Set(["revive", "cuff", "pick", "drill", "cut"]);
 var nice = (s) => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s|&\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/\b(It)\b/g, "IT") : s;
 
+// src/shared/sim/econ.ts
+function unitPrice(w2, vi, k) {
+  const v = w2.m.villages[vi], s = w2.villages[vi];
+  const b = DEMAND[v.key]?.[k];
+  if (!b) return k === "evid" ? 600 : 0;
+  return (ITEMS[k]?.v ?? 0) * b * (s.dem[k] ?? 1) * (1 + Math.min(10, s.rep) * 0.015);
+}
+function usbPrice(w2, vi, coins) {
+  const v = w2.m.villages[vi];
+  return coins * w2.rate * (DEMAND[v.key]?.usb ?? 0) * (1 + Math.min(10, w2.villages[vi].rep) * 0.01);
+}
+function sellGoods(w2, a, k, n3) {
+  if (a.team !== CRIME) return;
+  const vi = w2.m.villages.findIndex((v2) => dist2(v2.buyer.x, v2.buyer.z, a.mv.x, a.mv.z) < 7);
+  if (vi < 0) return;
+  const s = w2.villages[vi], v = w2.m.villages[vi];
+  let sum = 0, sold = 0;
+  if (k === "usb") {
+    for (let i = 0; i < a.inv.length; i++) {
+      const q = a.inv[i];
+      if (q?.k === "usb" && q.d) {
+        sum += usbPrice(w2, vi, q.d);
+        a.inv[i] = null;
+        sold++;
+      }
+    }
+  } else {
+    n3 = Math.min(Math.floor(n3), count(a.inv, k));
+    if (n3 <= 0) return;
+    const o2 = s.order;
+    const bonus = o2 && o2.k === k && n3 >= o2.n;
+    for (let i = 0; i < n3; i++) {
+      const p = unitPrice(w2, vi, k) * (bonus && i < o2.n ? 1 + o2.bonus : 1);
+      if (p <= 0) break;
+      sum += p;
+      sold++;
+      s.dem[k] = Math.max(0.35, (s.dem[k] ?? 1) - (ITEMS[k]?.v ?? 500) / 26e3);
+    }
+    take(a.inv, k, sold);
+    if (bonus) {
+      w2.toast(a, `Best\xE4llningen levererad! +${Math.round(o2.bonus * 100)} %`, "good");
+      s.order = null;
+      s.orderT = w2.t + 160 + w2.rng.next() * 160;
+      s.rep += 1;
+    }
+  }
+  if (sum <= 0) return;
+  sum = Math.round(sum);
+  w2.giveOrDrop(a, "dirty", sum);
+  a.stats.earn += sum;
+  w2.sellRest += sum;
+  if (w2.sellRest >= 3e3) {
+    const p = Math.floor(w2.sellRest / 3e3);
+    w2.sellRest -= p * 3e3;
+    w2.score(CRIME, p, `Aff\xE4rer i ${v.name}`);
+  }
+  s.sold += sum;
+  s.rep = Math.min(10, s.rep + sum / 5e3);
+  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 14);
+  w2.toast(a, `S\xE5lde ${sold} \xD7 ${(ITEMS[k]?.n ?? k).toLowerCase()} f\xF6r ${kr(sum)}`, "money");
+  w2.mark("w", 0);
+  if (w2.rng.chance(0.6 - s.rep * 0.05)) {
+    const at = w2.t + 6 + w2.rng.next() * 12;
+    w2.later.push({ t: at, f: () => {
+      w2.team(COP, `Tips: n\xE5gon s\xE4ljer ${k === "usb" ? "krypto" : "varor"} i ${v.name}`, "cop", "Sambandscentralen");
+      w2.emit({ e: "ping", tm: COP, x: v.x, y: v.y, z: v.z, k: "tip", r: v.r });
+      for (const b of w2.bases) if (b.hot > 0) addEv(w2, b, 2.5, "tips");
+    } });
+  }
+}
+function buyCoins(w2, a, how, n3) {
+  if (a.team !== CRIME) return;
+  const pc = [...w2.deps.values()].find((d) => d.k === "pc" && d.team === a.team && d.p > 0.4 && Math.hypot(d.x - a.mv.x, d.z - a.mv.z) < 4);
+  if (!pc) return;
+  n3 = clamp(n3, 0, w2.coins);
+  if (n3 < 0.01) return;
+  if (how === "usb") {
+    const i = a.inv.findIndex((q2) => q2?.k === "usb" && !q2.d);
+    if (i < 0) {
+      w2.toast(a, "Du beh\xF6ver en tom h\xE5rdvarupl\xE5nbok", "bad");
+      return;
+    }
+    const q = a.inv[i];
+    w2.coins -= n3;
+    const d = Math.round(n3 * 1e3) / 1e3;
+    if (q.n > 1) {
+      q.n--;
+      if (give(a, "usb", 1, d)) {
+        q.n++;
+        w2.coins += n3;
+        w2.toast(a, "Fullt", "bad");
+        return;
+      }
+    } else q.d = d;
+    w2.toast(a, `${n3.toFixed(2)} NORR p\xE5 pl\xE5nboken`, "good");
+    w2.snd("ding", a.mv.x, a.mv.y + 1, a.mv.z, 6);
+    return;
+  }
+  const v = Math.round(n3 * w2.rate * 0.82);
+  w2.coins -= n3;
+  w2.rate = Math.max(480, w2.rate * (1 - Math.min(0.12, v / 26e4)));
+  w2.giveOrDrop(a, "dirty", v);
+  a.stats.earn += v;
+  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 10);
+  w2.toast(a, `S\xE5lde ${n3.toFixed(2)} NORR f\xF6r ${kr(v)}`, "money");
+  const b = w2.bases.find((q) => dist2(q.x, q.z, pc.x, pc.z) < q.r + 8);
+  if (b) {
+    addEv(w2, b, Math.min(14, 1 + v / 2200), "krypto");
+  }
+}
+var GRABS = { register: 1, safe: 1, display: 1, vault: 5, goldrack: 2, crates: 3, evidence: 4 };
+function heistUse(w2, a, i) {
+  if (a.team !== CRIME) return null;
+  const h = w2.m.heists[i], s = w2.heists[i], sh = w2.m.shells.find((q) => q.id === h.shell);
+  if (s.cool > w2.t) return { k: "info", label: h.k === "display" ? "Krossad" : "Tomt", dur: 0 };
+  const left = GRABS[h.k] - s.amt;
+  const sub = GRABS[h.k] > 1 ? `${left} kvar` : void 0;
+  switch (h.k) {
+    case "register":
+      return { k: "hgrab", label: "T\xF6m kassan", dur: 4.5, bad: true };
+    case "display":
+      return { k: "hgrab", label: "Krossa montern", dur: 1.3, bad: true };
+    case "safe":
+      return count(a.inv, "drill") ? { k: "hdrill", label: "Borra kassask\xE5pet", dur: 7, bad: true } : count(a.inv, "pickset") ? { k: "hpick", label: "Dyrka kassask\xE5pet", dur: 13, bad: true } : { k: "info", label: "Kassask\xE5p: kr\xE4ver dyrkset eller borr", dur: 0, bad: true };
+    case "vault": {
+      const d = w2.m.doors.findIndex((q) => q.shell === h.shell && q.lock === "vault");
+      if (d >= 0 && !w2.doors[d].open) return null;
+      return { k: "hgrab", label: "Fyll v\xE4skan", dur: 3.6, bad: true, sub };
+    }
+    case "goldrack": {
+      const d = w2.m.doors.findIndex((q) => q.shell === h.shell && q.lock === "vault");
+      if (d >= 0 && !w2.doors[d].open) return null;
+      return { k: "hgrab", label: "Ta guldtackor", dur: 3, bad: true, sub };
+    }
+    case "crates":
+      return { k: "hgrab", label: "Bryt upp l\xE5dan", dur: 4, bad: true, sub };
+    case "evidence":
+      return w2.evStock > 0 ? { k: "hgrab", label: "Stj\xE4l beslag", dur: 4, bad: true, sub: `${w2.evStock} p i hyllorna` } : { k: "info", label: "Inget beslag h\xE4r \xE4n", dur: 0 };
+  }
+  void sh;
+  return null;
+}
+var ROB_P = { narlivs: 3, mack: 3, lager: 5, guld: 6, klubb: 6, bank: 10 };
+function heistDone(w2, a, i, how) {
+  const h = w2.m.heists[i], s = w2.heists[i], sh = w2.m.shells.find((q) => q.id === h.shell), r = w2.rng;
+  if (s.cool > w2.t) return;
+  const big = sh.kind === "bank" ? 2 : sh.kind === "mack" || sh.kind === "klubb" ? 1.35 : 1;
+  let n3 = 0;
+  if (how === "hpick" && r.chance(0.35)) take(a.inv, "pickset", 1);
+  switch (h.k) {
+    case "register":
+      n3 = Math.round(r.int(1400, 2600) * big);
+      w2.giveOrDrop(a, "dirty", n3);
+      w2.snd("register", h.x, h.y + 1, h.z, 25);
+      break;
+    case "safe":
+      n3 = Math.round((sh.kind === "lager" ? 7e3 : sh.kind === "klubb" ? 11e3 : sh.kind === "guld" ? 9e3 : sh.kind === "bank" ? 9e3 : 4200) * r.range(0.8, 1.25));
+      w2.giveOrDrop(a, "dirty", n3);
+      w2.snd("safeopen", h.x, h.y + 0.6, h.z, 20);
+      if (r.chance(0.4)) w2.giveOrDrop(a, "a357", 6);
+      break;
+    case "display": {
+      const q = r.int(2, 4);
+      w2.giveOrDrop(a, "jewel", q);
+      n3 = q * 1500;
+      w2.snd("glass", h.x, h.y + 1, h.z, 70);
+      w2.fx("glass", h.x, h.y + 1.05, h.z, 50, { hw: 0.9, hh: 0.2, yaw: h.key.length });
+      break;
+    }
+    case "vault":
+      n3 = r.int(6200, 8200);
+      w2.giveOrDrop(a, "dirty", n3);
+      w2.snd("cash", h.x, h.y + 1, h.z, 16);
+      break;
+    case "goldrack":
+      w2.giveOrDrop(a, "gold", 1);
+      n3 = 9e3;
+      w2.snd("clink", h.x, h.y + 1, h.z, 16);
+      break;
+    case "crates": {
+      const q = r.int(2, 3);
+      w2.giveOrDrop(a, "stolen", q);
+      n3 = q * 1200;
+      w2.snd("crate", h.x, h.y + 1, h.z, 24);
+      break;
+    }
+    case "evidence": {
+      const q = Math.min(6, w2.evStock);
+      w2.evStock -= q;
+      w2.giveOrDrop(a, "evid", q);
+      w2.score(COP, -q, "Beslag stulet");
+      n3 = q * 600;
+      break;
+    }
+  }
+  if (h.k !== "evidence" && (w2.robbed.get(sh.id) ?? -1) < w2.t) {
+    w2.robbed.set(sh.id, w2.t + 300);
+    w2.score(CRIME, ROB_P[sh.kind] ?? 3, `R\xE5n: ${nice(sh.name)}`);
+  }
+  a.stats.heist += n3;
+  a.stats.earn += n3;
+  s.amt++;
+  s.by = a.id;
+  if (s.amt >= GRABS[h.k]) {
+    s.amt = 0;
+    s.st = 1;
+    s.cool = w2.t + (sh.kind === "bank" ? 760 : sh.kind === "guld" ? 560 : h.k === "evidence" ? 60 : 380) + r.next() * 60;
+    if (h.k === "vault") w2.score(CRIME, 5, "Bankvalvet t\xF6mt");
+  }
+  w2.mark("h", i);
+  startAlarm(w2, h.shell, a, "r\xE5n");
+  w2.crime(a, sh.kind === "bank" || sh.kind === "polis" ? 4 : sh.kind === "narlivs" ? 2 : 3, "r\xE5n");
+}
+function startAlarm(w2, shell, a, what) {
+  const sh = w2.m.shells.find((q) => q.id === shell);
+  if (!sh || sh.kind === "handel" || sh.kind === "gomstalle" || sh.kind === "skrot") return;
+  const o2 = w2.alarms.get(shell);
+  if (o2 && o2.t > w2.t) {
+    o2.t = Math.max(o2.t, w2.t + 40);
+    return;
+  }
+  const j = w2.jam.find((q) => dist2(q.x, q.z, sh.x, sh.z) < 45);
+  const delay = j ? j.t - w2.t : sh.kind === "narlivs" || sh.kind === "mack" ? 9 : sh.kind === "bank" ? 4 : 6;
+  w2.alarms.set(shell, { shell, t: w2.t + 90 + delay, jam: w2.t + delay, told: false });
+  void a;
+  void what;
+}
+function spawnTruckLoot(w2, x, y, z) {
+  for (let i = 0; i < 3; i++) w2.dropBag([mk("dirty", w2.rng.int(13500, 17500)), i === 0 ? mk("gold", 1) : null], x + (w2.rng.next() - 0.5) * 2.6, y, z + (w2.rng.next() - 0.5) * 2.6 + i * 1.2, CIV);
+}
+function callExtract(w2, a, i) {
+  const e = w2.ext[i], q = w2.m.extracts[i];
+  if (e.st !== "idle") return;
+  if (w2.ext.some((o2) => o2.st === "called" || o2.st === "here")) {
+    w2.toast(a, "En annan transport \xE4r redan p\xE5 v\xE4g", "bad");
+    return;
+  }
+  e.st = "called";
+  e.t = 45;
+  e.by = a.id;
+  e.sum = 0;
+  w2.mark("x", i);
+  w2.team(CRIME, `${q.name} \xE4r p\xE5 v\xE4g. 45 sekunder kvar.`, "crime", "Kontakten");
+  w2.later.push({ t: w2.t + 25, f: () => {
+    w2.team(COP, `Radiotrafik tyder p\xE5 en \xF6verl\xE4mning vid ${q.kind === "boat" ? "kajen" : q.kind === "train" ? "j\xE4rnv\xE4gen i norr" : "f\xE4ltet i \xF6ster"}`, "cop", "Sambandscentralen");
+    w2.emit({ e: "ping", tm: COP, x: q.x, y: q.y, z: q.z, k: "tip", r: 70 });
+  } });
+}
+var EXPORT = { pack: 0.8, weed: 0.7, moon: 0.75, jewel: 0.85, gold: 0.95, stolen: 0.8, evid: 0, gpu: 0.3 };
+var CHANGE = 1e3;
+function depositExtract(w2, a, i) {
+  const e = w2.ext[i], q = w2.m.extracts[i];
+  if (e.st !== "here" || a.team !== CRIME) return;
+  let sum = 0, change = CHANGE;
+  const all = [a.inv];
+  for (const c of w2.cars.values()) if (c.cont && !CARS_COP.has(c.k) && dist2(c.x, c.z, q.x, q.z) < q.r + 9) {
+    const t = w2.conts.get(c.cont);
+    if (t) all.push(t.s);
+  }
+  for (const s of all) for (let j = 0; j < s.length; j++) {
+    const o2 = s[j];
+    if (!o2) continue;
+    if (o2.k === "dirty") {
+      const keep = s === a.inv ? Math.min(change, o2.n) : 0;
+      change -= keep;
+      sum += o2.n - keep;
+      if (keep) o2.n = keep;
+      else s[j] = null;
+    } else if (o2.k === "usb" && o2.d) {
+      sum += o2.d * w2.rate * 0.85;
+      s[j] = null;
+    } else if (o2.k === "evid") {
+      sum += o2.n * 700;
+      s[j] = null;
+    } else if (EXPORT[o2.k]) {
+      sum += o2.n * (ITEMS[o2.k].v ?? 0) * EXPORT[o2.k];
+      s[j] = null;
+    }
+  }
+  sum = Math.round(sum);
+  if (sum <= 0) {
+    w2.toast(a, "Du har inget att lasta", "bad");
+    return;
+  }
+  e.sum += sum;
+  w2.match.washed += sum;
+  w2.washRest += sum;
+  const p = Math.floor(w2.washRest / 1e3);
+  w2.washRest -= p * 1e3;
+  w2.score(CRIME, p, `Tv\xE4ttade ${kr(sum)}`);
+  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 30);
+  w2.snd("ding", a.mv.x, a.mv.y + 1, a.mv.z, 30);
+  w2.team(CRIME, `${kr(sum)} \xE4r tv\xE4ttade och s\xE4kra`, "money");
+  w2.mark("x", i);
+}
+var CARS_COP = /* @__PURE__ */ new Set(["police", "policevan", "armored"]);
+function stepEcon(w2, dt) {
+  if (w2.later.length) {
+    const l = w2.later.filter((q) => q.t <= w2.t);
+    if (l.length) {
+      w2.later = w2.later.filter((q) => q.t > w2.t);
+      for (const q of l) q.f();
+    }
+  }
+  if (w2.tick % 30 !== 13) return;
+  dt = 1;
+  w2.villages.forEach((s, i) => {
+    const v = w2.m.villages[i];
+    for (const k in s.dem) s.dem[k] = Math.min(1, s.dem[k] + dt / 300);
+    if (s.order) {
+      s.order.t -= dt;
+      if (s.order.t <= 0) {
+        s.order = null;
+        s.orderT = w2.t + 120 + w2.rng.next() * 150;
+        w2.mark("w", 0);
+      }
+    } else if (w2.t > s.orderT) {
+      const ks = Object.keys(DEMAND[v.key]).filter((k2) => ["pack", "weed", "moon", "jewel", "stolen"].includes(k2));
+      const k = w2.rng.pick(ks);
+      const n3 = k === "moon" ? w2.rng.int(4, 10) : k === "jewel" || k === "stolen" ? w2.rng.int(2, 5) : w2.rng.int(12, 40);
+      s.order = { k, n: n3, bonus: w2.rng.int(3, 6) / 10, t: 300 };
+      s.orderT = 1e9;
+      w2.team(CRIME, `${v.name} vill ha ${n3} \xD7 ${ITEMS[k].n.toLowerCase()}. Betalar ${Math.round(s.order.bonus * 100)} % extra.`, "money", v.name);
+      w2.mark("w", 0);
+    }
+    if (s.rep >= 1.5 && w2.t > s.warn) {
+      for (const c of w2.players(COP)) if (dist2(c.mv.x, c.mv.z, v.x, v.z) < v.r + 45 && w2.players(CRIME).some((a) => dist2(a.mv.x, a.mv.z, v.x, v.z) < v.r + 70)) {
+        s.warn = w2.t + 60;
+        w2.team(CRIME, `Polis p\xE5 v\xE4g mot ${v.name}!`, "bad", "Spejaren");
+        w2.emit({ e: "ping", tm: CRIME, x: c.mv.x, y: c.mv.y, z: c.mv.z, k: "enemy" });
+        break;
+      }
+    }
+  });
+  w2.ext.forEach((e, i) => {
+    if (e.st === "idle") return;
+    e.t -= dt;
+    const q = w2.m.extracts[i];
+    if (e.st === "called" && e.t <= 0) {
+      e.st = "here";
+      e.t = 55;
+      w2.trans.set(i, true);
+      w2.snd("horn_" + q.kind, q.x, q.y + 2, q.z, 260);
+      w2.team(CRIME, `${q.name} \xE4r h\xE4r! Lasta inom ${e.t} sekunder.`, "good", "Kontakten");
+      w2.team(COP, `${q.name} har synts p\xE5 plats!`, "cop", "Sambandscentralen");
+      w2.emit({ e: "ping", tm: COP, x: q.x, y: q.y, z: q.z, k: "tip", r: 20 });
+      w2.mark("x", i);
+    } else if (e.st === "here" && e.t <= 0) {
+      e.st = "cool";
+      e.t = 75;
+      w2.trans.set(i, false);
+      w2.snd("horn_" + q.kind, q.x, q.y + 2, q.z, 260);
+      w2.mark("x", i);
+    } else if (e.st === "cool" && e.t <= 0) {
+      e.st = "idle";
+      w2.mark("x", i);
+    } else if (Math.floor(e.t) % 5 === 0) w2.mark("x", i);
+  });
+  for (const [id, al] of w2.alarms) {
+    const sh = w2.m.shells.find((s) => s.id === id);
+    if (!al.told && w2.t >= al.jam) {
+      al.told = true;
+      w2.mark("a", id);
+      w2.team(COP, `Larm: ${nice(sh.name)}`, "bad", "Larmcentralen");
+      w2.emit({ e: "ping", tm: COP, x: sh.x, y: sh.y, z: sh.z, k: "alarm" });
+      w2.snd("alarmstart", sh.x, sh.y + 3, sh.z, 120);
+    }
+    if (w2.t > al.t) {
+      w2.alarms.delete(id);
+      w2.mark("a", id);
+    }
+  }
+  w2.heists.forEach((h, i) => {
+    if (h.st && w2.t > h.cool) {
+      h.st = 0;
+      h.amt = 0;
+      w2.mark("h", i);
+      const q = w2.m.heists[i];
+      if (q.k === "vault") w2.doors.forEach((d, j) => {
+        if (w2.m.doors[j].shell === q.shell && w2.m.doors[j].lock === "vault") {
+          d.lock = true;
+          d.hp = 2e3;
+          w2.setDoor(j, false);
+        }
+      });
+    }
+  });
+  w2.doors.forEach((d, j) => {
+    const q = w2.m.doors[j];
+    if (!d.open && !d.lock && ["locked", "police", "cell"].includes(q.lock) && w2.tick % 1800 < 30 && !w2.actorNear(q.x, q.z, 12)) d.lock = true;
+  });
+  w2.van.t -= dt;
+  if (w2.van.st === 0 && w2.van.t <= 0) {
+    spawnVan(w2);
+    if (w2.van.st === 1) {
+      w2.team(CRIME, "En v\xE4rdetransport har k\xF6rt in i stan. 50 000 kr ombord.", "money", "Kontakten");
+      w2.team(COP, "V\xE4rdetransport i stan. Eskortera den till hamnen.", "cop", "Sambandscentralen");
+    }
+  } else if (w2.van.st > 0 && !w2.cars.has(w2.van.car)) {
+    w2.van = { car: 0, t: 460, st: 0 };
+    w2.mark("w", 0);
+  } else if (w2.van.st === 2 && w2.van.t <= 0) {
+    const c = w2.cars.get(w2.van.car);
+    if (c) w2.removeCar(c);
+  }
+  for (const [id, t] of w2.atms) if (w2.t > t) {
+    w2.atms.delete(id);
+    w2.mark("m", id);
+  }
+  for (const b of w2.players(CRIME)) if (b.car && w2.night) {
+    const c = w2.cars.get(b.car);
+    if (c && !c.lights && b.seat === 0) {
+      c.lights = true;
+      w2.mark("V", c.id);
+    }
+  }
+  void fwdX;
+  void fwdZ;
+}
+
+// src/shared/sim/uses.ts
+var D5 = { x: 0, y: 0, z: 0 };
+var tool = (a, k) => count(a.inv, k) > 0;
+var LETA = "Leta igenom bokhyllan";
+function findUse(w2, a, want) {
+  if (a.st !== OK || a.stun > 0 || a.hands || a.dr) return null;
+  const me = a.mv;
+  if (a.car) return null;
+  if (a.sits) return want && want.k !== "sitt" ? null : { k: "sitt", id: a.sits.id, label: "Res dig", dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w2, a) };
+  const e = w2.eye(a);
+  dirFrom(a.ay, a.ap, D5);
+  let best = null;
+  const crime = a.team === CRIME, cop = a.team === COP;
+  const add = (k, id, label, dur, x, y, z, r = 2.6, wide = 0.75, o2 = {}) => {
+    const px = x - e.x, py = y - e.y, pz = z - e.z, d = Math.hypot(px, pz);
+    if (d > r || Math.abs(y - me.y - 1) > 2.1) return;
+    if (want) {
+      if (k === want.k && (want.id < 0 || id === want.id) && (!best || d < best.q)) best = { k, id, label, dur, q: d, x, y, z, ...o2 };
+      return;
+    }
+    const t = Math.max(0, px * D5.x + py * D5.y + pz * D5.z);
+    const miss = Math.hypot(e.x + D5.x * t - x, e.y + D5.y * t - y, e.z + D5.z * t - z);
+    if (miss > wide + (d < 1 ? 0.5 : 0)) return;
+    const q = miss + d * 0.16;
+    if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o2 };
+  };
+  const sits = (id, s) => {
+    if (Math.abs(s.x - me.x) > 2.3 || Math.abs(s.z - me.z) > 2.3 || Math.abs(s.y - me.y) > 0.9 || w2.sitsTagen(s.x, s.z, s.y, a)) return;
+    const fl = Math.hypot(D5.x, D5.z);
+    add("sitt", id, "S\xE4tt dig", 0, s.x, clamp(e.y + (fl > 0.05 ? D5.y / fl : -9) * Math.hypot(s.x - e.x, s.z - e.z), s.y + 0.35, s.y + 1.15), s.z, 2, 0.42);
+  };
+  const vaska = (c) => {
+    if (Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) return;
+    if (nItems(c.s) === 1) {
+      const q = c.s.find((s) => s);
+      add("grab", c.id, `Plocka upp ${itemName(q.k).toLowerCase()}${q.n > 1 ? ` \xD7 ${q.n}` : ""}`, 0, c.x, c.y + 0.2, c.z, 2.6, 0.7);
+    } else add("open", c.id, c.ev ? "Beslagsv\xE4ska" : "V\xE4ska", 0, c.x, c.y + 0.2, c.z, 2.6, 0.7);
+  };
+  for (const b of w2.actors.values()) {
+    if (b === a || b.gone || b.st === JAIL || Math.abs(b.mv.x - me.x) > 4 || Math.abs(b.mv.z - me.z) > 4) continue;
+    const y = b.mv.y + (b.st === DOWN || b.st === DEAD ? 0.35 : 1.2), p = b.mv;
+    if (b.kind === "pl") {
+      if (b.car) continue;
+      if (b.team === a.team && b.st === DOWN) add("revive", b.id, `Hj\xE4lp upp ${b.name}`, 4, p.x, y, p.z, 2.4, 1.1);
+      else if (cop && b.team === CRIME && (b.st === DOWN || b.stun > 0 || b.hands)) add("cuff", b.id, `Grip ${b.name}`, b.st === DOWN ? 2 : 1.6, p.x, y, p.z, 2.4, 1.2);
+      else if (crime && b.team === COP && b.st === DOWN) add("strip", b.id, "Ta polisens utrustning", 3, p.x, y, p.z, 2.3, 1);
+      continue;
+    }
+    if (b.st !== OK) continue;
+    if (b.kind === "dealer" && crime) add("shop", b.id, "Handla med Rostig", 0, p.x, y, p.z, 3.4, 1);
+    else if (b.kind === "buyer") {
+      if (crime) add("trade", b.id, "Handla med byn", 0, p.x, y, p.z, 3.6, 1.1);
+      else add("ask", b.id, "Fr\xE5ga ut", 2.5, p.x, y, p.z, 3.4, 1);
+    } else if (b.kind === "desk" && cop) add("desk", b.id, "L\xE4gesrapport", 0, p.x, y, p.z, 3, 0.9);
+    else if (b.kind === "bartender") add("beer", b.id, "K\xF6p en l\xE4tt\xF6l, 60 kr", 0, p.x, y, p.z, 2.9, 0.9);
+    else if (b.key === "kund" && cop) {
+      if (!b.ai.klar) add("visit", b.id, `Visitera ${b.name}`, 2, p.x, y, p.z, 2.6, 0.9);
+    } else if (b.kind === "ped" || b.kind === "dancer" || b.kind === "seller") {
+      const s = b.kind === "seller" && !b.npc?.mood && !w2.armed(a) ? SNACK[b.key] : void 0;
+      if (s) add("snack", b.id, `K\xF6p ${s.n}, ${s.p} kr`, 0, p.x, y, p.z, 3.3, 1);
+      else if (cop) add("ask", b.id, "Fr\xE5ga ut vittne", 2, p.x, y, p.z, 2.6, 0.8);
+      else if (crime && b.npc && b.npc.robbed < w2.t && (w2.armed(a) || heldK(a) === "knife" || heldK(a) === "bat")) add("mug", b.id, "R\xE5na", 2.5, p.x, y, p.z, 2.6, 0.8, { bad: true });
+    }
+  }
+  const under = me.tn ? w2.col.gangar.find((g) => g.id === me.tn) : void 0;
+  if (me.tn) {
+    if (under) {
+      gangUse(w2, a, add);
+      for (const c of w2.conts.values()) if (c.k === "bag" && under.inne(c.x, c.y + 0.2, c.z)) vaska(c);
+    }
+    return best;
+  }
+  w2.m.doors.forEach((q, i) => {
+    if (Math.abs(q.x - me.x) > 4.5 || Math.abs(q.z - me.z) > 4.5) return;
+    const d = w2.doors[i], y = q.y + 1.15, W = Math.max(0.85, q.w * 0.5);
+    if (d.open) {
+      if (q.look !== "vault") add("door", i, "St\xE4ng", 0, q.x, y, q.z, 2.6, W);
+      return;
+    }
+    if (!d.lock || cop && q.lock !== "vault") {
+      if (q.lock === "cell" && cop && [...w2.actors.values()].some((b) => b.st === JAIL)) return;
+      add("door", i, q.lock === "staff" && crime ? "\xD6ppna (personal)" : "\xD6ppna", 0, q.x, y, q.z, 2.9, W + 0.2);
+      return;
+    }
+    if (!crime) return;
+    if (q.lock === "vault") {
+      if (tool(a, "drill")) add("drill", i, "Borra upp valvet", 34, q.x, y, q.z, 3, 1.4, { bad: true, arg: 1 });
+      else add("info", i, "Valv: kr\xE4ver borrmaskin eller spr\xE4ngdeg", 0, q.x, y, q.z, 3, 1.4, { bad: true });
+      return;
+    }
+    const j = q.lock === "cell" && [...w2.actors.values()].some((b) => b.st === JAIL && b.team === CRIME && dist2(b.mv.x, b.mv.z, q.x, q.z) < 8);
+    if (tool(a, "pickset")) add("pick", i, j ? "Bryt ut din kompis" : "Dyrka upp", q.lock === "cell" ? 7 : q.lock === "police" ? 9 : 5, q.x, y, q.z, 2.7, W + 0.2, { bad: true });
+    else add("info", i, "L\xE5st. Kr\xE4ver dyrkset.", 0, q.x, y, q.z, 2.7, W + 0.2, { bad: true });
+  });
+  for (const d of w2.deps.values()) {
+    if (Math.abs(d.x - me.x) > 4 || Math.abs(d.z - me.z) > 4) continue;
+    const f = DEPLOY[d.k], own3 = d.team === a.team;
+    const y = f.at === "ceil" ? d.y - f.h / 2 : f.at === "wall" ? d.y : d.y + Math.min(1.1, f.h * 0.6);
+    for (let i = egnaSitsar(d.k) - 1; i >= 0; i--) {
+      const s = egenSits(d, i);
+      sits(egetId(d.id, i), s);
+    }
+    if (f.use === "door") {
+      const L = f.at === "lucka", dy = L ? d.y + 0.06 : d.y + 1.1;
+      if (own3) {
+        add("dep", d.id, (d.on ? "St\xE4ng" : "\xD6ppna") + (L ? " luckan" : ""), 0, d.x, dy, d.z, 2.9, L ? me.lad > 0 && !d.on ? 2.8 : 0.85 : f.w * 0.55 + 0.3);
+        if (L && d.on) add("dep", d.id, "St\xE4ng luckan", 0, d.x + Math.sin(d.yaw) * 0.54, d.y + 0.6, d.z + Math.cos(d.yaw) * 0.54, 2.9, 0.6);
+      } else if (cop && !d.on && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + (f.link ? 28 : 14))) {
+        if (d.k === "lonn") add("leta", d.id, LETA, 3, d.x, dy, d.z, 2.7, 0.8);
+        else add("info", d.id, `Sl\xE5 in ${f.link ? "grinden" : L ? "luckan" : "d\xF6rren"} med murbr\xE4cka, skott eller spr\xE4ngdeg`, 0, d.x, dy, d.z, 2.6, f.link ? 2 : 0.9, { bad: true });
+      }
+      continue;
+    }
+    if (f.use === "tunnel") {
+      luckUse(w2, a, d, add);
+      continue;
+    }
+    if (d.k === "rug" && cop && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) add("matta", d.id, "Titta under mattan", 1.5, d.x, d.y + 0.1, d.z, 2.6, 0.9);
+    if (own3) {
+      const wd = Math.max(0.5, f.w * 0.45);
+      if (f.use === "store") add("open", d.id, f.n, 0, d.x, y, d.z, 2.7, wd);
+      else if (f.use === "plant") plantUse(w2, a, d, add);
+      else if (f.use === "tank") add("info", d.id, `Vatten: ${Math.floor(d.wtr)} liter`, 0, d.x, y, d.z, 2.4, 0.7);
+      else if (f.use === "pc") add("pc", d.id, d.p > 0.4 ? "Anv\xE4nd datorn" : "Datorn saknar str\xF6m", 0, d.x, y, d.z, 2.5, 0.8);
+      else if (f.use === "switch") add("toggle", d.id, d.on ? "Sl\xE5 av" : "Sl\xE5 p\xE5", 0, d.x, y, d.z, 2.5, 0.5);
+      else if (f.use === "bed") add("bed", d.id, a.bed === d.id ? "Du vaknar h\xE4r" : "G\xF6r till din s\xE4ng", 0, d.x, y, d.z, 2.3, 0.8);
+      else if (f.use === "bench") add("bench", d.id, "Tillverka", 0, d.x, y, d.z, 2.7, 1);
+      else if (f.use === "text") add("text", d.id, "Skriv p\xE5 skylten", 0, d.x, y, d.z, 3, 0.8);
+      else if (f.use === "sensor") add("vakt", d.id, "St\xE4ll om vakten", 0, d.x, y, d.z, 2.5, 0.4, { sub: `Nu: ${VAKT[d.v ?? 0].toLowerCase()}` });
+      else if (f.use === "dorrm") add("oppnare", d.id, "St\xE4ll om d\xF6rr\xF6ppnaren", 0, d.x, d.y, d.z, 2.9, 0.4, { sub: d.p > 0.4 ? `Nu: ${OPPNARE[d.v ?? 0].toLowerCase()}` : "Saknar str\xF6m" });
+      else if (f.use === "panik") add("panik", d.id, d.v ? "S\xE4tt p\xE5 allt igen" : "PANIK! Sl\xE4ck och st\xE4ng allt", 0, d.x, y, d.z, 2.7, 0.45, { bad: !d.v });
+      else if (f.use === "vapen") vapenUse(a, d, add);
+      else if (f.use === "klad") add("klad", d.id, "Byt kl\xE4der", 0, d.x, y, d.z, 2.7, 0.7, kladHint(w2, a, { pris: 0, x: d.x, z: d.z }));
+      else if (f.el && d.k !== "cam") add("toggle", d.id, d.on ? "Sl\xE5 av" : "Sl\xE5 p\xE5", 0, d.x, y, d.z, 2.4, 0.45);
+    } else if (cop && d.k === "saljlucka" && !w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) provUse(w2, a, d, add);
+    else if (cop && w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, d.x, d.z) < b.r + 14)) {
+      const h = (d.pl ? d.pl.some((p) => p) : false) || d.s && nItems(d.s) > 0 || f.hot && d.k !== "planter";
+      if (h || d.k === "shelf") add(h ? "seize" : "leta", d.id, d.pl ? "Beslagta odlingen" : d.k === "shelf" ? LETA : `Genoms\xF6k ${f.n.toLowerCase()}`, d.k === "safebox" ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5));
+    } else if (crime && f.cop && !own3) add("info", d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
+  }
+  for (const q of w2.dron.values()) if (q.st === 3) add("dron", q.id, q.own === a.id ? "Ta upp din dr\xF6nare" : q.team === a.team ? "Ta upp dr\xF6naren" : "Ta dr\xF6naren", 0.7, q.x, q.y + 0.1, q.z, 2.6, 0.7);
+  for (const c of w2.conts.values()) {
+    if (c.k === "trunk" || Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) continue;
+    if (c.k === "bag") {
+      vaska(c);
+      continue;
+    }
+    if (c.k === "loot" && nItems(c.s) === 0) continue;
+    add("open", c.id, LOOT[c.lk ?? "crate"] ?? "L\xE5da", 0, c.x, c.y + 0.5, c.z, 2.6, 0.7);
+  }
+  for (const c of w2.cars.values()) {
+    const dx = c.x - me.x, dz = c.z - me.z;
+    if (dx * dx + dz * dz > 25 || c.hp <= 0) continue;
+    const d = CARS[c.k];
+    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
+    const vel = Math.hypot(c.vx, c.vz);
+    if (vel > 4) continue;
+    const b = -(dx * fx + dz * fz), s = -(dx * -fz + dz * fx);
+    const back = b < -d.hl * 0.72 && Math.abs(s) < d.hw + 0.5;
+    if (back && d.trunk && !d.two) {
+      const own3 = c.team === CIV_ || c.team === a.team || !c.lock;
+      add(own3 ? "open" : "info", c.cont, d.n === "Pickup" || c.k === "epa" ? "Flaket" : "Bagageutrymmet", 0, c.x - fx * d.hl, c.y + 0.9, c.z - fz * d.hl, 2.6, d.hw + 0.4);
+      if (c.k !== "armored") continue;
+    }
+    if (c.k === "armored") {
+      if (crime && back) {
+        if (w2.van.st === 1) {
+          if (tool(a, "drill")) add("van", c.id, "Borra upp bakd\xF6rren", 18, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true });
+          else add("info", c.id, "Kr\xE4ver borrmaskin eller spr\xE4ngdeg", 0, c.x - fx * d.hl, c.y + 1.3, c.z - fz * d.hl, 3, 1.3, { bad: true });
+        }
+      }
+      continue;
+    }
+    if (cop && c.seats.some((q) => {
+      const o2 = w2.actors.get(q);
+      return o2 && o2.team === CRIME && vel < 1.8;
+    })) {
+      const o2 = w2.actors.get(c.seats.find((q) => w2.actors.get(q)?.team === CRIME));
+      add("drag", o2.id, `Dra ut ${o2.name}`, 1.7, c.x - fz * s * 0.5, c.y + 0.9, c.z + fx * s * 0.5, 3, 1.6);
+      continue;
+    }
+    const side = clamp(s, -d.hw, d.hw), bb = clamp(b, -d.hl * 0.6, d.hl * 0.6);
+    const X = c.x + fx * bb - fz * side, Z = c.z + fz * bb + fx * side;
+    if (c.lock && !(cop && c.team === COP)) {
+      if (crime || cop) {
+        if (tool(a, "pickset")) add("carpick", c.id, "Dyrka upp bilen", 4, X, c.y + 0.8, Z, 2.4, 1, { bad: true });
+        else add("info", c.id, "L\xE5st bil. Kr\xE4ver dyrkset.", 0, X, c.y + 0.8, Z, 2.4, 1, { bad: true });
+      }
+      continue;
+    }
+    const st = b > d.hl * 0.1 || d.two || c.seats.length < 3 ? s < 0 || d.two ? 0 : 1 : s < 0 ? 2 : 3;
+    const free = !c.seats[0] ? 0 : c.seats[st] ? c.seats.indexOf(0) : st;
+    if (free >= 0) {
+      const dr = free === 0;
+      add("car", c.id, dr ? c.team === COP && crime ? "Stj\xE4l polisbilen" : "K\xF6r" : "\xC5k med", 0, X, c.y + 0.8, Z, 2.4, 1, { arg: free });
+    }
+  }
+  w2.m.heists.forEach((h, i) => {
+    if (Math.abs(h.x - me.x) > 4 || Math.abs(h.z - me.z) > 4) return;
+    const u = heistUse(w2, a, i);
+    if (u) add(u.k, i, u.label, u.dur, h.x, h.y + (h.k === "safe" ? 0.6 : 1), h.z, h.r + 1.1, 1, { bad: u.bad, sub: [u.sub, u.dur && !a.mask ? "Utan mask k\xE4nner folk igen dig" : ""].filter(Boolean).join(" \xB7 ") || void 0 });
+  });
+  w2.m.extracts.forEach((q, i) => {
+    if (dist2(q.x, q.z, me.x, me.z) > q.r + 1.5) return;
+    const s = w2.ext[i];
+    if (crime) {
+      if (s.st === "idle") add("call", i, `Ring in ${q.name.toLowerCase()}`, 2, me.x + D5.x, me.y + 1, me.z + D5.z, 9, 9);
+      else if (s.st === "here") add("load", i, `Lasta p\xE5 ${q.name.toLowerCase()}`, 2.2, me.x + D5.x, me.y + 1, me.z + D5.z, 9, 9);
+      else add("info", i, s.st === "called" ? `${q.name} kommer om ${Math.ceil(s.t)} s` : `${q.name} \xE4r tillbaka om ${Math.ceil(s.t)} s`, 0, me.x + D5.x, me.y + 1, me.z + D5.z, 9, 9);
+    }
+  });
+  const hq = w2.m.hq;
+  if (cop) {
+    add("armory", 0, "Vapenf\xF6rr\xE5det", 0, hq.armory.x, hq.armory.y + 1.1, hq.armory.z, 3, 1.3);
+    if (count(a.inv, "evid") > 0) add("evid", 0, `L\xE4mna in beslag (${count(a.inv, "evid")} p)`, 1.2, hq.evidence.x, hq.evidence.y + 1, hq.evidence.z, 3.6, 2);
+    add("board", 0, "Spaningstavlan", 0, hq.board.x, hq.board.y + 1.5, hq.board.z, 3.2, 1.6);
+  }
+  for (const q of w2.m.klad) if (q.t === a.team) add("klad", 0, q.pris ? `K\xF6p nya kl\xE4der, ${q.pris} kr` : cop ? "Byt uniform" : "Byt kl\xE4der", 0, q.x, q.y + 1.2, q.z, 2.9, q.v + 0.3, kladHint(w2, a, q));
+  if (crime) {
+    const h = w2.m.hideout;
+    add("bench", 0, "Tillverka", 0, h.bench.x, h.bench.y + 0.9, h.bench.z, 2.8, 1);
+    add("hstash", 0, "G\xF6mst\xE4llets l\xE5da", 0, h.stash.x, h.stash.y + 0.5, h.stash.z, 2.8, 0.9);
+  }
+  for (const c of w2.calls) if (cop && dist2(c.x, c.z, me.x, me.z) < 4.5) add("job", c.id, CALLS[c.k] ?? "Ta hand om det", 3, me.x + D5.x, me.y + 1, me.z + D5.z, 9, 9);
+  for (const p of w2.m.props) {
+    if (Math.abs(p.x - me.x) > 3 || Math.abs(p.z - me.z) > 3) continue;
+    if (p.t === "pump") add("fuel", p.id, "Tanka 10 liter, 120 kr", 1, p.x, p.y + 1, p.z, 2.6, 0.8);
+    else if (p.t === "vending") add("soda", p.id, "Energidryck, 40 kr", 0, p.x, p.y + 1, p.z, 2.4, 0.7);
+  }
+  sitsar(w2.m).forEach((s, i) => sits(i, s));
+  return best;
+}
+function provUse(w2, a, d, add) {
+  if ((a.mv.x - d.x) * Math.sin(d.yaw) + (a.mv.z - d.z) * Math.cos(d.yaw) < 0.2) return;
+  const y = d.y + 0.5, info = (t, sub) => add("info", d.id, t, 0, d.x, y, d.z, 2.7, 0.8, { bad: true, sub }), pris = provPris(w2, d), v = Math.ceil((d.ku?.prov ?? 0) - w2.t);
+  if (!d.on) info("Luckan \xE4r st\xE4ngd");
+  else if (a.look.uni !== 4) info("De s\xE4ljer inte till uniformer", "Byt till Civil spanare p\xE5 polishuset");
+  else if (a.inv[S_VEST]) info("Ta av v\xE4sten innan du handlar", "Det st\xE5r POLIS p\xE5 den");
+  else if (!civil(w2, a)) info("G\xF6m vapnet innan du handlar");
+  else if (!pris) info("Sluts\xE5lt");
+  else if (v > 0) info("Du har nyss handlat h\xE4r", `V\xE4nta ${v} s`);
+  else add("provkop", d.id, "Provk\xF6p", 2.5, d.x, y, d.z, 2.7, 0.8, { sub: `${kr(pris)} ur anslaget` });
+}
+var vila = (w2, a) => a.wanted > 0 ? a.sits.id < 0 ? "" : a.mask ? "Ta av masken s\xE5 sm\xE4lter du in" : a.seenT < 2 ? "Polisen ser dig!" : "Du sm\xE4lter in bland folket" : a.hp < 100 ? a.hurtT > 5 ? "Du vilar och l\xE4ker" : "" : "";
+var CIV_ = 0;
+var LOOT = { trash: "Sopcontainer", crate: "Tr\xE4l\xE5da", tool: "Verktygsl\xE5da", weapon: "Vapenl\xE5da", tech: "Tekniksk\xE5p" };
+var CALLS = { theft: "Ta fast snattaren", fight: "Avbryt br\xE5ket", elk: "Mota bort \xE4lgen", drunk: "Hj\xE4lp den berusade", park: "Skriv b\xF6ter", noise: "Kontrollera st\xF6rningen" };
+var plantPos = (d, i) => {
+  const lx = i % 2 ? 0.4 : -0.4, lz = i < 2 ? -0.4 : 0.4, c = Math.cos(d.yaw), s = Math.sin(d.yaw);
+  return [d.x + lx * c + lz * s, d.z - lx * s + lz * c];
+};
+function plantUse(w2, a, d, add) {
+  const it = held(a);
+  d.pl.forEach((p, i) => {
+    const [x, z] = plantPos(d, i), y = d.y + 0.6;
+    const id = d.id * 4 + i;
+    if (!p) {
+      if (count(a.inv, "seed")) add("sow", id, "S\xE5 ett fr\xF6", 0.6, x, y, z, 2.7, 0.42);
+      else add("info", id, "Tom kruka. Beh\xF6ver fr\xF6.", 0, x, y, z, 2.6, 0.4);
+      return;
+    }
+    const g = `Vuxen till ${Math.floor(Math.min(1, p.gr) * 100)} %  \xB7  Vatten ${Math.round(p.w * 100)} %  \xB7  Gener ${p.g}`;
+    if (p.gr >= 1) add("harvest", id, `Sk\xF6rda ${plantYield(p)} knoppar`, 1.1, x, y + 0.4, z, 2.8, 0.5, { sub: g });
+    else if (it?.k === "soil" && p.f <= 0) add("feed", id, "Ge n\xE4ring", 0.6, x, y, z, 2.7, 0.45, { sub: g });
+    else if (p.gr > 0.5 && !p.cut) add("clone", id, "Ta sticklingar", 1.4, x, y + 0.2, z, 2.7, 0.45, { sub: g });
+    else add("info", id, p.w < 0.25 ? "Torstig planta" : d.dose < 0.3 ? "Beh\xF6ver mer ljus" : "V\xE4xer", 0, x, y, z, 2.7, 0.45, { sub: g, bad: p.w < 0.25 || d.dose < 0.3 });
+  });
+  void w2;
+}
+function startUse(w2, a, k, id, near4 = false) {
+  if (a.act) return false;
+  const u = findUse(w2, a, near4 ? { k, id } : void 0);
+  if (!u || u.k === "info") {
+    if (u?.k === "info" && u.bad) w2.toast(a, u.label, "bad");
+    return false;
+  }
+  const as = k === "open" && u.k === "grab" ? "open" : u.k;
+  if (k && as !== k) return false;
+  if (u.dur <= 0) {
+    finish(w2, a, as, u.id, u.arg ?? 0);
+    return true;
+  }
+  a.act = { k: as, id: u.id, t: 0, dur: actDur(w2, a, u), x: a.mv.x, z: a.mv.z, label: u.label, arg: u.arg };
+  a.rel = 0;
+  onStart(w2, a);
+  return true;
+}
+function actDur(w2, a, u) {
+  void w2;
+  void a;
+  return u.dur;
+}
+function onStart(w2, a) {
+  const c = a.act;
+  const p = a.mv;
+  if (c.k === "drill" || c.k === "van" || c.k === "hdrill") w2.snd("drill", p.x, p.y + 1, p.z, 60);
+  if (c.k === "pick" || c.k === "carpick") w2.snd("pick", p.x, p.y + 1, p.z, 12);
+  if (c.k === "mug" || c.k === "visit") {
+    const b = w2.actors.get(c.id);
+    if (b?.npc) {
+      b.npc.hold = 3;
+    }
+  }
+  if (c.k === "pick" || c.k === "drill") {
+    const q = w2.m.doors[c.id];
+    if (q.lock === "police" || q.lock === "cell") w2.team(COP, "N\xE5gon bryter sig in p\xE5 polishuset!", "bad");
+    else if (q.lock === "vault") startAlarm(w2, q.shell, a, "inbrott");
+  }
+  if (c.k === "hgrab" || c.k === "hpick" || c.k === "hdrill") {
+    const h = w2.m.heists[c.id];
+    startAlarm(w2, h.shell, a, "r\xE5n");
+  }
+  if (c.k === "van") w2.team(COP, "V\xE4rdetransporten bryts upp!", "bad");
+}
+function startHeal(w2, a, k) {
+  if (a.act) return;
+  if (k !== "energy" && a.hp >= 100) {
+    w2.toast(a, "Du \xE4r redan hel", "info");
+    return;
+  }
+  a.act = { k: "heal", id: 0, t: 0, dur: k === "medkit" ? 4 : k === "energy" ? 1 : 2.2, x: a.mv.x, z: a.mv.z, label: k === "energy" ? "Dricker" : "L\xE4gger om" };
+  w2.snd(k === "energy" ? "can" : "cloth", a.mv.x, a.mv.y + 1, a.mv.z, 8);
+}
+function stopUse(a) {
+  if (a.act && a.act.k !== "heal") a.act = null;
+}
+function stepAct(w2, a, dt) {
+  const c = a.act;
+  if (!c) return;
+  if (a.st !== OK || a.stun > 0 || a.car) {
+    a.act = null;
+    return;
+  }
+  if (c.k !== "heal" && dist2(a.mv.x, a.mv.z, c.x, c.z) > 1.1) {
+    a.act = null;
+    return;
+  }
+  if (c.k === "heal") {
+    const k = heldK(a);
+    if (ITEMS[k]?.cat !== "med") {
+      a.act = null;
+      return;
+    }
+  }
+  if (c.k === "revive" || c.k === "cuff" || c.k === "strip" || c.k === "mug" || c.k === "visit" || c.k === "ask" || c.k === "drag") {
+    const b = w2.actors.get(c.id);
+    if (!b || b.gone || c.k !== "drag" && dist2(b.mv.x, b.mv.z, a.mv.x, a.mv.z) > 3.6 || c.k === "revive" && b.st !== DOWN || c.k === "cuff" && !(b.st === DOWN || b.st === OK && (b.stun > 0 || b.hands)) || c.k === "drag" && !b.car) {
+      a.act = null;
+      return;
+    }
+    if (c.k === "cuff" && b.st === OK && c.t > c.dur * 0.45) b.stun = Math.max(b.stun, 0.3);
+    if (c.k === "revive") b.stT = Math.max(b.stT, 3);
+    if ((c.k === "mug" || c.k === "visit") && b.npc) b.npc.hold = 1;
+  }
+  c.t += dt;
+  if ((c.k === "drill" || c.k === "hdrill" || c.k === "van") && Math.floor(c.t / 1.6) !== Math.floor((c.t - dt) / 1.6)) {
+    w2.snd("drill", a.mv.x, a.mv.y + 1, a.mv.z, 60);
+    w2.fx("sparks", a.mv.x + fwdX(a.yaw) * 0.9, a.mv.y + 1.1, a.mv.z + fwdZ(a.yaw) * 0.9, 40);
+    a.noise = 50;
+  }
+  if (c.k === "klad" && a.nyk && c.t >= c.dur / 2) {
+    kladByt(w2, a);
+    if (!a.act) return;
+  }
+  if (c.t < c.dur) return;
+  a.act = null;
+  if (c.k === "heal") {
+    heal(w2, a);
+    return;
+  }
+  finish(w2, a, c.k, c.id, c.arg ?? 0);
+}
+function heal(w2, a) {
+  const it = held(a);
+  if (!it) return;
+  const k = it.k;
+  if (k === "bandage") a.hp = Math.min(100, a.hp + 25);
+  else if (k === "medkit") a.hp = Math.min(100, a.hp + 80);
+  else if (k === "energy") {
+    a.hp = Math.min(100, a.hp + 10);
+    a.mv.st = 1;
+    a.food = 45;
+  } else return;
+  it.n--;
+  if (it.n <= 0) a.inv[a.sel] = null;
+  w2.emit({ e: "healed", to: a.id, k });
+}
+function finish(w2, a, k, id, arg2) {
+  const p = a.mv;
+  const b = w2.actors.get(id);
+  switch (k) {
+    case "revive":
+      if (b) {
+        b.st = OK;
+        b.hp = 35;
+        b.stT = 0;
+        b.protect = 1.2;
+        w2.toast(b, `${a.name} hj\xE4lpte dig upp`, "good");
+        w2.snd("revive", p.x, p.y, p.z, 12);
+        w2.mark("A", b.id);
+      }
+      break;
+    case "cuff":
+      if (b) w2.jail(b, a);
+      break;
+    case "dron":
+      taDron(w2, a, id);
+      break;
+    case "drag":
+      if (b && b.car) {
+        w2.leaveCar(b);
+        b.stun = 2.6;
+        w2.toast(b, "Du blev utdragen ur bilen", "bad");
+      }
+      break;
+    case "strip":
+      if (b) {
+        for (const [i, s] of b.inv.entries()) if (s && ["a9", "a12", "a556", "smg", "pump", "rifle", "flash", "smoke", "medkit", "evid", "drone"].includes(s.k)) {
+          b.inv[i] = null;
+          w2.giveOrDrop(a, s.k, s.n, s.d, s.m);
+        }
+        w2.crime(a, 3, "v\xE5ld mot tj\xE4nsteman");
+      }
+      break;
+    case "mug":
+      if (b?.npc) {
+        b.npc.robbed = w2.t + 400;
+        const n3 = w2.rng.int(150, 900);
+        w2.giveOrDrop(a, "dirty", n3);
+        if (w2.rng.chance(0.15)) w2.giveOrDrop(a, "jewel", 1);
+        a.stats.earn += n3;
+        w2.crime(a, 1, "personr\xE5n");
+        b.npc.mood = 2;
+        b.npc.t = 9;
+        b.npc.fx = a.mv.x;
+        b.npc.fz = a.mv.z;
+        if (b.key === "kund") ranad(w2, b);
+      }
+      break;
+    case "visit":
+      if (b?.npc) {
+        b.npc.hold = 0;
+        b.hands = false;
+        visitera(w2, a, b);
+      }
+      break;
+    case "provkop": {
+      const d = w2.deps.get(id);
+      if (d) provkop(w2, a, d);
+      break;
+    }
+    case "ask":
+      if (b) askPed(w2, a, b);
+      break;
+    case "door": {
+      const d = w2.doors[id];
+      w2.setDoor(id, !d.open);
+      break;
+    }
+    case "pick":
+    case "drill": {
+      const d = w2.doors[id], q = w2.m.doors[id];
+      if (k === "pick" && w2.rng.chance(0.25)) {
+        take(a.inv, "pickset", 1);
+        w2.toast(a, "Dyrken gick av", "bad");
+      }
+      d.lock = false;
+      w2.setDoor(id, true);
+      d.t = w2.t + (q.look === "vault" ? 1e9 : 25);
+      w2.crime(a, q.lock === "police" || q.lock === "cell" ? 3 : 1, "inbrott");
+      if (q.lock === "cell") {
+        for (const c of w2.actors.values()) if (c.st === JAIL && dist2(c.mv.x, c.mv.z, q.x, q.z) < 8) {
+          w2.release(c, true);
+          w2.score(CRIME, 5, "Fritagning");
+        }
+      }
+      if (q.lock !== "police" && q.lock !== "cell") w2.emit({ e: "_break", id: a.id, shell: q.shell, x: q.x, z: q.z });
+      break;
+    }
+    case "carpick": {
+      const c = w2.cars.get(id);
+      if (c) {
+        c.lock = false;
+        w2.mark("V", c.id);
+        w2.crime(a, 1, "bilst\xF6ld");
+        w2.snd("cardoor", c.x, c.y, c.z, 20);
+        if (w2.rng.chance(0.2)) take(a.inv, "pickset", 1);
+      }
+      break;
+    }
+    case "car": {
+      const c = w2.cars.get(id);
+      if (c) {
+        if (c.team === COP && a.team === CRIME) w2.crime(a, 2, "st\xF6ld av polisbil");
+        w2.enterCar(a, c, arg2);
+      }
+      break;
+    }
+    case "van":
+      w2.emit({ e: "_van", id: a.id });
+      break;
+    case "grab": {
+      const c = w2.conts.get(id), i = c ? c.s.findIndex((q) => q) : -1, it = c?.s[i];
+      if (!c || !it) break;
+      const S3 = store(w2, a, id);
+      if (!S3) break;
+      const left = give(a, it.k, it.n, it.d, it.m);
+      if (left < it.n) w2.emit({ e: "got", to: a.id, k: it.k, n: it.n - left });
+      if (left) {
+        it.n = left;
+        w2.toast(a, "Ryggs\xE4cken \xE4r full", "bad");
+      } else c.s[i] = null;
+      touch(w2, a, S3);
+      break;
+    }
+    case "open": {
+      const c = w2.conts.get(id), d = w2.deps.get(id);
+      if (c || d && d.s) {
+        a.open = id;
+        if (c && c.k === "loot") w2.snd("lootopen", c.x, c.y, c.z, 10);
+        else w2.snd("open", p.x, p.y + 0.6, p.z, 8);
+      }
+      break;
+    }
+    case "hstash": {
+      let c = [...w2.conts.values()].find((q) => q.k === "stash");
+      if (!c) {
+        const h = w2.m.hideout.stash;
+        c = w2.addCont("stash", h.x, h.y, h.z, 0, 24, CRIME);
+      }
+      a.open = c.id;
+      break;
+    }
+    case "bench":
+    case "shop":
+    case "trade":
+    case "armory":
+    case "board":
+    case "desk":
+    case "pc":
+    case "text":
+    case "klad":
+      if (k === "klad" && arg2) {
+        kladKlar(w2, a, arg2);
+        break;
+      }
+      if (k === "pc" && (w2.deps.get(id)?.p ?? 0) < 0.4) {
+        w2.toast(a, "Datorn saknar str\xF6m", "bad");
+        break;
+      }
+      a.open = 0;
+      w2.emit({ e: "ui", to: a.id, k: k === "desk" ? "board" : k, id, key: b?.key ?? "" });
+      break;
+    case "dep": {
+      const d = w2.deps.get(id);
+      if (d) {
+        const till2 = !d.on;
+        toggleDoor(w2, d, till2);
+        if (d.on !== till2) w2.toast(a, "N\xE5gon st\xE5r i v\xE4gen", "bad");
+      }
+      break;
+    }
+    case "toggle": {
+      const d = w2.deps.get(id);
+      if (d) {
+        d.on = !d.on;
+        w2.mark("D", d.id);
+        w2.snd("switch", d.x, d.y, d.z, 8);
+      }
+      break;
+    }
+    case "vakt": {
+      const d = w2.deps.get(id);
+      if (d) vaktLage(w2, a, d);
+      break;
+    }
+    case "oppnare": {
+      const d = w2.deps.get(id);
+      if (d) oppnarLage(w2, a, d);
+      break;
+    }
+    case "panik": {
+      const d = w2.deps.get(id);
+      if (d) panik(w2, a, d);
+      break;
+    }
+    case "ner":
+    case "upp": {
+      const d = w2.deps.get(id);
+      if (d?.s) (k === "ner" ? vapenTa : vapenHang)(w2, a, d, arg2);
+      break;
+    }
+    case "sitt":
+      if (a.sits) w2.res(a);
+      else w2.sitt(a, id);
+      break;
+    case "bed":
+      a.bed = id;
+      w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
+      break;
+    case "sow":
+    case "harvest":
+    case "feed":
+    case "clone":
+      plantAct(w2, a, k, id);
+      break;
+    case "seize": {
+      const d = w2.deps.get(id);
+      if (d) seize(w2, a, d);
+      break;
+    }
+    case "leta": {
+      const d = w2.deps.get(id);
+      if (!d) break;
+      if (d.k !== "lonn") {
+        w2.toast(a, "Bara b\xF6cker", "info");
+        break;
+      }
+      toggleDoor(w2, d, true);
+      d.t = w2.t + 90;
+      w2.toast(a, "En l\xF6nnd\xF6rr!", "good");
+      break;
+    }
+    case "tunnel": {
+      const d = w2.deps.get(id);
+      if (d) gaNer(w2, a, d);
+      break;
+    }
+    case "sok": {
+      const d = w2.deps.get(id);
+      if (d) hitta(w2, d, a);
+      break;
+    }
+    case "riv": {
+      const d = w2.deps.get(id);
+      if (d) {
+        removeDep(w2, id, true);
+        w2.score(COP, 2, "Tunnel f\xF6rst\xF6rd");
+      }
+      break;
+    }
+    case "matta": {
+      const m = w2.deps.get(id);
+      if (!m) break;
+      const d = [...w2.deps.values()].find((q) => q.k === "tunnel" && Math.abs(q.y - m.y) < 0.4 && dist2(q.x, q.z, m.x, m.z) < 1.4);
+      if (d) hitta(w2, d, a);
+      else w2.toast(a, "Bara golv", "info");
+      break;
+    }
+    case "hgrab":
+    case "hpick":
+    case "hdrill":
+      heistDone(w2, a, id, k);
+      break;
+    case "call":
+      callExtract(w2, a, id);
+      break;
+    case "load":
+      depositExtract(w2, a, id);
+      break;
+    case "evid":
+      depositEvidence(w2, a);
+      break;
+    case "job":
+      callDone(w2, a, id);
+      break;
+    case "fuel":
+      if (w2.pay(a, 120)) {
+        w2.giveOrDrop(a, "fuel", 10);
+        w2.snd("pour", p.x, p.y, p.z, 10);
+      }
+      break;
+    case "soda":
+      if (a.team === COP ? w2.budget >= 40 && (w2.budget -= 40, true) : w2.pay(a, 40)) {
+        w2.giveOrDrop(a, "energy", 1);
+        w2.snd("vend", p.x, p.y, p.z, 12);
+      }
+      break;
+    case "snack": {
+      const s = SNACK[b?.key ?? ""];
+      if (!s) break;
+      if (a.food > 60) {
+        w2.toast(a, "Du \xE4r redan m\xE4tt", "info");
+        break;
+      }
+      if (a.team === COP ? w2.budget >= s.p && (w2.budget -= s.p, true) : w2.pay(a, s.p)) {
+        a.hp = Math.min(100, a.hp + s.hp);
+        a.food = Math.max(a.food, s.t);
+        w2.snd("munch", p.x, p.y + 1.4, p.z, 8);
+      }
+      break;
+    }
+    case "beer":
+      if (a.team === COP) {
+        w2.toast(a, "Inte i tj\xE4nsten!", "bad");
+        break;
+      }
+      if (w2.pay(a, 60)) {
+        a.hp = Math.min(100, a.hp + 8);
+        w2.emit({ e: "drunk", to: a.id });
+        w2.snd("can", p.x, p.y, p.z, 8);
+      }
+      break;
+  }
+}
+function plantAct(w2, a, k, id) {
+  const d = w2.deps.get(Math.floor(id / 4)), i = id % 4;
+  if (!d?.pl) return;
+  const p = d.pl[i];
+  if (k === "sow" && !p) {
+    const h = held(a);
+    let s = h?.k === "seed" ? a.sel : -1;
+    if (s < 0) s = a.inv.findIndex((q2) => q2?.k === "seed");
+    const q = a.inv[s];
+    if (!q) return;
+    const G2 = a.team === CRIME && w2.groddar > 0;
+    if (G2 && w2.groddar-- === 4) w2.toast(a, "Startfr\xF6na \xE4r f\xF6rgrodda, s\xE5 f\xF6rsta sk\xF6rden g\xE5r fort", "good");
+    d.pl[i] = { g: q.m ?? w2.gene(), gr: G2 ? GRODD : 0, w: 0.6, hp: 1, x: false, f: 0 };
+    q.n--;
+    if (q.n <= 0) a.inv[s] = null;
+    w2.snd("plant", d.x, d.y, d.z, 10);
+  } else if (k === "harvest") {
+    const q = skorda(w2, d, i);
+    if (q) {
+      w2.giveOrDrop(a, "bud", q.bud);
+      if (q.fro) w2.giveOrDrop(a, "seed", q.fro, void 0, q.g);
+    }
+  } else if (k === "feed" && p) {
+    if (take(a.inv, "soil", 1)) {
+      p.f = 200;
+      w2.snd("plant", d.x, d.y, d.z, 10);
+    }
+  } else if (k === "clone" && p && p.gr > 0.5) {
+    w2.giveOrDrop(a, "seed", 2, void 0, p.g);
+    p.gr = 0.3;
+    p.cut = true;
+    w2.snd("harvest", d.x, d.y + 0.5, d.z, 14);
+  }
+  w2.mark("D", d.id);
+}
+var DEP_OK = { rig: ["gpu"], gen: ["fuel"], still: ["potato", "sugar", "moon"], dryer: ["bud", "weed"], packer: ["weed", "pack"], skord: ["seed", "bud"], trap: ["a12"], cupboard: ["wood", "stone", "metal", "tech"], vapen: HANGER, saljlucka: Object.keys(LUCKA_VAROR) };
+function store(w2, a, id = a.open) {
+  if (!id) return null;
+  const c = w2.conts.get(id);
+  if (c) {
+    if (Math.hypot(c.x - a.mv.x, c.z - a.mv.z) > 4.4) return null;
+    const car = c.ref ? w2.cars.get(c.ref) : null;
+    if (car && Math.abs(carSpeed(car)) > 2) return null;
+    return { s: c.s, ok: () => true, pos: c, id, c };
+  }
+  const d = w2.deps.get(id);
+  if (d?.s && d.team === a.team) {
+    if (Math.hypot(d.x - a.mv.x, d.z - a.mv.z) > 4.2) return null;
+    const l = DEP_OK[d.k], L = d.k === "saljlucka";
+    return { s: d.s, ok: (i, k) => (!L || i !== KASSA) && (!l || l.includes(k)), pos: d, id, d, ord: L ? LUCKA_PLATS : void 0 };
+  }
+  return null;
+}
+var own2 = (a) => (i, k) => fits(i, k, hasBag(a));
+var fler = (S3, k) => S3.d?.k === "rig" && k === "gpu" ? Math.max(0, 4 - count(S3.s, "gpu")) : Infinity;
+function command(w2, a, c, v) {
+  const n3 = (i, d = 0) => {
+    const q = Number(v[i]);
+    return Number.isFinite(q) ? q : d;
+  };
+  const s = (i) => String(v[i] ?? "");
+  const ok = a.st === OK;
+  switch (c) {
+    case "sel": {
+      const i = n3(0, -1);
+      if (i === a.sel || i < -1 || i >= BELT) break;
+      a.sel = i;
+      a.rel = 0;
+      a.ads = 0;
+      a.swing = 0;
+      a.draw = GUNS[heldK(a)]?.draw ?? 0.22;
+      if (a.act?.k === "heal") a.act = null;
+      break;
+    }
+    case "use":
+      startUse(w2, a, s(0), n3(1, -1));
+      break;
+    case "unuse":
+      stopUse(a);
+      break;
+    case "close": {
+      const d = store(w2, a)?.d;
+      if (d && LAGER.has(d.k)) w2.mark("D", d.id);
+      a.open = 0;
+      break;
+    }
+    case "mv": {
+      if (!ok) break;
+      const [A, i, B2, j, m] = [n3(0), n3(1), n3(2), n3(3), n3(4)];
+      const S3 = A || B2 ? store(w2, a) : null;
+      const f = A ? S3 : { s: a.inv, ok: own2(a) }, t = B2 ? S3 : { s: a.inv, ok: own2(a) };
+      if (!f || !t) break;
+      if (!B2 && j >= XTRA && !hasBag(a)) break;
+      if (!A && i === S_BAG && a.inv.slice(XTRA).some((q) => q)) {
+        w2.toast(a, "T\xF6m v\xE4skan f\xF6rst", "bad");
+        break;
+      }
+      const it = f.s[i];
+      let hur = Math.floor(m);
+      if (S3 && B2 && !A && it) {
+        const r = fler(S3, it.k);
+        if (r <= 0) {
+          w2.toast(a, "Riggen har bara plats f\xF6r fyra kort", "bad");
+          break;
+        }
+        if (r < (hur || it.n)) hur = r;
+      }
+      if (moveSlot(f.s, i, t.s, j, hur, f.ok, t.ok)) touch(w2, a, S3);
+      break;
+    }
+    case "quick": {
+      if (!ok) break;
+      const S3 = store(w2, a), i = n3(1);
+      if (n3(0)) {
+        if (S3) {
+          const it = S3.s[i];
+          if (!it) break;
+          const left = give(a, it.k, it.n, it.d, it.m);
+          if (left) it.n = left;
+          else S3.s[i] = null;
+          if (left) w2.toast(a, "Ryggs\xE4cken \xE4r full", "bad");
+          touch(w2, a, S3);
+        }
+      } else {
+        const it = a.inv[i];
+        if (!it) break;
+        if (i === S_BAG && a.inv.slice(XTRA).some((q) => q)) break;
+        if (S3) {
+          const r = fler(S3, it.k);
+          if (r < it.n) {
+            if (r <= 0) w2.toast(a, "Riggen har bara plats f\xF6r fyra kort", "bad");
+            else {
+              it.n -= r - addTo(S3.s, it.k, r, it.d, it.m, S3.ord);
+              touch(w2, a, S3);
+            }
+          } else if (S3.ok(0, it.k) && quick(a.inv, i, S3.s, S3.ord)) touch(w2, a, S3);
+        } else {
+          const ws = it.k.startsWith("vest") ? 30 : it.k === "mask" ? 31 : it.k === "bag" ? 32 : -1;
+          if (ws >= 0 && i !== ws) {
+            const o2 = a.inv[ws] ?? null;
+            a.inv[ws] = it;
+            a.inv[i] = o2;
+          } else if (i < BELT || i >= 30) quick(a.inv, i, a.inv, range(6, 30));
+          else quick(a.inv, i, a.inv, range(0, 6));
+        }
+      }
+      break;
+    }
+    case "all": {
+      const S3 = store(w2, a);
+      if (!ok || !S3) break;
+      S3.s.forEach((it, i) => {
+        if (!it) return;
+        const left = give(a, it.k, it.n, it.d, it.m);
+        if (left) it.n = left;
+        else S3.s[i] = null;
+      });
+      touch(w2, a, S3);
+      break;
+    }
+    case "dump": {
+      const S3 = store(w2, a);
+      if (!ok || !S3) break;
+      for (let i = 6; i < INV; i++) {
+        const it = a.inv[i];
+        if (!it || i === 30 || i === 31 || i === 32) continue;
+        if (!S3.ok(0, it.k) || fler(S3, it.k) < it.n) continue;
+        if (!S3.s.some((q) => q?.k === it.k) && S3.c?.k !== "trunk" && n3(0) !== 1) continue;
+        quick(a.inv, i, S3.s, S3.ord);
+      }
+      touch(w2, a, S3);
+      break;
+    }
+    case "drop": {
+      if (!ok) break;
+      const i = n3(0), it = a.inv[i];
+      if (!it) break;
+      if (i === S_BAG && a.inv.slice(XTRA).some((q) => q)) break;
+      const m = n3(1) > 0 ? Math.min(it.n, Math.floor(n3(1))) : it.n;
+      it.n -= m;
+      if (it.n <= 0) a.inv[i] = null;
+      w2.dropBag([mk(it.k, m, it.d, it.m)], a.mv.x + fwdX(a.yaw) * 0.8, a.mv.y, a.mv.z + fwdZ(a.yaw) * 0.8, a.team, it.k === "evid");
+      w2.snd("drop", a.mv.x, a.mv.y, a.mv.z, 10);
+      break;
+    }
+    case "craft":
+      w2.craft(a, n3(0), n3(1, 1));
+      break;
+    case "uncraft":
+      w2.cancelCraft(a, n3(0));
+      break;
+    case "place":
+      placePiece(w2, a, s(0), n3(1), n3(2), n3(3), n3(4));
+      break;
+    case "up":
+      upgradePiece(w2, a, n3(0), n3(1));
+      break;
+    case "fix":
+      repair(w2, a, n3(0));
+      break;
+    case "raze":
+      demolish(w2, a, n3(0));
+      break;
+    case "dep":
+      placeDep(w2, a, n3(0), n3(1), n3(2), n3(3), n3(4));
+      break;
+    case "wire":
+      cmdWire(w2, a, n3(0), n3(1));
+      break;
+    case "ror":
+      cmdRor(w2, a, n3(0), n3(1));
+      break;
+    case "av": {
+      const d = ok ? store(w2, a)?.d : void 0;
+      if (d?.k === "saljlucka") luckaOm(w2, d, !d.on);
+      else if (d && (DEPLOY[d.k].el || d.k === "kamin")) {
+        d.on = !d.on;
+        w2.mark("D", d.id);
+        w2.snd("switch", d.x, d.y + 0.5, d.z, 10);
+        if (d.k === "kamin") {
+          if (!d.on) {
+            d.t = 0;
+            d.p = 0;
+          }
+        } else power(w2);
+      }
+      break;
+    }
+    case "text": {
+      const d = w2.deps.get(n3(0));
+      if (d && d.team === a.team && DEPLOY[d.k].use === "text" && dist2(d.x, d.z, a.mv.x, a.mv.z) < 5) {
+        d.txt = s(1).replace(/[^\p{L}\p{N} !?.,&+*#-]/gu, "").slice(0, 14);
+        w2.mark("D", d.id);
+      }
+      break;
+    }
+    case "buy":
+      buy(w2, a, s(0), n3(1), n3(2, 1));
+      break;
+    case "sell":
+      sellGoods(w2, a, s(0), n3(1));
+      break;
+    case "coin":
+      buyCoins(w2, a, s(0), n3(1));
+      break;
+    case "bribe":
+      bribe(w2, a);
+      break;
+    case "arm":
+      armoryBuy(w2, a, n3(0));
+      break;
+    case "warrant":
+      requestWarrant(w2, a, n3(0));
+      break;
+    case "exit":
+      if (a.car && ok) w2.leaveCar(a);
+      break;
+    case "seat": {
+      const c2 = w2.cars.get(a.car);
+      if (c2) {
+        const j = n3(0);
+        if (j >= 0 && j < c2.seats.length && !c2.seats[j]) {
+          c2.seats[a.seat] = 0;
+          if (a.seat === 0) c2.engine = false;
+          c2.seats[j] = a.id;
+          a.seat = j;
+          if (j === 0) {
+            c2.engine = true;
+          }
+          w2.mark("V", c2.id);
+        }
+      }
+      break;
+    }
+    case "siren": {
+      const c2 = w2.cars.get(a.car);
+      if (c2 && CARS[c2.k].cop && a.seat === 0) {
+        c2.siren = !c2.siren;
+        w2.mark("V", c2.id);
+      }
+      break;
+    }
+    case "lights": {
+      const c2 = w2.cars.get(a.car);
+      if (c2 && a.seat === 0) {
+        c2.lights = !c2.lights;
+        w2.mark("V", c2.id);
+      } else {
+        const q = a.dr ? w2.dron.get(a.dr) : null;
+        if (q) q.lamp = !q.lamp;
+        else a.lamp = !a.lamp;
+      }
+      break;
+    }
+    case "mask":
+      if (ok && !a.hands && a.team === CRIME && w2.t - a.maskT > 0.8) toggleMask(w2, a);
+      break;
+    case "klad":
+      kladStart(w2, a, v);
+      break;
+    case "hands":
+      if (ok && !a.car) {
+        a.hands = !a.hands;
+        a.rel = 0;
+        a.act = null;
+      }
+      break;
+    case "emote":
+      if (ok && !a.car && a.mv.gr) {
+        a.emote = clamp(n3(0), 0, 12);
+        a.emT = 8;
+      }
+      break;
+    case "giveup":
+      if (a.st === DOWN) w2.kill(a, w2.actors.get(a.lastHit) ?? null, "bleed");
+      break;
+    case "ping": {
+      const x = n3(0), y = n3(1), z = n3(2);
+      w2.emit({ e: "ping", tm: a.team, x, y, z, k: "mate", a: a.id });
+      break;
+    }
+    case "jam":
+      jamma(w2, a);
+      break;
+    case "dron":
+      if (a.dr) slappDron(w2, a);
+      break;
+  }
+}
+var range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+function touch(w2, a, S3) {
+  w2.emit({ e: "_inv", id: a.id });
+  if (S3?.d) w2.mark("D", S3.d.id);
+  if (S3?.c) {
+    w2.mark("C", S3.c.id);
+    if (S3.c.k === "bag" && nItems(S3.c.s) === 0) w2.dropCont(S3.c.id);
+  }
+  w2.snd("cloth", a.mv.x, a.mv.y + 1, a.mv.z, 5);
+}
+function buy(w2, a, shop, i, n3) {
+  const S3 = SHOPS[shop], r = S3?.sells[i];
+  if (!r || a.st !== OK || a.team !== CRIME) return;
+  if (!nearShop(w2, a, shop)) return;
+  n3 = clamp(Math.floor(n3), 1, 10);
+  const vi = w2.m.villages.findIndex((v) => v.key === shop), rep = vi >= 0 ? w2.villages[vi].rep : 0;
+  const pr = Math.round(r[2] * (1 - Math.min(0.15, rep * 0.015))) * n3;
+  if (!w2.pay(a, pr)) return;
+  const g = GUNS[r[0]];
+  const left = give(a, r[0], r[1] * n3, g ? Math.ceil(g.mag / 2) : r[0] === "vest1" ? 50 : r[0] === "vest2" ? 100 : r[0] === "can" ? 0 : void 0, r[0] === "seed" ? w2.gene(0.36) : void 0);
+  if (left) w2.dropBag([mk(r[0], left)], a.mv.x, a.mv.y, a.mv.z, a.team);
+  w2.snd("cash", a.mv.x, a.mv.y + 1, a.mv.z, 12);
+  w2.toast(a, `K\xF6pte ${ITEMS[r[0]].n.toLowerCase()} f\xF6r ${kr(pr)}`, "money");
+}
+function nearShop(w2, a, shop) {
+  for (const b of w2.actors.values()) if ((b.kind === "buyer" || b.kind === "dealer") && (b.key === shop || b.key === "handel-" + shop) && dist2(b.mv.x, b.mv.z, a.mv.x, a.mv.z) < 5.5) return true;
+  return false;
+}
+function bribe(w2, a) {
+  if (!nearShop(w2, a, "skrot")) return;
+  const b = w2.bases.filter((q) => q.state !== "raid" && q.ev > 0).sort((p, q) => q.ev - p.ev)[0];
+  if (!b) {
+    w2.toast(a, "Polisen har inga bevis att sopa undan", "info");
+    return;
+  }
+  if (!w2.pay(a, 6e3)) return;
+  b.ev = Math.max(0, b.ev - 30);
+  if (b.ev < 60 && b.state === "ready") b.state = "none";
+  w2.toast(a, 'Kontakten har "tappat bort" en p\xE4rm p\xE5 stationen', "crime");
+}
+
+// src/shared/sim/ror.ts
+var avst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function kapa(w2, p, id) {
+  const i = p.rr?.indexOf(id) ?? -1;
+  if (i < 0) return;
+  p.rr.splice(i, 1);
+  p.rk?.splice(i, 1);
+  p.rt?.splice(i, 1);
+  w2.mark("D", p.id);
+}
+function rorBort(w2, d) {
+  let n3 = d.rr?.length ?? 0;
+  if (n3) {
+    d.rr = [];
+    d.rk = [];
+    d.rt = [];
+    w2.mark("D", d.id);
+  }
+  for (const o2 of w2.deps.values()) if (o2.rr?.includes(d.id)) {
+    kapa(w2, o2, d.id);
+    n3++;
+  }
+  return n3;
+}
+var inne = (w2, d) => {
+  let n3 = 0;
+  for (const o2 of w2.deps.values()) if (o2.rr?.includes(d.id)) n3++;
+  return n3;
+};
+var lada2 = (d) => ROR[d.k]?.in === "*" && ROR[d.k].ut === "*";
+function runt(w2, a, b) {
+  if (!lada2(a) || !lada2(b)) return false;
+  const sett = /* @__PURE__ */ new Set([a.id]), q = [a];
+  while (q.length) for (const id of q.pop().rr ?? []) {
+    if (id === b.id) return true;
+    const o2 = w2.deps.get(id);
+    if (o2 && !sett.has(id) && lada2(o2)) {
+      sett.add(id);
+      q.push(o2);
+    }
+  }
+  return false;
+}
+function pumpKraft(P2, a, b) {
+  let k = 0;
+  for (const d of P2) if (d.k === "rorpump" && d.team === a.team && d.p > k && Math.min(avst(d, a), avst(d, b)) <= PUMP_R) k = d.p;
+  return k;
+}
+function cmdRor(w2, a, i, j) {
+  let p = w2.deps.get(i), q = w2.deps.get(j);
+  if (heldK(a) !== "rortang" || a.st !== OK || !p || p.team !== a.team || !ROR[p.k] || avst(p, a.mv) > (q ? ROR_MAX + 9 : 12)) return;
+  if (!q) {
+    const n3 = rorBort(w2, p);
+    if (n3) {
+      w2.toast(a, n3 > 1 ? "R\xF6ren nedmonterade" : "R\xF6ret nedmonterat", "info");
+      w2.snd("rorlos", p.x, p.y + 0.5, p.z, 12);
+    }
+    return;
+  }
+  if (p === q || q.team !== a.team || !ROR[q.k] || avst(q, a.mv) > 12) return;
+  if (!rorVad(p.k, q.k)) {
+    if (!rorVad(q.k, p.k)) {
+      w2.toast(a, `${versal(rorNamn(p.k))} har inget att skicka till ${rorNamn(q.k)}`, "bad");
+      return;
+    }
+    [p, q] = [q, p];
+  }
+  if (p.rr?.includes(q.id)) {
+    kapa(w2, p, q.id);
+    w2.toast(a, "R\xF6ret nedmonterat", "info");
+    w2.snd("rorlos", q.x, q.y + 0.5, q.z, 12);
+    return;
+  }
+  const bak = !!q.rr?.includes(p.id);
+  let nej = "";
+  if (avst(p, q) > ROR_MAX) nej = `R\xF6ret r\xE4cker bara ${ROR_MAX} meter`;
+  else if ((p.rr?.length ?? 0) >= ROR_UT) nej = `H\xF6gst ${ROR_UT} r\xF6r ut ur samma sak`;
+  else if (inne(w2, q) >= ROR_IN) nej = `H\xF6gst ${ROR_IN} r\xF6r in i samma sak`;
+  if (!nej && bak) kapa(w2, q, p.id);
+  if (!nej && runt(w2, q, p)) {
+    nej = "D\xE5 \xE5ker varorna bara runt i en ring";
+    if (bak) dra(w2, q, p);
+  }
+  if (nej) {
+    w2.toast(a, nej, "bad");
+    return;
+  }
+  dra(w2, p, q);
+  w2.snd("rorsatt", q.x, q.y + 0.5, q.z, 16);
+  w2.toast(a, `${versal(rorNamn(p.k))} skickar ${rorTxt(rorVad(p.k, q.k))} till ${rorNamn(q.k)}`, "good");
+  if (!pumpKraft(w2.deps.values(), p, q)) w2.toast(a, "R\xF6ren beh\xF6ver en r\xF6rpump med str\xF6m i n\xE4rheten", "bad");
+}
+function dra(w2, p, q) {
+  (p.rr ??= []).push(q.id);
+  (p.rk ??= []).push("");
+  (p.rt ??= []).push(0);
+  w2.mark("D", p.id);
+}
+function bilVid(w2, d) {
+  let b = null, bd = 3.4;
+  for (const c of w2.cars.values()) {
+    if (!c.cont || c.hp <= 0 || c.lock || c.team === COP || Math.abs(c.y - d.y) > 1.6 || c.vx * c.vx + c.vz * c.vz > 0.4) continue;
+    const l = CARS[c.k].hl * 0.75, q = Math.hypot(c.x - fwdX(c.yaw) * l - d.x, c.z - fwdZ(c.yaw) * l - d.z);
+    if (q < bd) {
+      bd = q;
+      b = c;
+    }
+  }
+  return b;
+}
+var FRO_IN = 4;
+var FRO_KVAR = 8;
+function plats2(q, T2, k, d, m) {
+  const R3 = ROR[q.k], r = rum(R3.fack ? R3.fack.map((i) => T2[i] ?? null) : T2, k, d, m);
+  if (R3.in === "*") return r;
+  return Math.min(r, (q.k === "skord" ? FRO_IN : R3.full * stackOf(k)) - count(T2, k));
+}
+function fora(w2, d, q, kraft) {
+  const S3 = d.s, vad = rorVad(d.k, q.k);
+  if (!S3 || !vad || kraft <= 0) return "";
+  const bil = q.k === "lastare" ? bilVid(w2, q) : null, C4 = bil ? w2.conts.get(bil.cont) : void 0, T2 = C4 ? C4.s : q.s;
+  if (!T2) return "";
+  const syskon = ROR[q.k].in === "*" ? d.rr.map((id) => w2.deps.get(id)).filter((o2) => !!o2?.s && !!ROR[o2.k]?.in && ROR[o2.k].in !== "*") : [];
+  let b = -1, bf = 9, bn = 0;
+  S3.forEach((s, i) => {
+    if (!s || vad !== "*" && !vad.includes(s.k) || /* en låda får det som blir över när maskinerna har sagt sitt */
+    syskon.some((o2) => ROR[o2.k].in.includes(s.k) && (o2.k !== "saljlucka" || plats2(o2, o2.s, s.k, s.d, s.m) > 0))) return;
+    const kvar = d.k === "skord" && s.k === "seed" ? count(S3, "seed") - FRO_KVAR : s.n, r = Math.min(kvar, plats2(q, T2, s.k, s.d, s.m));
+    if (r <= 0) return;
+    const f = ROR[q.k].in === "*" ? 0 : count(T2, s.k) / stackOf(s.k);
+    if (f < bf) {
+      b = i;
+      bf = f;
+      bn = r;
+    }
+  });
+  const it = S3[b];
+  if (!it) return "";
+  const k = it.k, n3 = Math.min(it.n, bn, Math.max(1, Math.floor(rorTakt(k) * kraft))), m = n3 - addTo(T2, k, n3, it.d, it.m, C4 ? void 0 : ROR[q.k].fack);
+  if (m <= 0) return "";
+  it.n -= m;
+  if (it.n <= 0) S3[b] = null;
+  w2.mark("D", d.id);
+  if (C4) w2.mark("C", C4.id);
+  else w2.mark("D", q.id);
+  return k;
+}
+function rorpost(w2) {
+  const P2 = [...w2.deps.values()].filter((d) => d.k === "rorpump" && d.p > 0), s = Math.floor(w2.t);
+  for (const d of w2.deps.values()) {
+    const R3 = d.rr;
+    if (!R3?.length) continue;
+    const K = d.rk ??= [], T2 = d.rt ??= [];
+    let om = false;
+    for (let n3 = 0; n3 < R3.length; n3++) {
+      const i = (n3 + s) % R3.length, q = w2.deps.get(R3[i]), k = q ? fora(w2, d, q, pumpKraft(P2, d, q)) : "";
+      if (k) {
+        T2[i] = w2.t;
+        if (K[i] !== k) {
+          K[i] = k;
+          om = true;
+        }
+      } else if (K[i] === void 0 || K[i] && w2.t - (T2[i] ?? 0) > 1.6) {
+        K[i] = "";
+        om = true;
+      }
+    }
+    if (om) w2.mark("D", d.id);
+  }
+}
+var SKORD_R = 2.5;
+var KLIPP_T = 3;
+var SA_T = 2;
+var froVarde = (g) => {
+  let n3 = 0;
+  for (const c of g ?? "XXXXXX") n3 += c === "S" ? 1.2 : c === "G" ? 1 : c === "X" ? -1 : c === "T" ? -0.6 : 0.6;
+  return n3;
+};
+function sparaFro(S3, g, n3) {
+  const F = S3.map((s, i) => s?.k === "seed" ? i : -1).filter((i) => i >= 0);
+  if (F.length >= 2 && !F.some((i) => S3[i].m === g)) {
+    const i = F.reduce((a, b) => froVarde(S3[a].m) <= froVarde(S3[b].m) ? a : b);
+    if (froVarde(S3[i].m) >= froVarde(g)) return;
+    S3[i] = null;
+  }
+  addTo(S3, "seed", n3, void 0, g);
+}
+function skorda(w2, d, i) {
+  const p = d.pl?.[i];
+  if (!p || p.gr < 1) return null;
+  const o2 = { bud: plantYield(p), fro: w2.rng.chance(0.75) ? w2.rng.int(1, 2) : 0, g: p.g };
+  d.pl[i] = null;
+  w2.snd("harvest", d.x, d.y + 0.5, d.z, 14);
+  w2.fx("leaves", d.x, d.y + 0.9, d.z, 30);
+  w2.mark("D", d.id);
+  return o2;
+}
+function skordar(w2, dt) {
+  const A = [];
+  for (const d of w2.deps.values()) if (d.k === "skord") A.push(d);
+  if (!A.length) return;
+  const tagna = new Set(A.map((d) => d.v ?? 0));
+  for (const d of A) {
+    const S3 = d.s;
+    let v = d.v ?? 0;
+    if (d.p <= 0) {
+      if (v) {
+        d.v = 0;
+        w2.mark("D", d.id);
+      }
+      continue;
+    }
+    const vaxt = (n3) => ({ P: w2.deps.get(Math.floor((n3 - 1) / 4)), i: (n3 - 1) % 4 });
+    if (v) {
+      d.t -= dt * d.p;
+      const { P: P2, i } = vaxt(v);
+      if (P2?.pl && d.t > 0.01) continue;
+      if (P2?.pl) {
+        const q = skorda(w2, P2, i);
+        if (q) {
+          const over2 = addTo(S3, "bud", q.bud);
+          if (over2) w2.dropBag([{ k: "bud", n: over2 }], P2.x, P2.y, P2.z, d.team);
+          if (q.fro) sparaFro(S3, q.g, q.fro);
+        } else if (!P2.pl[i]) {
+          let j = -1;
+          S3.forEach((s2, n3) => {
+            if (s2?.k === "seed" && (j < 0 || froVarde(s2.m) > froVarde(S3[j].m))) j = n3;
+          });
+          const s = S3[j];
+          if (s) {
+            P2.pl[i] = { g: s.m ?? w2.gene(), gr: 0, w: 0.6, hp: 1, x: false, f: 0 };
+            if (--s.n <= 0) S3[j] = null;
+            w2.snd("plant", P2.x, P2.y, P2.z, 10);
+            w2.mark("D", P2.id);
+          }
+        }
+      }
+      tagna.delete(v);
+      d.v = v = 0;
+      w2.mark("D", d.id);
+    }
+    const fro = count(S3, "seed") > 0, fullt = rum(S3, "bud") < 20;
+    let b = 0, bs = 1e9, mogen = false;
+    for (const P2 of w2.deps.values()) {
+      if (!P2.pl || P2.team !== d.team || d.y - P2.y < 0.9 || d.y - P2.y > 4 || Math.hypot(P2.x - d.x, P2.z - d.z) > SKORD_R + 0.6) continue;
+      for (let i = 0; i < 4; i++) {
+        const p = P2.pl[i], [x, z] = plantPos(P2, i), l = Math.hypot(x - d.x, z - d.z), n3 = P2.id * 4 + i + 1;
+        if (l > SKORD_R || tagna.has(n3) || (p ? p.gr < 1 : !fro)) continue;
+        if (p) mogen = true;
+        if (p && fullt) continue;
+        const s = l + (p ? 0 : 10);
+        if (s < bs && w2.col.los(d.x, d.y - 0.55, d.z, x, d.y - 0.55, z, F_MOVE, P2.id)) {
+          bs = s;
+          b = n3;
+        }
+      }
+    }
+    if (mogen && fullt) w2.saga("armfull" + d.team, 90, d.team, "Sk\xF6rdearmen \xE4r full. T\xF6m den eller dra ett r\xF6r till torkst\xE4llningen.", "bad");
+    if (b) {
+      const { P: P2, i } = vaxt(b);
+      d.v = b;
+      tagna.add(b);
+      d.t = P2.pl[i] ? KLIPP_T : SA_T;
+      w2.snd("arm", d.x, d.y - 0.5, d.z, 9);
+      w2.mark("D", d.id);
+    }
+  }
+}
+var OPPNARE = ["\xD6ppnar n\xE4r n\xE5gon i laget kommer", "\xD6ppen s\xE5 l\xE4nge den f\xE5r str\xF6m"];
+var dorrVid = (w2, d) => {
+  for (const o2 of w2.deps.values()) if (o2.pid === d.pid && DEPLOY[o2.k].use === "door") return o2;
+  return null;
+};
+function kommer(w2, d, D7) {
+  const port = DEPLOY[D7.k].w > 2;
+  for (const a of w2.actors.values()) {
+    if (a.kind !== "pl" || a.team !== d.team || a.st !== OK || a.gone || a.mv.tn || Math.abs(a.mv.y - D7.y) > 1.6) continue;
+    const c = a.car ? w2.cars.get(a.car) : void 0, q = c ?? a.mv;
+    if (c && !port) continue;
+    const dx = D7.x - q.x, dz = D7.z - q.z, l = Math.hypot(dx, dz) || 0.01, mot2 = (q.vx * dx + q.vz * dz) / l;
+    if (D7.on && l < (c ? 5 : port ? 1.8 : 1.3)) return true;
+    if (l < (c ? 13 : port ? 3.6 : 2.4) && mot2 > 0.6) return true;
+  }
+  return false;
+}
+function dorrar(w2, dt) {
+  for (const d of w2.deps.values()) {
+    if (d.k !== "dorrm") continue;
+    const D7 = dorrVid(w2, d);
+    if (!D7) {
+      d.opp = false;
+      continue;
+    }
+    d.t = d.p > 0.4 && (d.v === 1 || kommer(w2, d, D7)) ? d.v === 1 ? 0.3 : 0.9 : Math.max(0, d.t - dt);
+    if (d.t > 0) {
+      if (!D7.on) {
+        toggleDoor(w2, D7, true);
+        w2.snd("servo", d.x, d.y, d.z, 10);
+      }
+      D7.t = w2.t + 1.2;
+      d.opp = true;
+    } else if (d.opp) {
+      if (!D7.on) {
+        d.opp = false;
+        continue;
+      }
+      let mitt = false;
+      for (const a of w2.actors.values()) if (!a.gone && !a.car && Math.abs(a.mv.y - D7.y) < 1.6 && Math.hypot(a.mv.x - D7.x, a.mv.z - D7.z) < 0.85) {
+        mitt = true;
+        break;
+      }
+      if (mitt) {
+        D7.t = w2.t + 1.2;
+        continue;
+      }
+      toggleDoor(w2, D7, false);
+      d.opp = D7.on;
+      if (!D7.on) w2.snd("servo", d.x, d.y, d.z, 10);
+    }
+  }
+}
+function oppnarLage(w2, a, d) {
+  d.v = d.v ? 0 : 1;
+  d.t = 0;
+  w2.mark("D", d.id);
+  w2.snd("switch", d.x, d.y, d.z, 8);
+  w2.toast(a, OPPNARE[d.v], "info");
+}
+
+// src/shared/sim/base.ts
+var buildCtx = (w2) => ({ m: w2.m, col: w2.col, get pieces() {
+  return w2.pieces.values();
+}, get deps() {
+  return w2.deps.values();
+} });
+var ctx = buildCtx;
+var raiding = (w2, x, z, m = 14) => w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, x, z) < b.r + m);
+var raidOn = (w2, d) => DEPLOY[d.k].link ? raiding(w2, d.x, d.z, 28) || !w2.bases.some((b) => dist2(b.x, b.z, d.x, d.z) < b.r + 28) : raiding(w2, d.x, d.z);
+var dRef = (d) => ({ x: d.x, y: d.y, z: d.z });
+function addPiece(w2, team, k, x, y, z, yaw, g, h) {
+  const p = { id: w2.id(), k, x, y, z, yaw, g, hp: pieceHp(k, g), st: 1, b: 0, h, team, hurt: -99 };
+  if (isRoof(k)) p.h = roofMask(p, w2.pieces.values());
+  w2.pieces.set(p.id, p);
+  const s = pieceShapes(p);
+  for (const q of s) w2.col.add(q);
+  w2.shp.set(p.id, s);
+  w2.grid.dirty(x, z, 3);
+  w2.mark("P", p.id);
+  w2.stabDirty = w2.baseDirty = true;
+  gables(w2, x, y, z);
+  return p;
+}
+function gables(w2, x, y, z) {
+  for (const p of w2.pieces.values()) {
+    if (!isRoof(p.k) || Math.abs(p.y - y) > 0.3 || Math.abs(p.x - x) > 3.6 || Math.abs(p.z - z) > 3.6) continue;
+    const m = roofMask(p, w2.pieces.values());
+    if (m === p.h) continue;
+    p.h = m;
+    for (const s of w2.shp.get(p.id) ?? []) w2.col.remove(s);
+    const q = pieceShapes(p);
+    for (const s of q) w2.col.add(s);
+    w2.shp.set(p.id, q);
+    w2.mark("P", p.id);
+  }
+}
+function removePiece(w2, id, fx = true) {
+  const p = w2.pieces.get(id);
+  if (!p) return;
+  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
+  w2.shp.delete(id);
+  w2.pieces.delete(id);
+  w2.grid.dirty(p.x, p.z, 3);
+  w2.mark("P", id);
+  w2.stabDirty = w2.baseDirty = true;
+  gables(w2, p.x, p.y, p.z);
+  if (fx) {
+    w2.fx("break", p.x, p.y + 1.2, p.z, 90, { m: GRADES[p.g].mat, pk: p.k, yaw: p.yaw });
+    w2.snd("break_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 80);
+  }
+  for (const d of [...w2.deps.values()]) if (d.pid === id) removeDep(w2, d.id, true);
+}
+function placePiece(w2, a, k, x, y, z, yaw) {
+  if (!PIECES[k] || a.st !== OK || heldK(a) !== "plan" || a.team !== CRIME || a.mv.tn) return false;
+  const e = w2.eye(a);
+  if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) > 10) return false;
+  const s = verifySpot(k, ctx(w2), { x, y, z, yaw });
+  if (!s.ok) {
+    w2.toast(a, s.why ?? "G\xE5r inte att bygga h\xE4r", "bad");
+    return false;
+  }
+  for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && !isFloor(k) && !isRoof(k) && Math.abs(b.mv.y - s.y) < 2.4) {
+    const t = pieceShapes({ id: 0, k, x: s.x, y: s.y, z: s.z, yaw: s.yaw, g: 0, hp: 1, st: 1, b: 0, h: s.h });
+    if (t.some((q) => q.y1 > b.mv.y + 0.6 && q.y0 < b.mv.y + 1.6 && q.slope === 0 && w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
+      w2.toast(a, "N\xE5gon st\xE5r i v\xE4gen", "bad");
+      return false;
+    }
+  }
+  if (!pay(a.inv, pieceCost(k, 0))) {
+    w2.toast(a, `Beh\xF6ver ${pieceCost(k, 0).wood} tr\xE4`, "bad");
+    return false;
+  }
+  addPiece(w2, a.team, k, s.x, s.y, s.z, s.yaw, 0, s.h);
+  a.stats.built++;
+  w2.snd("place_wood", s.x, s.y + 1, s.z, 35);
+  w2.fx("dust", s.x, s.y + 0.2, s.z, 40);
+  return true;
+}
+function upgradePiece(w2, a, id, g) {
+  const p = w2.pieces.get(id);
+  if (!p || a.st !== OK || heldK(a) !== "hammer" || p.team !== a.team || !near3(w2, a, p.x, p.y + 1, p.z, 7.5) || g <= p.g || g > 4) return false;
+  if (w2.t - p.hurt < 8) {
+    w2.toast(a, "Nyligen skadad, v\xE4nta lite", "bad");
+    return false;
+  }
+  const c = pieceCost(p.k, g);
+  if (!pay(a.inv, c)) {
+    w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
+    return false;
+  }
+  p.g = g;
+  p.hp = pieceHp(p.k, g);
+  const mt = GRADES[g].mat;
+  for (const s of w2.shp.get(id) ?? []) s.mat = mt;
+  w2.mark("P", id);
+  w2.snd("place_" + mt, p.x, p.y + 1, p.z, 45);
+  w2.fx("upgrade", p.x, p.y + 1.4, p.z, 50, { m: mt, pk: p.k, yaw: p.yaw });
+  return true;
+}
+var costTxt = (c) => Object.entries(c).map(([k, n3]) => `${n3} ${(ITEMS[k]?.n ?? k).toLowerCase()}`).join(" + ");
+function repair(w2, a, id) {
+  const p = w2.pieces.get(id), d = w2.deps.get(id);
+  if (heldK(a) !== "hammer" || a.st !== OK) return false;
+  if (p && p.team === a.team) {
+    const m = pieceHp(p.k, p.g);
+    if (p.hp >= m || w2.t - p.hurt < 8) return false;
+    const c = Object.fromEntries(Object.entries(pieceCost(p.k, p.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.2))]));
+    if (!pay(a.inv, c)) {
+      w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
+      return false;
+    }
+    p.hp = Math.min(m, p.hp + m * 0.34);
+    w2.mark("P", id);
+    w2.snd("place_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 30);
+    return true;
+  }
+  if (d && d.team === a.team) {
+    const m = DEPLOY[d.k].hp;
+    if (d.hp >= m || w2.t - d.hurt < 8) return false;
+    if (!pay(a.inv, { metal: 10 })) return false;
+    d.hp = Math.min(m, d.hp + m * 0.34);
+    w2.mark("D", id);
+    w2.snd("place_metal", d.x, d.y + 0.5, d.z, 30);
+    return true;
+  }
+  return false;
+}
+function demolish(w2, a, id) {
+  if (heldK(a) !== "hammer" || a.st !== OK) return false;
+  const p = w2.pieces.get(id), d = w2.deps.get(id);
+  if (p && p.team === a.team && near3(w2, a, p.x, p.y + 1, p.z, 7.5)) {
+    if (w2.t - p.hurt < 15) {
+      w2.toast(a, "Huset \xE4r under attack", "bad");
+      return false;
+    }
+    for (const [k, n3] of Object.entries(pieceCost(p.k, p.g))) w2.giveOrDrop(a, k, Math.floor(n3 * 0.6));
+    removePiece(w2, id);
+    return true;
+  }
+  if (d && d.team === a.team && near3(w2, a, d.x, d.y, d.z, 6)) {
+    if (w2.t - d.hurt < 15) return false;
+    if (d.s && nItems(d.s)) {
+      w2.toast(a, "T\xF6m den f\xF6rst", "bad");
+      return false;
+    }
+    if (d.pl?.some((q) => q)) {
+      w2.toast(a, "Sk\xF6rda eller riv plantorna f\xF6rst", "bad");
+      return false;
+    }
+    removeDep(w2, id, false);
+    w2.giveOrDrop(a, d.k, 1);
+    return true;
+  }
+  return false;
+}
+var near3 = (w2, a, x, y, z, r) => {
+  const e = w2.eye(a);
+  return Math.hypot(e.x - x, e.y - y, e.z - z) < r;
+};
+var PM = [2, 1, 0.12, 0.04, 0.01];
+var stiff = (k) => {
+  const f = DEPLOY[k];
+  return f.use === "door" || k === "safebox" || f.mat === "metal" || f.mat === "stone";
+};
+var bite = (w2, id) => {
+  const p = w2.pieces.get(id), k = w2.deps.get(id)?.k;
+  return p ? PM[p.g] : !k ? 1 : k === "door1" || k === "grind1" ? 1.6 : stiff(k) ? 0.12 : 1.5;
+};
+function hurtPiece(w2, id, dmg, how, by, tool2 = "") {
+  const p = w2.pieces.get(id);
+  if (!p) return;
+  if (by && by.team === COP && p.team === CRIME && !raiding(w2, p.x, p.z)) {
+    if (w2.t - by.fx > 4) {
+      by.fx = w2.t;
+      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6r att bryta er in h\xE4r", "cop");
+    }
+    return;
+  }
+  if (how === "bullet") dmg *= [1, 0.7, 0.25, 0.12, 0.05][p.g];
+  else if (how === "melee") dmg *= bite(w2, id) * (tool2 === "axe" && p.g < 2 ? 2.2 : tool2 === "pick" && p.g >= 2 ? 3 : 1);
+  else if (how === "ram") dmg *= [3, 1.6, 0.8, 0.5, 0.3][p.g];
+  else if (how === "fire") dmg *= [3, 1, 0, 0, 0][p.g];
+  if (dmg <= 0) return;
+  p.hp -= dmg;
+  p.hurt = w2.t;
+  w2.mark("P", id);
+  if (p.hp <= 0) removePiece(w2, id);
+}
+var nyDep = (k) => {
+  const f = DEPLOY[k];
+  return { id: 0, k, x: 0, y: 0, z: 0, yaw: 0, hp: f.hp, team: 0, own: 0, on: f.use !== "door" && f.use !== "tunnel", s: f.store ? Array.from({ length: f.store }, () => null) : null, pl: k === "planter" ? [null, null, null, null] : null, wtr: k === "tank" ? 80 : 0, p: k === "saljlucka" ? 1 : 0, t: 0, cn: [], net: 0, heat: 20, coin: 0, chg: 0, code: 0, hurt: -99, dose: 0 };
+};
+var nyBas = () => ({ id: 0, x: 0, y: 0, z: 0, r: 3, ev: 0, hot: 0, smell: 0, pow: 0, state: "none", t: 0, seized: 0, scan: 0, ox: 30, oz: 0, imm: 0, born: 0, src: {} });
+function addDep(w2, team, k, x, y, z, yaw, own3, pid) {
+  const def = DEPLOY[k];
+  const d = { ...nyDep(k), id: w2.id(), x, y, z, yaw, team, own: own3, pid };
+  w2.deps.set(d.id, d);
+  syncShape(w2, d);
+  if (def.el) autoWire(w2, d);
+  w2.mark("D", d.id);
+  w2.baseDirty = true;
+  return d;
+}
+function syncShape(w2, d) {
+  for (const s2 of w2.shp.get(d.id) ?? []) w2.col.remove(s2);
+  w2.shp.delete(d.id);
+  const s = depShapes(d);
+  if (s.length) w2.shp.set(d.id, s.map((q) => w2.col.add(q)));
+  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
+}
+function luckaOm(w2, d, on) {
+  if (d.on === on) return;
+  d.on = on;
+  d.p = on ? 1 : 0;
+  syncShape(w2, d);
+  w2.mark("D", d.id);
+  w2.snd(on ? "rullupp" : "rullner", d.x, d.y + 0.6, d.z, 26);
+}
+function toggleDoor(w2, d, open) {
+  if (d.on === open) return;
+  const wide = DEPLOY[d.k].w > 2;
+  if (!open && (wide ? inWay(w2, d) : DEPLOY[d.k].at === "lucka" && iHalet(w2, d))) {
+    d.t = w2.t + 1.5;
+    return;
+  }
+  d.on = open;
+  syncShape(w2, d);
+  d.t = w2.t + (wide ? 8 : 6);
+  w2.mark("D", d.id);
+  w2.snd(SOUND[d.k] ?? "doorsteel", d.x, d.y + 1, d.z, wide ? 38 : 24);
+}
+var SOUND = { gdoor: "garage", door1: "doorwood", grind1: "grindtra", grind2: "grindstal", lonn: "lonndorr", lucka1: "luckatra", lucka2: "luckastal" };
+var iHalet = (w2, d) => {
+  const q = depShapes({ ...d, on: false })[0];
+  for (const a of w2.actors.values()) if (!a.gone && !a.car && a.mv.y < d.y + 0.05 && a.mv.y + 1.75 > d.y && w2.col.overlapXZ(q, a.mv.x, a.mv.z, 0.28)) return true;
+  return false;
+};
+var inWay = (w2, d) => {
+  const q = depShapes({ ...d, on: false }).at(-1);
+  return !!q && [...w2.cars.values()].some((c) => {
+    const D7 = CARS[c.k];
+    if (dist2(c.x, c.z, d.x, d.z) > 6 || Math.abs(c.y - d.y) > 2) return false;
+    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
+    return [-1, -0.5, 0, 0.5, 1].some((t) => w2.col.overlapXZ(q, c.x + fx * D7.hl * t, c.z + fz * D7.hl * t, D7.hw * 0.8));
+  });
+};
+function honk(w2, a, x, z) {
+  let b = null, bd = 15;
+  for (const d of w2.deps.values()) {
+    if (d.team !== a.team || d.on || !gate(d)) continue;
+    const l = dist2(d.x, d.z, x, z);
+    if (l < bd) {
+      bd = l;
+      b = d;
+    }
+  }
+  if (b) toggleDoor(w2, b, true);
+}
+var gate = (d) => DEPLOY[d.k].use === "door" && DEPLOY[d.k].w > 2;
+function removeDep(w2, id, drop) {
+  const d = w2.deps.get(id);
+  if (!d) return;
+  w2.deps.delete(id);
+  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
+  w2.shp.delete(id);
+  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
+  if (d.k === "tunnel") rasa(w2, d);
+  rorBort(w2, d);
+  for (const c of d.cn) {
+    const o2 = w2.deps.get(c);
+    if (o2) {
+      o2.cn = o2.cn.filter((q) => q !== id);
+      w2.mark("D", c);
+    }
+  }
+  if (drop && d.s) w2.dropBag(d.s, d.x, d.y + 0.3, d.z, d.team);
+  if (drop) {
+    const f = DEPLOY[d.k];
+    w2.fx("break", d.x, d.y + (f.link ? 0 : 0.4), d.z, f.link ? 100 : 70, { m: f.mat ?? "wood", pk: f.link ? "mur" : "dep", yaw: d.yaw });
+    w2.snd("break_" + (f.mat === "metal" || f.mat === "stone" ? f.mat : "wood"), d.x, d.y, d.z, f.link ? 90 : 50);
+  }
+  for (const a of w2.actors.values()) {
+    if (a.open === id) a.open = 0;
+    if (a.bed === id) {
+      a.bed = 0;
+      if (drop) w2.toast(a, "Din s\xE4ng \xE4r f\xF6rst\xF6rd", "bad");
+    }
+  }
+  w2.mark("D", id);
+  w2.baseDirty = true;
+}
+function hurtDep(w2, id, dmg, how, by) {
+  const d = w2.deps.get(id);
+  if (!d) return;
+  const def = DEPLOY[d.k];
+  if (by && by.team === COP && d.team === CRIME && !raidOn(w2, d)) {
+    if (w2.t - by.fx > 4) {
+      by.fx = w2.t;
+      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6rst", "cop");
+    }
+    return;
+  }
+  if (by && by.team === d.team && how === "bullet" && def.mat !== "glass") return;
+  if (how === "bullet") dmg *= stiff(d.k) ? 0.3 : 0.8;
+  else if (how === "melee") dmg *= bite(w2, id);
+  else if (how === "ram") dmg *= def.use === "door" ? 1.15 : 1;
+  else if (how === "fire") dmg *= def.mat === "wood" || def.mat === "cloth" ? 1 : 0.1;
+  d.hp -= dmg;
+  d.hurt = w2.t;
+  w2.mark("D", id);
+  if (d.hp <= 0) {
+    if (def.mat === "glass") {
+      w2.fx("glass", d.x, d.y + def.h / 2, d.z, 60, { hw: def.w / 2 - 0.05, hh: def.h / 2 - 0.05, yaw: d.yaw });
+      w2.snd("glass", d.x, d.y, d.z, 45);
+      removeDep(w2, id, false);
+      return;
+    }
+    if (d.k === "gen" || d.k === "still") w2.fx("sparks", d.x, d.y + 0.5, d.z, 60);
+    removeDep(w2, id, true);
+  }
+}
+function placeDep(w2, a, slot, x, y, z, yaw) {
+  const it = a.inv[slot];
+  if (!it || a.st !== OK) return false;
+  const def = DEPLOY[it.k];
+  if (!def) return false;
+  if (a.mv.tn) {
+    w2.toast(a, "H\xE4r nere g\xE5r det inte att st\xE4lla n\xE5got", "bad");
+    return false;
+  }
+  if (a.team === COP && !def.cop) {
+    w2.toast(a, "Det h\xE4r \xE4r inte tj\xE4nsteutrustning", "bad");
+    return false;
+  }
+  const e = w2.eye(a);
+  if (def.link) return placeLink(w2, a, slot, x, z, yaw);
+  const ty = def.at === "door" || def.at === "garage" ? y + 1.1 : def.at === "win" ? y + 0.55 : y;
+  const l = Math.hypot(x - e.x, ty - e.y, z - e.z);
+  if (l > 6.5) return false;
+  const s = findDepSpot(it.k, ctx(w2), e.x, e.y, e.z, (x - e.x) / l, (ty - e.y) / l, (z - e.z) / l, 0, 6.6, yaw);
+  if (!s) return false;
+  if (s.ok && Math.hypot(s.x - x, s.z - z) > 0.6) {
+    s.ok = false;
+    s.why = "N\xE5got \xE4r i v\xE4gen";
+  }
+  if (s.ok && it.k === "cupboard" && [...w2.deps.values()].some((d2) => d2.k === "cupboard" && d2.team === a.team && dist2(d2.x, d2.z, s.x, s.z) < 22)) {
+    s.ok = false;
+    s.why = "Ni har redan ett byggsk\xE5p h\xE4r";
+  }
+  if (s.ok) for (const d2 of w2.deps.values()) {
+    const q = DEPLOY[d2.k];
+    if (q.solid || q.at !== def.at || def.at === "door") continue;
+    if (Math.abs(d2.y - s.y) < 0.3 && Math.abs(d2.x - s.x) < (q.w + def.w) * 0.4 && Math.abs(d2.z - s.z) < (q.w + def.w) * 0.4 && d2.k !== "rug" && it.k !== "rug" && d2.k !== "spikes") {
+      s.ok = false;
+      s.why = "N\xE5got sitter redan d\xE4r";
+      break;
+    }
+  }
+  if (!s.ok) {
+    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
+    return false;
+  }
+  const d = addDep(w2, a.team, it.k, s.x, s.y, s.z, s.yaw, a.id, s.pid);
+  if (it.d) {
+    if (d.k === "tank") d.wtr = it.d;
+  }
+  it.n--;
+  if (it.n <= 0) a.inv[slot] = null;
+  w2.snd("place_" + (def.mat === "metal" ? "metal" : "wood"), s.x, s.y, s.z, 25);
+  if (d.k === "bedroll" || d.k === "bed2") {
+    a.bed = d.id;
+    w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
+  }
+  if (d.k === "poster" || d.k === "rug") d.v = w2.rng.int(0, 7);
+  if (d.k === "tunnel") knyt(w2, d, a);
+  return true;
+}
+function placeLink(w2, a, slot, x, z, yaw) {
+  const it = a.inv[slot], def = DEPLOY[it.k];
+  if (dist2(a.mv.x, a.mv.z, x, z) > 8.5) return false;
+  const s = checkLink(it.k, ctx(w2), x, z, yaw);
+  const t = depShapes({ id: 0, k: it.k, x, y: s.y, z, yaw, hp: 1, team: a.team, own: 0, on: false });
+  if (s.ok) {
+    for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && Math.abs(b.mv.y - s.y) < 2.4 && t.some((q) => w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
+      s.ok = false;
+      s.why = "N\xE5gon st\xE5r i v\xE4gen";
+      break;
+    }
+  }
+  if (!s.ok) {
+    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
+    return false;
+  }
+  addDep(w2, a.team, it.k, x, s.y, z, yaw, a.id);
+  it.n--;
+  if (it.n <= 0) a.inv[slot] = null;
+  a.stats.built++;
+  const m = def.mat === "metal" || def.mat === "stone" ? def.mat : "wood";
+  w2.snd("place_" + m, x, s.y + 1, z, 40);
+  w2.fx("dust", x, s.y + 0.2, z, 40);
+  return true;
+}
+var WIRE_MAX = 14;
+function autoWire(w2, d) {
+  let b = null, bd = 7;
+  for (const o2 of w2.deps.values()) {
+    if (o2 === d || o2.team !== d.team || !DEPLOY[o2.k].el) continue;
+    const q = Math.hypot(o2.x - d.x, o2.y - d.y, o2.z - d.z) - (DEPLOY[o2.k].pw > 0 || o2.net ? 1.2 : 0);
+    if (q < bd) {
+      bd = q;
+      b = o2;
+    }
+  }
+  if (b) link(w2, d, b);
+}
+function link(w2, a, b) {
+  if (!a.cn.includes(b.id)) a.cn.push(b.id);
+  if (!b.cn.includes(a.id)) b.cn.push(a.id);
+  w2.mark("D", a.id);
+  w2.mark("D", b.id);
+}
+function cmdWire(w2, a, i, j) {
+  const p = w2.deps.get(i), q = w2.deps.get(j);
+  if (heldK(a) !== "wire" || !p || a.st !== OK) return;
+  if (!q) {
+    for (const c of p.cn) {
+      const o2 = w2.deps.get(c);
+      if (o2) {
+        o2.cn = o2.cn.filter((r) => r !== p.id);
+        w2.mark("D", o2.id);
+      }
+    }
+    p.cn = [];
+    w2.mark("D", p.id);
+    w2.toast(a, "Kablarna klippta", "info");
+    return;
+  }
+  if (p === q || p.team !== a.team || q.team !== a.team || !DEPLOY[p.k].el || !DEPLOY[q.k].el) return;
+  if (p.cn.includes(q.id)) {
+    p.cn = p.cn.filter((r) => r !== q.id);
+    q.cn = q.cn.filter((r) => r !== p.id);
+    w2.mark("D", p.id);
+    w2.mark("D", q.id);
+    w2.snd("snip", q.x, q.y, q.z, 10);
+    return;
+  }
+  if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > WIRE_MAX) {
+    w2.toast(a, `Kabeln r\xE4cker bara ${WIRE_MAX} meter`, "bad");
+    return;
+  }
+  link(w2, p, q);
+  w2.snd("plug", q.x, q.y, q.z, 12);
+}
+var gpus = (d) => count(d.s, "gpu");
+var draw = (d) => {
+  const q = DEPLOY[d.k];
+  if (!q.pw || q.pw > 0 || !d.on) return 0;
+  if (d.k === "rig") {
+    const g = gpus(d);
+    return g ? 1 + 3 * g : 0;
+  }
+  if (d.k === "packer") return count(d.s, "weed") ? 2 : 0;
+  if (d.k === "still") return d.t > 0 || count(d.s, "potato") >= 10 ? 3 : 0;
+  return -q.pw;
+};
+var bruten = (d) => d.k === "switch" && !d.on || d.k === "sensor" && d.p < 0.5;
+function power(w2) {
+  let id = 0;
+  const seen = /* @__PURE__ */ new Set();
+  const sun = w2.sun(), sleep = (d) => d.k === "flood" && sun > 0.35;
+  w2.nets.clear();
+  for (const s of w2.deps.values()) {
+    if (seen.has(s.id) || !DEPLOY[s.k].el) continue;
+    id++;
+    const q = [s], g = [];
+    seen.add(s.id);
+    while (q.length) {
+      const d = q.pop();
+      g.push(d);
+      if (bruten(d)) continue;
+      for (const c of d.cn) {
+        const o2 = w2.deps.get(c);
+        if (o2 && !seen.has(o2.id) && !bruten(o2)) {
+          seen.add(o2.id);
+          q.push(o2);
+        }
+      }
+    }
+    let sup = 0, dem = 0;
+    const gens = [], bats = [];
+    for (const d of g) {
+      d.net = id;
+      if (!sleep(d)) dem += draw(d);
+      if (d.k === "solar") {
+        d.p = clamp(sun * 1.05, 0, 1);
+        sup += 6 * d.p;
+      } else if (d.k === "tap") {
+        d.p = d.on ? 1 : 0;
+        sup += d.on ? 26 : 0;
+      } else if (d.k === "gen") gens.push(d);
+      else if (d.k === "battery") bats.push(d);
+    }
+    for (const e of gens) {
+      const need = dem > sup + 0.01 || bats.some((b) => b.chg < 0.98);
+      const run = !!e.on && need && (e.t > 0 || count(e.s, "fuel") > 0);
+      const was = e.p;
+      if (run) {
+        if (e.t <= 0) {
+          take(e.s, "fuel", 1);
+          e.t = 9;
+        }
+        e.t -= 0.55 + 0.45 * clamp((dem - sup) / 16, 0, 1);
+        sup += 16;
+        e.p = 1;
+      } else e.p = 0;
+      if (was !== e.p) w2.mark("D", e.id);
+    }
+    let extra = sup - dem;
+    for (const b of bats) {
+      const old = Math.round(b.chg * 10);
+      if (extra > 0) {
+        const c = Math.min(extra, 14, (1 - b.chg) * 900);
+        b.chg = Math.min(1, b.chg + c / 900);
+        extra -= c;
+      } else if (extra < 0 && b.chg > 0) {
+        const c = Math.min(-extra, 14, b.chg * 900);
+        b.chg -= c / 900;
+        extra += c;
+        sup += c;
+      }
+      b.p = b.chg > 0.01 ? 1 : 0;
+      if (Math.round(b.chg * 10) !== old) w2.mark("D", b.id);
+    }
+    const r = dem > 0 ? clamp(sup / dem, 0, 1) : sup > 0 ? 1 : 0, p = r > 0.985 ? 1 : r < 0.45 ? 0 : r;
+    for (const d of g) {
+      const def = DEPLOY[d.k];
+      if ((def.pw ?? 0) >= 0 && d.k !== "switch") continue;
+      const n3 = d.on && !sleep(d) ? p : 0;
+      if (Math.abs(n3 - d.p) > 0.04 || n3 === 0 !== (d.p === 0) || n3 === 1 !== (d.p === 1)) {
+        d.p = n3;
+        w2.mark("D", d.id);
+      }
+    }
+    w2.nets.set(id, { id, sup, dem, bat: bats.reduce((q2, b) => q2 + b.chg, 0), cap: bats.length, n: g.length });
+  }
+}
+var gn = (p, c) => {
+  let n3 = 0;
+  for (const q of p.g) if (q === c) n3++;
+  return n3;
+};
+var plantYield = (p) => Math.max(3, Math.round((10 + gn(p, "S") * 2.2 - gn(p, "X") * 0.8) * (0.55 + 0.45 * p.hp) * (p.f > 0 ? 1.18 : 1)));
+function outdoors(w2, x, y, z) {
+  return w2.col.ceiling(x, z, 0.2, y + 0.4) > 1e8;
+}
+var VAXT_T = 270;
+var NATT_L = 0.45;
+var GRODD = 0.35;
+function grow(w2, dt) {
+  const L = [], S3 = [], T2 = [];
+  for (const d of w2.deps.values()) {
+    if (d.k === "growlamp" && d.p > 0) L.push(d);
+    else if (d.k === "sprinkler" && d.p > 0) S3.push(d);
+    else if (d.k === "tank") {
+      T2.push(d);
+      const o2 = d.wtr;
+      d.wtr = Math.min(400, d.wtr + dt * (w2.rain > 0.1 && outdoors(w2, d.x, d.y + 1.6, d.z) ? 4 * w2.rain : 0.35));
+      if (Math.floor(o2 / 40) !== Math.floor(d.wtr / 40)) w2.mark("D", d.id);
+    }
+  }
+  for (const d of w2.deps.values()) {
+    if (!d.pl || !d.pl.some((p) => p)) continue;
+    const lamp = L.reduce((q, l) => dist2(l.x, l.z, d.x, d.z) < 4.2 && l.y - d.y > 0.4 && l.y - d.y < 5 ? Math.max(q, l.p) : q, 0);
+    const out = lamp < 1 && outdoors(w2, d.x, d.y, d.z);
+    const light = Math.max(lamp, out ? clamp(w2.sun() * 1.3, NATT_L, 1) : 0.06);
+    d.dose = light;
+    const sp = S3.find((s) => dist2(s.x, s.z, d.x, d.z) < 4.2 && s.y > d.y && s.y - d.y < 5);
+    const tank = sp ? T2.find((t) => t.wtr > 1 && Math.hypot(t.x - sp.x, t.z - sp.z) < 9) : void 0;
+    let ch = false, mogen = false, torst = false;
+    for (let i = 0; i < 4; i++) {
+      const p = d.pl[i];
+      if (!p) continue;
+      const g0 = p.gr, w0 = p.w;
+      const T22 = gn(p, "T"), H4 = gn(p, "H");
+      const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
+      p.w -= dt / 240 * (1 + 0.32 * T22) * Math.max(0.4, 1 - 0.13 * H4) * /* en mogen planta dricker mindre */
+      (p.gr >= 1 ? 0.4 : 1);
+      if (sp && tank && p.w < 0.75) {
+        p.w += 0.05 * dt * sp.p;
+        tank.wtr -= 0.22 * dt;
+      }
+      if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
+      p.w = clamp(p.w, 0, 1);
+      const lt = Math.min(1, light * (1 + 0.1 * H4));
+      if (p.w < 0.03) {
+        const h0 = p.hp;
+        p.hp -= dt / (180 + H4 * 30);
+        if (h0 >= 0.6 && p.hp < 0.6) w2.saga("vissnar" + d.team, 60, d.team, "Plantorna vissnar! Vattna dem nu.", "bad");
+      } else p.hp = Math.min(1, p.hp + dt / 90);
+      if (p.gr < 1) {
+        p.gr = Math.min(1, p.gr + dt / VAXT_T * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
+      } else p.hp = p.hp;
+      p.f = Math.max(0, p.f - dt);
+      if (!p.x && p.gr > 0.5) {
+        p.x = true;
+        cross(w2, d.pl, i);
+        ch = true;
+      }
+      if (p.hp <= 0) {
+        d.pl[i] = null;
+        ch = true;
+        w2.team(d.team, "En planta torkade ut och dog", "bad");
+        continue;
+      }
+      if (g0 < 1 && p.gr >= 1) mogen = true;
+      if (w0 >= 0.2 && p.w < 0.2) torst = true;
+      if (Math.floor(p.gr * 40) !== old || Math.floor(p.w * 5) !== ow) ch = true;
+    }
+    if (ch) w2.mark("D", d.id);
+    if (mogen) w2.saga("mogen" + d.team, 40, d.team, "Sk\xF6rden \xE4r mogen", "good");
+    if (torst) w2.saga("torst" + d.team, 60, d.team, "Plantorna \xE4r t\xF6rstiga. Vattna snart.", "bad");
+  }
+}
+function cross(w2, pl, i) {
+  const me = pl[i];
+  let o2 = "";
+  for (let s = 0; s < 6; s++) {
+    const v = {};
+    pl.forEach((p, j) => {
+      if (!p || j !== i && p.gr < 0.25) return;
+      const c = p.g[s];
+      v[c] = (v[c] ?? 0) + (c === "X" || c === "T" ? 1 : 0.62) + (j === i ? 0.01 : 0);
+    });
+    let b = me.g[s], bv = -1;
+    for (const [c, n3] of Object.entries(v)) if (n3 > bv + 1e-6) {
+      bv = n3;
+      b = c;
+    }
+    o2 += b;
+  }
+  if (o2 !== me.g) {
+    me.g = o2;
+  }
+  void w2;
+}
+function plantSmell(p) {
+  return p.gr > 0.55 ? Math.max(0.15, 0.9 - 0.2 * gn(p, "D")) : 0.1;
+}
+function waterCan(w2, a, it) {
+  const e = w2.eye(a), f = { x: e.x + fwdX(a.ay) * 1.4, z: e.z + fwdZ(a.ay) * 1.4 };
+  const src = waterNear(w2, a);
+  let t = null, bd = 1.7, vid = 99;
+  for (const d of w2.deps.values()) if (d.pl && Math.abs(d.y - a.mv.y) < 1.5) {
+    const n3 = dist2(d.x, d.z, a.mv.x, a.mv.z), q = Math.min(
+      dist2(d.x, d.z, f.x, f.z),
+      /* den man står i eller tätt intill går också bra */
+      n3 + 0.4
+    );
+    vid = Math.min(vid, n3);
+    if (q < bd) {
+      bd = q;
+      t = d;
+    }
+  }
+  if (t && (it.d ?? 0) > 0) {
+    let any = false;
+    for (const p of t.pl) if (p && p.w < 0.97) {
+      p.w = Math.min(1, p.w + 0.09);
+      any = true;
+    }
+    if (any) {
+      it.d = Math.max(0, (it.d ?? 0) - 2.5);
+      w2.mark("D", t.id);
+      w2.fx("water", clamp(f.x, t.x - 0.6, t.x + 0.6), t.y + 0.38, clamp(f.z, t.z - 0.6, t.z + 0.6), 25);
+      w2.snd("pour", t.x, t.y, t.z, 12);
+    } else {
+      a.cool = 1.4;
+      w2.toast(a, t.pl.some((p) => p) ? "Plantorna har f\xE5tt nog med vatten" : "S\xE5 ett fr\xF6 f\xF6rst", "info");
+    }
+    return;
+  }
+  if (src && (it.d ?? 0) < 100) {
+    if (src !== true) {
+      if (src.wtr < 4) {
+        w2.toast(a, "Tanken \xE4r tom", "bad");
+        a.cool = 1;
+        return;
+      }
+      src.wtr -= 3;
+      if (w2.rng.chance(0.2)) w2.mark("D", src.id);
+    }
+    it.d = Math.min(100, (it.d ?? 0) + 6);
+    w2.snd("pour", a.mv.x, a.mv.y, a.mv.z, 12);
+    return;
+  }
+  if ((it.d ?? 0) <= 0) {
+    a.cool = 1.2;
+    w2.toast(a, "Kannan \xE4r tom. Fyll den vid vatten, brunn, brandpost eller tank.", "bad");
+  } else if (!src) {
+    a.cool = 1.4;
+    w2.toast(a, vid < 6 ? "G\xE5 n\xE4rmare odlingsl\xE5dan" : "H\xE4r finns inget att vattna", "info");
+  }
+}
+function waterNear(w2, a) {
+  for (const d of w2.deps.values()) if (d.k === "tank" && Math.hypot(d.x - a.mv.x, d.z - a.mv.z) < 2.4 && Math.abs(d.y - a.mv.y) < 2) return d;
+  if (a.mv.sw || a.mv.y < -0.9 && !a.mv.tn) return true;
+  for (const p of w2.m.props) if ((p.t === "hydrant" || p.t === "well" || p.t === "fountain") && dist2(p.x, p.z, a.mv.x, a.mv.z) < (p.t === "fountain" ? 3.6 : 2.2)) return true;
+  return w2.col.height(a.mv.x + fwdX(a.ay) * 2, a.mv.z + fwdZ(a.ay) * 2) < -1.4 ? true : null;
+}
+function machines(w2, dt) {
+  const rig = [], cool = [], rout = [];
+  for (const d of w2.deps.values()) {
+    if (d.k === "rig") rig.push(d);
+    else if ((d.k === "ac" || d.k === "fan") && d.p > 0) cool.push(d);
+    else if (d.k === "router" && d.p > 0.5) rout.push(d);
+  }
+  for (const d of rig) {
+    const g = gpus(d);
+    let tgt = (w2.night ? 14 : 20) + (outdoors(w2, d.x, d.y, d.z) ? -8 : 0);
+    if (d.p > 0) tgt += 11 * g;
+    for (const o2 of rig) if (o2 !== d && o2.p > 0 && Math.hypot(o2.x - d.x, o2.z - d.z) < 5 && Math.abs(o2.y - d.y) < 2.5) tgt += 5 * gpus(o2);
+    for (const c of cool) if (Math.hypot(c.x - d.x, c.z - d.z) < 6 && Math.abs(c.y - d.y) < 3) tgt -= (c.k === "ac" ? 34 : 11) * c.p;
+    const oh = d.heat;
+    d.heat = damp(d.heat, Math.max(8, tgt), 0.03, dt);
+    const eff = d.heat < 60 ? 1 : d.heat < 80 ? 0.6 : 0.25;
+    if (d.p > 0 && g) {
+      d.coin += g * 0.4 / 60 * dt * d.p * eff;
+      if (d.heat > 86 && w2.rng.chance(0.012 * dt)) {
+        take(d.s, "gpu", 1);
+        w2.fx("sparks", d.x, d.y + 0.6, d.z, 40);
+        w2.snd("zap", d.x, d.y, d.z, 30);
+        w2.team(d.team, "Ett grafikkort brann upp av v\xE4rmen!", "bad");
+        w2.mark("D", d.id);
+      }
+    }
+    if (d.coin > 0 && rout.some((r) => r.team === d.team && Math.hypot(r.x - d.x, r.z - d.z) < 30)) {
+      w2.coins += d.coin;
+      d.coin = 0;
+      d.v = 1;
+    } else if (d.coin > 0.01) d.v = 0;
+    if (Math.floor(oh / 5) !== Math.floor(d.heat / 5)) w2.mark("D", d.id);
+  }
+  for (const d of w2.deps.values()) {
+    if (d.k === "dryer" && count(d.s, "bud")) {
+      d.t += dt * (d.p ? 1.4 : 1);
+      while (d.t >= 0.9 && count(d.s, "bud")) {
+        d.t -= 0.9;
+        const left = conv(d.s, "bud", 1, "weed", 1);
+        if (!left) break;
+      }
+      w2.mark("D", d.id);
+    } else if (d.k === "packer" && d.p > 0 && count(d.s, "weed")) {
+      d.t += dt * d.p;
+      while (d.t >= 0.7 && count(d.s, "weed")) {
+        d.t -= 0.7;
+        if (!conv(d.s, "weed", 1, "pack", 1)) break;
+      }
+      if (w2.tick % 60 < 30) w2.snd("pack", d.x, d.y + 0.8, d.z, 14);
+      w2.mark("D", d.id);
+    } else if (d.k === "still") {
+      const tank = [...w2.deps.values()].find((t) => t.k === "tank" && t.team === d.team && t.wtr >= 8 && Math.hypot(t.x - d.x, t.z - d.z) < 9);
+      if (d.t > 0) {
+        if (d.p > 0) {
+          d.t -= dt * d.p;
+          if (d.t <= 0) {
+            d.t = 0;
+            addTo(d.s, "moon", 3);
+            w2.snd("ding", d.x, d.y + 1, d.z, 25);
+          }
+          w2.mark("D", d.id);
+        }
+      } else if (d.p > 0 && tank && count(d.s, "potato") >= 10 && count(d.s, "sugar") >= 3) {
+        take(d.s, "potato", 10);
+        take(d.s, "sugar", 3);
+        tank.wtr -= 8;
+        d.t = 55;
+        w2.mark("D", d.id);
+      }
+    } else if (DEPLOY[d.k].use === "door" && d.on && w2.t > d.t) {
+      let any = false;
+      for (const a of w2.actors.values()) if (!a.gone && Math.hypot(a.mv.x - d.x, a.mv.z - d.z) < (DEPLOY[d.k].w > 2 ? 3 : 1.6)) {
+        any = true;
+        break;
+      }
+      if (!any && DEPLOY[d.k].w > 2) {
+        for (const c of w2.cars.values()) if (dist2(c.x, c.z, d.x, d.z) < 5.5) any = true;
+      }
+      if (any) d.t = w2.t + 1.5;
+      else toggleDoor(w2, d, false);
+    } else if (d.k === "mur") {
+      for (const a of w2.actors.values()) if (a.kind === "pl" && a.st === OK && !a.car && Math.abs(a.mv.y - d.y - 3) < 0.6 && dist2(a.mv.x, a.mv.z, d.x, d.z) < 2.2) w2.hurt(a, 14, null, "taggtr\xE5d", { raw: true });
+    } else if (d.k === "cam" && d.p > 0.5) sentry(w2, d, 20, 0.45, rout.some((r) => Math.hypot(r.x - d.x, r.z - d.z) < 30));
+    else if (d.k === "alarm" && d.p > 0.5) {
+      for (const a of w2.actors.values()) if (a.kind === "pl" && a.team !== d.team && a.st === OK && !a.mv.tn && Math.hypot(a.mv.x - d.x, a.mv.y + 1 - d.y, a.mv.z - d.z) < 7 && w2.t > d.t) {
+        d.t = w2.t + 12;
+        w2.snd("alarmhome", d.x, d.y, d.z, 90);
+        w2.team(d.team, "R\xF6relselarmet tjuter!", "bad");
+        w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
+      }
+    } else if (d.k === "cupboard" && w2.tick % 90 < 30) {
+      let b = null;
+      for (const p of w2.pieces.values()) if (p.team === d.team && p.hp < pieceHp(p.k, p.g) - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < 20 && (!b || p.hp / pieceHp(p.k, p.g) < b.hp / pieceHp(b.k, b.g))) b = p;
+      if (b) {
+        const c = Object.fromEntries(Object.entries(pieceCost(b.k, b.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
+        if (canPay(d.s, c)) {
+          pay(d.s, c);
+          b.hp = Math.min(pieceHp(b.k, b.g), b.hp + pieceHp(b.k, b.g) * 0.25);
+          w2.mark("P", b.id);
+        }
+      } else {
+        let e = null;
+        for (const p of w2.deps.values()) {
+          const f = DEPLOY[p.k];
+          if (p.team === d.team && (f.link || f.use === "door") && p.hp < f.hp - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < YARD + 2 && (!e || p.hp / f.hp < e.hp / DEPLOY[e.k].hp)) e = p;
+        }
+        if (e) {
+          const f = DEPLOY[e.k], c = Object.fromEntries(Object.entries(f.cost).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
+          if (canPay(d.s, c)) {
+            pay(d.s, c);
+            e.hp = Math.min(f.hp, e.hp + f.hp * 0.25);
+            w2.mark("D", e.id);
+          }
+        }
+      }
+    } else if (d.k === "spikes") for (const c of w2.cars.values()) {
+      if (c.flat || Math.hypot(c.vx, c.vz) < 2 || dist2(c.x, c.z, d.x, d.z) > CARS[c.k].hl + 1.6) continue;
+      c.flat = true;
+      w2.snd("tire", c.x, c.y, c.z, 60);
+      w2.mark("V", c.id);
+      hurtDep(w2, d.id, 60, "melee", null);
+    }
+    else if (d.k === "kamin") elda(w2, d);
+    else if (d.k === "switch" || d.k === "stereo") d.p = d.k === "switch" ? d.on ? 1 : 0 : d.p;
+  }
+}
+function conv(s, a, n3, b, m) {
+  take(s, a, n3);
+  if (addTo(s, b, m) > 0) {
+    addTo(s, a, n3);
+    return false;
+  }
+  return true;
+}
+function sentry(w2, d, r, cone, net) {
+  if (!net || w2.t < d.t) return;
+  for (const a of w2.actors.values()) {
+    if (a.kind !== "pl" || a.team === d.team || a.st !== OK) continue;
+    const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
+    if (l > r || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < cone) continue;
+    if (!w2.col.los(d.x + Math.sin(d.yaw) * 0.3, d.y, d.z + Math.cos(d.yaw) * 0.3, a.mv.x, a.mv.y + 1.3, a.mv.z)) continue;
+    d.t = w2.t + 14;
+    w2.team(d.team, "Kameran ser polis vid huset!", "bad");
+    w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
+    return;
+  }
+}
+function traps(w2) {
+  for (const d of w2.deps.values()) {
+    if (d.k !== "trap" || w2.t < d.t || !count(d.s, "a12")) continue;
+    for (const a of w2.actors.values()) {
+      if (a.kind !== "pl" || a.team === d.team || a.st !== OK || a.car) continue;
+      const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
+      if (l > 8.5 || Math.abs(a.mv.y - d.y) > 1.6 || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < 0.72 || !w2.col.los(d.x + Math.sin(d.yaw) * 0.5, d.y + 0.75, d.z + Math.cos(d.yaw) * 0.5, a.mv.x, a.mv.y + 1.1, a.mv.z, F_SHOT)) continue;
+      take(d.s, "a12", 1);
+      d.t = w2.t + 1.3;
+      w2.snd("shotgun", d.x, d.y + 0.8, d.z, 200);
+      w2.emit({ e: "shot", a: 0, g: "shotgun", ...dRef(d), y: d.y + 0.78, h: [a.mv.x, a.mv.y + 1.1, a.mv.z, 6], r: 200 });
+      w2.hurt(a, 52 * (1 - l / 14), null, "trap", { dx: dx / l, dz: dz / l });
+      w2.mark("D", d.id);
+      break;
+    }
+  }
+}
+var vaggBakom = (w2, d, h) => {
+  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw);
+  return !!w2.col.raycast(d.x + nx * 0.2, d.y + h, d.z + nz * 0.2, -nx, 0, -nz, 0.8, F_MOVE, d.id);
+};
+function collapse(w2) {
+  const l = [...w2.pieces.values()];
+  const before = l.map((p) => p.st);
+  const bad = stability(l);
+  l.forEach((p, i) => {
+    if (Math.abs(p.st - before[i]) > 0.05) w2.mark("P", p.id);
+  });
+  w2.stabDirty = false;
+  if (bad.length) {
+    for (const p of bad) removePiece(w2, p.id);
+    w2.snd("collapse", bad[0].x, bad[0].y, bad[0].z, 120);
+    w2.stabDirty = true;
+  }
+  for (const d of [...w2.deps.values()]) {
+    const def = DEPLOY[d.k];
+    if (def.link) continue;
+    if (d.pid) {
+      if (!w2.pieces.has(d.pid)) removeDep(w2, d.id, true);
+      continue;
+    }
+    if (def.at === "floor" || def.at === "any" || def.at === "ground") {
+      const g = w2.col.ground(d.x, d.z, 0.15, d.y + 0.12, d.id).y;
+      if (d.y - g > 0.25 && !(PAVAGG.has(d.k) && vaggBakom(w2, d, def.h / 2))) removeDep(w2, d.id, true);
+    } else if (def.at === "ceil") {
+      const c = w2.col.ceiling(d.x, d.z, 0.1, d.y - 0.2, d.id);
+      if (c > d.y + 0.3) removeDep(w2, d.id, true);
+    } else if (def.at === "wall" && !vaggBakom(w2, d, 0)) removeDep(w2, d.id, true);
+  }
+}
+function cluster(w2) {
+  w2.baseDirty = false;
+  const pts = [];
+  for (const p of w2.pieces.values()) if (p.team === CRIME) pts.push({ x: p.x, y: p.y, z: p.z, h: 0 });
+  for (const d of w2.deps.values()) if (d.team === CRIME && d.k !== "stash" && d.k !== "tunnel" && !DEPLOY[d.k].link) pts.push({ x: d.x, y: d.y, z: d.z, h: DEPLOY[d.k].hot ?? 0, d });
+  const used = new Array(pts.length).fill(false);
+  const old = w2.bases;
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    if (used[i]) continue;
+    const g = [i];
+    used[i] = true;
+    for (let q = 0; q < g.length; q++) for (let j = 0; j < pts.length; j++) if (!used[j] && dist2(pts[g[q]].x, pts[g[q]].z, pts[j].x, pts[j].z) < 13) {
+      used[j] = true;
+      g.push(j);
+    }
+    if (g.length < 3 && !g.some((q) => pts[q].h > 0)) continue;
+    let x = 0, y = 0, z = 0;
+    for (const q of g) {
+      x += pts[q].x;
+      y += pts[q].y;
+      z += pts[q].z;
+    }
+    x /= g.length;
+    y /= g.length;
+    z /= g.length;
+    let r = 3;
+    for (const q of g) r = Math.max(r, dist2(x, z, pts[q].x, pts[q].z) + 2);
+    const m = old.find((b2) => !out.includes(b2) && dist2(b2.x, b2.z, x, z) < Math.max(18, b2.r));
+    const an = w2.rng.next() * 6.28, of = 22 + w2.rng.next() * 38;
+    const b = m ?? { ...nyBas(), id: w2.id(), ox: Math.cos(an) * of, oz: Math.sin(an) * of, born: w2.t };
+    b.x = x;
+    b.y = y;
+    b.z = z;
+    b.r = r;
+    out.push(b);
+  }
+  for (const b of old) if (!out.includes(b) && b.state === "raid") out.push(b);
+  w2.bases = out;
+}
+function stepBase(w2, dt) {
+  if (w2.stabDirty && w2.tick % 3 === 0) collapse(w2);
+  if (w2.baseDirty && w2.tick % 15 === 1) cluster(w2);
+  const s = w2.tick % 30;
+  if (s === 2) power(w2);
+  if (s === 5) grow(w2, 1);
+  if (s === 9) machines(w2, 1);
+  if (s === 13) rorpost(w2);
+  if (s === 15) skordar(w2, 1);
+  if (w2.tick % 6 === 4) {
+    traps(w2);
+    vakter(w2, 0.2);
+    dorrar(w2, 0.2);
+  }
+  void dt;
+}
+
+// src/shared/sim/police.ts
+var D6 = { x: 0, y: 0, z: 0 };
+var EV_NEED = 60;
+var RAID_T = 300;
+var WAIT_T = 20;
+var HEAT = /* @__PURE__ */ new Set(["growlamp", "rig", "still", "gen", "dryer"]);
+var inBase = (b, d) => d.team === CRIME && dist2(b.x, b.z, d.x, d.z) < b.r + 6;
+var EV_CAP = { lukt: 45, v\u00E4rme: 45, el: 35, ljud: 25, syn: 55, vittnen: 35, tips: 30, gripanden: 36, krypto: 30, dr\u00F6nare: 40, kunder: 40 };
+function takt(w2) {
+  const c = w2.players(COP).some((p) => !p.bot), k = w2.players(CRIME).some((p) => !p.bot);
+  return c === k ? 1 : (k ? [0.6, 1, 1.2] : [1.4, 1, 0.85])[w2.skill] ?? 1;
+}
+function addEv(w2, b, n3, src) {
+  if (b.imm > w2.t || b.state === "raid" || b.state === "wait" || n3 <= 0) return;
+  n3 *= clamp((w2.t - b.born - 90) / 390, 0.08, 1) * takt(w2);
+  const cap = EV_CAP[src] ?? 60;
+  const s = b.src[src] ?? 0;
+  const q = Math.min(n3, cap - s);
+  if (q <= 0) return;
+  b.src[src] = s + q;
+  const was = b.ev;
+  b.ev = Math.min(100, b.ev + q);
+  if (was < 20 && b.ev >= 20) {
+    w2.team(COP, `Spaning: misst\xE4nkt verksamhet i ${w2.place(b.x, b.z)}`, "cop", "Spaningsroteln");
+    w2.emit({ e: "ping", tm: COP, x: b.x + b.ox, y: b.y, z: b.z + b.oz, k: "tip", r: 70 });
+  }
+  if (b.ev >= EV_NEED && b.state === "none") {
+    b.state = "ready";
+    w2.team(COP, `Bevisen r\xE4cker! Beg\xE4r husrannsakan mot basen i ${w2.place(b.x, b.z)}.`, "good", "\xC5klagaren");
+    w2.team(CRIME, "Snacket g\xE5r: polisen har \xF6gonen p\xE5 ert hus", "bad", "Kontakten");
+  }
+  w2.mark("b", b.id);
+}
+function requestWarrant(w2, a, id) {
+  if (a.team !== COP) return;
+  const b = w2.bases.find((q) => q.id === id);
+  if (!b || b.state !== "ready") {
+    w2.toast(a, "Bevisen r\xE4cker inte \xE4n", "bad");
+    return;
+  }
+  if (w2.bases.some((q) => q.state === "wait" || q.state === "raid")) {
+    w2.toast(a, "En insats i taget", "bad");
+    return;
+  }
+  b.state = "wait";
+  b.t = WAIT_T;
+  w2.team(COP, `Husrannsakan godk\xE4nd. Klar om ${WAIT_T} sekunder. Samla er!`, "cop", "\xC5klagaren");
+  w2.mark("b", b.id);
+}
+function baseHot(w2, b) {
+  let v = 0;
+  for (const d of w2.deps.values()) if (inBase(b, d)) v += depHot(d);
+  return v;
+}
+function depHot(d) {
+  let v = DEPLOY[d.k].hot ?? 0;
+  if (d.k === "planter" && !d.pl?.some((p) => p)) v = 0;
+  if (d.pl) {
+    for (const p of d.pl) if (p) v += 250 + 1100 * p.gr;
+  }
+  if (d.s) {
+    for (const s of d.s) if (s) v += (s.k === "gpu" ? 1500 : ITEMS[s.k]?.hot ?? 0) * s.n;
+  }
+  return v;
+}
+function startRaid(w2, b) {
+  b.state = "raid";
+  b.t = RAID_T;
+  b.seized = b.av = 0;
+  b.hot = baseHot(w2, b);
+  w2.team(COP, "RAZZIA! Ni har fem minuter. Ta beslagen till polishuset.", "cop", "Insatsledaren");
+  w2.team(CRIME, "RAZZIA! Polisen har r\xE4tt att bryta sig in i ert hus!", "bad", "Kontakten");
+  w2.emit({ e: "raid", x: b.x, y: b.y, z: b.z, id: b.id });
+  w2.mark("b", b.id);
+}
+function endRaid(w2, b, why) {
+  b.state = "cool";
+  b.t = 0;
+  b.imm = w2.t + 360;
+  b.ev = 0;
+  b.src = {};
+  const p = b.seized;
+  if (p >= 5) w2.score(COP, 7, "Lyckad razzia");
+  w2.team(COP, `Razzian \xE4r \xF6ver. ${why} ${p} po\xE4ng i beslag.`, "cop", "Insatsledaren");
+  w2.team(CRIME, `Razzian \xE4r \xF6ver. Ni \xE4r skyddade i sex minuter.`, "good", "Kontakten");
+  w2.emit({ e: "raidend", p });
+  w2.mark("b", b.id);
+}
+var seizeCap = (b) => Math.max(10, Math.ceil(b.hot / 1e3 * 0.42));
+function seizeKvar(w2, a, b) {
+  const tak = seizeCap(b), k = tak - b.seized;
+  return a.bot && b.t > 60 && w2.players(COP).some((q) => !q.bot && q.st === OK && dist2(q.mv.x, q.mv.z, b.x, b.z) < b.r + 45) ? Math.min(k, Math.ceil(tak / 2) - (b.av ?? 0)) : k;
+}
+function seize(w2, a, d) {
+  const b = w2.bases.find((q) => q.state === "raid" && dist2(q.x, q.z, d.x, d.z) < q.r + 14);
+  if (!b || a.team !== COP) return;
+  const cap = seizeKvar(w2, a, b);
+  if (cap <= 0) {
+    w2.toast(a, "Ni har tagit allt som beslutet till\xE5ter", "cop");
+    return;
+  }
+  let v = 0;
+  const name = DEPLOY[d.k].n.toLowerCase();
+  if (d.pl) {
+    for (let i = 0; i < 4; i++) {
+      const p = d.pl[i];
+      if (p) {
+        v += 250 + 1100 * p.gr;
+        d.pl[i] = null;
+      }
+    }
+    v += 300;
+    removeDep(w2, d.id, false);
+    w2.fx("leaves", d.x, d.y + 0.8, d.z, 40);
+  } else {
+    if (d.s) for (let i = 0; i < d.s.length; i++) {
+      const s = d.s[i];
+      if (!s) continue;
+      const h = s.k === "gpu" ? 1500 : ITEMS[s.k]?.hot ?? 0;
+      if (!h) continue;
+      const room = Math.max(0, cap * 1e3 - v);
+      if (room <= 0) break;
+      const n4 = Math.min(s.n, Math.ceil(room / h));
+      v += h * n4;
+      s.n -= n4;
+      if (s.n <= 0) d.s[i] = null;
+    }
+    const self = DEPLOY[d.k].hot ?? 0;
+    if (self) {
+      v += self;
+      removeDep(w2, d.id, true);
+    } else w2.mark("D", d.id);
+  }
+  const n3 = Math.max(1, Math.min(cap, Math.round(v / 1e3)));
+  if (v < 200) {
+    w2.toast(a, "Inget olagligt h\xE4r", "info");
+    return;
+  }
+  b.seized += n3;
+  if (a.bot) b.av = (b.av ?? 0) + n3;
+  a.stats.seized += n3;
+  w2.giveOrDrop(a, "evid", n3);
+  w2.toast(a, `Beslagtog ${name}: ${n3} po\xE4ng. K\xF6r det till polishuset!`, "cop");
+  w2.team(CRIME, `Polisen tog ${name}`, "bad");
+  w2.snd("seize", d.x, d.y + 0.6, d.z, 24);
+  w2.mark("b", b.id);
+}
+function depositEvidence(w2, a) {
+  const n3 = count(a.inv, "evid");
+  if (!n3) return;
+  take(a.inv, "evid", n3);
+  for (const c of w2.cars.values()) if (c.team === COP && c.cont && dist2(c.x, c.z, w2.m.shells.find((s) => s.key === "polis").x, w2.m.shells.find((s) => s.key === "polis").z) < 46) {
+    const t = w2.conts.get(c.cont);
+    if (t) {
+      const m = count(t.s, "evid");
+      if (m) {
+        take(t.s, "evid", m);
+        w2.evStock += m;
+        w2.score(COP, m, "Beslag ur bilen");
+        w2.match.seized += m;
+        w2.budget += m * 25;
+      }
+    }
+  }
+  w2.evStock += n3;
+  w2.match.seized += n3;
+  w2.budget += n3 * 25;
+  w2.score(COP, n3, "Beslag inl\xE4mnat");
+  w2.snd("ding", a.mv.x, a.mv.y + 1, a.mv.z, 12);
+  w2.team(COP, `${a.name} l\xE4mnade in beslag: ${n3} po\xE4ng`, "good");
+  w2.mark("w", 0);
+  w2.m.heists.forEach((h, i) => {
+    if (h.k === "evidence") w2.mark("h", i);
+  });
+}
+function askPed(w2, a, b) {
+  const n3 = b.npc;
+  if (n3.talk > w2.t) {
+    w2.toast(a, `${b.name}: Jag har redan sagt allt jag vet.`, "info");
+    return;
+  }
+  n3.talk = w2.t + 150;
+  const vil = b.kind === "buyer" ? w2.m.villages.findIndex((v) => "handel-" + v.key === b.key) : -1;
+  if (vil >= 0 && w2.rng.chance(w2.villages[vil].rep * 0.09)) {
+    w2.toast(a, `${b.name}: Vi pratar inte med polisen h\xE4r.`, "bad");
+    return;
+  }
+  const near4 = w2.players(CRIME).filter((c) => c.st === OK && dist2(c.mv.x, c.mv.z, a.mv.x, a.mv.z) < 130 && (c.wanted > 0 || c.mask || w2.armed(c)))[0];
+  if (near4 && w2.rng.chance(0.75)) {
+    const r = 18, x = near4.mv.x + (w2.rng.next() - 0.5) * r * 2, z = near4.mv.z + (w2.rng.next() - 0.5) * r * 2;
+    w2.toast(a, `${b.name}: N\xE5gon skum typ gick mot ${w2.place(x, z)}!`, "cop");
+    w2.emit({ e: "ping", tm: COP, x, y: near4.mv.y, z, k: "tip", r });
+    return;
+  }
+  const base = w2.bases.filter((q) => q.hot > 0 && q.imm < w2.t).sort((p, q) => q.hot - p.hot)[0];
+  if (base && w2.rng.chance(vil >= 0 ? 0.85 : 0.6)) {
+    const e = w2.rng.range(3, 7) + (vil >= 0 ? 3 : 0);
+    addEv(w2, base, e, "vittnen");
+    w2.toast(a, `${b.name}: ${w2.rng.pick(["Det luktar konstigt", "Det lyser hela n\xE4tterna", "Folk b\xE4r l\xE5dor sent", "Elen blinkar j\xE4mt"])} i ${w2.place(base.x, base.z)}. (+${Math.round(e)} bevis)`, "cop");
+    return;
+  }
+  w2.toast(a, `${b.name}: ${w2.rng.pick(["Inte sett n\xE5got.", "Fr\xE5ga p\xE5 macken.", "Lugnt h\xE4r, konstapeln.", "Jag har br\xE5ttom.", "Bra att ni syns ute!"])}`, "info");
+}
+function armoryBuy(w2, a, i) {
+  const r = ARMORY[i];
+  const h = w2.m.hq.armory;
+  if (!r || a.team !== COP || a.st !== OK || dist2(a.mv.x, a.mv.z, h.x, h.z) > 5) return;
+  if (w2.budget < r[2]) {
+    w2.toast(a, "Anslaget r\xE4cker inte", "bad");
+    return;
+  }
+  const g = GUNS[r[0]];
+  const left = give(a, r[0], r[1], g ? g.mag : r[0] === "vest2" ? 100 : void 0);
+  if (left) {
+    if (left < r[1]) take(a.inv, r[0], r[1] - left);
+    w2.toast(a, "Du har inte plats", "bad");
+    return;
+  }
+  w2.budget -= r[2];
+  w2.snd("equip", a.mv.x, a.mv.y + 1, a.mv.z, 10);
+  w2.mark("w", 0);
+}
+var JOBS = [
+  { k: "theft", txt: "Snatteri p\xE5 N\xE4rlivs", at: () => ({ x: -11.8, z: 86, shell: 189 }) },
+  { k: "fight", txt: "Br\xE5k utanf\xF6r Klubb Midnatt", at: () => ({ x: -6.6, z: 160 }) },
+  { k: "drunk", txt: "Berusad person i hamnen", at: (w2) => ({ x: w2.rng.range(-80, 80), z: 201 }) },
+  { k: "elk", txt: "\xC4lg p\xE5 v\xE4gen", at: (w2) => {
+    const n3 = w2.rng.pick(w2.m.nav.filter((q) => q.z < 0 && q.z > -120));
+    return { x: n3.x, z: n3.z };
+  } },
+  { k: "park", txt: "Felparkerad bil blockerar gatan", at: (w2) => {
+    const c = w2.rng.pick(w2.m.cars.filter((q) => q.z > 10 && Math.abs(q.x) < 120 && !q.k.startsWith("police")));
+    return { x: c.x + 1.8, z: c.z };
+  } },
+  { k: "noise", txt: "St\xF6rande musik i byn", at: (w2) => {
+    const v = w2.rng.pick(w2.m.villages);
+    return { x: v.x + 4, z: v.z + 3 };
+  } }
+];
+function spawnCall(w2) {
+  const j = w2.rng.pick(JOBS.filter((q) => !w2.calls.some((c) => c.k === q.k)));
+  const p = j.at(w2);
+  const y = w2.col.ground(p.x, p.z, 0.3, groundHeight(w2.m, p.x, p.z) + 1).y;
+  let npc = 0;
+  if (j.k !== "park") {
+    const a = w2.addActor(j.k === "elk" ? "elk" : "ped", CIV, j.k === "elk" ? "\xC4lg" : "Br\xE5kstake", randomLook(w2.rng.int(1, 1e6), true), p.x, y, p.z, w2.rng.next() * 6.28);
+    a.npc = { home: { x: p.x, y, z: p.z, yaw: a.yaw }, shell: -1, path: -1, pi: 0, dir: 1, mood: 0, t: 0, fx: 0, fz: 0, tgt: 0, robbed: 0, talk: 0, hold: 0 };
+    a.key = "call";
+    npc = a.id;
+    if (j.k === "drunk" || j.k === "fight") {
+      a.emote = j.k === "fight" ? 5 : 3;
+      a.emT = 1e9;
+    }
+  }
+  w2.calls.push({ id: w2.id(), k: j.k, x: p.x, y, z: p.z, t: 200, txt: j.txt, npc, shell: p.shell ?? 0 });
+  w2.team(COP, j.txt, "cop", "Sambandscentralen");
+  w2.mark("w", 0);
+}
+function endCall(w2, id) {
+  const i = w2.calls.findIndex((c2) => c2.id === id);
+  if (i < 0) return;
+  const c = w2.calls[i];
+  w2.calls.splice(i, 1);
+  const a = c.npc ? w2.actors.get(c.npc) : null;
+  if (a) w2.removeActor(a);
+  w2.mark("w", 0);
+}
+function callDone(w2, a, id) {
+  const c = w2.calls.find((q) => q.id === id);
+  if (!c) return;
+  w2.score(COP, 1, c.txt);
+  w2.budget += 250;
+  w2.toast(a, "Bra jobbat. +1 po\xE4ng, +250 i anslag", "good");
+  w2.emit({ e: "gjort", to: a.id, k: "call" });
+  const b = w2.bases.filter((q) => q.hot > 0)[0];
+  if (b && w2.rng.chance(0.45)) {
+    addEv(w2, b, 5, "tips");
+    w2.toast(a, "Du fick ett tips om en misst\xE4nkt odling", "cop");
+  }
+  endCall(w2, id);
+}
+function stepPolice(w2, dt) {
+  void dt;
+  if (w2.tick % 6 === 3) {
+    const cops = w2.players(COP).filter((c) => c.st === OK);
+    for (const a of w2.players(CRIME)) {
+      if (a.st !== OK && a.st !== 1) continue;
+      for (const c of cops) {
+        if (!w2.facing(c, a.mv.x, a.mv.z, 0.2) || w2.dold(a, c) || !w2.sees(c, a, 110)) continue;
+        const d = dist2(a.mv.x, a.mv.z, c.mv.x, c.mv.z);
+        if (a.wanted > 0 && (!a.car || d < 65)) {
+          a.hunt += Math.min(0.2, a.seenT);
+          a.seenT = 0;
+        }
+        const city = Math.abs(a.mv.x) < 131 && a.mv.z > 6;
+        if (w2.armed(a) && !a.car && d < 60 && a.wanted < 1) {
+          w2.crime(a, 1, "vapenbrott");
+        } else if (city && a.mask && !a.car && d < 26 && a.wanted < 1) {
+          a.wanted = 1;
+          a.wantT = 45;
+          a.seenT = 0;
+          w2.toast(a, "Polisen reagerar p\xE5 din mask", "bad");
+          w2.team(COP, `Maskerad person vid ${w2.place(a.mv.x, a.mv.z)}`, "cop");
+        }
+      }
+    }
+    for (const c of cops) if (heldK(c) === "scanner") {
+      const e = w2.eye(c);
+      dirFrom(c.ay, c.ap, D6);
+      for (const b of w2.bases) {
+        if (dist2(b.x, b.z, e.x, e.z) > 70 + b.r) continue;
+        for (const d of w2.deps.values()) {
+          if (!inBase(b, d) || !HEAT.has(d.k) || d.k !== "dryer" && d.p <= 0) continue;
+          const x = d.x - e.x, y = d.y + 0.5 - e.y, z = d.z - e.z, l = Math.hypot(x, y, z);
+          if (l > 46 || (x * D6.x + y * D6.y + z * D6.z) / l < 0.975) continue;
+          addEv(w2, b, 0.8, "v\xE4rme");
+          w2.emit({ e: "scan", to: c.id, id: d.id, x: d.x, y: d.y, z: d.z });
+          break;
+        }
+      }
+    }
+  }
+  if (w2.tick % 30 !== 17) return;
+  w2.budget += 1.5;
+  w2.callT -= 1;
+  if (w2.callT <= 0) {
+    w2.callT = 75 + w2.rng.next() * 70;
+    if (w2.calls.length < 3 && w2.players(COP).length) spawnCall(w2);
+  }
+  for (const c of [...w2.calls]) {
+    c.t -= 1;
+    if (c.t <= 0) endCall(w2, c.id);
+  }
+  for (const b of [...w2.bases]) {
+    if (b.state === "wait") {
+      b.t -= 1;
+      if (b.t <= 0) startRaid(w2, b);
+      w2.mark("b", b.id);
+      continue;
+    }
+    if (b.state === "raid") {
+      b.t -= 1;
+      if (b.t % 5 < 1) w2.mark("b", b.id);
+      const cap = seizeCap(b);
+      if (b.t <= 0) endRaid(w2, b, "Tiden \xE4r ute.");
+      else if (b.seized >= cap) endRaid(w2, b, "Allt som beslutet g\xE4llde \xE4r taget.");
+      else if (baseHot(w2, b) < 300 && b.t < RAID_T - 15) endRaid(w2, b, "Huset \xE4r t\xF6mt.");
+      continue;
+    }
+    if (b.state === "cool" && w2.t > b.imm) b.state = "none";
+    let smell = 0, pow = 0, hot = 0, gen = false;
+    const filt = [];
+    for (const d of w2.deps.values()) if (d.k === "filter" && d.p > 0.5 && inBase(b, d)) filt.push(d);
+    for (const d of w2.deps.values()) {
+      if (!inBase(b, d)) continue;
+      hot += depHot(d);
+      let s = 0;
+      if (d.pl) {
+        for (const p of d.pl) if (p) s += plantSmell(p);
+      }
+      if (d.s) s += count(d.s, "bud") * 0.03 + count(d.s, "weed") * 0.02;
+      if (d.k === "still" && d.t > 0) s += 0.8;
+      if (s > 0 && filt.some((f) => Math.hypot(f.x - d.x, f.z - d.z) < 8.5)) s *= 0.08;
+      if (grasrok(d)) s += 2.2;
+      smell += s;
+      if (d.k === "gen" && d.p > 0) gen = true;
+      if (d.k === "tap" && d.on) pow += 1;
+    }
+    if (pow) {
+      const act = [...w2.deps.values()].filter((d) => inBase(b, d) && d.p > 0 && (DEPLOY[d.k].pw ?? 0) < 0);
+      let use = 0;
+      for (const d of act) use += d.k === "rig" ? 1 + 3 * count(d.s, "gpu") : -DEPLOY[d.k].pw;
+      pow = use;
+    }
+    b.smell = smell;
+    b.pow = pow;
+    b.hot = hot;
+    if (hot > 0) {
+      addEv(w2, b, pow > 6 ? (pow - 6) * 7e-3 : 0, "el");
+      addEv(w2, b, smell * 0.024, "lukt");
+      for (const c of w2.players(COP)) {
+        if (c.st !== OK) continue;
+        const d = dist2(c.mv.x, c.mv.z, b.x, b.z);
+        if (!c.car && smell > 0.6 && d < b.r + 17) {
+          addEv(w2, b, 1, "lukt");
+          if (w2.t - (b.scan || -99) > 25) {
+            b.scan = w2.t;
+            w2.toast(c, "Det luktar gr\xE4s h\xE4r\u2026", "cop");
+          }
+        }
+        if (gen && d < b.r + 30) addEv(w2, b, 0.5, "ljud");
+        if (d < b.r + 28) {
+          const e = w2.eye(c);
+          for (const q of w2.deps.values()) {
+            if (!inBase(b, q) || !(q.pl && q.pl.some((p) => p) || q.k === "rig" || q.k === "still" || vapenSyns(q) || q.k === "growlamp" && q.p > 0)) continue;
+            const y = q.y + (q.k === "growlamp" ? -0.15 : q.k === "vapen" ? 0 : 0.6);
+            if (Math.hypot(q.x - e.x, q.z - e.z) < 26 && w2.facing(c, q.x, q.z, 0.35) && w2.col.los(e.x, e.y, e.z, q.x, y, q.z, F_SIGHT, q.id)) {
+              addEv(w2, b, 2.4, "syn");
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (b.ev > 0 && b.state === "none") b.ev = Math.max(0, b.ev - 0.012);
+    if (w2.tick % 150 === 17) w2.mark("b", b.id);
+  }
+  void clamp;
+}
+
+// src/shared/sim/kund.ts
+var nyLuck = () => ({ n: 0, sum: 0, st: 0, pa: 0, sp: 0, nej: 0, prov: 0, miss: 0 });
+var nyKund = () => ({ rykte: 0, nasta: 16, sum: 0, n: 0, sagt: 0, ring: 5, lapp: 0, vem: 0 });
+var FART = 2.4;
+var SPRING = 5.3;
+var POLIS_R = 22;
+var GANG = { ...MOD0, speed: 1.15 };
+var JAGAD = { ...MOD0, speed: 0.82 };
+var PAUS = 0.95;
+var FRAM = 1.75;
+var KILLAR = ["Nisse", "Robban", "Peppe", "Kenta", "Ludde"];
+var TJEJER = ["Jonna", "Cissi", "Tessan", "Mona", "Bibbi"];
+var stam = null;
+function stamkund(i) {
+  if (!stam) {
+    stam = [];
+    let k = 0, t = 0;
+    for (let s = 4100; stam.length < 10; s++) {
+      const look = randomLook(s, true);
+      if (look.sex ? t >= 5 : k >= 5) continue;
+      stam.push({ namn: look.sex ? TJEJER[t++] : KILLAR[k++], look });
+    }
+  }
+  return stam[i % stam.length];
+}
+var kundPlats = (d, n3) => ut(d, n3 ? 0.3 * (n3 % 2 ? 1 : -1) : 0, PAUS + n3 * 1.05);
+var varor = (d) => {
+  const o2 = [];
+  for (let i = 0; i < KASSA; i++) {
+    const q = d.s[i];
+    if (q && LUCKA_VAROR[q.k]) o2.push(i);
+  }
+  return o2;
+};
+var basVid = (w2, d) => w2.bases.filter((b) => inBase(b, d)).sort((p, q) => dist2(p.x, p.z, d.x, d.z) - dist2(q.x, q.z, d.x, d.z))[0];
+var gast = (a) => a.key === "kund" ? a.ai : null;
+var kunder = (w2) => {
+  const o2 = [];
+  for (const a of w2.actors.values()) if (a.key === "kund") o2.push(a);
+  return o2;
+};
+var rykte = (w2, n3) => {
+  w2.kund.rykte = clamp(w2.kund.rykte + n3, 0, 1);
+};
+var civil = (w2, p) => p.look.uni === 4 && !w2.armed(p) && !p.inv[S_VEST] && !(p.car && CARS[w2.cars.get(p.car)?.k ?? ""]?.cop);
+function polis(w2, a) {
+  let b = null, bl = 1e9;
+  for (const p of w2.players(COP)) {
+    if (p.st !== OK || civil(w2, p)) continue;
+    const l = dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z), R3 = p.car && w2.cars.get(p.car)?.siren ? 48 : POLIS_R;
+    if (l < R3 && l < bl && w2.sees(a, p, R3)) {
+      b = p;
+      bl = l;
+    }
+  }
+  return b && { p: b, l: bl };
+}
+var ses = (w2, x, y, z, R3) => w2.players().some((p) => {
+  const l = dist2(p.mv.x, p.mv.z, x, z);
+  if (l < 26) return true;
+  if (p.bot || l > R3) return false;
+  const e = w2.eye(p);
+  return w2.col.los(e.x, e.y, e.z, x, y + 1.3, z);
+});
+function skicka(w2, d) {
+  const [fx, fz] = ut(d, 0, FRAM), v0 = w2.rng.next() * 6.283, slump = 9 + 14 * (d.ku?.miss ?? 0);
+  let b = null;
+  for (let i = 0; i < 16; i++) for (const r of [46, 60, 76]) {
+    const v = v0 + i * 0.3927, x = fx + Math.sin(v) * r, z = fz + Math.cos(v) * r, y = w2.col.height(x, z);
+    if (Math.abs(x) > 285 || Math.abs(z) > 285 || y < 0) continue;
+    const n3 = Math.max(0, roadEdge(w2.m, x, z)) + r * 0.12 + w2.rng.next() * slump;
+    if ((!b || n3 < b.v) && !ses(w2, x, y, z, 110)) b = { x, z, v: n3 };
+  }
+  const s = b && w2.grid.spot(b.x, b.z, 3);
+  if (!s) return 0;
+  if (!w2.grid.path(fx, fz, s[0], s[1], 7e3, 2, true) || !w2.grid.full) return -1;
+  const p = w2.grid.path(s[0], s[1], fx, fz, 9e3, 2, true);
+  if (!p || !w2.grid.full) return -1;
+  const S3 = stamkund(w2.kund.vem++), h = w2.grid.h[w2.grid.idx(s[0], s[1])], a = w2.addActor("ped", CIV, S3.namn, S3.look, s[0], h, s[1], yawTo(s[0], s[1], p[0][0], p[0][1]));
+  a.key = "kund";
+  a.npc = nyNpc(s[0], h, s[1], a.yaw, -1);
+  a.ai = { d: d.id, st: 0, p, i: 0, hem: [...p.slice(0, -1).reverse(), s], t: 0, fast: 0, nr: 0, kop: null, klar: false, rakn: false };
+  return 1;
+}
+function stepKunder(w2) {
+  const D7 = [];
+  for (const d of w2.deps.values()) if (d.k === "saljlucka") D7.push(d);
+  const G2 = kunder(w2), K = w2.kund;
+  if (!D7.length && !G2.length) return;
+  for (const a of G2) {
+    const g = gast(a);
+    if (a.st === DEAD && !g.rakn) {
+      g.rakn = true;
+      rykte(w2, -0.3);
+      const d = w2.deps.get(g.d), b = d && basVid(w2, d);
+      if (b) addEv(w2, b, 8, "kunder");
+    }
+  }
+  const oppna2 = [];
+  let fler2 = 2 + Math.round(2 * K.rykte);
+  for (const d of D7) {
+    const u = d.ku ??= nyLuck(), b = basVid(w2, d), pa = G2.filter((a) => a.st === OK && gast(a).d === d.id && gast(a).st < 3).length, fast = b?.state === "raid" || b?.state === "wait";
+    const st = !d.on ? L_STANGD : fast ? L_RAZZIA : !varor(d).length ? L_SLUT : u.sp > w2.t ? L_POLIS : pa ? L_KUNDER : u.nej > w2.t ? L_VAG : L_OPPEN;
+    if (st !== u.st || pa !== u.pa) {
+      u.st = st;
+      u.pa = pa;
+      w2.mark("D", d.id);
+    }
+    if (st === L_OPPEN || st === L_KUNDER) oppna2.push(d);
+  }
+  if (!oppna2.length) K.nasta = Math.max(K.nasta, 12);
+  else if ((K.nasta -= 1) <= 0) {
+    for (const a of G2) if (a.st === OK && gast(a).st < 3) fler2--;
+    if (fler2 <= 0) K.nasta = 5;
+    else {
+      const d = w2.rng.pick(oppna2), u = d.ku, r = skicka(w2, d), h = w2.hour;
+      if (r > 0) {
+        u.miss = 0;
+        u.nej = 0;
+        K.nasta = lerp(46, 24, K.rykte) * (h >= 17 || h < 3 ? 0.75 : h > 5 && h < 10 ? 1.3 : 1) * (w2.rain > 0.4 ? 1.25 : 1) * w2.rng.range(0.75, 1.25);
+      } else if (r < 0 && ++u.miss > 4) {
+        u.miss = 0;
+        u.nej = w2.t + 26;
+        K.nasta = 14;
+        w2.saga("luckvag", 90, CRIME, "Kunderna hittar ingen v\xE4g fram till s\xE4ljluckan. \xD6ppna en grind eller l\xE4mna en glipa i muren.", "bad");
+      } else K.nasta = r < 0 ? 1 : 3;
+    }
+  }
+  if (K.n && w2.t - K.sagt > 38) {
+    K.sagt = w2.t;
+    w2.team(CRIME, `S\xE4ljluckan: ${K.n} ${K.n > 1 ? "kunder" : "kund"}, ${kr(K.sum)}`, "money");
+    K.n = K.sum = 0;
+  }
+}
+function gaVagen(w2, a, g, run, near4, dt) {
+  const q = g.p[g.i];
+  if (!q) return true;
+  const l = dist2(a.mv.x, a.mv.z, q[0], q[1]);
+  if (!near4) {
+    const s = (run ? SPRING : FART) * dt;
+    a.yaw = yawTo(a.mv.x, a.mv.z, q[0], q[1]);
+    a.mv.vx = a.mv.vz = 0;
+    if (l <= s) {
+      a.mv.x = q[0];
+      a.mv.z = q[1];
+      g.i++;
+    } else {
+      a.mv.x += (q[0] - a.mv.x) / l * s;
+      a.mv.z += (q[1] - a.mv.z) / l * s;
+    }
+    const k = w2.grid.idx(a.mv.x, a.mv.z);
+    if (k >= 0) {
+      w2.grid.cell(k);
+      a.mv.y = w2.grid.h[k];
+    }
+    return g.i >= g.p.length;
+  }
+  if (walk(w2, a, q[0], q[1], run, true, run ? JAGAD : GANG) < 0.6) g.i++;
+  if (Math.hypot(a.mv.vx, a.mv.vz) < 0.4) g.fast += dt;
+  else g.fast = Math.max(0, g.fast - dt * 2);
+  if (g.fast > 1.6) {
+    g.fast = 0;
+    const e = g.p[g.p.length - 1], p = w2.grid.path(a.mv.x, a.mv.z, e[0], e[1], 7e3, 2, true);
+    if (p && w2.grid.full) {
+      g.p = p;
+      g.i = 0;
+    } else if (g.st < 3) hem2(w2, a, g, true);
+    else g.i++;
+  }
+  return g.i >= g.p.length;
+}
+function hem2(w2, a, g, sur) {
+  if (sur) {
+    rykte(w2, -0.06);
+    const d = w2.deps.get(g.d);
+    w2.saga("lucksur", 70, CRIME, !d ? "En kund kom till en lucka som inte finns kvar" : d.on ? "Kunderna g\xE5r hem tomh\xE4nta. Fyll p\xE5 s\xE4ljluckan!" : "Kunderna m\xF6ts av en st\xE4ngd lucka och g\xE5r hem", "bad");
+  }
+  g.st = 3;
+  g.t = 0;
+  g.fast = 0;
+  g.i = 0;
+  let b = 0, bd = 1e9;
+  g.hem.forEach((q, i) => {
+    const l = dist2(q[0], q[1], a.mv.x, a.mv.z);
+    if (l < bd) {
+      bd = l;
+      b = i;
+    }
+  });
+  g.p = g.hem.slice(b);
+  if (g.p.length > 1 && bd > 1) {
+    const [p, q] = [g.p[0], g.p[1]];
+    if (dist2(a.mv.x, a.mv.z, q[0], q[1]) < dist2(p[0], p[1], q[0], q[1])) g.p.shift();
+  }
+}
+function fly(w2, a, g) {
+  if (g.st < 3) hem2(w2, a, g, false);
+  g.st = 4;
+  g.t = 0;
+  if (w2.rng.chance(0.5)) w2.snd("gasp", a.mv.x, a.mv.y + 1.5, a.mv.z, 22, 0.8);
+}
+var fore = (w2, g) => {
+  let n3 = 0;
+  for (const a of w2.actors.values()) {
+    const q = gast(a);
+    if (q && q !== g && q.d === g.d && a.st === OK && (q.st === 1 || q.st === 2) && q.nr < g.nr) n3++;
+  }
+  return n3;
+};
+function stepKund(w2, a, n3, dt, near4) {
+  const g = gast(a), d = w2.deps.get(g.d);
+  if (n3.mood === 2) {
+    n3.mood = 0;
+    if (g.st !== 4) fly(w2, a, g);
+  }
+  g.t += dt;
+  if (g.st < 3 && !d) hem2(w2, a, g, true);
+  if (w2.tick % 6 === a.id % 6) {
+    const q = polis(w2, a);
+    if (q) {
+      if (g.st < 3) {
+        if (d?.ku) d.ku.sp = w2.t + 20;
+        rykte(w2, -0.02);
+        w2.saga("luckpolis", 60, CRIME, "En kund s\xE5g polis n\xE4ra luckan och v\xE4nde", "bad");
+        if (q.l < 10) fly(w2, a, g);
+        else hem2(w2, a, g, false);
+      } else if (g.st === 3 && g.kop && q.l < 14 && !g.klar) fly(w2, a, g);
+    }
+    if (g.st < 3 && d?.ku?.st === L_RAZZIA) fly(w2, a, g);
+  }
+  switch (g.st) {
+    case 0: {
+      const [x, z] = kundPlats(d, 0);
+      if (gaVagen(w2, a, g, false, near4, dt) || dist2(a.mv.x, a.mv.z, x, z) < 3.4) {
+        if (g.st !== 0) break;
+        g.st = 1;
+        g.t = 0;
+        g.nr = ++w2.kund.lapp;
+      }
+      break;
+    }
+    case 1: {
+      const i = fore(w2, g), [x, z] = kundPlats(d, i), l = dist2(a.mv.x, a.mv.z, x, z);
+      if (l > 0.28 && g.t < 60) {
+        if (near4) walk(w2, a, x, z, false, true, GANG);
+        else {
+          a.mv.x = x;
+          a.mv.z = z;
+        }
+      }
+      if (l < 0.6) {
+        a.yaw = dampAngle(a.yaw, yawTo(a.mv.x, a.mv.z, d.x, d.z), 7, dt);
+        if (l <= 0.28) a.mv.vx = a.mv.vz = 0;
+      }
+      if (i === 0 && (l <= 0.28 || l < 0.7 && g.t > 4) && g.t > 0.5 && d.on && varor(d).length) {
+        g.st = 2;
+        g.t = 0;
+        w2.snd("pling", d.x, d.y + 0.2, d.z, 30);
+      } else if (g.t > (i ? 40 : 9)) hem2(w2, a, g, true);
+      break;
+    }
+    case 2: {
+      a.mv.vx = a.mv.vz = 0;
+      a.yaw = dampAngle(a.yaw, yawTo(a.mv.x, a.mv.z, d.x, d.z), 7, dt);
+      if (!d.on || !g.kop && !varor(d).length) {
+        a.sel = -1;
+        g.st = 1;
+        g.t = 3;
+        break;
+      }
+      if (g.t > 1 && a.sel < 0) {
+        a.inv[0] = mk("dirty", 200);
+        a.sel = 0;
+      }
+      if (g.t > 2.3 && !g.kop) handla(w2, a, g, d);
+      if (g.t > 3.2) hem2(w2, a, g, false);
+      break;
+    }
+    default: {
+      if (a.sel === 0 && g.t > 8) a.sel = -1;
+      if (gaVagen(w2, a, g, g.st === 4 && g.t < 14, near4, dt) || g.t > 12 && g.i > 0) {
+        if (!ses(w2, a.mv.x, a.mv.y, a.mv.z, 90)) {
+          w2.removeActor(a);
+          return;
+        }
+        if (g.i >= g.p.length) {
+          const v = Math.atan2(a.mv.x - (d?.x ?? n3.home.x), a.mv.z - (d?.z ?? n3.home.z)) + w2.rng.range(-0.7, 0.7), s = w2.grid.spot(a.mv.x + Math.sin(v) * 24, a.mv.z + Math.cos(v) * 24, 4), p = s && w2.grid.path(a.mv.x, a.mv.z, s[0], s[1], 3e3, 2, true);
+          g.p = p ?? [];
+          g.i = 0;
+          if (!p) a.mv.vx = a.mv.vz = 0;
+        }
+      }
+    }
+  }
+}
+function handla(w2, a, g, d) {
+  const K = w2.kund, i = w2.rng.pick(varor(d)), it = d.s[i], k = it.k, [lo, hi] = LUCKA_VAROR[k], n3 = Math.min(it.n, w2.rng.int(lo, hi)), sum = luckPris(k, K.rykte) * n3, u = d.ku;
+  it.n -= n3;
+  if (it.n <= 0) d.s[i] = null;
+  addTo(d.s, "dirty", sum, void 0, void 0, [KASSA]);
+  g.kop = { k, n: n3 };
+  a.inv[0] = mk(k, n3);
+  a.sel = 0;
+  u.n++;
+  u.sum += sum;
+  K.n++;
+  K.sum += sum;
+  rykte(w2, 0.02 * (1 - 0.5 * K.rykte));
+  w2.mark("D", d.id);
+  w2.snd("cash", d.x, d.y + 0.4, d.z, 16);
+  w2.sellRest += sum;
+  if (w2.sellRest >= 3e3) {
+    const p = Math.floor(w2.sellRest / 3e3);
+    w2.sellRest -= p * 3e3;
+    w2.score(CRIME, p, "Aff\xE4rer i luckan");
+  }
+  const e = w2.actors.get(d.own);
+  if (e?.kind === "pl") e.stats.earn += sum;
+  const b = basVid(w2, d);
+  if (!b) return;
+  addEv(w2, b, 1, "kunder");
+  for (const p of w2.players(COP)) if (p.st === OK && sagKopet(w2, p, a)) {
+    addEv(w2, b, 5, "kunder");
+    w2.toast(p, "Du s\xE5g en kund handla i luckan. (+5 bevis)", "cop");
+  }
+  if (--K.ring <= 0) {
+    K.ring = w2.rng.int(5, 8);
+    addEv(w2, b, 3, "tips");
+    const v = w2.rng.next() * 6.283, r = 12 + w2.rng.next() * 26;
+    w2.team(COP, `Boende undrar vart alla \xE4r p\xE5 v\xE4g i ${w2.place(b.x, b.z)}. Folk kommer d\xE4rifr\xE5n med p\xE5sar.`, "cop", "Sambandscentralen");
+    w2.emit({ e: "ping", tm: COP, x: d.x + Math.sin(v) * r, y: d.y, z: d.z + Math.cos(v) * r, k: "tip", r: 48 });
+  }
+}
+function sagKopet(w2, p, a) {
+  const q = p.dr ? w2.dron.get(p.dr) : null;
+  if (q) return Math.hypot(q.x - a.mv.x, q.y - a.mv.y, q.z - a.mv.z) < 55 && w2.col.los(q.x, q.y - 0.1, q.z, a.mv.x, a.mv.y + 1.5, a.mv.z);
+  return dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 70 && w2.facing(p, a.mv.x, a.mv.z, 0.5) && w2.sees(p, a, 70);
+}
+var pekar = (w2, d, r, fel) => {
+  const v = w2.rng.next() * 6.283;
+  w2.emit({ e: "ping", tm: COP, x: d.x + Math.sin(v) * fel, y: d.y, z: d.z + Math.cos(v) * fel, k: "tip", r });
+};
+function visitera(w2, a, b) {
+  const g = gast(b), d = g && w2.deps.get(g.d), bas = d && basVid(w2, d);
+  if (!g || g.klar) return;
+  g.klar = true;
+  if (g.kop) {
+    const { k, n: n3 } = g.kop, e = bas ? 9 : 0;
+    g.kop = null;
+    take(b.inv, k, n3);
+    b.sel = -1;
+    w2.giveOrDrop(a, "evid", 1);
+    w2.snd("seize", a.mv.x, a.mv.y + 1, a.mv.z, 16);
+    rykte(w2, -0.05);
+    if (bas) addEv(w2, bas, e, "kunder");
+    if (d) pekar(w2, d, 10, 0);
+    w2.toast(a, `${b.name} hade ${n3} \xD7 ${itemName(k).toLowerCase()} p\xE5 sig${d ? ` och pekar ut en lucka i ${w2.place(d.x, d.z)}. (+${e} bevis)` : "."}`, "cop");
+    w2.saga("luckvisit", 40, CRIME, "Polisen har stoppat en av era kunder", "bad");
+  } else if (d && w2.rng.chance(dist2(d.x, d.z, b.mv.x, b.mv.z) < 30 ? 0.75 : 0.4)) {
+    if (bas) addEv(w2, bas, 4, "kunder");
+    pekar(w2, d, 40, 24);
+    w2.toast(a, `${b.name}: ${w2.rng.pick(["Jag skulle bara k\xF6pa lite\u2026", "Okej, okej. De s\xE4ljer ur ett f\xF6nster.", "Alla g\xE5r ju dit!"])} (+4 bevis)`, "cop");
+  } else w2.toast(a, `${b.name}: ${w2.rng.pick(["Jag \xE4r ute och g\xE5r. \xC4r det f\xF6rbjudet?", "Jag plockar svamp.", "Letar efter min hund."])}`, "info");
+  hem2(w2, b, g, false);
+}
+var hyllan = (d) => {
+  let v = 0;
+  for (const q of d.s) if (q) v |= q.k === "pack" ? 1 : q.k === "weed" ? 2 : q.k === "moon" ? 4 : 8;
+  return v;
+};
+var provPris = (w2, d) => {
+  const i = varor(d)[0];
+  return i === void 0 ? 0 : luckPris(d.s[i].k, w2.kund.rykte);
+};
+function provkop(w2, a, d) {
+  const i = varor(d)[0], u = d.ku;
+  if (i === void 0 || !d.on || !u) {
+    w2.toast(a, "Det \xE4r sluts\xE5lt", "info");
+    return;
+  }
+  const pris = provPris(w2, d);
+  if (w2.budget < pris) {
+    w2.toast(a, "Anslaget r\xE4cker inte", "bad");
+    return;
+  }
+  const it = d.s[i], k = it.k;
+  if (--it.n <= 0) d.s[i] = null;
+  w2.budget -= pris;
+  addTo(d.s, "dirty", pris, void 0, void 0, [KASSA]);
+  u.prov = w2.t + 100;
+  w2.mark("D", d.id);
+  w2.mark("w", 0);
+  w2.giveOrDrop(a, "evid", 1);
+  w2.snd("cash", d.x, d.y + 0.4, d.z, 12);
+  const b = basVid(w2, d);
+  if (b) addEv(w2, b, 15, "kunder");
+  pekar(w2, d, 10, 0);
+  w2.toast(a, `Provk\xF6p: 1 \xD7 ${itemName(k).toLowerCase()} f\xF6r ${kr(pris)}. (+15 bevis)`, "cop");
+  if (w2.rng.chance(0.5)) w2.later.push({ t: w2.t + 14 + w2.rng.next() * 12, f: () => w2.team(CRIME, "En av kunderna i luckan st\xE4llde ovanligt m\xE5nga fr\xE5gor\u2026", "bad", "Kontakten") });
+}
+function ranad(w2, b) {
+  const g = gast(b);
+  if (!g) return;
+  rykte(w2, -0.25);
+  g.kop = null;
+  b.sel = -1;
+  fly(w2, b, g);
+  w2.saga("luckran", 30, CRIME, "Ryktet g\xE5r: ni r\xE5nar era egna kunder", "bad");
+}
+
 // src/shared/net/save.ts
 var slots = (s, n3) => Array.from({ length: n3 }, (_, i) => {
   const q = s?.[i];
@@ -20876,7 +21497,7 @@ function buret(w2, a) {
   return inv;
 }
 function saveWorld(w2) {
-  return JSON.parse(JSON.stringify({ v: 1, at: Date.now(), time: w2.time, day: w2.day, coins: w2.coins, budget: w2.budget, pts: w2.match.pts, mode: w2.match.mode, pieces: [...w2.pieces.values()], deps: [...w2.deps.values()], conts: [...w2.conts.values()].filter((c) => c.k === "stash" || c.k === "bag"), vil: w2.villages, bases: w2.bases, nid: w2.id(), pl: w2.players().map((a) => {
+  return JSON.parse(JSON.stringify({ v: 1, at: Date.now(), time: w2.time, day: w2.day, coins: w2.coins, budget: w2.budget, pts: w2.match.pts, mode: w2.match.mode, pieces: [...w2.pieces.values()], deps: [...w2.deps.values()], conts: [...w2.conts.values()].filter((c) => c.k === "stash" || c.k === "bag"), vil: w2.villages, bases: w2.bases, kund: w2.kund, nid: w2.id(), pl: w2.players().map((a) => {
     const m = narLucka(w2, a) ?? a.mv;
     return { slot: a.slot, team: a.team, name: a.name, key: a.key, bot: a.bot, inv: buret(w2, a), x: m.x, y: m.y, z: m.z, yaw: a.yaw, hp: a.hp, bed: a.bed, look: a.look, stats: a.stats };
   }) }));
@@ -20911,6 +21532,10 @@ function loadWorld(w2, d) {
     q.rk = q.rr.map(() => "");
     q.rt = q.rr.map(() => 0);
     q.opp = false;
+    if (q.k === "saljlucka") {
+      q.p = q.on ? 1 : 0;
+      q.ku = { ...helt(nyLuck(), q.ku ?? {}), st: 0, pa: 0, sp: 0, nej: 0, prov: 0, miss: 0 };
+    }
     if (q.pl) q.pl = nyDep(q.k).pl.map((_, i) => q.pl[i] ? helt({ g: "", gr: 0, w: 0.5, hp: 1, x: false, f: 0 }, q.pl[i]) : null);
     w2.deps.set(q.id, q);
     const sh = depShapes(q);
@@ -20946,6 +21571,7 @@ function loadWorld(w2, d) {
     a.bed = tal(p.bed, 0);
     Object.assign(a.stats, helt(a.stats, p.stats));
   }
+  w2.kund = { ...helt(nyKund(), s.kund ?? {}), sum: 0, n: 0, sagt: 0 };
   w2.gomLosa();
   w2.groddar = 0;
   w2.baseDirty = w2.stabDirty = true;
@@ -21134,6 +21760,9 @@ var Room = class {
       }
     } else if (c === "ev") {
       for (const b of w2.bases) if (dist2(b.x, b.z, a.mv.x, a.mv.z) < 120) b.ev = n3(0);
+    } else if (c === "kund") {
+      w2.kund.nasta = n3(0);
+      if (v[1] !== void 0) w2.kund.rykte = n3(1);
     } else if (c === "flyg") {
       const o2 = w2.players(COP).filter((q) => q.bot)[n3(0)];
       if (o2) {
@@ -21242,6 +21871,11 @@ var Room = class {
       const n3 = {};
       for (const s of d.s) if (s && ITEMS[s.k]?.cat === "res") n3[s.k] = (n3[s.k] ?? 0) + s.n;
       o2.n = n3;
+    }
+    if (d.k === "saljlucka") {
+      const v = hyllan(d);
+      if (v) o2.v = v;
+      if (own3) o2.ku = [d.ku?.n ?? 0, d.ku?.sum ?? 0, Math.round(this.w.kund.rykte * 100), d.ku?.st ?? 0];
     }
     if (d.k === "vapen") o2.sk = d.s.map((q) => q?.k ?? "");
     if (d.rr?.length) {
