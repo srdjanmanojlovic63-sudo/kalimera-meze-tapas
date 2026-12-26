@@ -2,7 +2,7 @@
 import { dist2, kr } from '../math.ts';
 import { DEPLOY } from '../data/build.ts';
 import { beskriv, kladOm, kladsel } from '../data/look.ts';
-import { BELT, COP, CRIME, MAIN, OK, S_MASK, type Actor } from './types.ts';
+import { BELT, COP, CRIME, MAIN, OK, S_MASK, S_VEST, type Actor } from './types.ts';
 import { count, moveSlot } from './inv.ts';
 import type { Use } from './uses.ts';
 import type { World } from './world.ts';
@@ -38,9 +38,14 @@ export function kladStart(w: World, a: Actor, v: readonly unknown[]): void {
   if (a.st !== OK || a.car || a.act || a.hands || a.sits || a.stun > 0) return; const q = kladPlats(w, a); if (!q) return; const nej = kladNej(w, a, q); if (nej) { w.toast(a, nej, 'bad'); return; }
   const cop = a.team === COP, n = kladsel(kladOm(a.look, v, cop), cop); if (n.join() === kladsel(a.look, cop).join()) { w.toast(a, 'De kläderna har du redan på dig', 'info'); return; } a.nyk = n; a.rel = 0; a.emote = 0; a.act = { k: 'klad', id: 0, t: 0, dur: BYTE_T, x: a.mv.x, z: a.mv.z, label: 'Byter om', arg: 1 }; w.snd('cloth', a.mv.x, a.mv.y + 1, a.mv.z, 7);
 }
+/** Till civila kläder hör ingen väst med POLIS på ryggen. Den åker ner i väskan, och på igen tillsammans med uniformen. */
+function vasten(w: World, a: Actor, av: boolean): void {
+  const I = a.inv; if (av === !I[S_VEST]) return; let j = -1; if (av) { for (let i = BELT; i < MAIN && j < 0; i++) if (!I[i]) j = i; } else for (const k of ['vest1', 'vest2']) { const i = I.findIndex((s, i) => s?.k === k && i !== S_VEST); if (i >= 0) j = i; }
+  if (j < 0) return; moveSlot(I, av ? S_VEST : j, I, av ? j : S_VEST, 0, () => true, () => true); w.toast(a, av ? 'Västen ligger i väskan. I civila kläder kan du handla i säljluckor.' : 'Du tog på dig västen igen', 'info');
+}
 /** Halvvägs: de nya kläderna är på. */
 export function kladByt(w: World, a: Actor): void {
-  const q = kladPlats(w, a), n = a.nyk!, cop = a.team === COP, g = kladsel(a.look, cop); a.nyk = null; if (!q || (q.pris && !w.pay(a, q.pris))) { a.act = null; return; } a.look = kladOm(a.look, n, cop); a.act!.arg = q.pris ? 3 : 2; if (!cop && olika(g, n) < 2) a.act!.arg = 1; if (a.team === CRIME && a.inv[S_MASK]) toggleMask(w, a); w.mark('A', a.id); w.snd(q.pris ? 'cash' : 'cloth', a.mv.x, a.mv.y + 1, a.mv.z, 8);
+  const q = kladPlats(w, a), n = a.nyk!, cop = a.team === COP, g = kladsel(a.look, cop); a.nyk = null; if (!q || (q.pris && !w.pay(a, q.pris))) { a.act = null; return; } const uni = a.look.uni; a.look = kladOm(a.look, n, cop); if (cop && (uni === 4) !== (a.look.uni === 4)) vasten(w, a, a.look.uni === 4); a.act!.arg = q.pris ? 3 : 2; if (!cop && olika(g, n) < 2) a.act!.arg = 1; if (a.team === CRIME && a.inv[S_MASK]) toggleMask(w, a); w.mark('A', a.id); w.snd(q.pris ? 'cash' : 'cloth', a.mv.x, a.mv.y + 1, a.mv.z, 8);
 }
 /** Klart. Den som inte är sedd går därifrån som en helt annan. arg: 1 = nästan samma kläder, 2 = nya, 3 = nya från butiken. */
 export function kladKlar(w: World, a: Actor, arg: number): void {

@@ -61,7 +61,7 @@ export class ArmoryPanel extends Panel {
   frame(): void { const b = this.g.s.eco?.budget ?? 0, v = this.vill(); if (!this.fresh(b + v)) return; const L = h('div', 'lst'); L.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;max-height:44rem'; set(L, ...ARMORY.map((r, i) => [...r, i] as const).sort((x, y) => +(y[0] === v) - +(x[0] === v)).map(([k, n, p, i]) => { const kop = () => { this.g.cmd('arm', i); this.g.sfx.ui('click'); }, q = btn(kr(p), () => {}, 'sm pri'); q.disabled = b < p; const rad = h('div', 'it' + (k === v ? ' vill' : ''), icon(k), h('div', 'm', h('b', '', itemName(k), n > 1 ? h('span', 'dim num', ` × ${n}`) : ''), h('small', '', ITEMS[k]?.d ?? '')), q); if (b >= p) rad.onclick = kop; return rad; })); set(this.box, hd('badge', 'Vapenförrådet', `Anslag ${kr(b)}`), L, h('p', 'dim', 'Anslaget växer med tiden och när ni löser uppdrag, griper efterlysta och lämnar in beslag.')); (this.box.lastChild as HTMLElement).style.marginTop = '.8rem'; }
 }
 
-const SRC: Record<string, string> = { lukt: 'Lukt', värme: 'Värmebilder', el: 'Elstöld', ljud: 'Motorljud', tips: 'Tips', vittnen: 'Vittnen', gripanden: 'Gripanden', krypto: 'Kryptospår', syn: 'Iakttagelser', drönare: 'Drönarbilder' };
+const SRC: Record<string, string> = { lukt: 'Lukt', värme: 'Värmebilder', el: 'Elstöld', ljud: 'Motorljud', tips: 'Tips', vittnen: 'Vittnen', gripanden: 'Gripanden', krypto: 'Kryptospår', syn: 'Iakttagelser', drönare: 'Drönarbilder', kunder: 'Kunder i luckan' };
 /** Spaningstavlan på stationen. */
 export class BoardPanel extends Panel {
   private box = h('div', 'box'); constructor(g: Game) { super(g); this.box.style.width = '58rem'; this.el.append(this.box); }

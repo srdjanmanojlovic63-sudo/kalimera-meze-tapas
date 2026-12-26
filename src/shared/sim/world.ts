@@ -27,6 +27,7 @@ import { FOLK, initNpcs, stepNpc } from './npc.ts';
 import { stepBot } from './bot.ts';
 import { stepTraffic, type AutoDrive } from './traffic.ts';
 import { roadEdge, WalkGrid } from './nav.ts';
+import { nyKund, stepKunder, type KundS } from './kund.ts';
 import { signals } from './signals.ts';
 
 export const DAY_LEN = 720;
@@ -52,7 +53,7 @@ export class World {
   trans!: Transports; heists: HeistS[]; villages: VillageS[]; bases: Base[] = []; ext: Extract[]; calls: Call[] = []; callT = 45; alarms = new Map<number, Alarm>(); atms = new Map<number, number>();
   coins = 0; rate = 1000; rateH: number[] = []; budget = 600; jam: { x: number; z: number; t: number }[] = []; van: { car: number; t: number; st: number } = { car: 0, t: 260, st: 0 };
   tipT = 0; baseDirty = false; stabDirty = false;
-  match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; sellRest = 0; /** förgrodda frön som är kvar */ groddar = 4; robbed = new Map<number, number>(); private told = new Map<string, number>(); later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
+  match: MatchState; ev: Ev[] = []; sig: Ev[] = []; auto: AutoDrive[] = []; grid = new WalkGrid(this); evStock = 0; washRest = 0; sellRest = 0; /** kunderna vid säljluckorna */ kund: KundS = nyKund(); /** förgrodda frön som är kvar */ groddar = 4; robbed = new Map<number, number>(); private told = new Map<string, number>(); later: { t: number; f: () => void }[] = []; dirty = new Set<string>(); feed: { t: number; a: string; b: string; how: string }[] = [];
   onCmd: ((a: Actor, c: string, v: unknown[]) => void) | null = null;
   /** Lösa saker som ligger omkull: nummer i kartans rekvisita → när de får resas igen. */ valt = new Map<number, number>();
   /** Elnäten som finns just nu */ nets = new Map<number, Net>();
@@ -307,7 +308,7 @@ export class World {
     const back = (m: Map<number, NodeS>, k: string, shapes: Map<number, Shape> | null) => { for (const [id, n] of m) if (n.left <= 0 && this.t > n.t) { const s = shapes?.get(id); if (s) { if (this.actorNear(s.x, s.z, 6)) { n.t = this.t + 10; continue; } let blocked = false; for (const p of this.pieces.values()) if (dist2(p.x, p.z, s.x, s.z) < 4.5) { blocked = true; break; } if (blocked) { n.t = this.t + 60; continue; } this.col.add(s); this.grid.dirty(s.x, s.z, 2); } m.delete(id); this.mark(k, id); } };
     if (this.valt.size) this.resLosa(); back(this.trees, 't', this.sol.trees); back(this.rocks, 'r', this.sol.rocks); back(this.scraps, 'k', null);
     for (const c of this.conts.values()) { if (c.k === 'loot' && c.t && this.t > c.t && !this.actorNear(c.x, c.z, 14)) { c.t = 0; this.fillLoot(c); this.mark('C', c.id); } if (c.k === 'loot' && !c.t && nItems(c.s) === 0) { c.t = this.t + 240 + this.rng.next() * 80; this.mark('C', c.id); } if (c.k === 'bag' && (nItems(c.s) === 0 || (this.t > c.t && !c.ev))) this.dropCont(c.id); }
-    laddaDronare(this); this.jam = this.jam.filter((j) => j.t > this.t); if (this.tick % 300 < 30) this.stepRate();
+    stepKunder(this); laddaDronare(this); this.jam = this.jam.filter((j) => j.t > this.t); if (this.tick % 300 < 30) this.stepRate();
   }
   actorNear(x: number, z: number, r: number): boolean { for (const a of this.actors.values()) if (a.kind === 'pl' && dist2(a.mv.x, a.mv.z, x, z) < r) return true; return false; }
   stepRate(): void { this.rate = clamp(this.rate + (1000 - this.rate) * 0.035 + this.rng.gauss() * 46, 520, 1750); this.rateH.push(Math.round(this.rate)); if (this.rateH.length > 60) this.rateH.shift(); }

@@ -45,13 +45,13 @@ export function bilVid(w: World, d: P3): Car | null { let b: Car | null = null, 
 /** Så många av varje sort får stå kvar i eller fyllas på i skördearmen. Glappet gör att fröna inte åker fram och tillbaka. */
 const FRO_IN = 4, FRO_KVAR = 8;
 /** Hur mycket till av en vara får komma in genom rören? */
-function plats(q: DepS, T: Slot[], k: string, d?: number, m?: string): number { const R = ROR[q.k]!, r = rum(T, k, d, m); if (R.in === '*') return r; return Math.min(r, (q.k === 'skord' ? FRO_IN : R.full * stackOf(k)) - count(T, k)); }
+function plats(q: DepS, T: Slot[], k: string, d?: number, m?: string): number { const R = ROR[q.k]!, r = rum(R.fack ? R.fack.map((i) => T[i] ?? null) : T, k, d, m); if (R.in === '*') return r; return Math.min(r, (q.k === 'skord' ? FRO_IN : R.full * stackOf(k)) - count(T, k)); }
 /** Flyttar det som hinner på en sekund genom ett rör. Svarar med varan, eller '' om inget åkte. */
 function fora(w: World, d: DepS, q: DepS, kraft: number): string {
   const S = d.s, vad = rorVad(d.k, q.k); if (!S || !vad || kraft <= 0) return ''; const bil = q.k === 'lastare' ? bilVid(w, q) : null, C = bil ? w.conts.get(bil.cont) : undefined, T = C ? C.s : q.s; if (!T) return '';
-  const syskon = ROR[q.k]!.in === '*' ? d.rr!.map((id) => ROR[w.deps.get(id)?.k ?? '']?.in).filter((v): v is readonly string[] => !!v && v !== '*') : []; let b = -1, bf = 9, bn = 0;
-  S.forEach((s, i) => { if (!s || (vad !== '*' && !vad.includes(s.k)) || /* en låda får det som blir över när maskinerna har sagt sitt */ syskon.some((v) => v.includes(s.k))) return; const kvar = d.k === 'skord' && s.k === 'seed' ? count(S, 'seed') - FRO_KVAR : s.n, r = Math.min(kvar, plats(q, T, s.k, s.d, s.m)); if (r <= 0) return; /* det som det finns minst av fylls på först */ const f = ROR[q.k]!.in === '*' ? 0 : count(T, s.k) / stackOf(s.k); if (f < bf) { b = i; bf = f; bn = r; } });
-  const it = S[b]; if (!it) return ''; const k = it.k, n = Math.min(it.n, bn, Math.max(1, Math.floor(rorTakt(k) * kraft))), m = n - addTo(T, k, n, it.d, it.m); if (m <= 0) return ''; it.n -= m; if (it.n <= 0) S[b] = null; w.mark('D', d.id); if (C) w.mark('C', C.id); else w.mark('D', q.id); return k;
+  const syskon = ROR[q.k]!.in === '*' ? d.rr!.map((id) => w.deps.get(id)).filter((o): o is DepS => !!o?.s && !!ROR[o.k]?.in && ROR[o.k]!.in !== '*') : []; let b = -1, bf = 9, bn = 0;
+  S.forEach((s, i) => { if (!s || (vad !== '*' && !vad.includes(s.k)) || /* en låda får det som blir över när maskinerna har sagt sitt */ syskon.some((o) => (ROR[o.k]!.in as readonly string[]).includes(s.k) && (o.k !== 'saljlucka' || plats(o, o.s!, s.k, s.d, s.m) > 0))) return; const kvar = d.k === 'skord' && s.k === 'seed' ? count(S, 'seed') - FRO_KVAR : s.n, r = Math.min(kvar, plats(q, T, s.k, s.d, s.m)); if (r <= 0) return; /* det som det finns minst av fylls på först */ const f = ROR[q.k]!.in === '*' ? 0 : count(T, s.k) / stackOf(s.k); if (f < bf) { b = i; bf = f; bn = r; } });
+  const it = S[b]; if (!it) return ''; const k = it.k, n = Math.min(it.n, bn, Math.max(1, Math.floor(rorTakt(k) * kraft))), m = n - addTo(T, k, n, it.d, it.m, C ? undefined : ROR[q.k]!.fack); if (m <= 0) return ''; it.n -= m; if (it.n <= 0) S[b] = null; w.mark('D', d.id); if (C) w.mark('C', C.id); else w.mark('D', q.id); return k;
 }
 /** En gång i sekunden. d.rk[i] säger vad som åker i rör i just nu, och ligger kvar en liten stund så att det inte blinkar. */
 export function rorpost(w: World): void {

@@ -2,7 +2,7 @@
 import type { Look } from '../data/look.ts';
 import type { ContK, Team } from '../sim/types.ts';
 
-export const PROTO = 12;
+export const PROTO = 13;
 /** Flaggor för en gestalt. */
 export const AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072, stege: 262144 };
 /** Flaggor för en drönare. */
@@ -24,7 +24,7 @@ export interface ActorInfo { id: number; kind: string; team: Team; name: string;
 export interface CarInfo { id: number; k: string; col: number; team: Team; seats: number[]; cont: number; /** låst */ lk?: 1 }
 export interface PieceInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; g: number; hp: number; st: number; h?: number; team: Team }
 export interface PlantInfo { g: string; gr: number; w: number; hp: number; f: number }
-export interface DepInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: Team; on: boolean; own: number; txt?: string; v?: number; pid?: number; p: number; pl?: (PlantInfo | null)[]; wtr?: number; chg?: number; cn?: number[]; heat?: number; coin?: number; /** innehåll i maskiner, och material i det egna lagets skåp och lådor */ n?: Record<string, number>; job?: number; net?: [number, number]; /** tunnellucka: luckan i andra änden och hela meter grävda härifrån (bara för det egna laget) */ lk?: number; dug?: number; /** vapenvägg: vad som hänger på varje krok, '' = tom */ sk?: string[]; /** rörpost: vart rören går, och vad som åker i vart och ett ('' = stilla) */ rr?: number[]; rk?: string[] }
+export interface DepInfo { id: number; k: string; x: number; y: number; z: number; yaw: number; hp: number; team: Team; on: boolean; own: number; txt?: string; v?: number; pid?: number; p: number; pl?: (PlantInfo | null)[]; wtr?: number; chg?: number; cn?: number[]; heat?: number; coin?: number; /** innehåll i maskiner, och material i det egna lagets skåp och lådor */ n?: Record<string, number>; job?: number; net?: [number, number]; /** tunnellucka: luckan i andra änden och hela meter grävda härifrån (bara för det egna laget) */ lk?: number; dug?: number; /** vapenvägg: vad som hänger på varje krok, '' = tom */ sk?: string[]; /** rörpost: vart rören går, och vad som åker i vart och ett ('' = stilla) */ rr?: number[]; rk?: string[]; /** egen säljlucka: kunder hittills, sålt för, rykte i procent och läget (data/kund.ts) */ ku?: [number, number, number, number] }
 export interface ContInfo { id: number; k: ContK; x: number; y: number; z: number; yaw: number; lk?: string; full: boolean; ev?: boolean }
 export type SlotRow = 0 | [string, number, (number | null)?, string?];
 export interface Hint { k: string; id: number; label: string; dur: number; x: number; y: number; z: number; bad?: boolean; sub?: string }

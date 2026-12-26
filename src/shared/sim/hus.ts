@@ -5,7 +5,7 @@ import { F_SIGHT } from '../world/collide.ts';
 import { DOWN, OK, type Actor, type DepS } from './types.ts';
 import { give, held, take } from './inv.ts';
 import { krok } from './building.ts';
-import { power, toggleDoor } from './base.ts';
+import { luckaOm, power, toggleDoor } from './base.ts';
 import type { Use } from './uses.ts';
 import type { World } from './world.ts';
 
@@ -39,10 +39,10 @@ export const PANIK_R = 25;
 export function panik(w: World, a: Actor, d: DepS): void {
   if (w.t < d.t) return; d.t = w.t + 0.6;
   if (!d.v) {
-    d.v = 1; d.av = []; for (const o of w.deps.values()) { if (o.team !== d.team || Math.abs(o.y - d.y) > 12 || Math.hypot(o.x - d.x, o.z - d.z) > PANIK_R) continue; if (SLACKS.has(o.k)) { if (o.on) { o.on = false; d.av.push(o.id); w.mark('D', o.id); } } else if (DEPLOY[o.k]!.use === 'door' && o.on) toggleDoor(w, o, false); }
+    d.v = 1; d.av = []; for (const o of w.deps.values()) { if (o.team !== d.team || Math.abs(o.y - d.y) > 12 || Math.hypot(o.x - d.x, o.z - d.z) > PANIK_R) continue; if (SLACKS.has(o.k)) { if (o.on) { o.on = false; d.av.push(o.id); w.mark('D', o.id); } } else if (o.k === 'saljlucka') { if (o.on) { luckaOm(w, o, false); d.av.push(o.id); } } else if (DEPLOY[o.k]!.use === 'door' && o.on) toggleDoor(w, o, false); }
     w.team(d.team, `${a.name} slog på panikknappen. Allt är släckt och stängt.`, 'bad'); w.snd('panik', d.x, d.y, d.z, 26);
   } else {
-    d.v = 0; for (const id of d.av ?? []) { const o = w.deps.get(id); if (o && !o.on) { o.on = true; w.mark('D', id); } } d.av = undefined; w.team(d.team, 'Huset är igång igen', 'good'); w.snd('panikpa', d.x, d.y, d.z, 22);
+    d.v = 0; for (const id of d.av ?? []) { const o = w.deps.get(id); if (o && !o.on) { if (o.k === 'saljlucka') luckaOm(w, o, true); else { o.on = true; w.mark('D', id); } } } d.av = undefined; w.team(d.team, 'Huset är igång igen', 'good'); w.snd('panikpa', d.x, d.y, d.z, 22);
   }
   w.mark('D', d.id); power(w);
 }
