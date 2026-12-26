@@ -1,6 +1,7 @@
 /** Den egna spelaren svarar direkt på knapparna: samma rörelsekod som servern, som rättas till när svaret kommer. */
 import { clamp } from '../../shared/math.ts';
-import { GUNS, ITEMS, MELEE, type GunDef } from '../../shared/data/items.ts';
+import { GUNS, ITEMS, MELEE } from '../../shared/data/items.ts';
+import { vapen, type Vapen } from '../../shared/data/delar.ts';
 import { DEPLOY } from '../../shared/data/build.ts';
 import { groundKindAt } from '../../shared/world/map.ts';
 import { stepCar, type CarBody, type CarImpact } from '../../shared/sim/drive.ts';
@@ -11,11 +12,11 @@ import type { DronKropp } from '../../shared/sim/types.ts';
 import type { DronInfo, MeRow } from '../../shared/net/proto.ts';
 import type { Sync } from './sync.ts';
 
-export type Shot = { k: string; g: GunDef; ay: number; ap: number };
+export type Shot = { k: string; g: Vapen; ay: number; ap: number };
 export class Predict {
   mv: MoveState = newMove(0, 0, 0); car: CarBody | null = null; seq = 0; private pend: Input[] = []; private acc = 0; private px = 0; private py = 0; private pz = 0; private pcr = 0; private pc = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }; ex = 0; ey = 0; ez = 0; eyaw = 0; last: Input = noInput(); alive = false;
   /** Vapnets tillstånd, räknat lokalt */
-  cool = 0; rel = 0; relD = 1; private relSeq = 0; spread = 0; draw = 0; ads = 0; swing = -1; swingD = 1; swingK = ''; shots: number[] = []; sel = 0; private selSeq = -1; k = ''; private pb = 0; land = 0; jumped = false;
+  cool = 0; rel = 0; relD = 1; private relSeq = 0; spread = 0; draw = 0; ads = 0; swing = -1; swingD = 1; swingK = ''; shots: number[] = []; sel = 0; private selSeq = -1; k = ''; /** delarna på vapnet i handen, och vapnet så som det skjuter med dem */ m = ''; v: Vapen | undefined; private pb = 0; land = 0; jumped = false;
   onShot: (s: Shot) => void = () => {}; onDry: () => void = () => {}; onReload: (k: string, d: number) => void = () => {}; onSwing: (k: string) => void = () => {}; onThrow: (k: string) => void = () => {}; onCrash: (h: CarImpact) => void = () => {}; onLand: (v: number) => void = () => {};
   /** Fart som gått åt till det vi kört omkull, per steg: omspelningen måste räkna likadant fast saken redan är borta. */ private bet: { s: number; f: number }[] = []; private nu = 0;
   /** Drönaren man flyger. Den svarar direkt, precis som bilen. kyaw = åt vilket håll kroppen står under tiden. */
@@ -52,12 +53,12 @@ export class Predict {
   dronPos(o: { x: number; y: number; z: number }): void { const d = this.dron!, p = this.pd, k = clamp(this.acc / TICK, 0, 1); o.x = p.x + (d.x - p.x) * k + this.dex; o.y = p.y + (d.y - p.y) * k + this.dey; o.z = p.z + (d.z - p.z) * k + this.dez; }
   private fix(dx: number, dy: number, dz: number, dw: number): void { const l = Math.hypot(dx, dy, dz); if (l > 3.5) { this.ex = this.ey = this.ez = this.eyaw = 0; this.px = this.mv.x; this.py = this.mv.y; this.pz = this.mv.z; if (this.car) { this.pc.x = this.car.x; this.pc.y = this.car.y; this.pc.z = this.car.z; this.pc.yaw = this.car.yaw; } return; } if (l < 1e-5 && Math.abs(dw) < 1e-6) return; this.ex += dx; this.ey += dy; this.ez += dz; this.eyaw += dw; this.px -= dx; this.py -= dy; this.pz -= dz; this.pc.x -= dx; this.pc.y -= dy; this.pc.z -= dz; this.pc.yaw -= dw; }
 
-  select(i: number): void { if (i === this.sel) return; this.sel = i; this.selSeq = this.seq + 2; this.rel = 0; this.swing = -1; this.draw = 0; this.setHeld(); }
+  select(i: number): void { if (i === this.sel) return; this.sel = i; this.selSeq = this.seq + 2; this.rel = 0; this.swing = -1; this.draw = 0; this.k = '\0'; this.setHeld(); }
   slot(): [string, number, (number | null)?, string?] | null { const r = this.s.inv[this.sel]; return r ? r : null; }
   /** Skott kvar i magasinet, inklusive sådana servern inte hunnit räkna bort. */
   mag(): number { const s = this.slot(); return Math.max(0, (s?.[2] ?? 0) - this.shots.length); }
   count(k: string): number { let n = 0; for (const s of this.s.inv) if (s && s[0] === k) n += s[1]; return n; }
-  setHeld(): void { const k = this.slot()?.[0] ?? ''; if (k === this.k) return; this.k = k; this.draw = GUNS[k]?.draw ?? 0.3; this.ads = 0; this.rel = 0; this.spread = 0; this.shots = []; }
+  setHeld(): void { const q = this.slot(), k = q?.[0] ?? '', m = (GUNS[k] && q?.[3]) || ''; if (k === this.k && m === this.m) return; const samma = k === this.k; this.k = k; this.m = m; this.v = vapen(k, m); this.ads = 0; this.rel = 0; if (samma) { /* en del skruvades på eller av */ this.draw = Math.max(this.draw, 0.35); return; } this.draw = this.v?.draw ?? 0.3; this.spread = 0; this.shots = []; }
 
   /** Kör fram simuleringen. make() anropas en gång per steg och ger knapparna. */
   update(dt: number, make: () => Input, send: (i: Input) => void): void {
@@ -69,7 +70,7 @@ export class Predict {
   carPos(o: CarBody): CarBody { const c = this.car!, p = this.pc, k = clamp(this.acc / TICK, 0, 1); Object.assign(o, c); o.x = p.x + (c.x - p.x) * k + this.ex; o.y = p.y + (c.y - p.y) * k + this.ey; o.z = p.z + (c.z - p.z) * k + this.ez; o.yaw = p.yaw + (c.yaw - p.yaw) * k + this.eyaw; o.pitch = p.pitch + (c.pitch - p.pitch) * k; o.roll = p.roll + (c.roll - p.roll) * k; return o; }
 
   private weapon(i: Input): void { // speglar stepWeapon på servern
-    const dt = TICK, me = this.s.me!, k = this.k, g = GUNS[k]; this.cool = Math.max(0, this.cool - dt); this.draw = Math.max(0, this.draw - dt); this.spread = Math.max(0, this.spread - dt * (0.055 + this.spread * 3.2)); const can = me.st === 0 && me.stun <= 0 && !me.mod[2] && this.draw <= 0 && !me.act && this.mv.lad <= 0; if (this.swing >= 0) { this.swing += dt / this.swingD; if (this.swing >= 1) this.swing = -1; }
+    const dt = TICK, me = this.s.me!, k = this.k, g = this.v; this.cool = Math.max(0, this.cool - dt); this.draw = Math.max(0, this.draw - dt); this.spread = Math.max(0, this.spread - dt * (0.055 + this.spread * 3.2)); const can = me.st === 0 && me.stun <= 0 && !me.mod[2] && this.draw <= 0 && !me.act && this.mv.lad <= 0; if (this.swing >= 0) { this.swing += dt / this.swingD; if (this.swing >= 1) this.swing = -1; }
     this.ads = clamp(this.ads + (g && can && i.b & B_AIM && this.rel <= 0 ? dt / g.adsT : -dt / (g?.adsT ?? 0.2)), 0, 1); if (!can || (me.car && me.seat === 0)) return; const fire = (i.b & B_FIRE) !== 0, fresh = fire && !(this.pb & B_FIRE);
     if (g) {
       if (this.rel > 0) { this.rel -= dt; if (g.shell && fresh && this.mag() > 0) this.rel = 0; if (this.rel < 0) this.rel = 0; return; }

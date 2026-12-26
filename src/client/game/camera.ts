@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../../shared/math.ts';
 import { CARS } from '../../shared/data/cars.ts';
-import type { GunDef } from '../../shared/data/items.ts';
+import type { Vapen } from '../../shared/data/delar.ts';
 import { F_GLASS, F_SHOT, F_SIGHT, type CollisionWorld, type Shape } from '../../shared/world/collide.ts';
 import { OWN_ROCK, OWN_TREE } from '../../shared/world/solid.ts';
 import { bodyH } from '../../shared/sim/move.ts';
 import type { CarBody } from '../../shared/sim/drive.ts';
 import type { RActor, Sync } from './sync.ts';
 
-export interface CamIn { x: number; y: number; z: number; eye: number; cr: number; ads: number; gun: GunDef | null; k: string; car: CarBody | null; seat: number; carSpeed: number; st: number; sprint: boolean; moving: number; ex: number; ey: number; ez: number; /** nere i en tunnel */ under?: boolean; /** genom drönarens kamera, som sitter här */ dron?: { x: number; y: number; z: number } | null }
+export interface CamIn { x: number; y: number; z: number; eye: number; cr: number; ads: number; gun: Vapen | null; car: CarBody | null; seat: number; carSpeed: number; st: number; sprint: boolean; moving: number; ex: number; ey: number; ez: number; /** nere i en tunnel */ under?: boolean; /** genom drönarens kamera, som sitter här */ dron?: { x: number; y: number; z: number } | null }
 const noTree = (s: Shape) => !(s.own >= OWN_TREE && s.own < OWN_ROCK);
 const noGlass = (s: Shape) => !(s.f & F_GLASS);
 export class GameCam {
@@ -23,7 +23,7 @@ export class GameCam {
 
   update(dt: number, i: CamIn): void {
     this.t += dt; this.idle += dt; const c = this.cam; if (this.rec > 0) { const r = Math.min(this.rec, (0.02 + this.rec * 5) * dt); this.rec -= r; this.pitch -= r; } if (this.recY) { const r = this.recY * Math.min(1, dt * 5); this.recY -= r; this.yaw = wrapAngle(this.yaw - r); }
-    this.sideS = damp(this.sideS, this.side, 9, dt); this.crS = damp(this.crS, i.cr, 12, dt); this.trang = this.first ? +!!i.under : damp(this.trang, +!!i.under, 8, dt); this.shake = Math.max(0, this.shake - dt * 2.4); const scoped = i.k === 'hunter' && i.ads > 0.82 && !i.car; this.scope = damp(this.scope, scoped ? 1 : 0, 18, dt); if (scoped) this.scope = Math.max(this.scope, 0.9);
+    this.sideS = damp(this.sideS, this.side, 9, dt); this.crS = damp(this.crS, i.cr, 12, dt); this.trang = this.first ? +!!i.under : damp(this.trang, +!!i.under, 8, dt); this.shake = Math.max(0, this.shake - dt * 2.4); const scoped = i.gun?.optik === 2 && i.ads > 0.82 && !i.car; this.scope = damp(this.scope, scoped ? 1 : 0, 18, dt); if (scoped) this.scope = Math.max(this.scope, 0.9);
     const drv = i.car && i.seat === 0; if (drv && this.idle > 0.9 && i.carSpeed > 2) { const back = false; void back; this.yaw = dampAngle(this.yaw, i.car!.yaw, clamp(i.carSpeed * 0.16, 0.4, 3.2), dt); this.pitch = damp(this.pitch, -0.13, 1.6, dt); }
     if (i.car && this.iBil !== i.car.id) this.inT = 0.9; this.iBil = i.car?.id ?? 0; /* kameran lägger sig bakom bilen när man har satt sig, om man inte rör musen */
     if (i.car && this.inT > 0) { this.inT -= dt; if (this.idle < 0.12 && this.inT < 0.6) this.inT = 0; else { this.yaw = dampAngle(this.yaw, i.car.yaw, 7, dt); this.pitch = damp(this.pitch, -0.15, 7, dt); } }
@@ -33,7 +33,7 @@ export class GameCam {
       const D = CARS[i.car.k]!; own = i.car.id; const px = i.car.x, py = i.car.y + D.h * 0.78 + 0.35, pz = i.car.z; const want = i.seat > 0 && i.ads > 0.2 ? D.hl * 0.9 + 1.2 : D.hl * 2 + 2.5 + clamp(i.carSpeed * 0.03, 0, 1.3); const h = this.col.raycast(px, py, pz, -fx, -fy, -fz, want + 0.3, F_SIGHT, own, noTree); const lim = h ? Math.max(1.2, h.t - 0.3) : want; this.dist = lim < this.dist ? damp(this.dist, lim, 30, dt) : damp(this.dist, lim, 5, dt); if (this.first) this.dist = lim; X = px - fx * this.dist; Y = py - fy * this.dist + 0.25; Z = pz - fz * this.dist; fov += clamp(i.carSpeed * 0.42, 0, 16) - (i.seat > 0 ? i.ads * 14 : 0);
     } else {
       const down = i.st === 1 || i.st === 2; if (this.first) { this.px = i.x; this.py = i.y; this.pz = i.z; } this.px = i.x; this.pz = i.z; this.py = Math.abs(i.y - this.py) > 1.2 ? i.y : damp(this.py, i.y, 22, dt); const eye = down ? 0.55 : 1.62 - 0.55 * this.crS; const px = this.px, py = this.py + eye + (down ? 0.35 : 0.1), pz = this.pz;
-      if (scoped) { X = i.ex; Y = i.ey; Z = i.ez; fov = 13.5; this.dist = 0.4; } else {
+      if (scoped) { X = i.ex; Y = i.ey; Z = i.ez; fov = i.gun!.kik; this.dist = 0.4; } else {
         const long = lerp(down ? 3.4 : i.sprint ? 2.95 : 2.65, i.gun && i.gun.two ? 1.18 : 1.3, i.ads), sd = this.sideS * lerp(down ? 0 : 0.56, 0.47, i.ads) * (1 - 0.34 * this.trang), up = lerp(0.16, 0.07, i.ads) - 0.27 * this.trang * (1 - this.crS); // först ut åt sidan, sedan bakåt
         const s1 = Math.sign(sd) || 1; let S = Math.abs(sd); const hs = this.col.raycast(px, py, pz, rx * s1, 0, rz * s1, S + r, F_SIGHT, 0, noTree); if (hs) S = Math.max(0, hs.t - r); const qx = px + rx * s1 * S, qy = py + up, qz = pz + rz * s1 * S; let lim = long; for (const [u, v] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] as const) { const h = this.col.raycast(qx + rx * u, qy + v, qz + rz * u, -fx, -fy, -fz, long + 0.25, F_SIGHT, 0, noTree); if (h) lim = Math.min(lim, Math.max(0.12, h.t - 0.2)); }
         this.dist = lim < this.dist ? damp(this.dist, lim, 34, dt) : damp(this.dist, lim, i.ads > 0.1 ? 14 : 6, dt); if (this.first || this.dist > lim + 0.35) this.dist = lim; X = qx - fx * this.dist; Y = qy - fy * this.dist; Z = qz - fz * this.dist; const g = this.col.height(X, Z) + 0.18; if (!i.under && Y < g && this.py > g - 3) Y = g; if (i.gun) fov = lerp(fov, i.gun.fov, i.ads); if (i.sprint) fov += 4.5; this.bob = i.moving; }

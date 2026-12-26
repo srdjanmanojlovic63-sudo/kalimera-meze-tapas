@@ -1,4 +1,5 @@
 /** Utvecklingsvy: filmar spelet. Världen, bilden och ljudet följer filmens egen klocka, hur lång tid varje bildruta än tar att rita. Manuset ligger i tools/film/. */
+import { isar } from '../../shared/data/delar.ts';
 import * as THREE from 'three';
 import { clamp, damp, fwdX, fwdZ, smooth, wrapAngle, yawTo } from '../../shared/math.ts';
 import { CARS } from '../../shared/data/cars.ts';
@@ -52,7 +53,8 @@ export class Roll {
   get x(): number { return this.a.mv.x; } get y(): number { return this.a.mv.y; } get z(): number { return this.a.mv.z; }
   /** Går längs punkterna. fart 0–1, över 1 = spring. */
   ga(v: P2[], fart = 0.5): this { this.vag = v.slice(); this.fart = fart; return this; }
-  hall(k: string, n = 1, d?: number): this { const I = this.a.inv; let i = I.findIndex((q, j) => j < 6 && q?.k === k); if (i < 0) { i = Math.max(0, I.findIndex((q, j) => j < 6 && !q)); I[i] = mk(k, n, d); } this.a.sel = i; this.w.mark('A', this.a.id); return this; }
+  /** Det som hålls i handen. Vapen kan ha delar: "rifle#rdl". */
+  hall(sak: string, n = 1, d?: number): this { const [k, m] = isar(sak), I = this.a.inv; let i = I.findIndex((q, j) => j < 6 && q?.k === k && q.m === m); if (i < 0) { i = Math.max(0, I.findIndex((q, j) => j < 6 && !q)); I[i] = mk(k, n, d, m); } this.a.sel = i; this.w.mark('A', this.a.id); return this; }
   tom(): this { this.a.sel = -1; return this; }
   se(x: number, y: number, z: number): this { this.sikte = [x, y, z]; return this; }
   mot(x: number, z: number): this { this.vand = yawTo(this.x, this.z, x, z); return this; }

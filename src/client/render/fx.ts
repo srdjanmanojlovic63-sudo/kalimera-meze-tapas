@@ -15,6 +15,8 @@ export const PUFF = 0, SPARK = 1, STAR = 2, SHARD = 3, LEAF = 4, RING = 5, DROP 
 const MAX = 3600, N_DEC = 360;
 const rnd = (a = 1, b?: number) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 type C3 = readonly [number, number, number];
+/** Hur mynningen låter och ser ut: 0 vanlig, 1 ljuddämpare, 2 mynningsbroms. */
+export type Slag = 0 | 1 | 2;
 
 const PVERT = /* glsl */ `
 #define VTX
@@ -121,14 +123,16 @@ export class FX {
   private hideDecal(i: number): void { this.decP[i] = null; this.dec.setMatrixAt(i, M.makeScale(0, 0, 0)); this.dec.instanceMatrix.needsUpdate = true; }
 
   // ---------- Vapen ----------
-  muzzle(x: number, y: number, z: number, dx: number, dy: number, dz: number, gun: string): void {
+  muzzle(x: number, y: number, z: number, dx: number, dy: number, dz: number, gun: string, slag: Slag = 0): void {
     if (gun === 'taser') { this.light(x, y, z, 5, [1.2, 2.6, 6], 0.12); for (let i = 0; i < 8; i++) this.p(SPARK, x, y, z, dx * 4 + rnd(-2, 2), dy * 4 + rnd(-2, 2), dz * 4 + rnd(-2, 2), 0.16, 0.012, 0.005, [1.5, 4, 9], 1, { len: 0.1, em: 1 }); return; }
+    if (slag === 1) { /* ingen flamma, bara lite rök ur dämparen */ for (let i = 0; i < 3; i++) this.p(PUFF, x + dx * 0.05 * i, y + dy * 0.05 * i, z + dz * 0.05 * i, dx * rnd(0.8, 2.6) + rnd(-0.15, 0.15), dy * 1.5 + rnd(0.1, 0.35), dz * rnd(0.8, 2.6) + rnd(-0.15, 0.15), rnd(0.4, 0.8), 0.035, 0.26, [0.6, 0.6, 0.6], 0.15, { dr: 4, vr: rnd(-1, 1) }); return; }
+    if (slag === 2) { /* bromsen blåser ut åt sidorna */ const l = Math.hypot(dx, dz) || 1, sx = -dz / l, sz = dx / l; for (const s of [-1, 1]) { this.p(SPARK, x + sx * s * 0.15, y + 0.02, z + sz * s * 0.15, sx * s, 0.1, sz * s, 0.05, 0.13, 0.06, [6, 3, 0.9], 0.9, { len: 0.42, em: 1, fin: 0.01 }); for (let i = 0; i < 3; i++) this.p(PUFF, x + sx * s * 0.08, y, z + sz * s * 0.08, sx * s * rnd(1.4, 4) - dx * 0.6, rnd(0.1, 0.7), sz * s * rnd(1.4, 4) - dz * 0.6, rnd(0.4, 0.8), 0.06, 0.42, [0.62, 0.62, 0.62], 0.2, { dr: 4.5, vr: rnd(-1, 1) }); } }
     const big = gun === 'hunter' || gun === 'shotgun' || gun === 'pump' || gun === 'revolver' ? 1.5 : gun === 'rifle' ? 1.2 : 0.9; const k = 0.24 * big; this.p(STAR, x + dx * k * 0.35, y + dy * k * 0.35, z + dz * k * 0.35, dx * 2, dy * 2, dz * 2, 0.055, k * 1.6, k * 2.1, [7, 3.8, 1.2], 1, { em: 1, fin: 0.01 }); this.p(SPARK, x + dx * k, y + dy * k, z + dz * k, dx, dy, dz, 0.05, k * 0.55, k * 0.3, [6, 3, 0.9], 1, { len: k * 3.2, em: 1, fin: 0.01 });
     this.light(x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, 6 + big * 2, [4.6 * big, 2.9 * big, 1.2 * big], 0.07, 2); for (let i = 0; i < 2 + big * 2; i++) this.p(PUFF, x + dx * 0.1 * i, y + dy * 0.1 * i, z + dz * 0.1 * i, dx * rnd(1, 3.4) + rnd(-0.3, 0.3), dy * 2 + rnd(0.1, 0.5), dz * rnd(1, 3.4) + rnd(-0.3, 0.3), rnd(0.5, 1), 0.07, 0.42 * big, [0.62, 0.62, 0.62], 0.16, { dr: 4, vr: rnd(-1, 1) }); if (big > 1.2) this.sparks(x, y, z, 5, 9, dx, dy, dz);
   }
-  tracer(ax: number, ay: number, az: number, bx: number, by: number, bz: number, gun: string): void {
+  tracer(ax: number, ay: number, az: number, bx: number, by: number, bz: number, gun: string, slag: Slag = 0): void {
     const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz); if (L < 1.5) return; const ux = dx / L, uy = dy / L, uz = dz / L; if (gun === 'taser') { for (const s of [-1, 1]) for (let i = 0; i < 10; i++) { const t = i / 10; this.p(SPARK, ax + dx * (t + 0.05), ay + dy * (t + 0.05) - Math.sin(t * 3.14) * 0.05 + s * 0.015, az + dz * (t + 0.05), ux, uy, uz, 0.45, 0.01, 0.006, [1.6, 3.4, 7], 0.9, { len: L / 9, em: 1, fin: 0.02 }); } return; }
-    const sp = 260, len = Math.min(L * 0.7, gun === 'hunter' ? 16 : 9), life = Math.max(0.03, (L - len * 0.6) / sp); this.p(SPARK, ax + ux * len * 0.5, ay + uy * len * 0.5, az + uz * len * 0.5, ux * sp, uy * sp, uz * sp, life, 0.032, 0.022, [5, 3.2, 1.3], 0.8, { len, em: 1, fin: 0.001 });
+    const sp = 260, len = Math.min(L * 0.7, gun === 'hunter' ? 16 : 9), life = Math.max(0.03, (L - len * 0.6) / sp); this.p(SPARK, ax + ux * len * 0.5, ay + uy * len * 0.5, az + uz * len * 0.5, ux * sp, uy * sp, uz * sp, life, slag === 1 ? 0.018 : 0.032, slag === 1 ? 0.012 : 0.022, slag === 1 ? [0.9, 0.8, 0.65] : [5, 3.2, 1.3], slag === 1 ? 0.4 : 0.8, { len, em: 1, fin: 0.001 });
   }
   /** Träff i en yta. Normalen räknas ut lokalt. */
   impact(ox: number, oy: number, oz: number, x: number, y: number, z: number, m: number, gun: string, dec = true): void {

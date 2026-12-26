@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { Look } from '../../shared/data/look.ts';
 import { hasModel, holdOf, itemMesh } from '../models/items.ts';
+import { isar } from '../../shared/data/delar.ts';
+import { lins } from '../models/vapendelar.ts';
 import { atelje, type Svar } from './atelje.ts';
 import { B } from './body.ts';
 import { harSyns } from './bygg.ts';
@@ -36,12 +38,17 @@ export class Character {
     this.hamtar = true; const F = this.fig; let sv: Svar | null = null; try { sv = await atelje.mer(this.jag, this.L, this.o, F.har, nya, mask); } catch (e) { console.warn('delarna sys på sidan', e); } this.hamtar = false; if (this.slut) { sv?.bild.close(); return; }
     if (sv) for (const [k, q] of F.ta(sv)) this.parts.set(k, this.skin(q)); else F.sy(); this.gear(this.vill);
   }
-  /** Byter föremål i handen. */
-  hold(k: string): void { if (k === this.k) return; this.k = k; this.pose.k = k; const on = !!k && hasModel(k); this.item.visible = on; if (on) this.item.geometry = itemMesh(k); }
+  /** Byter föremål i handen. Vapen kan ha delar: "rifle#rdl". lyser = lampan är tänd, om det sitter någon på vapnet. */
+  hold(k: string, lyser = false): void { if (k === this.k && lyser === this.lyser) return; const byt = k !== this.k; this.k = k; this.lyser = lyser; this.pose.k = k; if (byt) { const [a, m] = isar(k); this.lin = m ? lins(a, m) : null; } const on = !!k && hasModel(k); this.item.visible = on; if (on) this.item.geometry = itemMesh(k, lyser && this.lin?.[2] === 0); }
   get held(): string { return this.k; }
   hideItem(h: boolean): void { this.item.visible = !h && !!this.k && hasModel(this.k); }
   /** Räknar ut och skriver posen. */
   animate(): void { this.rig.update(this.pose); this.rig.write(this.fig.bones); this.group.rotation.y = this.rig.yaw + Math.PI; const p = this.pose; const off = p.hands || p.cuffs || p.seat === 1 || p.seat === 3 || p.st || p.emote || p.phone || p.swim || p.climb > 0; if (this.k) { this.item.visible = !off && hasModel(this.k); const h = holdOf(this.k); if ((p.act === 'work' || p.act === 'kneel') && h.t !== 'long' && this.k !== 'can' && this.k !== 'wire') this.item.visible = false; } this.item.matrix.copy(this.rig.wm); this.item.matrixWorldNeedsUpdate = true; }
+  private lyser = false; private lin: [number, number, 0 | 1] | null = null;
+  /** Linsen på vapnets lampa eller laser. Ger 0 om inget sitter där, 1 för lampa och 2 för laser. d = åt vilket håll vapnet pekar. */
+  lins(o: THREE.Vector3, d: THREE.Vector3): 0 | 1 | 2 { const q = this.lin; if (!q) return 0; o.set(0, q[0], q[1]).applyMatrix4(this.rig.wm).applyMatrix4(this.group.matrixWorld); d.set(0, 0, 1).transformDirection(this.rig.wm).transformDirection(this.group.matrixWorld); return q[2] ? 2 : 1; }
+  /** Syns saken i handen just nu? */
+  get synlig(): boolean { return this.item.visible; }
   /** Punkt i världen: mynningen på vapnet. */
   muzzle(o: THREE.Vector3): THREE.Vector3 { const m = holdOf(this.k).mz ?? [0.05, 0.2]; return o.set(0, m[0], m[1]).applyMatrix4(this.rig.wm).applyMatrix4(this.group.matrixWorld); }
   headPos(o: THREE.Vector3): THREE.Vector3 { return o.copy(this.rig.at(B.head)).applyMatrix4(this.group.matrixWorld); }

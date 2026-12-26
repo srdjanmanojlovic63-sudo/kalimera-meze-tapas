@@ -99,7 +99,7 @@ export class PostFX {
         float vg=smoothstep(.45,2.5,r2*2.); c*=1.-vg*uVig*mix(.5,1.,uNight);
         c=mix(c,vec3(.55,.015,.02)*(.35+.65*vg)+c*.45,clamp(uHurt*smoothstep(.05,.62,r2+uHurt*.12),0.,1.)*.85);
         c=mix(c,vec3(1.),clamp(uFlash+uFlashbang,0.,1.)); c=mix(c,uFadeCol,uFade);
-        if(uScope>.5){ float d=length(q*vec2(uAsp,1.)); c*=smoothstep(.445,.435,d); }
+        if(uScope>.5){ /* insidan av kikaren: mörkare mot kanten och en svag ring av metall */ float d=length(q*vec2(uAsp,1.)), inn=smoothstep(.444,.436,d); c*=inn*(1.-.72*pow(smoothstep(.27,.44,d),1.6)); c+=vec3(.055,.062,.070)*smoothstep(.0045,.0,abs(d-.4515))+vec3(.016,.018,.021)*smoothstep(.49,.452,d)*(1.-inn); }
         gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));
       }`);
     this.mFin = fs({ uT: u(null), uD: u(new THREE.Vector2()), uTime: G.uTime, uSh: u(0.35), uGr: u(0.012) }, /* glsl */ `
