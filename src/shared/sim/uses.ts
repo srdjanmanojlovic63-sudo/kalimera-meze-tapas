@@ -8,7 +8,7 @@ import { boxShape, F_MOVE } from '../world/collide.ts';
 import { egenSits, egetId, egnaSitsar, sitsar, type Sits } from '../world/sitsar.ts';
 import { LIN_FOT, LIN_GREPP, LIN_PA, linY } from '../world/takmatt.ts';
 import { takNamn } from '../world/takvag.ts';
-import { taLina } from './move.ts';
+import { LINA, taLina } from './move.ts';
 import { carSpeed } from './drive.ts';
 import { BELT, COP, CRIME, DEAD, DOWN, INV, JAIL, MAIN, OK, S_VEST, S_BAG, S_MASK, XTRA, type Actor, type Car, type Cont, type DepS, type Slot } from './types.ts';
 import { addTo, count, fits, give, hasBag, held, heldK, mk, moveSlot, nItems, quick, take } from './inv.ts';
@@ -30,6 +30,8 @@ const tool = (a: Actor, k: string) => count(a.inv, k) > 0;
 /** Samma text för en vanlig bokhylla och en lönndörr, så att texten inte avslöjar vilken det är. */
 const LETA = 'Leta igenom bokhyllan';
 
+/** Det finns bara en trissa på varje lina, så den som kommer efter får vänta tills den förste är framme. */
+export function linLedig(w: World, id: number): boolean { const k = LINA + w.col.linor.findIndex((l) => l.id === id); for (const q of w.actors.values()) if (q.mv.lad === k) return false; return true; }
 /** Letar upp det bästa man kan göra just nu. want = bara den handlingen, och då räcker det att stå nära (bottar siktar inte på pixeln). */
 export function findUse(w: World, a: Actor, want?: { k: string; id: number }): Use | null {
   if (a.st !== OK || a.stun > 0 || a.hands || a.dr) return null; const me = a.mv; if (a.car) return null; if (a.sits) return want && want.k !== 'sitt' ? null : { k: 'sitt', id: a.sits.id, label: 'Res dig', dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w, a) }; const e = w.eye(a); dirFrom(a.ay, a.ap, D); let best: Use | null = null; const crime = a.team === CRIME, cop = a.team === COP;
@@ -67,7 +69,7 @@ export function findUse(w: World, a: Actor, want?: { k: string; id: number }): U
   w.m.heists.forEach((h, i) => { if (Math.abs(h.x - me.x) > 4 || Math.abs(h.z - me.z) > 4) return; const u = heistUse(w, a, i); if (u) add(u.k, i, u.label, u.dur, h.x, h.y + (h.k === 'safe' ? 0.6 : 1), h.z, h.r + 1.1, 1, { bad: u.bad, sub: [u.sub, u.dur && !a.mask ? 'Utan mask känner folk igen dig' : ''].filter(Boolean).join(' · ') || undefined }); });
   w.m.extracts.forEach((q, i) => { if (dist2(q.x, q.z, me.x, me.z) > q.r + 1.5) return; const s = w.ext[i]!; if (crime) { if (s.st === 'idle') add('call', i, `Ring in ${q.name.toLowerCase()}`, 2, me.x + D.x, me.y + 1, me.z + D.z, 9, 9); else if (s.st === 'here') add('load', i, `Lasta på ${q.name.toLowerCase()}`, 2.2, me.x + D.x, me.y + 1, me.z + D.z, 9, 9); else add('info', i, s.st === 'called' ? `${q.name} kommer om ${Math.ceil(s.t)} s` : `${q.name} är tillbaka om ${Math.ceil(s.t)} s`, 0, me.x + D.x, me.y + 1, me.z + D.z, 9, 9); } });
   const hq = w.m.hq; if (cop) { add('armory', 0, 'Vapenförrådet', 0, hq.armory.x, hq.armory.y + 1.1, hq.armory.z, 3, 1.3); if (count(a.inv, 'evid') > 0) add('evid', 0, `Lämna in beslag (${count(a.inv, 'evid')} p)`, 1.2, hq.evidence.x, hq.evidence.y + 1, hq.evidence.z, 3.6, 2); add('board', 0, 'Spaningstavlan', 0, hq.board.x, hq.board.y + 1.5, hq.board.z, 3.2, 1.6); }
-  larmUse(w, a, add); for (const l of w.col.linor) if (Math.abs(l.ax - me.x) < 3 && Math.abs(l.az - me.z) < 3 && Math.abs(l.ay - LIN_FOT - me.y) < 1.4) add('lina', l.id, 'Åk linan', 0.25, l.ax + l.ux * LIN_PA, linY(l, LIN_PA) - LIN_FOT + LIN_GREPP - 0.25, l.az + l.uz * LIN_PA, 2.5, 0.85, { sub: `Till ${takNamn(w.m, w.m.tak.vagar.find((v) => v.k === 'lina' && v.i === l.id)?.till ?? -1)}` });
+  larmUse(w, a, add); for (const l of w.col.linor) if (Math.abs(l.ax - me.x) < 3 && Math.abs(l.az - me.z) < 3 && Math.abs(l.ay - LIN_FOT - me.y) < 1.4) add(linLedig(w, l.id) ? 'lina' : 'info', l.id, linLedig(w, l.id) ? 'Åk linan' : 'Någon åker redan, vänta', linLedig(w, l.id) ? 0.25 : 0, l.ax + l.ux * LIN_PA, linY(l, LIN_PA) - LIN_FOT + LIN_GREPP - 0.25, l.az + l.uz * LIN_PA, 2.5, 0.85, { sub: `Till ${takNamn(w.m, w.m.tak.vagar.find((v) => v.k === 'lina' && v.i === l.id)?.till ?? -1)}` });
   for (const q of w.m.klad) if (q.t === a.team) add('klad', 0, q.pris ? `Köp nya kläder, ${q.pris} kr` : cop ? 'Byt uniform' : 'Byt kläder', 0, q.x, q.y + 1.2, q.z, 2.9, q.v + 0.3, kladHint(w, a, q));
   if (crime) { const h = w.m.hideout; add('bench', 0, 'Tillverka', 0, h.bench.x, h.bench.y + 0.9, h.bench.z, 2.8, 1); add('hstash', 0, 'Gömställets låda', 0, h.stash.x, h.stash.y + 0.5, h.stash.z, 2.8, 0.9); }
   for (const c of w.calls) if (cop && dist2(c.x, c.z, me.x, me.z) < 4.5) add('job', c.id, CALLS[c.k] ?? 'Ta hand om det', 3, me.x + D.x, me.y + 1, me.z + D.z, 9, 9);
@@ -118,7 +120,7 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
     case 'visit': if (b?.npc) { b.npc.hold = 0; b.hands = false; visitera(w, a, b); } break; case 'provkop': { const d = w.deps.get(id); if (d) provkop(w, a, d); break; }
     case 'ask': if (b) askPed(w, a, b); break;
     case 'klipp': klipp(w, a, id); break; case 'laga': laga(w, a, id); break;
-    case 'lina': { const i = w.col.linor.findIndex((l) => l.id === id); if (i >= 0 && !a.car) { taLina(a.mv, w.col, i); w.snd('linstart', p.x, p.y + 2, p.z, 34); } break; }
+    case 'lina': { const i = w.col.linor.findIndex((l) => l.id === id); if (i >= 0 && !a.car && linLedig(w, id)) { taLina(a.mv, w.col, i); w.snd('linstart', p.x, p.y + 2, p.z, 34); } break; }
     case 'door': { const d = w.doors[id]!; w.setDoor(id, !d.open); break; }
     case 'pick': case 'drill': { const d = w.doors[id]!, q = w.m.doors[id]!; if (k === 'pick' && w.rng.chance(0.25)) { take(a.inv, 'pickset', 1); w.toast(a, 'Dyrken gick av', 'bad'); } d.lock = false; w.setDoor(id, true); d.t = w.t + (q.look === 'vault' ? 1e9 : 25); w.crime(a, q.lock === 'police' || q.lock === 'cell' ? 3 : 1, 'inbrott'); if (q.lock === 'cell') for (const c of w.actors.values()) if (c.st === JAIL && dist2(c.mv.x, c.mv.z, q.x, q.z) < 8) { w.release(c, true); w.score(CRIME, 5, 'Fritagning'); } if (q.lock !== 'police' && q.lock !== 'cell') w.emit({ e: '_break', id: a.id, shell: q.shell, x: q.x, z: q.z }); break; }
     case 'carpick': { const c = w.cars.get(id); if (c) { c.lock = false; w.mark('V', c.id); w.crime(a, 1, 'bilstöld'); w.snd('cardoor', c.x, c.y, c.z, 20); if (w.rng.chance(0.2)) take(a.inv, 'pickset', 1); } break; }

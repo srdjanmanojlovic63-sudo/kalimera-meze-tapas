@@ -3,18 +3,18 @@ import { clamp, dist2, fwdX, fwdZ, segDist, wrapAngle, yawTo } from '../math.ts'
 import { GUNS, ITEMS, MELEE } from '../data/items.ts';
 import { CARS } from '../data/cars.ts';
 import { DEPLOY } from '../data/build.ts';
-import { F_MOVE, F_SIGHT } from '../world/collide.ts';
+import { F_BRANT, F_MOVE, F_SIGHT } from '../world/collide.ts';
 import { OWN_DOOR } from '../world/solid.ts';
 import { WATER_Y } from '../world/map.ts';
 import type { MapData } from '../world/types.ts';
-import { B_AIM, B_CROUCH, B_FIRE, B_HORN, B_JUMP, B_RELOAD, B_SPRINT, bodyH, noInput, TICK, type Input } from './move.ts';
-import { BELT, COP, CRIME, DEAD, DOWN, JAIL, MAIN, OK, S_BAG, S_MASK, S_VEST, type Actor, type Car, type DepS } from './types.ts';
+import { B_AIM, B_CROUCH, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, bodyH, noInput, TICK, type Input } from './move.ts';
+import { BELT, COP, DEAD, DOWN, JAIL, MAIN, OK, S_BAG, S_MASK, S_VEST, type Actor, type Car, type DepS } from './types.ts';
 import { addTo, count, moveSlot } from './inv.ts';
 import { command, startUse, store } from './uses.ts';
 import { toggleDoor } from './base.ts';
 import { BUILT, FREE, nearestNode, roadPath } from './nav.ts';
 import { driveTo } from './botdrive.ts';
-import { hogt, ner, till, uppe } from './vaning.ts';
+import { hogt, ner, stup, till, uppe } from './vaning.ts';
 import { tillI, upp } from './botgang.ts';
 import { carSpeed } from './drive.ts';
 import type { World } from './world.ts';
@@ -52,7 +52,7 @@ export const SKILL = { react: [0.95, 0.55, 0.28], noise: [0.052, 0.03, 0.017], l
 export class Bot {
   i: Input = noInput(); task: Gen | null = null; name = ''; pr = 0; since = 0; born: number;
   /** motståndaren vi har ögonen på */ foe = 0; vis = false; first = 0; seen = -99; fx = 0; fy = 0; fz = 0; foes = 0;
-  order: Order | null = null; bad = new Map<string, number>(); mem: Record<string, number> = {};
+  order: Order | null = null; bad = new Map<string, number>(); mem: Record<string, number> = {}; /** stegen vi är på: hållet, om det går neråt, och när uppgiften senast styrde */ steg: { x: number; z: number; ner: boolean; t: number } | null = null;
   private ly: number; private lp = 0; private lr = 0; private wx = 0; private wz = 0; private wr = false; private nx = 0; private ny = 0; private tired = false; private shotT = 0; private burst = 0; private sayT = -99; private strafe = 1; private strafeT = 0; private path: [number, number][] | null = null; private pi = 0;
   constructor(public w: World, public a: Actor) { this.ly = a.yaw; this.born = w.t; }
   /** Fast nivå för tester, annars −1. */ lv = -1; /** Vilar fram till den här tiden. */ rest = 0;
@@ -70,10 +70,15 @@ export class Bot {
   end(): Input {
     const { a, i } = this; i.s = a.seq + 1; i.rt = this.w.t; if (!this.lr && (this.wx || this.wz)) { this.ly = Math.atan2(-this.wx, -this.wz); this.lp = -0.04; this.lr = 7.5; }
     if (a.car && !this.lr) { const c = this.car(); if (c) { this.ly = c.yaw; this.lp = 0; this.lr = 6; } }
-    const m = (this.lr || 4) * TICK, k = 0.36; const yaw = wrapAngle(a.yaw + clamp(wrapAngle(this.ly - a.yaw) * k, -m, m)), ap = clamp(a.ap + clamp((this.lp - a.ap) * k, -m, m), -1.4, 1.4); i.yaw = i.ay = yaw; i.pitch = i.ap = ap;
+    if (a.mv.gr && !a.car && !a.kl && !a.mv.tn) this.kant(); const m = (this.lr || 4) * TICK, k = 0.36; const yaw = wrapAngle(a.yaw + clamp(wrapAngle(this.ly - a.yaw) * k, -m, m)), ap = clamp(a.ap + clamp((this.lp - a.ap) * k, -m, m), -1.4, 1.4); i.yaw = i.ay = yaw; i.pitch = i.ap = ap;
     if (!a.car && (this.wx || this.wz)) { const l = Math.hypot(this.wx, this.wz), x = this.wx / l, z = this.wz / l, fx = fwdX(yaw), fz = fwdZ(yaw), s = Math.min(1, l); i.mz = (x * fx + z * fz) * s; i.mx = (-x * fz + z * fx) * s; const st = a.mv.st; if (st < 0.06) this.tired = true; else if (st > 0.42) this.tired = false; if (this.wr && !this.tired && i.mz > 0.3) i.b |= B_SPRINT; }
     return i;
   }
+  /** Aldrig rakt ut över kanten på ett högt tak: gå längs den i stället, eller stanna. */
+  private kant(): void {
+    const { w, a } = this, m = a.mv; if (m.y - w.col.height(m.x, m.z) < 4.7) return; const v = Math.hypot(m.vx, m.vz), brant = (X: number, Z: number) => { const g = w.col.ground(X, Z, 0.1, m.y + 0.5, 0); return m.y - g.y > 4.7 || !!(g.s && g.s.f & F_BRANT); };
+    /* farten bär oss över kanten: bromsa */ if (v > 1.3 && brant(m.x + m.vx * 0.15, m.z + m.vz * 0.15) && !brant(m.x, m.z)) { this.wx = -m.vx / v; this.wz = -m.vz / v; this.wr = false; return; }
+    if (!this.wx && !this.wz) return; const l = Math.hypot(this.wx, this.wz), x = this.wx / l, z = this.wz / l, r = 0.62 + v * 0.09, fri = (c: number, n: number) => !stup(w, m.x + (x * c - z * n) * r, m.z + (z * c + x * n) * r, m.y, 4.7); if (fri(1, 0)) return; for (const [c, n] of [[0.64, 0.77], [0.64, -0.77], [0, 1], [0, -1]] as const) if (fri(c, n)) { this.wx = (x * c - z * n) * 0.8; this.wz = (z * c + x * n) * 0.8; this.wr = false; return; } this.wx = this.wz = 0; }
   /** Vill gå åt det hållet i världen. */
   go(dx: number, dz: number, run = false): void { this.wx = dx; this.wz = dz; this.wr = run; }
   look(yaw: number, pitch: number, rate = 7): void { this.ly = yaw; this.lp = pitch; this.lr = rate; }
@@ -136,7 +141,7 @@ export class Bot {
     while (w.t < end && a.st === OK) {
       if (a.car) { yield* this.alight(); continue; } if (a.mv.tn) { if (!(yield* upp(this, x, z, { stop: o.stop, tick: o.tick, run: o.run }))) return false; this.path = null; continue; } const d = dist2(a.mv.x, a.mv.z, x, z); if (d <= r && (o.y === undefined || Math.abs(a.mv.y - o.y) < 1.7)) return true; if (o.stop?.()) return false;
       if (!this.path) {
-        if (uppe(this)) { if (!(yield* ner(this, { stop: o.stop, tick: o.tick, bryt: o.breach }))) { if (++fails > 2) return false; yield; } continue; }
+        if (uppe(this)) { if (!(yield* ner(this, { stop: o.stop, tick: o.tick, bryt: o.breach, run: o.run, mot: [x, z] }))) { if (++fails > 2) return false; yield; } continue; }
         if (!this.mayPath()) { o.tick?.(); yield; continue; } const far = d > 75, [tx, tz] = far ? this.leg(x, z) : [x, z]; const p = w.grid.path(a.mv.x, a.mv.z, tx, tz, far ? 6000 : 9000, 2, a.team === COP, !!o.breach);
         if (!p?.length || !w.grid.full) { if (++fails > 3) return this.dist(x, z) <= r + 0.6; if (!p?.length) { const an = this.rnd(0, 6.28), e = w.t + 0.5; while (w.t < e) { this.go(Math.cos(an), Math.sin(an)); o.tick?.(); yield; } continue; } } this.path = p; this.pi = 0;
       }
