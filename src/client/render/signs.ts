@@ -12,10 +12,8 @@ export class SignAtlas {
   cv: HTMLCanvasElement;
   cx: CanvasRenderingContext2D;
   tex: THREE.CanvasTexture;
-  /** Horisontlinjen över det som redan är packat: varje ny bild läggs där den hamnar lägst. */
-  private sky: { x: number; y: number; w: number }[] = [{ x: 0, y: 0, w: 4096 }];
-  /** Hål som blev över under stora bilder. Småskyltarna får plats där. */
-  private hal: { x: number; y: number; w: number; h: number }[] = [];
+  /** Alla lediga rutor, så stora de kan bli (de får gå omlott). Varje ny bild läggs i den minsta som räcker. */
+  private fria: { x: number; y: number; w: number; h: number }[] = [{ x: 0, y: 0, w: 4096, h: 4096 }];
   private cache = new Map<string, AtlasRect>();
 
   constructor() {
@@ -24,23 +22,28 @@ export class SignAtlas {
     this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.NoColorSpace; this.tex.anisotropy = 8; this.tex.generateMipmaps = true; this.tex.minFilter = THREE.LinearMipmapLinearFilter;
   }
 
-  alloc(w: number, h: number): { x: number; y: number } {
-    w = Math.ceil(w) + 8; h = Math.ceil(h) + 8; const K = this.sky, H = this.hal, rest = (x: number, y: number, w: number, h: number) => { if (w > 23 && h > 19) H.push({ x, y, w, h }); }; let bi = -1, by = 1e9, hi = -1;
-    for (let i = 0; i < H.length; i++) { const q = H[i]!; if (q.w >= w && q.h >= h && (hi < 0 || q.w * q.h < H[hi]!.w * H[hi]!.h)) hi = i; }
-    if (hi >= 0) { const q = H.splice(hi, 1)[0]!; if (q.w - w > q.h - h) { rest(q.x + w, q.y, q.w - w, q.h); rest(q.x, q.y + h, w, q.h - h); } else { rest(q.x, q.y + h, q.w, q.h - h); rest(q.x + w, q.y, q.w - w, h); } return { x: q.x + 4, y: q.y + 4 }; }
-    for (let i = 0; i < K.length && K[i]!.x + w <= this.size; i++) { let y = 0; for (let j = i, left = w; left > 0; j++) { y = Math.max(y, K[j]!.y); left -= K[j]!.w; } if (y < by) { by = y; bi = i; } }
-    if (bi < 0 || by + h > this.size) { console.warn('skyltatlas full'); return { x: 4, y: 4 }; }
-    for (let j = bi, left = w; left > 0; j++) { const q = K[j]!; rest(q.x, q.y, Math.min(left, q.w), by - q.y); left -= q.w; }
-    const x = K[bi]!.x; K.splice(bi, 0, { x, y: by + h, w }); for (let j = bi + 1, cut = w; cut > 0; ) { const q = K[j]!; if (q.w <= cut) { cut -= q.w; K.splice(j, 1); } else { q.x += cut; q.w -= cut; cut = 0; } }
-    return { x: x + 4, y: by + 4 };
+  /** Letar upp en ledig ruta med 4 bildpunkters kant runt om. Null när det är fullt. */
+  alloc(w: number, h: number): { x: number; y: number } | null {
+    w = Math.ceil(w) + 8; h = Math.ceil(h) + 8; type Ruta = { x: number; y: number; w: number; h: number }; let bi: Ruta | null = null, ba = 1e12, bk = 0;
+    for (const f of this.fria) { if (f.w < w || f.h < h) continue; const a = f.w * f.h, k = Math.min(f.w - w, f.h - h); if (a < ba || (a === ba && k < bk)) { ba = a; bk = k; bi = f; } }
+    if (!bi) return null;
+    const { x, y } = bi, kvar: Ruta[] = [], ny: Ruta[] = [], inuti = (a: Ruta, b: Ruta) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+    for (const f of this.fria) {
+      if (x >= f.x + f.w || x + w <= f.x || y >= f.y + f.h || y + h <= f.y) { kvar.push(f); continue; }
+      if (x > f.x) ny.push({ x: f.x, y: f.y, w: x - f.x, h: f.h }); if (x + w < f.x + f.w) ny.push({ x: x + w, y: f.y, w: f.x + f.w - x - w, h: f.h });
+      if (y > f.y) ny.push({ x: f.x, y: f.y, w: f.w, h: y - f.y }); if (y + h < f.y + f.h) ny.push({ x: f.x, y: y + h, w: f.w, h: f.y + f.h - y - h });
+    }
+    ny.forEach((u, i) => { if (u.w < 24 || u.h < 20 || kvar.some((k) => inuti(u, k)) || ny.some((k, j) => j > i && inuti(u, k))) return; kvar.push(u); });
+    this.fria = kvar; return { x: x + 4, y: y + 4 };
   }
 
   /** Reserverar en yta och ritar i den med lokala koordinater 0..w, 0..h. */
   draw(key: string, w: number, h: number, f: (c: CanvasRenderingContext2D, w: number, h: number) => void): AtlasRect {
     const hit = this.cache.get(key); if (hit) return hit;
-    const p = this.alloc(w, h), c = this.cx;
-    c.save(); c.translate(p.x, p.y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); f(c, w, h); c.restore();
-    const S = this.size, r = { u0: p.x / S, v0: 1 - (p.y + h) / S, u1: (p.x + w) / S, v1: 1 - p.y / S };
+    /* får bilden inte plats ritas den mindre: hellre lite suddig än ovanpå en annan skylt */
+    let k = 1, p = this.alloc(w, h); while (!p && k > 0.2) { k *= 0.75; p = this.alloc(w * k, h * k); } if (k < 1) console.warn('skyltatlas full', key, k.toFixed(2)); p ??= { x: 4, y: 4 };
+    const c = this.cx, W = w * k, H = h * k; c.save(); c.translate(p.x, p.y); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.scale(k, k); f(c, w, h); c.restore();
+    const S = this.size, r = { u0: p.x / S, v0: 1 - (p.y + H) / S, u1: (p.x + W) / S, v1: 1 - p.y / S };
     this.cache.set(key, r); this.tex.needsUpdate = true;
     return r;
   }
