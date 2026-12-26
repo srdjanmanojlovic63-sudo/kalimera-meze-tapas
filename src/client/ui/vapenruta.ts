@@ -1,11 +1,11 @@
 /** Vapenrutan i ryggsäcken: stor bild av vapnet, en plats för varje del och siffror som visar vad delarna gör. */
-import { DELAR, delarna, harPlats, ihop, koda, passar, PLATSER, PLATSNAMN, vapen, yta, type DelDef, type Plats, type Vapen, type Verkan } from '../../shared/data/delar.ts';
+import { DELAR, delarna, harPlats, ihop, koda, medLack, passar, PLATSER, PLATSNAMN, slackt, vapen, yta, type DelDef, type Plats, type Vapen, type Verkan } from '../../shared/data/delar.ts';
 import { GUNS, itemName } from '../../shared/data/items.ts';
 import type { SlotRow } from '../../shared/net/proto.ts';
 import type { Game } from '../game/game.ts';
 import { fasten } from '../models/vapendelar.ts';
 import { cls, glyph, h, set, txt, vis } from './dom.ts';
-import { foto, fotoPunkt, setIcon } from './icons3d.ts';
+import { foto, fotoPunkt, minLack, setIcon } from './icons3d.ts';
 
 const tal = (v: number, n = 1): string => v.toFixed(n).replace('.', ',');
 /** Träffbilden i centimeter på 25 meters håll. */
@@ -63,8 +63,8 @@ export class VapenRuta {
   frame(prova: string): void {
     const s = this.g.s; let m: { A: number; i: number } | null = this.vald; const ok = (c: { A: number; i: number } | null): boolean => { const q = this.rad(c); return !!q && !!GUNS[q[0]] && q[0] !== 'taser'; }; if (!ok(m)) { this.vald = null; const h0 = { A: 0, i: this.g.p.sel }; const j = s.inv.findIndex((q) => !!q && !!GUNS[q[0]] && q[0] !== 'taser'); m = ok(h0) ? h0 : j >= 0 ? { A: 0, i: j } : null; } this.mal = m; vis(this.el, !!m); if (!m) { this.k = ''; return; }
     const q = this.rad(m) as Exclude<SlotRow, 0>, D: DelDef | undefined = DELAR[prova], L = delarna(q[3]), kan = !!D && passar(q[0], D.k) && !L.includes(D), id = [q[0], q[3] ?? '', q[2] ?? 0, m.A, m.i, m.i === this.g.p.sel, prova].join(); if (id === this.k) return; this.k = id;
-    const nu = vapen(q[0], q[3])!, bas = vapen(q[0])!, ny = kan ? vapen(q[0], koda([...L.filter((x) => x.p !== D!.p), D!], yta(q[3])))! : null; txt(this.namn, itemName(q[0])); txt(this.und, `${q[2] ?? 0} av ${nu.mag} skott`);
-    const nk = ihop(q[0], q[3]), W = 1000, Hp = Math.round((W * BH) / BB), u = foto(nk, W, Hp, false); if (u && this.bild.src !== u) this.bild.src = u; const F = fasten(q[0], q[3]);
+    const nu = vapen(q[0], q[3])!, bas = vapen(q[0])!, ny = kan ? vapen(q[0], koda([...L.filter((x) => x.p !== D!.p), D!], yta(q[3]), slackt(q[3])))! : null; txt(this.namn, itemName(q[0])); txt(this.und, `${q[2] ?? 0} av ${nu.mag} skott`);
+    const nk = medLack(ihop(q[0], q[3]), minLack()), W = 1000, Hp = Math.round((W * BH) / BB), u = foto(nk, W, Hp, false); if (u && this.bild.src !== u) this.bild.src = u; const F = fasten(q[0], q[3]);
     for (const p of this.pl) { const har = harPlats(q[0], p.p), d = L.find((x) => x.p === p.p); vis(p.el, har); p.lin.style.display = p.rng.style.display = har ? '' : 'none'; if (!har) continue; setIcon(p.ic, d ? d.k : ''); cls(p.el, 'full', !!d); cls(p.el, 'pass', kan && D!.p === p.p); const f = fotoPunkt(nk, W, Hp, F[p.p][0], F[p.p][1]), X = (B - BB) / 2 + f[0] * BB, Y = BY + f[1] * BH, ned = VAR[p.p][1] > 0, x0 = Math.max(p.x + 0.5, Math.min(p.x + RUTA - 0.5, X)), y0 = ned ? p.y : p.y + RUTA, y1 = ned ? Math.max(Y + 1, y0 - 1.5) : Math.min(Y - 1, y0 + 1.5); p.lin.setAttribute('d', `M${x0} ${y0}L${x0} ${y1}L${X} ${Y}`); p.rng.setAttribute('cx', String(X)); p.rng.setAttribute('cy', String(Y)); cls(p.lin as never, 'pass', kan && D!.p === p.p); cls(p.lin as never, 'full', !!d); cls(p.rng as never, 'full', !!d); cls(p.rng as never, 'pass', kan && D!.p === p.p); }
     RADER.forEach((r, i) => { const R = this.rader[i]!, a = ny ? nu : bas, b = ny ?? nu, va = r.v(a), vb = r.v(b), sa = stapel(i, va), sb = stapel(i, vb), lika = Math.abs(va - vb) < 1e-6, bra = (vb - va) * r.b > 0; R.a.style.width = Math.min(sa, sb) * 100 + '%'; R.d.style.left = Math.min(sa, sb) * 100 + '%'; R.d.style.width = Math.abs(sa - sb) * 100 + '%'; R.d.className = 'd ' + (bra ? 'upp' : 'ner'); R.m.style.left = sa * 100 + '%'; vis(R.m, !lika); set(R.v, ny && !lika ? h('small', '', r.s(va, a) + ' ') : null, r.s(vb, b)); R.v.className = 'num ' + (lika ? '' : bra ? 'good' : 'bad'); });
     txt(this.tomt, L.length ? 'Klicka på en del för att ta av den.' : 'Dra en del hit eller klicka på en tom plats.');

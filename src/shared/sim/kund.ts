@@ -115,7 +115,7 @@ export function stepKund(w: World, a: Actor, n: NpcState, dt: number, near: bool
 function handla(w: World, a: Actor, g: Gast, d: DepS): void {
   const K = w.kund, i = w.rng.pick(varor(d)), it = d.s![i]!, k = it.k, [lo, hi] = LUCKA_VAROR[k]!, n = Math.min(it.n, w.rng.int(lo, hi)), sum = luckPris(k, K.rykte) * n, u = d.ku!; it.n -= n; if (it.n <= 0) d.s![i] = null; addTo(d.s!, 'dirty', sum, undefined, undefined, [KASSA]);
   g.kop = { k, n }; a.inv[0] = mk(k, n); a.sel = 0; u.n++; u.sum += sum; K.n++; K.sum += sum; rykte(w, 0.02 * (1 - 0.5 * K.rykte)); w.mark('D', d.id); w.snd('cash', d.x, d.y + 0.4, d.z, 16);
-  w.sellRest += sum; if (w.sellRest >= 3000) { const p = Math.floor(w.sellRest / 3000); w.sellRest -= p * 3000; w.score(CRIME, p, 'Affärer i luckan'); } const e = w.actors.get(d.own); if (e?.kind === 'pl') e.stats.earn += sum;
+  w.sellRest += sum; if (w.sellRest >= 3000) { const p = Math.floor(w.sellRest / 3000); w.sellRest -= p * 3000; w.score(CRIME, p, 'Affärer i luckan'); } const e = w.actors.get(d.own); if (e?.kind === 'pl') { e.stats.earn += sum; w.stat(e, 'kund'); if (k === 'moon') w.stat(e, 'sprit', sum); }
   const b = basVid(w, d); if (!b) return; addEv(w, b, 1, 'kunder');
   for (const p of w.players(COP)) if (p.st === OK && sagKopet(w, p, a)) { addEv(w, b, 5, 'kunder'); w.toast(p, 'Du såg en kund handla i luckan. (+5 bevis)', 'cop'); }
   if (--K.ring <= 0) { K.ring = w.rng.int(5, 8); addEv(w, b, 3, 'tips'); const v = w.rng.next() * 6.283, r = 12 + w.rng.next() * 26; w.team(COP, `Boende undrar vart alla är på väg i ${w.place(b.x, b.z)}. Folk kommer därifrån med påsar.`, 'cop', 'Sambandscentralen'); w.emit({ e: 'ping', tm: COP, x: d.x + Math.sin(v) * r, y: d.y, z: d.z + Math.cos(v) * r, k: 'tip', r: 48 }); }
@@ -127,7 +127,7 @@ function sagKopet(w: World, p: Actor, a: Actor): boolean { const q = p.dr ? w.dr
 const pekar = (w: World, d: DepS, r: number, fel: number): void => { const v = w.rng.next() * 6.283; w.emit({ e: 'ping', tm: COP, x: d.x + Math.sin(v) * fel, y: d.y, z: d.z + Math.cos(v) * fel, k: 'tip', r }); };
 /** Kroppsvisitation. Den som har handlat har varorna på sig och pekar ut huset. */
 export function visitera(w: World, a: Actor, b: Actor): void {
-  const g = gast(b), d = g && w.deps.get(g.d), bas = d && basVid(w, d); if (!g || g.klar) return; g.klar = true;
+  const g = gast(b), d = g && w.deps.get(g.d), bas = d && basVid(w, d); if (!g || g.klar) return; g.klar = true; w.stat(a, 'vis');
   if (g.kop) {
     const { k, n } = g.kop, e = bas ? 9 : 0; g.kop = null; take(b.inv, k, n); b.sel = -1; w.giveOrDrop(a, 'evid', 1); w.snd('seize', a.mv.x, a.mv.y + 1, a.mv.z, 16); rykte(w, -0.05); if (bas) addEv(w, bas, e, 'kunder'); if (d) pekar(w, d, 10, 0);
     w.toast(a, `${b.name} hade ${n} × ${itemName(k).toLowerCase()} på sig${d ? ` och pekar ut en lucka i ${w.place(d.x, d.z)}. (+${e} bevis)` : '.'}`, 'cop'); w.saga('luckvisit', 40, CRIME, 'Polisen har stoppat en av era kunder', 'bad');

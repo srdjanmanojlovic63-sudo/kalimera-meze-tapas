@@ -15,7 +15,7 @@ import { clock, cls, css, dist, fmt, glyph, h, key, kr, mmss, set, txt, vis } fr
 import { DronVy } from './dronvy.ts';
 import { Guide } from './guide.ts';
 import { Kurs } from './kurs.ts';
-import { bildK, icon, setIcon } from './icons3d.ts';
+import { bildK, icon, minLack, setIcon } from './icons3d.ts';
 import { drawMap, marks, type Mark, type Ping } from './mapview.ts';
 
 interface Timed { el: HTMLElement; t: number; k?: string }
@@ -73,7 +73,7 @@ export class Hud {
     this.hpLag += (me.hp - this.hpLag) * Math.min(1, dt * 3); css(E.hp!, 'transform', `scaleX(${clamp(me.hp / 100, 0, 1).toFixed(3)})`); css(E.hpl!, 'transform', `scaleX(${clamp(this.hpLag / 100, 0, 1).toFixed(3)})`); cls(E.hpb!, 'low', me.hp < 35); txt(E.hpn!, Math.ceil(me.hp)); vis(E.arw!, me.arm > 0); css(E.ar!, 'transform', `scaleX(${clamp(me.arm / 100, 0, 1).toFixed(3)})`); css(E.stam!, 'transform', `scaleX(${clamp(p.mv.st, 0, 1).toFixed(2)})`);
     if (s.team === 1) { this.stars.forEach((q, i) => cls(q, 'on', i < me.w)); cls(E.want!, 'fade', me.w > 0 && me.wt < 25); vis(E.want!, me.w > 0); txt(E.wt!, me.w ? mmss(me.wt) : ''); } this.status(me);
     // Bälte
-    for (let i = 0; i < 6; i++) { const q = s.inv[i] || null, b = this.belt[i]!; setIcon(b.ic, bildK(q)); const gun = q ? GUNS[q[0]] : null; txt(b.n, !q ? '' : gun ? (i === p.sel ? p.mag() : (q[2] ?? 0)) : q[1] > 1 ? fmt(q[1]) : ''); cls(b.el, 'on', i === p.sel); } vis(E.belt!, !(me.car && me.seat === 0) && me.st === 0 && !this.menu); const k = p.slot()?.[0] ?? ''; if (k !== this.heldK) { this.heldK = k; this.heldT = 1.8; txt(E.held!, k ? itemName(k) : ''); } this.heldT -= dt; css(E.held!, 'opacity', this.heldT > 0 && !g.build.mode && me.st === 0 && !me.car && !this.menu ? '1' : '0');
+    minLack(s.infos.get(s.id)?.look.lack ?? 0); for (let i = 0; i < 6; i++) { const q = s.inv[i] || null, b = this.belt[i]!; setIcon(b.ic, bildK(q, true)); const gun = q ? GUNS[q[0]] : null; txt(b.n, !q ? '' : gun ? (i === p.sel ? p.mag() : (q[2] ?? 0)) : q[1] > 1 ? fmt(q[1]) : ''); cls(b.el, 'on', i === p.sel); } vis(E.belt!, !(me.car && me.seat === 0) && me.st === 0 && !this.menu); const k = p.slot()?.[0] ?? ''; if (k !== this.heldK) { this.heldK = k; this.heldT = 1.8; txt(E.held!, k ? itemName(k) : ''); } this.heldT -= dt; css(E.held!, 'opacity', this.heldT > 0 && !g.build.mode && me.st === 0 && !me.car && !this.menu ? '1' : '0');
     // Vapen eller bil
     const gun = p.v, car = me.car ? s.cars.get(me.car) : null; vis(E.car!, !!car && me.st === 0); vis(E.ammo!, !car && me.st === 0 && !this.menu && (!!gun || !!TIPS[k])); cls(E.ammo!, 'tips', !gun); if (gun) { const mag = p.mag(); txt(E.am!, p.rel > 0 ? '··' : mag); txt(E.ar2!, '/' + p.count(gun.ammo)); txt(E.aw!, itemName(k)); this.ljusTips(gun); cls(E.ammo!, 'low', mag <= gun.mag * 0.25); } else if (TIPS[k]) { this.ljusK = '-'; const can = k === 'can', dr = k === 'drone'; txt(E.am!, can ? Math.round(p.slot()?.[2] ?? 0) : dr ? Math.round(p.slot()?.[2] ?? 100) : ''); txt(E.ar2!, can ? '% vatten' : dr ? '% batteri' : ''); txt(E.aw!, itemName(k)); txt(E.atip!, TIPS[k]); cls(E.ammo!, 'low', false); } if (car?.info) this.carHud(car.info, me);
     // Sikte

@@ -65,7 +65,7 @@ export function taDron(w: World, a: Actor, id: number): void { const d = w.dron.
 export function hurtDron(w: World, d: Dron, dmg: number, by: Actor | null, how: string): void {
   if (d.st === 4 || dmg <= 0 || (by && by.team === d.team && by.id !== d.own)) return; d.hp -= dmg; w.fx('sparks', d.x, d.y, d.z, 70); if (by) w.emit({ e: 'hit', to: by.id, d: Math.round(dmg), k: d.hp <= 0 }); if (d.hp > 0) return;
   const a = w.actors.get(d.own); if (a?.dr === d.id) a.dr = 0; d.st = 4; d.t = 0; d.lamp = d.varm = false; d.fynd = []; w.snd('dron_dod', d.x, d.y, d.z, 90); if (a) { w.mark('A', a.id); w.toast(a, by ? 'Drönaren blev nedskjuten!' : 'Drönaren kraschade!', 'bad'); }
-  if (by && by.team !== d.team) { w.emit({ e: 'feed', a: by.name, at: by.team, b: d.team === COP ? 'Polisens drönare' : 'De kriminellas drönare', bt: d.team, how, k: 'down' }); if (by.team === CRIME || by.team === COP) w.score(by.team, 2, 'Sköt ner en drönare'); }
+  if (by && by.team !== d.team) { w.emit({ e: 'feed', a: by.name, at: by.team, b: d.team === COP ? 'Polisens drönare' : 'De kriminellas drönare', bt: d.team, how, k: 'down' }); if (by.team === CRIME || by.team === COP) { w.score(by.team, 2, 'Sköt ner en drönare'); w.stat(by, 'dronare'); } }
 }
 /** Vraket: elektronik och lite metall till den som hinner först. */
 function vrak(w: World, d: Dron): void { w.dron.delete(d.id); if (d.y < WATER_Y + 0.6) { w.snd('splash', d.x, WATER_Y, d.z, 40); w.fx('water', d.x, WATER_Y, d.z, 60); return; } w.fx('sparks', d.x, d.y + 0.1, d.z, 90); w.fx('smokebig', d.x, d.y + 0.2, d.z, 120); w.snd('crash', d.x, d.y, d.z, 55, 0.5); w.dropBag([mk('tech', 3), mk('metal', 12)], d.x, d.y, d.z, CIV); }
@@ -105,7 +105,7 @@ function spana(w: World, d: Dron): void {
       if (!inBase(b, q)) continue; if (d.varm && HEAT.has(q.k) && varmt(q)) { if (ser(w, d, q.x, q.y + 0.4, q.z, kyld(w, q) ? DRON_KYLD : DRON_VARM, true)) { varm++; if (d.fynd.length < 24) d.fynd.push([q.id, 1]); } continue; }
       if (!synlig(q)) continue; const y = q.y + (q.k === 'growlamp' ? -0.15 : q.k === 'vapen' ? 0 : 0.6); if (ser(w, d, q.x, y, q.z, dag || (q.k === 'growlamp' && q.p > 0) ? DRON_SYN : d.lamp ? DRON_LAMP : 0, false, q.id)) { syn++; if (d.fynd.length < 24) d.fynd.push([q.id, 0]); }
     }
-    if (!syn && !varm) continue; /* en dryg halv minut i luften för allt kameran kan ge: tid nog att gå ut och skjuta ner den */ addEv(w, b, syn ? 0.26 : 0.2, 'drönare'); d.ev = Math.max(d.ev, Math.round(b.ev)); d.full = (b.src['drönare'] ?? 0) >= 39.9;
+    if (!syn && !varm) continue; /* en dryg halv minut i luften för allt kameran kan ge: tid nog att gå ut och skjuta ner den */ w.matt(w.actors.get(d.own), 'drbevis', addEv(w, b, syn ? 0.26 : 0.2, 'drönare')); d.ev = Math.max(d.ev, Math.round(b.ev)); d.full = (b.src['drönare'] ?? 0) >= 39.9;
   }
   for (const p of w.players(d.team === COP ? CRIME : COP)) {
     if ((p.st !== OK && p.st !== DOWN) || p.mv.tn || (d.team === COP && !misstankt(w, p))) continue; const y = p.car ? p.mv.y + 1.1 : p.mv.y + 1.3 - 0.5 * p.mv.cr, l = ser(w, d, p.mv.x, y, p.mv.z, dag ? 90 : d.varm ? 70 : d.lamp ? 36 : p.lamp || p.car ? 60 : 12, false, p.car); if (!l || (w.smalter(p) && p.seenT > 2 && l > 9)) continue;

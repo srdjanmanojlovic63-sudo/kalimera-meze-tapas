@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { BERG_GLSL, JORD_GLSL, G, GLSL_COMMON, GLSL_LIGHT, GLSL_VERT_PARS, type Uniforms } from './glsl.ts';
 import { L } from './geo.ts';
+import { LACK_GLSL, LACK_LAGER } from './lack.ts';
 import { MARK_GLSL } from './mark.ts';
 
 const uni = (extra: Uniforms = {}): Uniforms => ({ ...(G as Uniforms), ...extra });
@@ -42,6 +43,7 @@ varying vec3 vP; varying vec3 vN; varying vec2 vUv; varying vec4 vC; flat varyin
 ${BERG_GLSL}
 ${JORD_GLSL}
 ${MARK_GLSL}
+${LACK_GLSL}
 /* Eld på ett stående ark: q.x 0–1 tvärs, q.y 0 vid veden och 1 överst. Fyra tydliga färgband som slickar uppåt. a = 0 utanför lågan */
 vec4 eld(vec2 q,float fas){
   float t=uTime+fas*7.3, k=abs(q.x*2.-1.), y=q.y, sv=(texture(uNoise,vec2(fas*3.7,y*.21-t*.19)).g-.5)*.55*y, x=q.x+sv;
@@ -56,10 +58,12 @@ void main(){
   float ro=vM.z/255.; bool paint=(fl&64)!=0;
   if((fl&128)!=0){ int k=int(vM.z/8.+.5); em*=k==0?uCarA.x:k==1?uCarA.y:k==2?uCarA.z:k==3?uCarA.w:k==4?uCarB.x:k==5?uCarB.y:uCarB.w; ro=.25; }
   if(lay==${L.hud}){ vec4 e=eld(vUv,ro); if(e.a<.5) discard; gl_FragColor=vec4(fogged(e.rgb*em*.25,vP,cameraPosition),1.); return; } // rörlig eld
+  bool lak=lay==${LACK_LAGER}; vec3 lA=vec3(0.), lM=vec3(0.), lE=vec3(0.); float lH=0., lw=max(length(dFdx(vUv)),length(dFdy(vUv)));
   bool mdl=lay>=64; float metal=(fl&16)!=0?1.:0.; vec2 uv=vUv; vec4 ta,tn;
   if(mdl){ // färdig modell: egen bild i stället för världens lager
     vec3 q=vec3(vUv,float(lay-64)); ta=texture(uMdl,q); vec4 mr=texture(uMdn,q); em*=ta.a; ta=vec4(toLin(ta.rgb)*.8,1.); tn=vec4(mr.x,1.-mr.y,mr.z*.8,1.); metal=mr.w;
   } else if(lay==${L.mark}){ uv=vP.xz; mark(vP,normalize(vN),int(vM.z/25.5+.5),dFdx(vP),dFdy(vP),ta,tn); ro=1.; } // stadens mark
+  else if(lak){ lack(int(vM.z/10.+.5),vUv,lw,lA,lM,lE,lH); ta=vec4(1.); tn=vec4(.5,.5,.8,1.); ro=lM.x; metal=lM.y; } // lackerat vapen
   else { uv*=uTile[lay]; ta=texture(uAlb,vec3(uv,float(lay))); tn=texture(uNrm,vec3(uv,float(lay))); }
   if((lay==28||lay==39)&&ta.a<.45) discard;
   #ifdef CUTOUT
@@ -86,6 +90,7 @@ void main(){
     vec3 p2=cross(dP2,Ng), p1=cross(Ng,dP1); vec3 T=p2*d1.x+p1*d2.x, B=p2*d1.y+p1*d2.y; float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));
     N=normalize(T*im*nt.x*ndet+B*im*nt.y*ndet+Ng*max(.35,sqrt(max(1.-dot(nt,nt),0.))));
   }
+  { float hx=dFdx(lH), hy=dFdy(lH); if(lak){ vec3 r1=cross(dP2,Ng), r2=cross(Ng,dP1); float dt=dot(dP1,r1); N=normalize(abs(dt)*Ng-sign(dt)*.0011*ndet*(hx*r1+hy*r2)); } } // mönstrets relief
   if(pud>.01){ float t=uTime*1.; vec2 rp=vec2(0.);
     float rg=max(uRain,pol*pol); if(rg>.05&&dist<38.){ for(int i=0;i<2;i++){ vec2 c=vP.xz*(1.6+float(i)*.9)+float(i)*3.7; vec2 id=floor(c); float h=hash12(id); float tt=fract(t*1.1+h); vec2 q=fract(c)-.5-(vec2(hash12(id+3.),hash12(id+7.))-.5)*.5; float r=length(q); float wv=sin((r-tt*.5)*46.)*smoothstep(.09,.0,abs(r-tt*.5))*(1.-tt); rp+=q/max(r,.01)*wv; } }
     N=normalize(mix(N,vec3(rp.x*.18*rg,1.,rp.y*.18*rg),pud*.9)); }
@@ -94,7 +99,7 @@ void main(){
     if(Ng.y>.6){ vec2 q=vP.xz, w=(texture(uNoise,q*.31+vec2(t*.031,-t*.022)).rg-.5)+(texture(uNoise,q*.83+vec2(-t*.07,t*.055)).gb-.5)*.6; N=normalize(vec3(w.x*.34,1.,w.y*.34)); // yta: krusningar och ljusnät
       float d=texture(uNoise,q*.42+vec2(t*.026,t*.017)+w*.05).r-texture(uNoise,q*.37-vec2(t*.021,-t*.029)).g; foam=smoothstep(.06,.0,abs(d))*.55*smoothstep(.12,.55,vC.g)*(1.-smoothstep(18.,60.,dist)); }
     else { float k=texture(uNoise,vec2(vUv.x*1.3+floor(vP.x*3.)*.13+floor(vP.z*3.)*.29,vUv.y*.42-t*.85)).r; if(k<.44) discard; foam=smoothstep(.5,.72,k); } } // stråle: bryts upp och rinner
-  vec3 a=toLin(vC.rgb*uTint.rgb*(paint?uPaint:vec3(1.)))*ta.rgb*1.25; if(water) a=mix(a,vec3(.62,.84,.88),foam*.7); if(uCarB.z>0.){ float sn=texture(uNoise,vP.xz*.9+vP.y*.7).r; float bk=sat(uCarB.z*1.6-.5+sn*.5); a=mix(a,vec3(.018,.016,.015),bk); if(paint&&bk>.5) ro=.9; }
+  vec3 a=toLin(vC.rgb*uTint.rgb*(paint?uPaint:vec3(1.)))*ta.rgb*1.25; if(lak) a=lA*toLin(vC.rgb*uTint.rgb); if(water) a=mix(a,vec3(.62,.84,.88),foam*.7); if(uCarB.z>0.){ float sn=texture(uNoise,vP.xz*.9+vP.y*.7).r; float bk=sat(uCarB.z*1.6-.5+sn*.5); a=mix(a,vec3(.018,.016,.015),bk); if(paint&&bk>.5) ro=.9; }
   float mv=texture(uNoise,vP.xz*.017+vP.y*vec2(.021,.013)).r, mv2=texture(uNoise,vP.xz*.0047+.21).g;
   if(lay==40){ /* sten: samma berg som i marken. Råhetskanalen är mängden mossa */ float bh; vec3 bn,ba; if(ro>.99) jord(vP,Ng,dP1,dP2,ba,bn,bh); /* packad jord */ else berg(vP,Ng,dP1,dP2,ro-.5,ba,bn,bh); a=toLin(vC.rgb)*ba*1.25; N=normalize(mix(Ng,bn,ndet)); tn=vec4(.5,.5,.8,clamp(.45+.7*bh,0.,1.)); ro=1.; }
   else a*=.80+.28*mv+.14*mv2;
@@ -105,7 +110,7 @@ void main(){
   Surf s; s.a=a; s.n=N; s.ng=Ng; s.r=rr; s.m=metal; s.ao=ao; s.sss=lay==39?.45:0.; s.rim=.35; s.spec=1.; if(paint&&uCarB.z<.4){ s.spec=1.5; s.rim=.6; }
   if(lay==${L.fabric}&&(fl&4)!=0){ gTyg=1.; s.sss=.2; if(dot(Ng,uSunDir)<0.){ s.ng=-Ng; s.n=-N; s.a*=.55+.3*s.a; } } // lakan och flaggor: solen lyser igenom från baksidan
   float g=(fl&1)!=0?uNight:1.; if((fl&2)!=0){ float k=floor(uTime*9.+vP.x*3.1+vP.z*1.7); g*=.72+.28*step(.22,hash12(vec2(k,3.)))*(.9+.1*sin(uTime*60.)); }
-  s.e=(mdl?a*1.6:toLin(vC.rgb))*em*g;
+  s.e=lak?lE:(mdl?a*1.6:toLin(vC.rgb))*em*g;
   if(em>.05&&!water){ s.a*=.35; if((fl&1)!=0&&ro<.12) s.a=mix(vec3(.012,.02,.027),s.a,uNight); } // glasrutor: mörka på dagen, tända på natten
   float skyv; vec3 c=shade(s,vP,V,skyv);
   if(ground&&uReflOn>.5&&uPass<.5&&up>.5&&vP.y<.6&&vP.y>-.4){

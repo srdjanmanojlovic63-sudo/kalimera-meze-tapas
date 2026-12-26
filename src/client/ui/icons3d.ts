@@ -2,22 +2,24 @@
 import * as THREE from 'three';
 import { DEPLOY, PIECE_ORDER, type PieceKind } from '../../shared/data/build.ts';
 import { ITEMS } from '../../shared/data/items.ts';
-import { ihop } from '../../shared/data/delar.ts';
+import { ihop, medLack } from '../../shared/data/delar.ts';
 import type { SlotRow } from '../../shared/net/proto.ts';
 import { pieceGeo } from '../models/build.ts';
 import { depGeo } from '../models/deps.ts';
 import { hasModel, holdOf, itemMesh } from '../models/items.ts';
 import { G } from '../render/glsl.ts';
+import { LACK_GLSL, LACK_LAGER } from '../render/lack.ts';
 import { h } from './dom.ts';
 
 const CELL = 144, COLS = 12; let url = ''; /** ritaren som ikonerna fotas med; vapen med delar fotas först när de behövs */ let ritare: THREE.WebGLRenderer | null = null; const egna = new Map<string, string>(); let rows = 1; const at = new Map<string, number>();
 /** Vinkel (vridning, höjd) och egen skala för sådant som inte ska visas rakt från sidan. */
 const VIEW: Record<string, [number, number, number?, number?]> = { knife: [-1.57, 0.06, 1, 0.7], axe: [-1.57, 0.05, 1, 0.5], pick: [-1.57, 0.05, 1, 0.5], hammer: [-1.57, 0.05, 1, 0.5], rortang: [-1.57, 0.05, 1, 0.5], bat: [-1.57, 0.05, 1, 0.6], baton: [-1.57, 0.05, 1, 0.6], plan: [0.5, 0.9], drone: [2.5, 0.62], kontroll: [3.4, 0.7], cuffs: [0.3, 0.7], vest1: [0.35, 0.12], vest2: [0.35, 0.12], mask: [0.45, 0.1], poster: [3.14, 0], door1: [0.4, 0.1], door2: [0.4, 0.1], door3: [0.4, 0.1], neon: [0, 0], rug: [0.6, 0.9], tunnel: [2.6, 0.5], spikes: [0.7, 0.6], plank: [0.5, 0.16], mur: [0.5, 0.2], grind1: [0.42, 0.12], grind2: [0.42, 0.12], lonn: [0.5, 0.14], shelf: [0.5, 0.14], flood: [0.45, 0.14], stash: [0.6, 0.7], bedroll: [0.9, 0.5], 'p:lucka': [2.5, 0.42], 'p:racke': [0.5, 0.2], 'p:roof': [2.6, 0.42], 'p:rooftri': [2.6, 0.42], lucka1: [2.6, 0.75], lucka2: [2.6, 0.75], panorama: [0.42, 0.1], sensor: [0.5, 0.16], panik: [0.42, 0.14], kamin: [0.5, 0.24], vapen: [0.36, 0.1], rorpump: [0.45, 0.24], skord: [0.55, -0.16], lastare: [0.6, 0.14], dorrm: [0.5, 0.12], saljlucka: [0.42, 0.14] };
-const mat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uAlb: G.uAlb, uMdl: G.uMdl, uMdn: G.uMdn, uTile: G.uTile, uDy: { value: 0 } } as Record<string, THREE.IUniform>, vertexShader: 'attribute vec4 aCol; attribute vec4 aMat; varying vec3 vN,vP; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vUv=uv; vC=aCol; vM=aMat; gl_Position=projectionMatrix*viewMatrix*w; }',
-  fragmentShader: `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uAlb,uMdl,uMdn; uniform float uTile[40]; varying vec3 vN,vP; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM; vec3 toLin(vec3 c){ return c*c*(c*.305306+.682171)+c*.012523; }
-  void main(){ int lay=int(vM.x+.5), fl=int(vM.w+.5); bool mdl=lay>=64; vec4 t,mr=vec4(.5,.5,1.,0.); float gl=1.; if(mdl){ vec3 q=vec3(vUv,float(lay-64)); t=texture(uMdl,q); gl=t.a; t=vec4(toLin(t.rgb)*.8,1.); mr=texture(uMdn,q); } else t=texture(uAlb,vec3(vUv*uTile[lay],float(lay))); if((lay==28||lay==29||lay==39)&&t.a<.45) discard; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 a=toLin(vC.rgb)*t.rgb*1.25; float em=vM.y/255.; em=em*em*10.; em*=gl; float ro=vM.z/255.*mr.z; vec3 V=vec3(0.,0.,1.);
+const mat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uAlb: G.uAlb, uMdl: G.uMdl, uMdn: G.uMdn, uTile: G.uTile, uNoise: G.uNoise, uTime: { value: 6.5 }, uDy: { value: 0 } } as Record<string, THREE.IUniform>, vertexShader: 'attribute vec4 aCol; attribute vec4 aMat; varying vec3 vN,vP; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vUv=uv; vC=aCol; vM=aMat; gl_Position=projectionMatrix*viewMatrix*w; }',
+  fragmentShader: `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uAlb,uMdl,uMdn; uniform float uTile[40]; varying vec3 vN,vP; varying vec2 vUv; varying vec4 vC; flat varying vec4 vM; vec3 toLin(vec3 c){ return c*c*(c*.305306+.682171)+c*.012523; } uniform sampler2D uNoise; uniform float uTime; float sat(float x){ return clamp(x,0.,1.); } float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+  ${LACK_GLSL}
+  void main(){ int lay=int(vM.x+.5), fl=int(vM.w+.5); bool mdl=lay>=64; vec4 t,mr=vec4(.5,.5,1.,0.); float gl=1.; if(mdl){ vec3 q=vec3(vUv,float(lay-64)); t=texture(uMdl,q); gl=t.a; t=vec4(toLin(t.rgb)*.8,1.); mr=texture(uMdn,q); } else if(lay==${LACK_LAGER}) t=vec4(1.); else t=texture(uAlb,vec3(vUv*uTile[lay],float(lay))); if((lay==28||lay==29||lay==39)&&t.a<.45) discard; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 a=toLin(vC.rgb)*t.rgb*1.25; float em=vM.y/255.; em=em*em*10.; em*=gl; float ro=vM.z/255.*mr.z; bool blank=(fl&16)!=0; vec3 lE=vec3(0.); if(lay==${LACK_LAGER}){ vec3 lA,lM; float lH; lack(int(vM.z/10.+.5),vUv,max(length(dFdx(vUv)),length(dFdy(vUv)))*.6,lA,lM,lE,lH); a=lA; ro=lM.x; blank=lM.y>.5; } vec3 V=vec3(0.,0.,1.);
     float k=dot(N,normalize(vec3(-.45,.75,.62))); float sh=smoothstep(-.12,.5,k)*.72+smoothstep(.5,.95,k)*.28; float fill=dot(N,normalize(vec3(.8,.1,.5)))*.5+.5; vec3 c=a*(vec3(2.5,2.36,2.12)*sh+vec3(.42,.62,.86)*(.45+.55*fill)*(.55+.45*vC.a));
-    float rim=pow(1.-max(dot(N,V),0.),3.); c+=vec3(.75,.95,1.15)*rim*(.12+.5*max(N.y*.6+.4,0.))*.55; vec3 H=normalize(normalize(vec3(-.45,.75,.62))+V); float s=pow(max(dot(N,H),0.),mix(90.,8.,ro))*(1.-ro)*1.6; c+=mix(vec3(1.),a*3.,((fl&16)!=0||(mdl&&mr.w>.6))?.7:0.)*s; if((fl&16)!=0) c+=a*.5; if(em>.05&&(fl&128)==0) c=mix(c,(mdl?a*2.:toLin(vC.rgb))*min(em,2.2)+.05,.85);
+    float rim=pow(1.-max(dot(N,V),0.),3.); c+=vec3(.75,.95,1.15)*rim*(.12+.5*max(N.y*.6+.4,0.))*.55; vec3 H=normalize(normalize(vec3(-.45,.75,.62))+V); float s=pow(max(dot(N,H),0.),mix(90.,8.,ro))*(1.-ro)*1.6; c+=mix(vec3(1.),a*3.,(blank||(mdl&&mr.w>.6))?.7:0.)*s; if(blank) c+=a*.5; c+=lE*.8; if(em>.05&&(fl&128)==0) c=mix(c,(mdl?a*2.:toLin(vC.rgb))*min(em,2.2)+.05,.85);
     float mx=max(max(c.r,c.g),c.b); c*=(1.-exp(-mx*1.02))/max(mx,1e-4)*1.04; c=pow(max(c,0.),vec3(1./2.15)); gl_FragColor=vec4(c,1.); }` });
 
 /** Målar alla ikoner. Kan köras när världens texturer är laddade. */
@@ -40,8 +42,11 @@ function extras(x: CanvasRenderingContext2D): void {
   box('disco', () => { x.shadowColor = '#ff6ad0'; x.shadowBlur = 12; x.shadowOffsetY = 0; x.fillStyle = '#7c8794'; x.beginPath(); x.arc(50, 54, 36, 0, 7); x.fill(); x.shadowColor = 'transparent'; x.save(); x.clip(); for (let j = -6; j <= 6; j++) { const w = Math.cos((j / 6.5) * 1.5) * 36; for (let i = -6; i <= 6; i++) { const u = Math.sin((i / 6.5) * 1.5) * w, u2 = Math.sin(((i + 0.86) / 6.5) * 1.5) * w, l = ((i * 7 + j * 13 + 100) % 11) / 11; x.fillStyle = l > 0.8 ? '#ffd0f2' : l > 0.6 ? '#bfe9ff' : l > 0.3 ? '#aeb8c4' : '#59636f'; x.fillRect(50 + u, 54 + j * 5.7, Math.max(0.6, u2 - u), 4.9); } } const g = x.createRadialGradient(38, 40, 4, 50, 54, 40); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); x.fillStyle = g; x.fillRect(10, 14, 80, 80); x.restore(); x.fillStyle = '#c9d2da'; x.fillRect(48.5, 4, 3, 15); });
 }
 export let sheet: HTMLCanvasElement | null = null;
-/** Nyckeln till bilden av det som ligger på en plats: vapen med delar visas med delarna på. */
-export const bildK = (q: SlotRow | null | undefined): string => (q ? (q[3] && ITEMS[q[0]]?.cat === 'gun' ? ihop(q[0], q[3]) : q[0]) : '');
+let eget = 0;
+/** Lackeringen på de egna vapnen, så att bilderna stämmer med det man håller i. */
+export const minLack = (nr?: number): number => (nr === undefined ? eget : (eget = nr));
+/** Nyckeln till bilden av det som ligger på en plats: vapen med delar visas med delarna på. mitt = saken bärs av spelaren själv. */
+export const bildK = (q: SlotRow | null | undefined, mitt = false): string => (q ? (ITEMS[q[0]]?.cat === 'gun' && (q[3] || mitt) ? medLack(ihop(q[0], q[3]), mitt ? eget : 0) : q[0]) : '');
 let fotoM: THREE.ShaderMaterial | null = null; const ramar = new Map<string, [number, number, number, number]>();
 /** Var i en rak sidobild (0–1 från övre vänstra hörnet) ligger punkten (y, z) på vapnet? */
 export function fotoPunkt(k: string, W: number, H: number, y: number, z: number): [number, number] { const q = ramar.get(`${k}@${W}x${H}`); if (!q) return [0.5, 0.5]; return [(-z - q[0]) / (q[1] - q[0]), 1 - (y * 0.997 - q[2]) / (q[3] - q[2])]; }

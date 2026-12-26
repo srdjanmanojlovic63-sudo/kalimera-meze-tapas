@@ -30,11 +30,11 @@ export function larmUse(w: World, a: Actor, add: (k: string, id: number, label: 
   }
 }
 export function klipp(w: World, a: Actor, shell: number): void {
-  const q = larmet(w, shell); if (!q || q.till > w.t || q.vila > w.t) return; q.till = w.t + KLIPPT_T; q.anar = w.t + ANAR_T; q.sagt = false; q.by = a.id; w.snd('zap', q.x, q.y + 1, q.z, 26); w.fx('sparks', q.x, q.y + 0.9, q.z, 40); w.crime(a, 1, 'sabotage');
+  const q = larmet(w, shell); if (!q || q.till > w.t || q.vila > w.t) return; q.till = w.t + KLIPPT_T; q.anar = w.t + ANAR_T; q.sagt = false; q.by = a.id; w.snd('zap', q.x, q.y + 1, q.z, 26); w.fx('sparks', q.x, q.y + 0.9, q.z, 40); w.crime(a, 1, 'sabotage'); w.stat(a, 'klipp');
   const al = w.alarms.get(shell); if (al) { al.tyst = true; if (!al.told) { al.jam = Math.max(al.jam, w.t + TYST_T); al.t = al.jam + 90; } w.mark('a', shell); } w.team(CRIME, `Larmet är klippt: ${q.namn}. Efter en stund börjar polisen undra.`, 'good', 'Kontakten');
 }
 export function laga(w: World, a: Actor, shell: number): void {
-  const q = larmet(w, shell); if (!q || q.till <= w.t) return; q.till = 0; q.sagt = false; q.vila = w.t + VILA_T; w.snd('plug', q.x, q.y + 1, q.z, 14); w.score(COP, 1, 'Larm lagat'); w.budget += 150; w.team(COP, `${a.name} har lagat larmet: ${q.namn}`, 'good', 'Larmcentralen'); w.team(CRIME, `Polisen har lagat larmet: ${q.namn}`, 'bad', 'Polisradion');
+  const q = larmet(w, shell); if (!q || q.till <= w.t) return; q.till = 0; q.sagt = false; q.vila = w.t + VILA_T; w.snd('plug', q.x, q.y + 1, q.z, 14); w.score(COP, 1, 'Larm lagat'); w.stat(a, 'laga'); w.budget += 150; w.team(COP, `${a.name} har lagat larmet: ${q.namn}`, 'good', 'Larmcentralen'); w.team(CRIME, `Polisen har lagat larmet: ${q.namn}`, 'bad', 'Polisradion');
   const al = w.alarms.get(shell); if (al) { al.tyst = false; if (!al.told) al.jam = w.t; al.t = Math.max(al.t, w.t + 60); } /* pågår ett rån går sirenen direkt */
 }
 /** En gång i sekunden. */

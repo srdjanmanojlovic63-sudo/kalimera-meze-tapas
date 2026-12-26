@@ -114,7 +114,7 @@ function heal(w: World, a: Actor): void { const it = held(a); if (!it) return; c
 function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
   const p = a.mv; const b = w.actors.get(id);
   switch (k) {
-    case 'revive': if (b) { b.st = OK; b.hp = 35; b.stT = 0; b.protect = 1.2; w.toast(b, `${a.name} hjälpte dig upp`, 'good'); w.snd('revive', p.x, p.y, p.z, 12); w.mark('A', b.id); } break;
+    case 'revive': if (b) { b.st = OK; b.hp = 35; b.stT = 0; b.protect = 1.2; w.stat(a, 'hjalp'); w.toast(b, `${a.name} hjälpte dig upp`, 'good'); w.snd('revive', p.x, p.y, p.z, 12); w.mark('A', b.id); } break;
     case 'cuff': if (b) w.jail(b, a); break; case 'dron': taDron(w, a, id); break;
     case 'drag': if (b && b.car) { w.leaveCar(b); b.stun = 2.6; w.toast(b, 'Du blev utdragen ur bilen', 'bad'); } break;
     case 'strip': if (b) { for (const [i, s] of b.inv.entries()) if (s && ['a9', 'a12', 'a556', 'smg', 'pump', 'rifle', 'flash', 'smoke', 'medkit', 'evid', 'drone'].includes(s.k)) { b.inv[i] = null; w.giveOrDrop(a, s.k, s.n, s.d, s.m); } w.crime(a, 3, 'våld mot tjänsteman'); } break;
@@ -124,8 +124,8 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
     case 'klipp': klipp(w, a, id); break; case 'laga': laga(w, a, id); break;
     case 'lina': { const i = w.col.linor.findIndex((l) => l.id === id); if (i >= 0 && !a.car && linLedig(w, id)) { taLina(a.mv, w.col, i); w.snd('linstart', p.x, p.y + 2, p.z, 34); } break; }
     case 'door': { const d = w.doors[id]!; w.setDoor(id, !d.open); break; }
-    case 'pick': case 'drill': { const d = w.doors[id]!, q = w.m.doors[id]!; if (k === 'pick' && w.rng.chance(0.25)) { take(a.inv, 'pickset', 1); w.toast(a, 'Dyrken gick av', 'bad'); } d.lock = false; w.setDoor(id, true); d.t = w.t + (q.look === 'vault' ? 1e9 : 25); w.crime(a, q.lock === 'police' || q.lock === 'cell' ? 3 : 1, 'inbrott'); if (q.lock === 'cell') for (const c of w.actors.values()) if (c.st === JAIL && dist2(c.mv.x, c.mv.z, q.x, q.z) < 8) { w.release(c, true); w.score(CRIME, 5, 'Fritagning'); } if (q.lock !== 'police' && q.lock !== 'cell') w.emit({ e: '_break', id: a.id, shell: q.shell, x: q.x, z: q.z }); break; }
-    case 'carpick': { const c = w.cars.get(id); if (c) { c.lock = false; w.mark('V', c.id); w.crime(a, 1, 'bilstöld'); w.snd('cardoor', c.x, c.y, c.z, 20); if (w.rng.chance(0.2)) take(a.inv, 'pickset', 1); } break; }
+    case 'pick': case 'drill': { const d = w.doors[id]!, q = w.m.doors[id]!; if (k === 'pick') w.stat(a, 'dyrk'); if (k === 'pick' && w.rng.chance(0.25)) { take(a.inv, 'pickset', 1); w.toast(a, 'Dyrken gick av', 'bad'); } d.lock = false; w.setDoor(id, true); d.t = w.t + (q.look === 'vault' ? 1e9 : 25); w.crime(a, q.lock === 'police' || q.lock === 'cell' ? 3 : 1, 'inbrott'); if (q.lock === 'cell') for (const c of w.actors.values()) if (c.st === JAIL && dist2(c.mv.x, c.mv.z, q.x, q.z) < 8) { w.release(c, true); w.score(CRIME, 5, 'Fritagning'); w.stat(a, 'fri'); } if (q.lock !== 'police' && q.lock !== 'cell') w.emit({ e: '_break', id: a.id, shell: q.shell, x: q.x, z: q.z }); break; }
+    case 'carpick': { const c = w.cars.get(id); if (c) { c.lock = false; w.mark('V', c.id); w.crime(a, 1, 'bilstöld'); w.stat(a, 'dyrk'); w.snd('cardoor', c.x, c.y, c.z, 20); if (w.rng.chance(0.2)) take(a.inv, 'pickset', 1); } break; }
     case 'car': { const c = w.cars.get(id); if (c) { if (c.team === COP && a.team === CRIME) w.crime(a, 2, 'stöld av polisbil'); w.enterCar(a, c, arg); } break; }
     case 'van': w.emit({ e: '_van', id: a.id }); break;
     case 'grab': { const c = w.conts.get(id), i = c ? c.s.findIndex((q) => q) : -1, it = c?.s[i]; if (!c || !it) break; const S = store(w, a, id); if (!S) break; const left = give(a, it.k, it.n, it.d, it.m); if (left < it.n) w.emit({ e: 'got', to: a.id, k: it.k, n: it.n - left }); if (left) { it.n = left; w.toast(a, 'Ryggsäcken är full', 'bad'); } else c.s[i] = null; touch(w, a, S); break; }
@@ -145,7 +145,7 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
     case 'leta': { const d = w.deps.get(id); if (!d) break; if (d.k !== 'lonn') { w.toast(a, 'Bara böcker', 'info'); break; } toggleDoor(w, d, true); d.t = w.t + 90; w.toast(a, 'En lönndörr!', 'good'); break; }
     case 'tunnel': { const d = w.deps.get(id); if (d) gaNer(w, a, d); break; }
     case 'sok': { const d = w.deps.get(id); if (d) hitta(w, d, a); break; }
-    case 'riv': { const d = w.deps.get(id); if (d) { removeDep(w, id, true); w.score(COP, 2, 'Tunnel förstörd'); } break; }
+    case 'riv': { const d = w.deps.get(id); if (d) { removeDep(w, id, true); w.score(COP, 2, 'Tunnel förstörd'); w.stat(a, 'tun'); } break; }
     case 'matta': { const m = w.deps.get(id); if (!m) break; const d = [...w.deps.values()].find((q) => q.k === 'tunnel' && Math.abs(q.y - m.y) < 0.4 && dist2(q.x, q.z, m.x, m.z) < 1.4); if (d) hitta(w, d, a); else w.toast(a, 'Bara golv', 'info'); break; }
     case 'hgrab': case 'hpick': case 'hdrill': heistDone(w, a, id, k); break;
     case 'call': callExtract(w, a, id); break; case 'load': depositExtract(w, a, id); break;
@@ -159,7 +159,7 @@ function finish(w: World, a: Actor, k: string, id: number, arg: number): void {
 function plantAct(w: World, a: Actor, k: string, id: number): void {
   const d = w.deps.get(Math.floor(id / 4)), i = id % 4; if (!d?.pl) return; const p = d.pl[i];
   if (k === 'sow' && !p) { const h = held(a); let s = h?.k === 'seed' ? a.sel : -1; if (s < 0) s = a.inv.findIndex((q) => q?.k === 'seed'); const q = a.inv[s]; if (!q) return; const G = a.team === CRIME && w.groddar > 0; if (G && w.groddar-- === 4) w.toast(a, 'Startfröna är förgrodda, så första skörden går fort', 'good'); d.pl[i] = { g: q.m ?? w.gene(), gr: G ? GRODD : 0, w: 0.6, hp: 1, x: false, f: 0 }; q.n--; if (q.n <= 0) a.inv[s] = null; w.snd('plant', d.x, d.y, d.z, 10); }
-  else if (k === 'harvest') { const q = skorda(w, d, i); if (q) { w.giveOrDrop(a, 'bud', q.bud); if (q.fro) w.giveOrDrop(a, 'seed', q.fro, undefined, q.g); } }
+  else if (k === 'harvest') { const q = skorda(w, d, i); if (q) { w.stat(a, 'skord'); w.giveOrDrop(a, 'bud', q.bud); if (q.fro) w.giveOrDrop(a, 'seed', q.fro, undefined, q.g); } }
   else if (k === 'feed' && p) { if (take(a.inv, 'soil', 1)) { p.f = 200; w.snd('plant', d.x, d.y, d.z, 10); } } else if (k === 'clone' && p && p.gr > 0.5) { w.giveOrDrop(a, 'seed', 2, undefined, p.g); p.gr = 0.3; (p as { cut?: boolean }).cut = true; w.snd('harvest', d.x, d.y + 0.5, d.z, 14); } w.mark('D', d.id);
 }
 

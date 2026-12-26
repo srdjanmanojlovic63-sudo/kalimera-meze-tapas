@@ -31,6 +31,10 @@ export const STORT: Record<string, number> = { pistol: 22, smg: 45, pump: 12, ri
 export function delarna(m?: string): DelDef[] { const o: DelDef[] = []; if (m) for (const c of m.split(':')[0]!) { const d = BOK[c === 'L' ? 'l' : c]; if (d && !o.some((q) => q.p === d.p)) o.push(d); } return o; }
 /** Ytan på vapnet, om den är något annat än den vanliga. */
 export const yta = (m?: string): string => m?.split(':')[1] ?? '';
+/** Numret på lackeringen, 0 = ingen. Den står sist i koden som en siffra i bas 36: "rdl:9". */
+export const lackNr = (m?: string): number => { const n = parseInt(yta(m), 36); return n > 0 && n < 36 ? n : 0; };
+/** "rifle#rdl" med bärarens lackering: "rifle#rdl:9". Annat än skjutvapen lämnas i fred. */
+export function medLack(q: string, nr: number): string { if (!nr || !q) return q; const [k, m] = isar(q); return GUNS[k] && k !== 'taser' && !yta(m) ? `${k}#${m ?? ''}:${nr.toString(36)}` : q; }
 /** En släckt laser står med stor bokstav: "rdL". */
 export const slackt = (m?: string): boolean => !!m && m.split(':')[0]!.includes('L');
 /** Tänder eller släcker lasern i koden. */

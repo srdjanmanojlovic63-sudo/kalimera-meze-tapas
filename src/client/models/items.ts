@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { Rng } from '../../shared/rng.ts';
 import { Geo, mixc, shade } from '../render/geo.ts';
 import { MDL } from './pack.ts';
-import { isar } from '../../shared/data/delar.ts';
+import { isar, lackNr } from '../../shared/data/delar.ts';
+import { LACK_LAGER } from '../render/lack.ts';
 import { holdDelar, LOSA, ritaDelar, rod, S } from './vapendelar.ts';
 import { dronHel, kontroll } from './dronare.ts';
 
@@ -139,7 +140,15 @@ Object.assign(M, LOSA);
 const cache = new Map<string, THREE.BufferGeometry>();
 export const hasModel = (q: string): boolean => isar(q)[0] in M;
 /** on = vapenlampan lyser. */
-export function itemGeo(q: string, on = false): Geo { const g = new Geo(), [k, m] = isar(q); (M[k] ?? M['stolen'])!(g); ritaDelar(g, k, m, on); for (let i = 0; i < g.n * 2; i++) if (g.mat[(i >> 1) * 4]! < MDL) g.uv[i]! *= 2.4; return g; }
+/** Färgerna på vapnet som får lack. Grepp, magasin och pipa behåller sin egen färg. */
+const MALAS: Record<string, number[]> = { pistol: [0x434955, 0x2e323b], revolver: [0xaeb6c0, 0xc2cad4], smg: [0x566050, 0x4a5344], shotgun: [0xb4bcc6, 0x9c7043, 0x6e4427], pump: [0x2e3a52, 0x1b1d22, 0x32363f], rifle: [0x4d5548], hunter: [0x774522] };
+/** Lägger lack nr på vapnet: mönstret räknas i meter från främre änden av det målade och från dess mitt. */
+function lackera(g: Geo, k: string, nr: number, n: number): void {
+  const F = new Set(MALAS[k] ?? []); if (!F.size) return; const V: number[] = []; let z1 = -9, z0 = 9, ym = 0; for (let i = 0; i < n; i++) if (F.has((g.col[i * 4]! << 16) | (g.col[i * 4 + 1]! << 8) | g.col[i * 4 + 2]!) && g.mat[i * 4 + 1]! === 0) { V.push(i); const z = g.pos[i * 3 + 2]!; z1 = Math.max(z1, z); z0 = Math.min(z0, z); ym += g.pos[i * 3 + 1]!; } ym /= V.length || 1;
+  const sx = nr === 11 ? Math.min(2.4, Math.max(0.6, 0.34 / (z1 - z0))) : 1; /* lågorna ska få plats på en pistol och räcka på ett gevär */
+  for (const i of V) { const x = Math.abs(g.pos[i * 3]!), upp = Math.abs(g.nor[i * 4 + 1]! / 127); for (let c = 0; c < 3; c++) g.col[i * 4 + c] = 255; g.mat[i * 4] = LACK_LAGER; g.mat[i * 4 + 2] = nr * 10; g.mat[i * 4 + 3] = 0; g.uv[i * 2] = (z1 - g.pos[i * 3 + 2]!) * sx; g.uv[i * 2 + 1] = g.pos[i * 3 + 1]! - ym + Math.max(0, 0.016 - x) * upp; }
+}
+export function itemGeo(q: string, on = false): Geo { const g = new Geo(), [k, m] = isar(q); (M[k] ?? M['stolen'])!(g); const bas = g.n, nr = lackNr(m); ritaDelar(g, k, m, on); for (let i = 0; i < g.n * 2; i++) if (g.mat[(i >> 1) * 4]! < MDL) g.uv[i]! *= 2.4; if (nr) lackera(g, k, nr, bas); return g; }
 /** Färdig geometri, delad mellan alla som visar samma sak. */
 export function itemMesh(q: string, on = false): THREE.BufferGeometry { const id = on ? q + '!' : q; let b = cache.get(id); if (!b) { b = itemGeo(q, on).build(); cache.set(id, b); } return b; }
 export const MODEL_KEYS = Object.keys(M);

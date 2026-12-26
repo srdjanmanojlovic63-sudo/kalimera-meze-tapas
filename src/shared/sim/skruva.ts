@@ -15,7 +15,7 @@ function satt(w: World, a: Actor, q: Item, L: DelDef[]): void {
 /** Delen i F[i] på vapnet i T[j]. Satt det redan något där hamnar det i delens gamla ruta. */
 export function skruvaPa(w: World, a: Actor, F: Slot[], i: number, T: Slot[], j: number): boolean {
   const d = F[i], q = T[j], D = d && DELAR[d.k]; if (!D || !q || !GUNS[q.k]) return false; if (!passar(q.k, d.k)) { w.toast(a, q.k === 'hunter' && D.p === 'sikte' ? 'Älgstudsaren har redan ett kikarsikte' : `${itemName(d.k)} passar inte på ${itemName(q.k)}`, 'bad'); return false; }
-  const L = delarna(q.m), old = L.find((x) => x.p === D.p); if (old === D) { w.toast(a, 'Den delen sitter redan på', 'info'); return false; } F[i] = old ? mk(old.k) : null; satt(w, a, q, [...L.filter((x) => x !== old), D]); return true;
+  const L = delarna(q.m), old = L.find((x) => x.p === D.p); if (old === D) { w.toast(a, 'Den delen sitter redan på', 'info'); return false; } F[i] = old ? mk(old.k) : null; satt(w, a, q, [...L.filter((x) => x !== old), D]); w.statEn(a, 'skruv', q.k + D.k, 600); return true;
 }
 /** Tar av delen på plats p. Den hamnar i ryggsäcken. */
 export function skruvaAv(w: World, a: Actor, T: Slot[], j: number, p: number): boolean {

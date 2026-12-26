@@ -10,6 +10,7 @@ export interface Look {
   tat: Tat[]; neck: number; ear: number; ring: number; wrist: number; grill: number; pierce: number; jm: number;
   top: number; topC: number; topP: number; jack: number; jackC: number; leg: number; legC: number; shoe: number; shoeC: number; hat: number; hatC: number; glass: number; glove: number; mask: number;
   uni: number; uhat: number; ublue: number;
+  /** vapnens lackering */ lack: number;
 }
 export const FACE_KEYS = ['Käkbredd', 'Haka', 'Kindben', 'Näslängd', 'Näsbredd', 'Läppar', 'Ögonstorlek', 'Ögonlutning', 'Ögonavstånd', 'Panna', 'Öron', 'Kinder'] as const;
 
@@ -41,16 +42,18 @@ export const HAT = ['Ingen', 'Mössa', 'Keps', 'Bakvänd keps', 'Fiskarhatt', 'B
 export const GLASS = ['Inga', 'Solglasögon', 'Pilotglasögon', 'Runda', 'Läsglasögon', 'Snabba brillor', 'Skidglasögon'];
 export const GLOVE = ['Inga', 'Läderhandskar', 'Fingerlösa', 'Arbetshandskar'];
 export const MASK = ['Svart rånarluva', 'Dödskalle', 'Tomte', 'Älgmask', 'Hockeymask', 'Clown', 'Bandana', 'Gris'];
+/** Lackeringen på vapnen man bär. Själva mönstren finns i client/render/lack.ts, i samma ordning. */
+export const LACK = ['Fabriksgrå', 'Faluröd', 'Björknäver', 'Skogskamouflage', 'Snökamouflage', 'Avspärrning', 'Polkagris', 'Kolfiber', 'Sjuttiotal', 'Kurbits', 'Polisrutor', 'Lågor', 'Damaskus', 'Neon', 'Norrsken', 'Guld'];
 export const UNI = ['Uniforms­skjorta', 'Taktisk tröja', 'Uniforms­jacka', 'Regnjacka med reflex', 'Civil spanare'];
 export const UHAT = ['Ingen', 'Båtmössa', 'Skärmmössa', 'Keps POLIS', 'Taktisk hjälm', 'Mössa'];
 export const COL: [string, number][] = [['Svart', 0x23252b], ['Vit', 0xf2efe8], ['Grå', 0x8c9096], ['Marin', 0x27395a], ['Blå', 0x3a6cc0], ['Ljusblå', 0x8ab8e0], ['Röd', 0xc8323a], ['Vinröd', 0x7a2436], ['Orange', 0xe8762c], ['Gul', 0xf0c23c], ['Grön', 0x3f8a54], ['Oliv', 0x6a7044], ['Turkos', 0x2fa8a8], ['Lila', 0x7a4ab8], ['Rosa', 0xf08ab4], ['Beige', 0xd2ba94], ['Brun', 0x6e4a32], ['Neongrön', 0xa8f03c], ['Neonrosa', 0xff3fa4], ['Denim', 0x4a6890]];
 
-export const DEFAULT_LOOK: Look = { sex: 0, h: 0, w: 0, m: 0, hip: 0, sho: 0, skin: 2, face: FACE_KEYS.map(() => 0), eye: 1, hair: 5, hc: 2, hc2: -1, brow: 0, beard: 1, freck: 0, age: 0, scar: 0, lid: 0, lip: 0, blush: 0, tat: [], neck: 1, ear: 0, ring: 0, wrist: 1, grill: 0, pierce: 0, jm: 0, top: 4, topC: 0, topP: 0, jack: 1, jackC: 11, leg: 0, legC: 19, shoe: 0, shoeC: 1, hat: 0, hatC: 0, glass: 0, glove: 0, mask: 0, uni: 1, uhat: 3, ublue: 0 };
+export const DEFAULT_LOOK: Look = { sex: 0, h: 0, w: 0, m: 0, hip: 0, sho: 0, skin: 2, face: FACE_KEYS.map(() => 0), eye: 1, hair: 5, hc: 2, hc2: -1, brow: 0, beard: 1, freck: 0, age: 0, scar: 0, lid: 0, lip: 0, blush: 0, tat: [], neck: 1, ear: 0, ring: 0, wrist: 1, grill: 0, pierce: 0, jm: 0, top: 4, topC: 0, topP: 0, jack: 1, jackC: 11, leg: 0, legC: 19, shoe: 0, shoeC: 1, hat: 0, hatC: 0, glass: 0, glove: 0, mask: 0, uni: 1, uhat: 3, ublue: 0, lack: 0 };
 
 /** Figuren man möter första gången spelet startas. Allt går att göra om i karaktärsskaparen. */
 export const START_LOOK: Look = { ...DEFAULT_LOOK, m: 0.3, sho: 0.25, skin: 3, face: [0.25, 0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, -0.3], hair: 3, hc: 1, beard: 4, scar: 1, tat: [{ z: 0, d: 5, c: 0 }, { z: 1, d: 9, c: 0 }], neck: 2, ear: 1, wrist: 2, leg: 8, legC: 0, shoe: 1 };
 
-const LIM: [keyof Look, number][] = [['skin', SKIN.length], ['eye', EYES.length], ['hair', HAIR.length], ['hc', HAIR_COL.length], ['brow', BROWS.length], ['beard', BEARD.length], ['scar', SCAR.length], ['lid', LID.length], ['lip', LIPS.length], ['neck', NECK.length], ['ear', EAR.length], ['ring', RING.length], ['wrist', WRIST.length], ['grill', GRILL.length], ['pierce', PIERCE.length], ['jm', METAL.length], ['top', TOP.length], ['topC', COL.length], ['topP', TOP_P.length], ['jack', JACK.length], ['jackC', COL.length], ['leg', LEG.length], ['legC', COL.length], ['shoe', SHOE.length], ['shoeC', COL.length], ['hat', HAT.length], ['hatC', COL.length], ['glass', GLASS.length], ['glove', GLOVE.length], ['mask', MASK.length], ['uni', UNI.length], ['uhat', UHAT.length], ['ublue', 3]];
+const LIM: [keyof Look, number][] = [['skin', SKIN.length], ['eye', EYES.length], ['hair', HAIR.length], ['hc', HAIR_COL.length], ['brow', BROWS.length], ['beard', BEARD.length], ['scar', SCAR.length], ['lid', LID.length], ['lip', LIPS.length], ['neck', NECK.length], ['ear', EAR.length], ['ring', RING.length], ['wrist', WRIST.length], ['grill', GRILL.length], ['pierce', PIERCE.length], ['jm', METAL.length], ['top', TOP.length], ['topC', COL.length], ['topP', TOP_P.length], ['jack', JACK.length], ['jackC', COL.length], ['leg', LEG.length], ['legC', COL.length], ['shoe', SHOE.length], ['shoeC', COL.length], ['hat', HAT.length], ['hatC', COL.length], ['glass', GLASS.length], ['glove', GLOVE.length], ['mask', MASK.length], ['uni', UNI.length], ['uhat', UHAT.length], ['ublue', 3], ['lack', LACK.length]];
 const SL: (keyof Look)[] = ['h', 'w', 'm', 'hip', 'sho'], U: (keyof Look)[] = ['freck', 'age', 'blush'];
 export const cleanText = (s: unknown, n: number) => String(s ?? '').replace(/[^\p{L}\p{N} .,!?'&+*#-]/gu, '').slice(0, n).trim();
 

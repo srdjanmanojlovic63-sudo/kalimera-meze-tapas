@@ -65,7 +65,7 @@ export function stepTunnlar(w: World): void { for (const g of w.col.gangar) for 
 /** Ett hugg i jorden längst in. */
 export function grav(w: World, a: Actor, h: RayHit, k: string): void {
   const g = h.gang!, A = g.oppen(g.langs(a.mv.x, a.mv.z))[0] < 0, was = Math.floor(g.da + g.db), kvar = g.L - g.da - g.db; let n = Math.min(kvar, GRAV[k] ?? 0.03); if (kvar - n < 0.45) n = kvar; if (A) g.da += n; else g.db += n; const [p, q] = andar(w, g); if (p) { p.dug = g.da; w.mark('D', p.id); } if (q) { q.dug = g.db; w.mark('D', q.id); }
-  w.snd('grav', h.x, h.y, h.z, 16); w.fx('jord', h.x, h.y, h.z, 24, { dx: h.nx, dz: h.nz }); const nu = Math.floor(g.da + g.db); if (nu > was) w.giveOrDrop(a, 'stone', 3 * (nu - was)); a.stats.built += nu > was ? 1 : 0;
+  w.snd('grav', h.x, h.y, h.z, 16); w.fx('jord', h.x, h.y, h.z, 24, { dx: h.nx, dz: h.nz }); const nu = Math.floor(g.da + g.db); if (nu > was) w.giveOrDrop(a, 'stone', 3 * (nu - was)); a.stats.built += nu > was ? 1 : 0; w.matt(a, 'gang', n);
   if (!g.klar) return; w.snd('rockbreak', h.x, h.y, h.z, 40); w.fx('dust', h.x - h.nx * 0.4, h.y - 0.4, h.z - h.nz * 0.4, 40); w.team(a.team, a.team === CRIME ? `Genombrott! Tunneln är klar, ${Math.round(g.L)} meter.` : 'Genombrott! Tunneln är öppen hela vägen.', 'good');
 }
 type Add = (k: string, id: number, label: string, dur: number, x: number, y: number, z: number, r?: number, wide?: number, o?: { sub?: string; bad?: boolean }) => void;

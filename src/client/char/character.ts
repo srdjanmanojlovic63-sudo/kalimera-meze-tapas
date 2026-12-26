@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Look } from '../../shared/data/look.ts';
 import { hasModel, holdOf, itemMesh } from '../models/items.ts';
-import { isar } from '../../shared/data/delar.ts';
+import { isar, medLack } from '../../shared/data/delar.ts';
 import { lins } from '../models/vapendelar.ts';
 import { atelje, type Svar } from './atelje.ts';
 import { B } from './body.ts';
@@ -38,8 +38,8 @@ export class Character {
     this.hamtar = true; const F = this.fig; let sv: Svar | null = null; try { sv = await atelje.mer(this.jag, this.L, this.o, F.har, nya, mask); } catch (e) { console.warn('delarna sys på sidan', e); } this.hamtar = false; if (this.slut) { sv?.bild.close(); return; }
     if (sv) for (const [k, q] of F.ta(sv)) this.parts.set(k, this.skin(q)); else F.sy(); this.gear(this.vill);
   }
-  /** Byter föremål i handen. Vapen kan ha delar: "rifle#rdl". lyser = lampan är tänd, om det sitter någon på vapnet. */
-  hold(k: string, lyser = false): void { if (k === this.k && lyser === this.lyser) return; const byt = k !== this.k; this.k = k; this.lyser = lyser; this.pose.k = k; if (byt) { const [a, m] = isar(k); this.lin = m ? lins(a, m) : null; } const on = !!k && hasModel(k); this.item.visible = on; if (on) this.item.geometry = itemMesh(k, lyser && this.lin?.[2] === 0); }
+  /** Byter föremål i handen. Vapen kan ha delar: "rifle#rdl". lyser = lampan är tänd, om det sitter någon på vapnet. Bärarens lackering läggs på här. */
+  hold(k: string, lyser = false): void { k = medLack(k, this.L.lack); if (k === this.k && lyser === this.lyser) return; const byt = k !== this.k; this.k = k; this.lyser = lyser; this.pose.k = k; if (byt) { const [a, m] = isar(k); this.lin = m ? lins(a, m) : null; } const on = !!k && hasModel(k); this.item.visible = on; if (on) this.item.geometry = itemMesh(k, lyser && this.lin?.[2] === 0); }
   get held(): string { return this.k; }
   hideItem(h: boolean): void { this.item.visible = !h && !!this.k && hasModel(this.k); }
   /** Räknar ut och skriver posen. */
