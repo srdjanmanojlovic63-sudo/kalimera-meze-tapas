@@ -38,7 +38,7 @@ Båda lagen kör alltså last genom kartan, och det är där mötena uppstår.
 
 **Fritt läge** har inget slut och sparas.
 
-Poängen är avstämda med 108 hela botmatcher. I de senaste 36 på normal nivå blev snittet 91–97 (kriminella–polisen), och de kriminella vann 16 av dem.
+Poängen är avstämda med över 150 hela botmatcher. I de senaste 32 på normal nivå blev snittet 107–98 (kriminella–polisen), och de kriminella vann 18 av dem.
 Svårighetsgraden gäller bara motståndarna, medspelarna är alltid normalbra. Så ofta vann laget som spelaren är med i:
 
 | | Som kriminell | Som polis |
