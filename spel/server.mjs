@@ -4356,7 +4356,7 @@ var defs = [
   D("wb3", "Arbetsb\xE4nk 3", 2, 1.5, 0.95, 700, "floor", "bygg", 2, { metal: 600, tech: 30 }, "L\xE5ser upp AK 7 och spr\xE4ngdeg.", { use: "bench", mat: "metal" }),
   // Odling
   D("planter", "Odlingsl\xE5da", 1.7, 0.45, 1.7, 180, "floor", "odling", 0, { wood: 120, cloth: 10 }, "Fyra plantor. Beh\xF6ver vatten, ljus och k\xE4rlek.", { use: "plant", hot: 600 }),
-  D("growlamp", "V\xE4xtlampa", 1.2, 0.18, 0.4, 80, "ceil", "odling", 1, { metal: 60, tech: 4 }, "Ljus dygnet runt f\xF6r l\xE5dor inom fyra meter.", { pw: -4, light: { c: 14117887, i: 1.7, r: 7, y: -0.4 }, solid: false, mat: "metal", el: true, hot: 400 }),
+  D("growlamp", "V\xE4xtlampa", 1.2, 0.18, 0.4, 80, "ceil", "odling", 1, { metal: 60, tech: 4 }, "Ljus dygnet runt f\xF6r l\xE5dor inom fyra meter.", { pw: -4, light: { c: 15770367, i: 1.35, r: 7, y: -0.4 }, solid: false, mat: "metal", el: true, hot: 400 }),
   D("sprinkler", "Sprinkler", 0.3, 0.25, 0.3, 60, "ceil", "odling", 1, { metal: 50, tech: 2 }, "Vattnar alla l\xE5dor inom fyra meter fr\xE5n n\xE4rmaste tank.", { pw: -1, solid: false, mat: "metal", el: true }),
   D("tank", "Vattentank", 1.1, 1.5, 1.1, 260, "floor", "odling", 1, { metal: 120, cloth: 20 }, "400 liter. Fylls av regn ute och av sig sj\xE4lv l\xE5ngsamt inne.", { use: "tank", mat: "metal" }),
   D("filter", "Kolfilter", 0.6, 0.6, 1.1, 140, "ceil", "odling", 1, { metal: 90, cloth: 20, tech: 3 }, "Tar bort lukten inom \xE5tta meter.", { pw: -2, solid: false, mat: "metal", el: true }),
@@ -4376,7 +4376,7 @@ var defs = [
   D("switch", "Str\xF6mbrytare", 0.2, 0.3, 0.1, 40, "any", "teknik", 0, { metal: 15, tech: 1 }, "Bryter allt som \xE4r kopplat via den.", { pw: 0, solid: false, use: "switch", mat: "metal", el: true }),
   D("sensor", "R\xF6relsevakt", 0.2, 0.26, 0.12, 40, "any", "teknik", 1, { metal: 20, tech: 3 }, "En str\xF6mbrytare som k\xE4nner av folk inom \xE5tta meter. T\xE4nd en lampa, starta musiken eller sl\xE4ck odlingen n\xE4r en fr\xE4mling kommer.", { pw: 0, solid: false, use: "sensor", mat: "metal", el: true }),
   D("panik", "Panikknapp", 0.26, 0.28, 0.14, 60, "any", "teknik", 1, { metal: 40, tech: 3 }, "Ett slag sl\xE4cker, tystar och st\xE4nger allt inom 25 meter. Ett till s\xE4tter p\xE5 det igen. Lukten blir kvar.", { solid: false, use: "panik", mat: "metal" }),
-  D("lampc", "Taklampa", 0.4, 0.3, 0.4, 40, "ceil", "inredning", 0, { metal: 20, tech: 1 }, "Varmt ljus.", { pw: -1, light: { c: 16765600, i: 1.05, r: 8, y: -0.4 }, solid: false, mat: "metal", el: true, stack: 5 }),
+  D("lampc", "Taklampa", 0.4, 0.3, 0.4, 40, "ceil", "inredning", 0, { metal: 20, tech: 1 }, "Varmt ljus.", { pw: -1, light: { c: 16768182, i: 0.98, r: 8, y: -0.4 }, solid: false, mat: "metal", el: true, stack: 5 }),
   D("neon", "Neonskylt", 1.6, 0.6, 0.12, 40, "wall", "inredning", 1, { metal: 30, tech: 5 }, "Skriv vad du vill.", { pw: -1, light: { c: 16727976, i: 0.8, r: 5.5, y: 0 }, solid: false, use: "text", mat: "glass", el: true }),
   D("cam", "\xD6vervakningskamera", 0.25, 0.25, 0.4, 60, "wall", "teknik", 1, { metal: 40, tech: 6 }, "Varnar n\xE4r n\xE5gon ok\xE4nd syns. Kr\xE4ver router.", { pw: -1, solid: false, mat: "metal", el: true }),
   D("alarm", "R\xF6relselarm", 0.2, 0.2, 0.12, 40, "wall", "teknik", 1, { metal: 20, tech: 4 }, "Tjuter n\xE4r n\xE5gon g\xE5r f\xF6rbi inom sju meter.", { pw: -1, solid: false, mat: "metal", el: true }),
@@ -5861,6 +5861,7 @@ function dress(m, S3) {
   folk();
   klader();
   infarter();
+  polisgarden();
   function torget() {
     const K = [["frukt", 14172975], ["blom", 14178958], ["ost", 14722618], ["fisk", 3112880], ["honung", 3967578], ["stick", 8018600]];
     [18.2, 22, 25.8, 38.2, 42, 45.8].forEach((x, i) => {
@@ -5966,6 +5967,13 @@ function dress(m, S3) {
       const k = Math.min(n3, 5), p = r.pts[e ? n3 - k : k], q = r.pts[e ? n3 - k + 1 : k - 1], L = Math.hypot(q.x - p.x, q.z - p.z), hx = (q.x - p.x) / L, hz = (q.z - p.z) / L;
       put("ortsskylt", p.x - hz * (r.w / 2 + 1.7), p.z + hx * (r.w / 2 + 1.7), Math.atan2(-hx, -hz), { txt: "NORRHAMN" }, 0.1, 3);
     }
+  }
+  function polisgarden() {
+    for (const z of [94.3, 107.9]) push(make("parkruta", -73, z, H2, { w: 5.8, d: 5.4, txt: "POLIS" }));
+    put("evcharger", -76.5, 94.3, H2, {}, 0.05, 1);
+    put("evcharger", -76.5, 107.9, H2, {}, 0.05, 1);
+    put("flowerbed", -80.6, 89.6, 0, { w: 2.4 }, 0.2, 2);
+    put("flowerbed", -80.6, 104.2, 0, { w: 2.4 }, 0.2, 2);
   }
   function klader() {
     put("clothes", 45.9, 95.35, 0, { w: 1.7, v: 0.05 }, 0.1, 2);
@@ -6766,7 +6774,7 @@ var MapBuilder = class {
     this.prop("flagpole", -84.5, 95, 0);
     this.prop("flagpole", -84.5, 105, 0);
     this.m.hq.garage = { x: -77.5, y: CURB, z: 112, yaw: Math.PI };
-    this.m.cars.push({ x: -73, z: 88.5, yaw: HP, k: "police" }, { x: -73, z: 93, yaw: HP, k: "police" }, { x: -73, z: 97.5, yaw: HP, k: "policevan" });
+    this.m.cars.push({ x: -73, z: 92.85, yaw: -HP, k: "police" }, { x: -73, z: 95.75, yaw: -HP, k: "police" }, { x: -73, z: 106.45, yaw: -HP, k: "policevan" });
     this.bld(-110, 120.6, 15.6, 11.4, 1, "modern", { h: 4.4, tint: 6122878, y0: CURB, name: "Polisgarage" });
     this.sign(-102, 3.6, 120.6, HP, 4.4, 0.9, "GARAGE", "plate", 14674418);
     this.prop("fence", -94, 126.2, 0, { w: 16, h: 2.4 });
@@ -7126,7 +7134,7 @@ var MapBuilder = class {
       for (let i = 0; i < 4; i++) this.prop("woodpile", x + r.range(-26, 26), z + r.pick([-24, 27]) + r.range(-1, 1), r.range(0, 3));
       lamp(x + 8, z - 5.4);
       lamp(x - 12, z + 5.8);
-      this.m.cars.push({ x: x + 8, z: z - 12, yaw: 0.3, k: "epa" }, { x: x - 14, z: z - 7, yaw: 1.4, k: "pickup" });
+      this.m.cars.push({ x: x + 8, z: z - 12, yaw: 0.3, k: "epa" }, { x: x - 14, z: z - 7, yaw: 1.4 - Math.PI, k: "pickup" });
       this.m.loot.push({ x: x - 20.4, y: bj.y, z: z + 25.5, r: -HP, k: "tool" }, { x: x + 19, y: bj.y, z: z - 12, r: 1, k: "crate" });
     }
     {
@@ -7148,7 +7156,7 @@ var MapBuilder = class {
       this.prop("well", x + 11, z + 12);
       lamp(x - 6.4, z - 8);
       lamp(x + 10, z + 7);
-      this.m.cars.push({ x: x - 9, z: z + 13.5, yaw: 0.3, k: "pickup" });
+      this.m.cars.push({ x: x - 9, z: z + 13.5, yaw: 0.3 + Math.PI, k: "pickup" });
       this.m.loot.push({ x: x - 23, y: ta.y, z: z + 17, r: 0, k: "tool" }, { x: x + 18, y: ta.y, z: z - 16, r: 1, k: "weapon" });
     }
     {
@@ -7168,7 +7176,7 @@ var MapBuilder = class {
       this.prop("flagpole", x + 10, z - 10);
       lamp(x - 7, z - 8.6);
       lamp(x + 12, z + 4);
-      this.m.cars.push({ x: x + 13, z: z - 9.6, yaw: -0.6, k: "wagon" }, { x: x - 13.5, z: z + 21, yaw: 0.3, k: "hatch" });
+      this.m.cars.push({ x: x + 13, z: z - 9.6, yaw: Math.PI - 0.6, k: "wagon" }, { x: x - 13.5, z: z + 21, yaw: 0.3 + Math.PI, k: "hatch" });
       this.m.loot.push({ x: x - 4.5, y: os.y, z: z - 20, r: 0, k: "tech" }, { x: x + 26, y: os.y, z: z + 6, r: 1, k: "crate" });
     }
     {
@@ -7189,7 +7197,7 @@ var MapBuilder = class {
       this.prop("buoys", x + 11, z + 10, 0);
       lamp(x - 4, z - 6);
       lamp(x + 10, z + 7);
-      this.m.cars.push({ x: x + 11, z: z - 11, yaw: 0.2, k: "van" }, { x: x - 10, z: z + 11, yaw: 2, k: "epa" });
+      this.m.cars.push({ x: x + 11, z: z - 11, yaw: 0.2 + Math.PI, k: "van" }, { x: x - 10, z: z + 11, yaw: 2, k: "epa" });
       this.m.loot.push({ x: x + 14, y: st2.y, z: z + 14, r: 0, k: "crate" }, { x: x - 20, y: st2.y, z: z + 10, r: 1, k: "tool" });
     }
     const big = { trampoline: 2.2, tractor: 2, hay: 1.2, woodpile: 1.4, logs: 2.6, well: 1.2, mailboxes: 0.8, flagpole: 0.3, bench: 0.9, netrack: 1.6, fishbox: 0.6, buoys: 0.8, maypole: 1, graves: 3 };
@@ -10206,10 +10214,14 @@ function hurtPiece(w2, id, dmg, how, by, tool2 = "") {
   w2.mark("P", id);
   if (p.hp <= 0) removePiece(w2, id);
 }
+var nyDep = (k) => {
+  const f = DEPLOY[k];
+  return { id: 0, k, x: 0, y: 0, z: 0, yaw: 0, hp: f.hp, team: 0, own: 0, on: f.use !== "door" && f.use !== "tunnel", s: f.store ? Array.from({ length: f.store }, () => null) : null, pl: k === "planter" ? [null, null, null, null] : null, wtr: k === "tank" ? 80 : 0, p: 0, t: 0, cn: [], net: 0, heat: 20, coin: 0, chg: 0, code: 0, hurt: -99, dose: 0 };
+};
+var nyBas = () => ({ id: 0, x: 0, y: 0, z: 0, r: 3, ev: 0, hot: 0, smell: 0, pow: 0, state: "none", t: 0, seized: 0, scan: 0, ox: 30, oz: 0, imm: 0, born: 0, src: {} });
 function addDep(w2, team, k, x, y, z, yaw, own3, pid) {
   const def = DEPLOY[k];
-  const d = { id: w2.id(), k, x, y, z, yaw, hp: def.hp, team, own: own3, on: def.use !== "door" && def.use !== "tunnel", pid, s: def.store ? Array.from({ length: def.store }, () => null) : null, pl: k === "planter" ? [null, null, null, null] : null, wtr: k === "tank" ? 80 : 0, p: 0, t: 0, cn: [], net: 0, heat: 20, coin: 0, chg: 0, code: 0, hurt: -99, dose: 0 };
-  if (def.use === "door") d.on = false;
+  const d = { ...nyDep(k), id: w2.id(), x, y, z, yaw, team, own: own3, pid };
   w2.deps.set(d.id, d);
   syncShape(w2, d);
   if (def.el) autoWire(w2, d);
@@ -10941,7 +10953,7 @@ function cluster(w2) {
     for (const q of g) r = Math.max(r, dist2(x, z, pts[q].x, pts[q].z) + 2);
     const m = old.find((b2) => !out.includes(b2) && dist2(b2.x, b2.z, x, z) < Math.max(18, b2.r));
     const an = w2.rng.next() * 6.28, of = 22 + w2.rng.next() * 38;
-    const b = m ?? { id: w2.id(), x, y, z, r, ev: 0, hot: 0, smell: 0, pow: 0, state: "none", t: 0, seized: 0, scan: 0, ox: Math.cos(an) * of, oz: Math.sin(an) * of, imm: 0, born: w2.t, src: {} };
+    const b = m ?? { ...nyBas(), id: w2.id(), ox: Math.cos(an) * of, oz: Math.sin(an) * of, born: w2.t };
     b.x = x;
     b.y = y;
     b.z = z;
@@ -17864,6 +17876,7 @@ function* respond(b, p, siren) {
   }
   return true;
 }
+var ledig = (w2, c) => w2.players(COP).every((p) => p.bot || p.st !== OK || c.t < 130 && dist2(p.mv.x, p.mv.z, c.x, c.z) > 45);
 function* job(b, id) {
   const { w: w2 } = b, c = w2.calls.find((q) => q.id === id);
   if (!c) return false;
@@ -18036,7 +18049,7 @@ function copPlan(b, min2) {
     }
   }
   if (min2 < 56) {
-    const l = w2.calls.filter((c) => !b.shunned("job" + c.id) && !taken2(b, "job" + c.id) && b.dist(c.x, c.z) / 7 < c.t).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0];
+    const l = w2.calls.filter((c) => !b.shunned("job" + c.id) && !taken2(b, "job" + c.id) && b.dist(c.x, c.z) / 7 < c.t && ledig(w2, c)).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0];
     if (l) return mk4("utryckning", 56, () => job(b, l.id));
   }
   if (min2 < 53 && t > (b.mem.eq ?? 25)) {
@@ -19732,6 +19745,17 @@ var slots = (s, n3) => Array.from({ length: n3 }, (_, i) => {
   const q = s?.[i];
   return q && ITEMS[q.k] && q.n > 0 ? { k: q.k, n: Math.floor(q.n), ...q.d !== void 0 ? { d: +q.d } : {}, ...q.m !== void 0 ? { m: String(q.m) } : {} } : null;
 });
+var helt = (mall, q) => {
+  const o2 = { ...q };
+  for (const [k, v] of Object.entries(mall)) {
+    const x = o2[k];
+    if (v === void 0) continue;
+    if (v === null ? x === void 0 : x === null || typeof x !== typeof v || Array.isArray(x) !== Array.isArray(v)) o2[k] = v;
+  }
+  return o2;
+};
+var lista = (q) => Array.isArray(q) ? q.filter((x) => !!x && typeof x === "object") : [];
+var tal = (q, d) => typeof q === "number" && Number.isFinite(q) ? q : d;
 var KVAR = /* @__PURE__ */ new Set(["still", "dryer", "packer", "gen", "kamin", "sensor"]);
 function saveWorld(w2) {
   return JSON.parse(JSON.stringify({ v: 1, at: Date.now(), time: w2.time, day: w2.day, coins: w2.coins, budget: w2.budget, pts: w2.match.pts, mode: w2.match.mode, pieces: [...w2.pieces.values()], deps: [...w2.deps.values()], conts: [...w2.conts.values()].filter((c) => c.k === "stash" || c.k === "bag"), vil: w2.villages, bases: w2.bases, nid: w2.id(), pl: w2.players().map((a) => {
@@ -19742,52 +19766,63 @@ function saveWorld(w2) {
 function loadWorld(w2, d) {
   const s = d;
   if (!s || s.v !== 1 || !Array.isArray(s.pieces)) return false;
-  w2.setNext(s.nid + 1);
-  w2.time = s.time;
-  w2.day = s.day;
-  w2.coins = s.coins;
-  w2.budget = s.budget;
-  w2.match.pts = [0, s.pts[1] ?? 0, s.pts[2] ?? 0];
-  for (const p of s.pieces) if (PIECES[p.k]) {
+  w2.setNext(tal(s.nid, 1e5) + 1);
+  w2.time = tal(s.time, w2.time);
+  w2.day = tal(s.day, 1);
+  w2.coins = tal(s.coins, 0);
+  w2.budget = tal(s.budget, 600);
+  w2.match.pts = [0, tal(s.pts?.[1], 0), tal(s.pts?.[2], 0)];
+  const P2 = lista(s.pieces).filter((p) => PIECES[p.k]).map((p) => helt({ id: 0, k: p.k, x: 0, y: 0, z: 0, yaw: 0, g: 0, hp: pieceHp(p.k, GRADES[p.g] ? p.g : 0), st: 1, b: 0, team: CRIME, hurt: -99 }, p));
+  for (const p of P2) {
     p.hurt = -99;
-    if (isRoof(p.k)) p.h = roofMask(p, s.pieces);
+    if (!GRADES[p.g]) p.g = 0;
+    if (isRoof(p.k)) p.h = roofMask(p, P2);
     w2.pieces.set(p.id, p);
     const q = pieceShapes(p);
     for (const x of q) w2.col.add(x);
     w2.shp.set(p.id, q);
   }
-  for (const q of s.deps) {
+  const D6 = lista(s.deps).filter((q) => DEPLOY[q.k]).map((q) => helt(nyDep(q.k), q)), finns = new Set(D6.map((q) => q.id));
+  for (const q of D6) {
     const f = DEPLOY[q.k];
-    if (!f) continue;
     q.t = KVAR.has(q.k) ? q.t : 0;
     q.hurt = -99;
-    if (q.s) q.s = slots(q.s, f.store ?? q.s.length);
+    q.s = f.store ? slots(q.s, f.store) : null;
+    q.cn = q.cn.filter((c) => finns.has(c));
+    if (q.pl) q.pl = nyDep(q.k).pl.map((_, i) => q.pl[i] ? helt({ g: "", gr: 0, w: 0.5, hp: 1, x: false, f: 0 }, q.pl[i]) : null);
     w2.deps.set(q.id, q);
     const sh = depShapes(q);
     if (sh.length) w2.shp.set(q.id, sh.map((s2) => w2.col.add(s2)));
   }
   gangarnaIn(w2);
-  for (const c of s.conts) {
+  for (const c of lista(s.conts)) {
+    if (!Array.isArray(c.s)) continue;
     c.s = slots(c.s, c.s.length);
     c.t = c.k === "bag" ? w2.t + 200 : 0;
     w2.conts.set(c.id, c);
   }
-  s.vil.forEach((v, i) => {
-    if (w2.villages[i]) Object.assign(w2.villages[i], v, { order: null });
+  lista(s.vil).forEach((v, i) => {
+    const o2 = w2.villages[i];
+    if (o2) Object.assign(o2, helt(o2, v), { order: null, dem: helt(o2.dem, v.dem) });
   });
-  w2.bases = s.bases.map((b) => ({ ...b, state: b.state === "raid" || b.state === "wait" ? "ready" : b.state, scan: -99, imm: 0, born: -999 }));
-  for (const p of s.pl) {
-    const a = w2.addPlayer(p.team, p.name, sanitizeLook(p.look), true);
+  w2.bases = lista(s.bases).map((q) => {
+    const b = helt(nyBas(), q);
+    return { ...b, state: b.state === "raid" || b.state === "wait" ? "ready" : b.state, scan: -99, imm: 0, born: -999 };
+  });
+  for (const p of lista(s.pl)) {
+    const a = w2.addPlayer(p.team === 2 ? 2 : 1, String(p.name ?? "Spelare"), sanitizeLook(p.look), true);
     a.key = p.key;
-    a.slot = p.slot;
+    a.slot = tal(p.slot, a.slot);
     a.inv = slots(p.inv, INV);
-    a.mv.x = p.x;
-    a.mv.y = p.y + 0.02;
-    a.mv.z = p.z;
-    a.yaw = p.yaw;
-    a.hp = Math.max(30, p.hp);
-    a.bed = p.bed;
-    Object.assign(a.stats, p.stats);
+    if ([p.x, p.y, p.z].every((q) => Number.isFinite(q))) {
+      a.mv.x = p.x;
+      a.mv.y = p.y + 0.02;
+      a.mv.z = p.z;
+    }
+    a.yaw = tal(p.yaw, 0);
+    a.hp = Math.max(30, tal(p.hp, 100));
+    a.bed = tal(p.bed, 0);
+    Object.assign(a.stats, helt(a.stats, p.stats));
   }
   w2.gomLosa();
   w2.groddar = 0;
@@ -19811,8 +19846,15 @@ var Room = class {
     this.code = code;
     this.opt = opt;
     this.snapEvery = opt.solo ? 1 : 2;
-    this.w = new World({ seed: opt.seed ?? Math.floor(Math.random() * 1e6), mode: opt.mode, days: opt.days, target: opt.target });
-    if (save) loadWorld(this.w, save);
+    const ny = () => new World({ seed: opt.seed ?? Math.floor(Math.random() * 1e6), mode: opt.mode, days: opt.days, target: opt.target });
+    this.w = ny();
+    if (save) try {
+      this.olast = !loadWorld(this.w, save);
+    } catch (e) {
+      console.error("sparningen gick inte att l\xE4sa", e);
+      this.w = ny();
+      this.olast = true;
+    }
     this.w.skill = opt.skill ?? 1;
     this.fill();
   }
@@ -19825,6 +19867,7 @@ var Room = class {
   empty = 0;
   lastT = 0;
   nameI = 0;
+  olast = false;
   onSave = null;
   // ---------- Spelare ----------
   /** Fyller tomma platser med bottar. */
@@ -19876,6 +19919,10 @@ var Room = class {
     this.empty = 0;
     conn.send({ t: "welcome", v: PROTO, id: a.id, room: this.code, team: a.team, opt: this.opt, tok, T: w2.t });
     w2.team(a.team, `${name} \xE4r med i spelet`, "info");
+    if (this.olast) {
+      this.olast = false;
+      w2.toast(a, "Den sparade v\xE4rlden gick inte att l\xE4sa. Du b\xF6rjar i en ny.", "bad");
+    }
     return c;
   }
   leave(c) {
@@ -19984,6 +20031,11 @@ var Room = class {
         if (v[5]) {
           const f = o2.inv.findIndex((q, i) => i > 6 && !q);
           if (f > 0) o2.inv[f] = { k: String(v[5]), n: 1, d: 100 };
+        }
+        if (v[6]) {
+          o2.wanted = n3(6);
+          o2.wantT = 70 + 40 * n3(6);
+          w2.mark("A", o2.id);
         }
       }
     } else if (c === "run") v[0](w2, a);
