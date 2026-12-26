@@ -19,6 +19,7 @@ const list: ItemDef[] = [
   I('hammer', 'Hammare', 'tool', 1, 'Uppgradera, laga och riva dina egna byggdelar.'),
   I('plan', 'Byggritning', 'tool', 1, 'Placera ut grund, väggar, bjälklag, trappor och tak.'),
   I('wire', 'Kabelvinda', 'tool', 1, 'Koppla ihop el. Klicka på två apparater.'),
+  I('rortang', 'Rörtång', 'tool', 1, 'Drar rör mellan maskiner och lådor. Klicka där varorna kommer ut, sedan där de ska in.'),
   I('can', 'Vattenkanna', 'tool', 1, 'Fyll vid tank eller brandpost och vattna plantorna.'),
   I('pickset', 'Dyrkset', 'tool', 5, 'Dyrkar upp låsta dörrar, bilar och kassaskåp.', { hot: 200 }),
   I('drill', 'Borrmaskin', 'tool', 1, 'Borrar kassaskåp på halva tiden. Låter mycket.', { hot: 800 }),
@@ -85,7 +86,7 @@ export interface Recipe { out: string; n: number; t: number; wb: 0 | 1 | 2 | 3; 
 const Rc = (out: string, n: number, t: number, wb: 0 | 1 | 2 | 3, tab: Recipe['tab'], inn: Record<string, number>): Recipe => ({ out, n, t, wb, tab, in: inn });
 export const RECIPES: Recipe[] = [
   Rc('axe', 1, 5, 0, 'grund', { wood: 60, metal: 40 }), Rc('pick', 1, 5, 0, 'grund', { wood: 60, metal: 50 }), Rc('plan', 1, 2, 0, 'grund', { wood: 20 }), Rc('hammer', 1, 3, 0, 'grund', { wood: 60 }), Rc('bandage', 2, 3, 0, 'grund', { cloth: 12 }), Rc('knife', 1, 5, 0, 'grund', { metal: 50, wood: 20 }), Rc('bat', 1, 4, 0, 'grund', { wood: 120 }), Rc('bag', 1, 8, 0, 'grund', { cloth: 60 }), Rc('mask', 1, 4, 0, 'grund', { cloth: 15 }), Rc('wire', 1, 4, 0, 'grund', { metal: 30, tech: 2 }), Rc('can', 1, 3, 0, 'grund', { metal: 40 }),
-  Rc('medkit', 1, 10, 1, 'grund', { cloth: 40, tech: 3 }), Rc('vest1', 1, 12, 1, 'grund', { cloth: 60, metal: 80 }), Rc('vest2', 1, 20, 2, 'grund', { cloth: 80, metal: 220, tech: 6 }), Rc('powder', 40, 6, 1, 'vapen', { stone: 40, metal: 20 }),
+  Rc('medkit', 1, 10, 1, 'grund', { cloth: 40, tech: 3 }), Rc('vest1', 1, 12, 1, 'grund', { cloth: 60, metal: 80 }), Rc('vest2', 1, 20, 2, 'grund', { cloth: 80, metal: 220, tech: 6 }), Rc('powder', 40, 6, 1, 'vapen', { stone: 40, metal: 20 }), Rc('rortang', 1, 5, 1, 'teknik', { metal: 60, tech: 2 }),
   Rc('a9', 24, 5, 1, 'vapen', { metal: 24, powder: 20 }), Rc('a12', 8, 5, 1, 'vapen', { metal: 20, powder: 24, cloth: 4 }), Rc('a357', 12, 6, 1, 'vapen', { metal: 24, powder: 24 }), Rc('a556', 30, 8, 2, 'vapen', { metal: 45, powder: 45 }), Rc('a308', 8, 8, 2, 'vapen', { metal: 30, powder: 36 }),
   Rc('pistol', 1, 18, 1, 'vapen', { metal: 180, wood: 40, tech: 3 }), Rc('shotgun', 1, 16, 1, 'vapen', { metal: 160, wood: 120 }), Rc('revolver', 1, 20, 2, 'vapen', { metal: 260, wood: 60, tech: 4 }), Rc('smg', 1, 28, 2, 'vapen', { metal: 380, tech: 12, cloth: 20 }), Rc('rifle', 1, 40, 3, 'vapen', { metal: 650, wood: 150, tech: 20 }), Rc('molotov', 1, 5, 1, 'vapen', { fuel: 12, cloth: 8 }), Rc('smoke', 1, 6, 1, 'vapen', { powder: 20, metal: 20, cloth: 6 }),
   Rc('pickset', 1, 5, 1, 'rån', { metal: 40, tech: 2 }), Rc('drill', 1, 18, 2, 'rån', { metal: 260, tech: 14 }), Rc('radio', 1, 20, 2, 'rån', { metal: 120, tech: 24 }), Rc('charge', 1, 22, 3, 'rån', { powder: 180, tech: 10, metal: 60, fuel: 20 }),
@@ -100,7 +101,7 @@ export interface Shop { sells: [string, number, number][] /* vara, antal, pris *
 export const SHOPS: Record<string, Shop> = {
   bjorkby: { sells: [['seed', 4, 200], ['soil', 10, 250], ['potato', 40, 300], ['sugar', 20, 240], ['can', 1, 200], ['cloth', 50, 250], ['axe', 1, 350]] },
   tallmo: { sells: [['seed', 4, 220], ['soil', 10, 250], ['hunter', 1, 5200], ['a308', 10, 500], ['a12', 10, 380], ['pick', 1, 400], ['wood', 300, 450], ['powder', 60, 420]] },
-  ostervik: { sells: [['gpu', 1, 2600], ['tech', 10, 550], ['usb', 1, 150], ['wire', 1, 220], ['radio', 1, 2400], ['fuel', 25, 300], ['drone', 1, 3500]] },
+  ostervik: { sells: [['gpu', 1, 2600], ['tech', 10, 550], ['usb', 1, 150], ['wire', 1, 220], ['radio', 1, 2400], ['fuel', 25, 300], ['drone', 1, 3500], ['rortang', 1, 350]] },
   strandnas: { sells: [['seed', 4, 180], ['fuel', 25, 260], ['metal', 200, 600], ['pistol', 1, 2200], ['a9', 30, 420], ['charge', 1, 3800], ['cloth', 50, 240], ['sugar', 20, 260]] },
   skrot: { sells: [['metal', 200, 520], ['tech', 8, 520], ['pickset', 1, 350], ['drill', 1, 2900], ['shotgun', 1, 1900], ['smg', 1, 5600], ['a9', 30, 380], ['a12', 10, 340], ['vest1', 1, 900], ['mask', 1, 150], ['fuel', 25, 320]] },
 };

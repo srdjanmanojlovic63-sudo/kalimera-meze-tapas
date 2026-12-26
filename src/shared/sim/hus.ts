@@ -34,7 +34,7 @@ export function vaktLage(w: World, a: Actor, d: DepS): void { d.v = ((d.v ?? 0) 
 
 // ---------- Panikknappen ----------
 /** Det som syns, låter eller drar ström. Kolfiltret, kamerorna och larmet får gå vidare. */
-const SLACKS = new Set(['growlamp', 'sprinkler', 'lampc', 'neon', 'stereo', 'tvset', 'disco', 'flood', 'rig', 'pc', 'gen', 'still', 'packer', 'fan', 'ac']);
+const SLACKS = new Set(['growlamp', 'sprinkler', 'lampc', 'neon', 'stereo', 'tvset', 'disco', 'flood', 'rig', 'pc', 'gen', 'still', 'packer', 'fan', 'ac', 'rorpump', 'skord', 'dorrm']);
 export const PANIK_R = 25;
 export function panik(w: World, a: Actor, d: DepS): void {
   if (w.t < d.t) return; d.t = w.t + 0.6;

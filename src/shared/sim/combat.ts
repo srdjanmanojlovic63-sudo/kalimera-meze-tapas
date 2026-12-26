@@ -81,7 +81,7 @@ export function stepWeapon(w: World, a: Actor, i: Input): void {
   if (k === 'drone') { if (fresh && a.cool <= 0) { a.cool = 0.5; startaDron(w, a); } return; }
   if (k === 'radio') { if (fresh && a.cool <= 0) { a.cool = 0.8; jamma(w, a); } return; }
   if (k === 'can') { if (fire && a.cool <= 0) { a.cool = 0.12; waterCan(w, a, it!); } return; }
-  if (k === 'plan' || k === 'wire' || k === 'scanner' || DEPLOY[k] || k === 'pickset' || k === 'drill' || k === 'cuffs') return;
+  if (k === 'plan' || k === 'wire' || k === 'rortang' || k === 'scanner' || DEPLOY[k] || k === 'pickset' || k === 'drill' || k === 'cuffs') return;
   if (a.car) return; const m = MELEE[k] ?? MELEE['']!; if (fire && a.cool <= 0 && a.swing <= 0) { a.cool = m.rate; a.swing = m.rate * 0.42; a.swingK = k; w.emit({ e: 'anim', a: a.id, k: 'swing', x: a.mv.x, z: a.mv.z, r: 80, not: a.bot ? undefined : a.id }); a.noise = Math.max(a.noise, 14); }
 }
 function startReload(w: World, a: Actor, g: GunDef, k: string): void { a.rel = g.reload; w.emit({ e: 'anim', a: a.id, k: 'reload', d: g.reload, x: a.mv.x, z: a.mv.z, r: 60 }); w.snd('reload_' + (g.shell ? 'shell' : k), a.mv.x, a.mv.y + 1.2, a.mv.z, 14); }

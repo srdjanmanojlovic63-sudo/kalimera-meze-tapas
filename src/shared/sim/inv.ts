@@ -18,6 +18,8 @@ export function addTo(s: Slot[], k: string, n: number, d?: number, m?: string, o
   for (const i of idx) if (!s[i]) { const t = Math.min(n, st); s[i] = mk(k, t, d, m); n -= t; if (!n) return 0; }
   return n;
 }
+/** Hur mycket till får plats i en lista? */
+export const rum = (s: Slot[], k: string, d?: number, m?: string): number => { const st = stackOf(k); let n = 0; for (const q of s) n += !q ? st : same(q, k, d, m) ? Math.max(0, st - q.n) : 0; return n; };
 const MAIN_FIRST = [...Array.from({ length: 24 }, (_, i) => i + 6), ...Array.from({ length: 6 }, (_, i) => i)], BELT_FIRST = [...Array.from({ length: 6 }, (_, i) => i), ...Array.from({ length: 24 }, (_, i) => i + 6)];
 const EXTRA = Array.from({ length: INV - XTRA }, (_, i) => i + XTRA);
 const BELTY = new Set(['tool', 'gun', 'melee', 'med', 'throw']);

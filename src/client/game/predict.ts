@@ -77,7 +77,7 @@ export class Predict {
       if (!(g.auto ? fire : fresh) || this.cool > 0) return; if (this.mag() <= 0) { if (this.count(g.ammo) > 0) start(); else if (fresh) this.onDry(); this.cool = 0.25; return; }
       this.cool = 60 / g.rpm; this.shots.push(i.s); this.onShot({ k, g, ay: i.ay, ap: i.ap }); this.spread = Math.min(0.09, this.spread + g.kick); return;
     }
-    const cat = ITEMS[k]?.cat; if (cat === 'throw') { if (fresh && this.cool <= 0) { this.cool = 0.9; this.onThrow(k); } return; } if (cat === 'med' || k === 'can' || k === 'plan' || k === 'wire' || k === 'scanner' || DEPLOY[k] || k === 'pickset' || k === 'drill' || k === 'radio' || k === 'drone' || k === 'cuffs' || me.car) return;
+    const cat = ITEMS[k]?.cat; if (cat === 'throw') { if (fresh && this.cool <= 0) { this.cool = 0.9; this.onThrow(k); } return; } if (cat === 'med' || k === 'can' || k === 'plan' || k === 'wire' || k === 'rortang' || k === 'scanner' || DEPLOY[k] || k === 'pickset' || k === 'drill' || k === 'radio' || k === 'drone' || k === 'cuffs' || me.car) return;
     const m = MELEE[k] ?? MELEE['']!; if (fire && this.cool <= 0) { this.cool = m.rate; this.swing = 0; this.swingD = m.rate * 0.95; this.swingK = MELEE[k] ? k : ''; this.onSwing(k); }
   }
   rows(): Input[] { return this.pend; }
