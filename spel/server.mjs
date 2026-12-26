@@ -4128,8 +4128,9 @@ function randomLook(seed, plain = false) {
 }
 
 // src/shared/net/proto.ts
-var PROTO = 10;
+var PROTO = 11;
 var AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072, stege: 262144 };
+var DF = { lamp: 1, varm: 2, mark: 4, faller: 8, hem: 16 };
 var CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
 
 // src/shared/data/items.ts
@@ -4156,7 +4157,8 @@ var list = [
   I("ram", "Murbr\xE4cka", "tool", 1, "Sl\xE5r in d\xF6rrar. Kr\xE4ver husrannsakan f\xF6r spelarhus."),
   I("scanner", "V\xE4rmekamera", "tool", 1, "Ser v\xE4rme genom v\xE4ggar p\xE5 n\xE4ra h\xE5ll. Samlar bevis."),
   I("cuffs", "Handf\xE4ngsel", "tool", 1, "Grip en nedskjuten eller \xF6verrumplad misst\xE4nkt."),
-  I("radio", "St\xF6rs\xE4ndare", "tool", 1, "Tystar larmet i n\xE4rheten i 45 sekunder.", { hot: 900 }),
+  I("radio", "St\xF6rs\xE4ndare", "tool", 1, "Klicka f\xF6r att sl\xE5 p\xE5. Tystar larm och st\xF6r ut dr\xF6nare i n\xE4rheten i 45 sekunder.", { hot: 900 }),
+  I("drone", "Dr\xF6nare", "tool", 1, "Spanar uppifr\xE5n med kamera, lampa och v\xE4rmebild. Laddas medan du b\xE4r den."),
   // Vapen
   I("knife", "F\xE4llkniv", "melee", 1, "Tyst. Dubbel skada bakifr\xE5n.", { hot: 100 }),
   I("bat", "Slagtr\xE4", "melee", 1, "Tung tr\xE4ff som s\xE4nker farten p\xE5 offret."),
@@ -4272,7 +4274,7 @@ var SNACK = { frukt: { n: "ett \xE4pple", p: 20, hp: 6, t: 40 }, ost: { n: "en o
 var SHOPS = {
   bjorkby: { sells: [["seed", 4, 200], ["soil", 10, 250], ["potato", 40, 300], ["sugar", 20, 240], ["can", 1, 200], ["cloth", 50, 250], ["axe", 1, 350]] },
   tallmo: { sells: [["seed", 4, 220], ["soil", 10, 250], ["hunter", 1, 5200], ["a308", 10, 500], ["a12", 10, 380], ["pick", 1, 400], ["wood", 300, 450], ["powder", 60, 420]] },
-  ostervik: { sells: [["gpu", 1, 2600], ["tech", 10, 550], ["usb", 1, 150], ["wire", 1, 220], ["radio", 1, 2400], ["fuel", 25, 300]] },
+  ostervik: { sells: [["gpu", 1, 2600], ["tech", 10, 550], ["usb", 1, 150], ["wire", 1, 220], ["radio", 1, 2400], ["fuel", 25, 300], ["drone", 1, 3500]] },
   strandnas: { sells: [["seed", 4, 180], ["fuel", 25, 260], ["metal", 200, 600], ["pistol", 1, 2200], ["a9", 30, 420], ["charge", 1, 3800], ["cloth", 50, 240], ["sugar", 20, 260]] },
   skrot: { sells: [["metal", 200, 520], ["tech", 8, 520], ["pickset", 1, 350], ["drill", 1, 2900], ["shotgun", 1, 1900], ["smg", 1, 5600], ["a9", 30, 380], ["a12", 10, 340], ["vest1", 1, 900], ["mask", 1, 150], ["fuel", 25, 320]] }
 };
@@ -4282,7 +4284,7 @@ var DEMAND = {
   ostervik: { usb: 1.12, jewel: 0.95, stolen: 1, pack: 1, gpu: 0.7, gold: 0.85 },
   strandnas: { pack: 1, weed: 0.85, moon: 1, usb: 0.95, jewel: 0.85, stolen: 0.95, gold: 1, gpu: 0.6 }
 };
-var ARMORY = [["a9", 30, 100], ["a12", 10, 150], ["a556", 30, 250], ["atz", 4, 80], ["bandage", 2, 60], ["medkit", 1, 250], ["vest2", 1, 500], ["pump", 1, 1200], ["smg", 1, 1500], ["rifle", 1, 3e3], ["hunter", 1, 3200], ["a308", 10, 300], ["flash", 1, 200], ["smoke", 1, 150], ["scanner", 1, 800], ["ram", 1, 400], ["charge", 1, 2500], ["taser", 1, 300], ["bag", 1, 100], ["energy", 2, 60]];
+var ARMORY = [["a9", 30, 100], ["a12", 10, 150], ["a556", 30, 250], ["atz", 4, 80], ["bandage", 2, 60], ["medkit", 1, 250], ["vest2", 1, 500], ["pump", 1, 1200], ["smg", 1, 1500], ["rifle", 1, 3e3], ["hunter", 1, 3200], ["a308", 10, 300], ["flash", 1, 200], ["smoke", 1, 150], ["scanner", 1, 800], ["ram", 1, 400], ["charge", 1, 2500], ["taser", 1, 300], ["bag", 1, 100], ["energy", 2, 60], ["drone", 1, 900]];
 var COP_CRAFT = /* @__PURE__ */ new Set(["barricade", "sandbag", "spikes", "bandage", "axe", "pick"]);
 
 // src/shared/data/build.ts
@@ -4679,9 +4681,9 @@ var CollisionWorld = class {
       const a = dx * dx + dz * dz, b = px * dx + pz * dz, c = px * px + pz * pz - s.hx * s.hx;
       let best = -1;
       if (a > 1e-9) {
-        const D6 = b * b - a * c;
-        if (D6 < 0) return -1;
-        const t = (-b - Math.sqrt(D6)) / a;
+        const D7 = b * b - a * c;
+        if (D7 < 0) return -1;
+        const t = (-b - Math.sqrt(D7)) / a;
         if (t >= 0 && t < max) {
           const y = oy + dy * t;
           if (y >= s.y0 && y <= s.y1) {
@@ -7480,16 +7482,16 @@ var MapBuilder = class {
   }
   /** Vägnät för bottar och kartritning. */
   navGraph() {
-    const N = this.m.nav;
+    const N2 = this.m.nav;
     const node2 = (x, z) => {
-      for (const q of N) if (dist2(q.x, q.z, x, z) < 2.5) return q.id;
-      N.push({ id: N.length, x, z, links: [] });
-      return N.length - 1;
+      for (const q of N2) if (dist2(q.x, q.z, x, z) < 2.5) return q.id;
+      N2.push({ id: N2.length, x, z, links: [] });
+      return N2.length - 1;
     };
     const link2 = (a, b) => {
-      if (a !== b && !N[a].links.includes(b)) {
-        N[a].links.push(b);
-        N[b].links.push(a);
+      if (a !== b && !N2[a].links.includes(b)) {
+        N2[a].links.push(b);
+        N2[b].links.push(a);
       }
     };
     for (let j = 0; j < STREETS_H.length; j++) for (let i = 0; i < STREETS_V.length; i++) {
@@ -7511,7 +7513,7 @@ var MapBuilder = class {
     for (const r of this.m.roads) for (const e of [r.pts[0], r.pts[r.pts.length - 1]]) {
       const a = node2(e.x, e.z);
       let best = -1, bd = 16;
-      for (const q of N) if (q.id !== a && !N[a].links.includes(q.id)) {
+      for (const q of N2) if (q.id !== a && !N2[a].links.includes(q.id)) {
         const d = dist2(q.x, q.z, e.x, e.z);
         if (d < bd) {
           bd = d;
@@ -7935,6 +7937,7 @@ var B_FIRE = 16;
 var B_RELOAD = 64;
 var B_WALK = 128;
 var B_HORN = 1024;
+var B_DRON = 2048;
 var noInput = () => ({ s: 0, mx: 0, mz: 0, yaw: 0, pitch: 0, ay: 0, ap: 0, b: 0, rt: 0 });
 var newMove = (x, y, z) => ({ x, y, z, vx: 0, vy: 0, vz: 0, gr: true, cr: 0, st: 1, sw: false, sp: false, mt: 0, tx: 0, ty: 0, tz: 0, jl: false, land: 0, lad: 0, tn: 0 });
 var MOD0 = { speed: 1, down: false, frozen: false, noSprint: false, own: 0 };
@@ -8687,7 +8690,7 @@ function roofMask(p, all) {
   let m = sq ? 15 : 11;
   const same2 = (a, b, e = 0.35) => Math.abs(a[0] - b[0]) < e && Math.abs(a[1] - b[1]) < e;
   const side = (q, l) => [ut2(q, l[0], l[1]), ut2(q, l[2], l[3])], mid = (a) => [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2];
-  const L = side(p, T2.L), R3 = side(p, T2.R), lm = mid(L), rm = mid(R3), fot = ut2(p, 0, T2.fot), topp = ut2(p, 0, T2.topp);
+  const L = side(p, T2.L), R3 = side(p, T2.R), lm = mid(L), rm = mid(R3), fot = ut2(p, 0, T2.fot), topp2 = ut2(p, 0, T2.topp);
   for (const q of all) {
     if (q.id === p.id || Math.abs(q.y - p.y) > 0.3 || Math.abs(q.x - p.x) > 3.6 || Math.abs(q.z - p.z) > 3.6) continue;
     if (isRoof(q.k)) {
@@ -8698,13 +8701,13 @@ function roofMask(p, all) {
         if (same2(o2[0], R3[0]) && same2(o2[1], R3[1])) m &= ~2;
         if (same2(mid(o2), fot)) m &= ~8;
       }
-      if (sq && q.k === "roof" && same2(ut2(q, 0, APO), topp)) m &= ~4;
+      if (sq && q.k === "roof" && same2(ut2(q, 0, APO), topp2)) m &= ~4;
       if (same2(ut2(q, 0, U4.fot), fot) || q.k === "roof" && same2(ut2(q, 0, APO), fot)) m &= ~8;
     } else if (isBar(q.k)) {
       const c = [q.x, q.z];
       if (same2(c, lm)) m &= ~1;
       else if (same2(c, rm)) m &= ~2;
-      else if (sq && same2(c, topp)) m &= ~4;
+      else if (sq && same2(c, topp2)) m &= ~4;
       else if (same2(c, fot)) m &= ~8;
     } else if (isCell(q.k) && edges(q).some((e) => same2([e.x, e.z], fot))) m &= ~8;
   }
@@ -8955,9 +8958,9 @@ function checkLink(k, c, x, z, yaw) {
 }
 function crossing(a, b, ga, gb) {
   const [[ax, az], [bx, bz]] = a, [[cx, cz], [dx, dz]] = b;
-  const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, D6 = rx * sz - rz * sx;
-  if (Math.abs(D6) < 1e-3) return false;
-  const t = ((cx - ax) * sz - (cz - az) * sx) / D6, u = ((cx - ax) * rz - (cz - az) * rx) / D6;
+  const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz, D7 = rx * sz - rz * sx;
+  if (Math.abs(D7) < 1e-3) return false;
+  const t = ((cx - ax) * sz - (cz - az) * sx) / D7, u = ((cx - ax) * rz - (cz - az) * rx) / D7;
   const inn = (q, m) => q > m && q < 1 - m;
   return inn(t, ga ? 0.07 : -0.01) && inn(u, gb ? 0.07 : -0.01);
 }
@@ -9032,9 +9035,9 @@ function kanter(c, p) {
   return edges(p).filter((e) => alla.some((q) => isWall(q.k) && near(q, e, 0.4)) || !alla.some((q) => q !== p && isCell(q.k) && Math.abs(q.y - p.y) < 0.3 && Math.hypot(q.x - p.x, q.z - p.z) < 3.3 && edges(q).some((f) => near(f, e, 0.3))));
 }
 function innanfor(K, s, p, w2, dp) {
-  const D6 = (isTri(p.k) ? APO3 : APO) - WALL_T / 2 - 0.015, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+  const D7 = (isTri(p.k) ? APO3 : APO) - WALL_T / 2 - 0.015, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
   for (let i = 0; i < 2; i++) for (const e of K) {
-    const nx = Math.sin(e.yaw), nz = Math.cos(e.yaw), t = (s.x - p.x) * nx + (s.z - p.z) * nz + (Math.abs(nx * cs - nz * sn) * w2 + Math.abs(nx * sn + nz * cs) * dp) / 2 - D6;
+    const nx = Math.sin(e.yaw), nz = Math.cos(e.yaw), t = (s.x - p.x) * nx + (s.z - p.z) * nz + (Math.abs(nx * cs - nz * sn) * w2 + Math.abs(nx * sn + nz * cs) * dp) / 2 - D7;
     if (t > 0) {
       s.x -= nx * t;
       s.z -= nz * t;
@@ -9085,13 +9088,13 @@ function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
     }
     return best;
   }
-  let hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE), mot = null;
+  let hit = c.col.raycast(ox, oy, oz, dx, dy, dz, reach, F_MOVE), mot2 = null;
   if (!hit) return null;
   const eget = (h) => !!h?.shape && h.shape.own > 0 && h.shape.own < 1e6;
   if (def.at === "floor" && Math.abs(hit.ny) < 0.3 && !PAVAGG.has(k) && eget(hit)) {
     const n3 = c.col.raycast(hit.x + hit.nx * 0.12, hit.y, hit.z + hit.nz * 0.12, 0, -1, 0, 3.2, F_MOVE);
     if (n3 && n3.ny > 0.7 && eget(n3)) {
-      mot = Math.atan2(hit.nx, hit.nz);
+      mot2 = Math.atan2(hit.nx, hit.nz);
       hit = n3;
     }
   }
@@ -9132,7 +9135,7 @@ function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
         s.y -= def.h / 2;
       } else bad("M\xE5ste st\xE5 p\xE5 plan yta");
     }
-    s.yaw = hit.ny < 0.7 ? s.yaw : cell && def.at === "floor" ? rakYaw(mot ?? face, hit.shape, isTri(cell.k)) + rot : snapYaw(face + rot, hit.shape);
+    s.yaw = hit.ny < 0.7 ? s.yaw : cell && def.at === "floor" ? rakYaw(mot2 ?? face, hit.shape, isTri(cell.k)) + rot : snapYaw(face + rot, hit.shape);
     if (def.at === "floor" && !indoor && hit.shape) bad("Bygg en grund f\xF6rst");
     if (def.at === "ground" && hit.shape) bad("M\xE5ste gr\xE4vas ner i mark");
   }
@@ -9388,7 +9391,7 @@ var RAID_T = 300;
 var WAIT_T = 20;
 var HEAT = /* @__PURE__ */ new Set(["growlamp", "rig", "still", "gen", "dryer"]);
 var inBase = (b, d) => d.team === CRIME && dist2(b.x, b.z, d.x, d.z) < b.r + 6;
-var EV_CAP = { lukt: 45, v\u00E4rme: 45, el: 35, ljud: 25, syn: 55, vittnen: 35, tips: 30, gripanden: 36, krypto: 30 };
+var EV_CAP = { lukt: 45, v\u00E4rme: 45, el: 35, ljud: 25, syn: 55, vittnen: 35, tips: 30, gripanden: 36, krypto: 30, dr\u00F6nare: 40 };
 function takt(w2) {
   const c = w2.players(COP).some((p) => !p.bot), k = w2.players(CRIME).some((p) => !p.bot);
   return c === k ? 1 : (k ? [0.6, 1, 1.2] : [1.4, 1, 0.85])[w2.skill] ?? 1;
@@ -10258,10 +10261,10 @@ var iHalet = (w2, d) => {
 var inWay = (w2, d) => {
   const q = depShapes({ ...d, on: false }).at(-1);
   return !!q && [...w2.cars.values()].some((c) => {
-    const D6 = CARS[c.k];
+    const D7 = CARS[c.k];
     if (dist2(c.x, c.z, d.x, d.z) > 6 || Math.abs(c.y - d.y) > 2) return false;
     const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
-    return [-1, -0.5, 0, 0.5, 1].some((t) => w2.col.overlapXZ(q, c.x + fx * D6.hl * t, c.z + fz * D6.hl * t, D6.hw * 0.8));
+    return [-1, -0.5, 0, 0.5, 1].some((t) => w2.col.overlapXZ(q, c.x + fx * D7.hl * t, c.z + fz * D7.hl * t, D7.hw * 0.8));
   });
 };
 function honk(w2, a, x, z) {
@@ -11093,7 +11096,7 @@ function roadEdge(m, x, z) {
   return b;
 }
 function roadPath(m, a, b) {
-  const N = m.nav.length, g = new Float64Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const N2 = m.nav.length, g = new Float64Array(N2).fill(1e9), from = new Int32Array(N2).fill(-1), done = new Uint8Array(N2);
   g[a] = 0;
   const open = [a];
   const T2 = m.nav[b];
@@ -12075,17 +12078,437 @@ function stepEcon(w2, dt) {
   void fwdZ;
 }
 
-// src/shared/sim/uses.ts
+// src/shared/sim/dronare.ts
+var DRON_R = 0.28;
+var DRON_RACK = 170;
+var DRON_TID = 150;
+var DRON_HP = 22;
+var DRON_V = 9;
+var DRON_VMAX = 14;
+var DRON_VY = 5.2;
+var DRON_TAK = 45;
+var DRON_SYN = 45;
+var DRON_LAMP = 32;
+var DRON_VARM = 60;
+var DRON_KYLD = 22;
+var KON = 0.8;
+var STOR_R = 40;
+var LIGGER = 240;
+var N = { x: 0, z: 0 };
 var D3 = { x: 0, y: 0, z: 0 };
+function stepDron(d, mx, mz, upp3, yaw, pitch, fart, col, dt = TICK) {
+  const l = Math.sqrt(mx * mx + mz * mz);
+  if (l > 1) {
+    mx /= l;
+    mz /= l;
+  }
+  const fx = fwdX(yaw), fz = fwdZ(yaw);
+  d.yaw = yaw;
+  d.pitch = pitch;
+  d.vx = damp(d.vx, (fx * mz - fz * mx) * fart, 2.6, dt);
+  d.vz = damp(d.vz, (fz * mz + fx * mx) * fart, 2.6, dt);
+  d.vy = damp(d.vy, clamp(upp3, -1, 1) * DRON_VY, 3.4, dt);
+  const v = Math.sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz), n3 = Math.max(1, Math.ceil(v * dt / 0.2)), s = dt / n3;
+  let hit = 0;
+  for (let k = 0; k < n3; k++) {
+    d.x += d.vx * s;
+    d.z += d.vz * s;
+    if (col.pushOut(d, DRON_R, d.y + 0.02, d.y + 0.14, N)) {
+      const q = Math.sqrt(N.x * N.x + N.z * N.z);
+      if (q > 0.01) {
+        const nx = N.x / q, nz = N.z / q, m = d.vx * nx + d.vz * nz;
+        if (m < 0) {
+          hit = Math.max(hit, -m);
+          d.vx -= nx * m * 1.25;
+          d.vz -= nz * m * 1.25;
+        }
+      }
+    }
+    d.y += d.vy * s;
+    const g = Math.max(col.ground(d.x, d.z, DRON_R * 0.8, d.y + 0.12).y, WATER_Y + 0.35) + 0.2;
+    if (d.y < g) {
+      if (d.vy < 0) {
+        hit = Math.max(hit, -d.vy * 0.7);
+        d.vy = 0;
+      }
+      d.y = g;
+    } else if (d.vy > 0) {
+      const c = col.ceiling(d.x, d.z, DRON_R * 0.8, d.y - 0.02) - 0.18;
+      if (d.y > c) {
+        hit = Math.max(hit, d.vy * 0.7);
+        d.y = c;
+        d.vy = 0;
+      }
+    }
+  }
+  d.x = clamp(d.x, -292, 292);
+  d.z = clamp(d.z, -288, 286);
+  const top = Math.max(WATER_Y, col.height(d.x, d.z)) + DRON_TAK;
+  if (d.y > top) d.vy = Math.min(d.vy, (top - d.y) * 2.5);
+  return hit;
+}
+function styrDron(d, i, col) {
+  if (!(i.b & B_DRON)) return stepDron(d, 0, 0, 0, d.yaw, d.pitch, 0, col);
+  return stepDron(d, clamp(i.mx, -1, 1), clamp(i.mz, -1, 1), (i.b & B_JUMP ? 1 : 0) - (i.b & B_CROUCH ? 1 : 0), wrapAngle(+i.yaw || 0), clamp(+i.pitch || 0, -1.5, 0.7), i.b & B_SPRINT ? DRON_VMAX : DRON_V, col);
+}
+var STILL = { s: 0, mx: 0, mz: 0, yaw: 0, pitch: 0, ay: 0, ap: 0, b: 0, rt: 0 };
+var FRUSEN = { ...MOD0, frozen: true };
+function stepPilot(m, yaw, col) {
+  STILL.yaw = yaw;
+  STILL.b = m.cr > 0.5 ? B_CROUCH : 0;
+  stepMove(m, STILL, col, FRUSEN);
+}
+var laddning = (d) => d ?? 100;
+var stord = (w2, x, z) => w2.jam.some((j) => j.t > w2.t && dist2(j.x, j.z, x, z) < STOR_R);
+function jamma(w2, a) {
+  if (a.st !== OK || !count(a.inv, "radio")) return;
+  take(a.inv, "radio", 1);
+  w2.jam.push({ x: a.mv.x, z: a.mv.z, t: w2.t + 45 });
+  w2.toast(a, "St\xF6rs\xE4ndaren \xE4r p\xE5 i 45 sekunder. Larmen \xE4r tysta och dr\xF6nare faller ner.", "crime");
+  w2.snd("jam", a.mv.x, a.mv.y + 1, a.mv.z, 15);
+}
+function startaDron(w2, a) {
+  const it = held(a), m = a.mv;
+  if (!it || it.k !== "drone" || a.car || a.dr || a.sits || m.sw || m.lad > 0) return null;
+  if (m.tn) {
+    w2.toast(a, "Ingen signal h\xE4r nere", "bad");
+    return null;
+  }
+  if (laddning(it.d) < 15) {
+    w2.toast(a, "Batteriet \xE4r n\xE4stan tomt. Det laddas medan du b\xE4r dr\xF6naren.", "bad");
+    return null;
+  }
+  let x = m.x + fwdX(a.yaw) * 0.95, z = m.z + fwdZ(a.yaw) * 0.95, y = m.y + 1.35;
+  const e = w2.eye(a), P2 = { x, z };
+  if (!w2.col.los(e.x, e.y, e.z, x, y, z, F_MOVE) || w2.col.pushOut(P2, DRON_R, y, y + 0.14, N)) {
+    x = m.x;
+    z = m.z;
+    y = m.y + 2.15;
+  }
+  if (w2.col.ceiling(x, z, 0.35, m.y + 1.1) < m.y + 4.5) {
+    w2.toast(a, "F\xF6r l\xE5gt i tak. G\xE5 ut och starta dr\xF6naren d\xE4r.", "bad");
+    return null;
+  }
+  if (stord(w2, x, z)) {
+    w2.toast(a, "N\xE5got st\xF6r signalen h\xE4r", "bad");
+    return null;
+  }
+  const d = { id: w2.id(), own: a.id, team: a.team, slot: a.sel, x, y, z, vx: 0, vy: 3, vz: 0, yaw: a.yaw, pitch: -0.25, hp: DRON_HP, bat: laddning(it.d), lamp: false, varm: false, st: 0, sig: 1, t: 0, hx: m.x + fwdX(a.yaw) * 0.95, hy: m.y, hz: m.z + fwdZ(a.yaw) * 0.95, mal: null, hinder: 0, pingT: -9, varn: [], fynd: [], ev: -1, hist: [] };
+  if (!w2.col.los(e.x, e.y, e.z, d.hx, e.y, d.hz, F_MOVE)) {
+    d.hx = m.x;
+    d.hz = m.z;
+  }
+  a.inv[a.sel] = null;
+  a.dr = d.id;
+  a.act = null;
+  a.ads = 0;
+  a.rel = 0;
+  a.emote = 0;
+  a.emT = 0;
+  w2.dron.set(d.id, d);
+  w2.snd("dron_start", x, y, z, 45);
+  w2.mark("A", a.id);
+  return d;
+}
+function slappDron(w2, a, ner2 = false) {
+  const d = a.dr ? w2.dron.get(a.dr) : void 0;
+  a.dr = 0;
+  w2.mark("A", a.id);
+  if (d && d.st === 0) {
+    d.st = ner2 ? 2 : 1;
+    d.t = 0;
+    d.varm = false;
+    d.mal = null;
+    d.fynd = [];
+    d.ev = -1;
+  }
+}
+function hemma(w2, a, d) {
+  w2.dron.delete(d.id);
+  if (a.dr === d.id) a.dr = 0;
+  const b = Math.round(d.bat);
+  if (!a.inv[d.slot]) a.inv[d.slot] = mk("drone", 1, b);
+  else w2.giveOrDrop(a, "drone", 1, b);
+  w2.snd("dron_hem", d.x, d.y, d.z, 25);
+  w2.toast(a, "Dr\xF6naren \xE4r tillbaka. Den laddas medan du b\xE4r den.", "info");
+}
+function taDron(w2, a, id) {
+  const d = w2.dron.get(id);
+  if (!d || d.st !== 3) return;
+  w2.dron.delete(id);
+  w2.giveOrDrop(a, "drone", 1, Math.round(d.bat));
+  w2.snd("equip", d.x, d.y, d.z, 12);
+  const o2 = w2.actors.get(d.own);
+  if (o2 && o2 !== a && o2.team !== a.team) {
+    w2.toast(o2, "N\xE5gon tog din dr\xF6nare!", "bad");
+    w2.toast(a, d.team === COP ? "Du har tagit polisens dr\xF6nare" : "Du har tagit de kriminellas dr\xF6nare", "good");
+  }
+}
+function hurtDron(w2, d, dmg, by, how) {
+  if (d.st === 4 || dmg <= 0 || by && by.team === d.team && by.id !== d.own) return;
+  d.hp -= dmg;
+  w2.fx("sparks", d.x, d.y, d.z, 70);
+  if (by) w2.emit({ e: "hit", to: by.id, d: Math.round(dmg), k: d.hp <= 0 });
+  if (d.hp > 0) return;
+  const a = w2.actors.get(d.own);
+  if (a?.dr === d.id) a.dr = 0;
+  d.st = 4;
+  d.t = 0;
+  d.lamp = d.varm = false;
+  d.fynd = [];
+  w2.snd("dron_dod", d.x, d.y, d.z, 90);
+  if (a) {
+    w2.mark("A", a.id);
+    w2.toast(a, by ? "Dr\xF6naren blev nedskjuten!" : "Dr\xF6naren kraschade!", "bad");
+  }
+  if (by && by.team !== d.team) {
+    w2.emit({ e: "feed", a: by.name, at: by.team, b: d.team === COP ? "Polisens dr\xF6nare" : "De kriminellas dr\xF6nare", bt: d.team, how, k: "down" });
+    if (by.team === CRIME || by.team === COP) w2.score(by.team, 2, "Sk\xF6t ner en dr\xF6nare");
+  }
+}
+function vrak(w2, d) {
+  w2.dron.delete(d.id);
+  if (d.y < WATER_Y + 0.6) {
+    w2.snd("splash", d.x, WATER_Y, d.z, 40);
+    w2.fx("water", d.x, WATER_Y, d.z, 60);
+    return;
+  }
+  w2.fx("sparks", d.x, d.y + 0.1, d.z, 90);
+  w2.fx("smokebig", d.x, d.y + 0.2, d.z, 120);
+  w2.snd("crash", d.x, d.y, d.z, 55, 0.5);
+  w2.dropBag([mk("tech", 3), mk("metal", 12)], d.x, d.y, d.z, CIV);
+}
+var topp = (w2, x, z) => Math.max(WATER_Y, w2.col.ground(x, z, 0.6, 1e3).y);
+function mot(w2, d, tx, ty, tz, marsch, dt, blick) {
+  const dx = tx - d.x, dz = tz - d.z, h = Math.sqrt(dx * dx + dz * dz), ux = h > 0.01 ? dx / h : 0, uz = h > 0.01 ? dz / h : 0;
+  let Y = ty, k = clamp(h / 5, 0, 1);
+  if (h > 3) {
+    let t = topp(w2, d.x, d.z);
+    for (const q of [4, 9, 15]) if (q < h + 2) t = Math.max(t, topp(w2, d.x + ux * q, d.z + uz * q));
+    Y = Math.max(ty, t + marsch);
+    if (w2.tick % 5 === d.id % 5 && w2.col.raycast(d.x, d.y, d.z, ux, 0, uz, Math.min(8, h), F_MOVE)) d.hinder = w2.t + 0.7;
+    if (d.hinder > w2.t) {
+      k = 0;
+      Y = d.y + 5;
+    } else if (d.y < Y - 2.5) k *= 0.35;
+  }
+  const want = blick ? yawTo(d.x, d.z, blick.x, blick.z) : h > 1.5 ? yawTo(d.x, d.z, tx, tz) : d.yaw, yaw = wrapAngle(d.yaw + clamp(wrapAngle(want - d.yaw), -2.6 * dt, 2.6 * dt)), pp = blick ? clamp(Math.atan2(blick.y - d.y, Math.max(0.5, dist2(d.x, d.z, blick.x, blick.z))), -1.45, 0.3) : -0.3, fx = fwdX(yaw), fz = fwdZ(yaw);
+  stepDron(d, (fx * uz - fz * ux) * k, (fx * ux + fz * uz) * k, clamp((Y - d.y) * 0.9, -1, 1), yaw, damp(d.pitch, pp, 3, dt), h > 25 ? DRON_VMAX : DRON_V, w2.col, dt);
+  return h;
+}
+function hem(w2, d, a, dt) {
+  const p = a && a.st === OK && !a.mv.tn ? a.mv : null, fri = p && w2.col.ceiling(p.x, p.z, 0.4, p.y + 1.85, a.car) > 1e8, tx = fri ? p.x : d.hx, tz = fri ? p.z : d.hz, ty = fri ? p.y + 1.55 : d.hy + 0.25;
+  const h = mot(w2, d, tx, dist2(d.x, d.z, tx, tz) > 2.6 ? ty + 5 : ty, tz, 5, dt);
+  if (p && Math.sqrt((p.x - d.x) ** 2 + (p.z - d.z) ** 2) < (a.car ? 2.8 : 1.6) && Math.abs(p.y + 1.4 - d.y) < 1.5) {
+    hemma(w2, a, d);
+    return;
+  }
+  if (!fri && h < 1 && d.y < d.hy + 1 || d.t > 100) {
+    d.st = 2;
+    d.t = 0;
+    if (a) w2.toast(a, "Dr\xF6naren st\xE5r d\xE4r du startade den", "info");
+  }
+}
+var synlig = (q) => q.pl && q.pl.some((p) => p) || q.k === "rig" || q.k === "still" || vapenSyns(q) || q.k === "growlamp" && q.p > 0;
+var varmt = (q) => HEAT.has(q.k) && (q.k === "dryer" || q.p > 0) || q.k === "kamin" && q.p > 0;
+var kyld = (w2, q) => {
+  for (const c of w2.deps.values()) if (c.k === "ac" && c.p > 0 && c.team === q.team && Math.abs(c.y - q.y) < 3 && dist2(c.x, c.z, q.x, q.z) < 6) return true;
+  return false;
+};
+function ser2(w2, d, x, y, z, max, genom2 = false, ig = 0) {
+  const dx = x - d.x, dy = y - d.y, dz = z - d.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (l > max || l < 0.1 || (dx * D3.x + dy * D3.y + dz * D3.z) / l < KON) return 0;
+  if (genom2) return l;
+  if (w2.smokes.length && w2.smokeBetween(d.x, d.y, d.z, x, y, z)) return 0;
+  return w2.col.los(d.x, d.y - 0.1, d.z, x, y, z, F_SIGHT, ig) ? l : 0;
+}
+var misstankt = (w2, p) => p.wanted > 0 || p.mask || w2.armed(p) || w2.bases.some((b) => b.ev >= 8 && dist2(b.x, b.z, p.mv.x, p.mv.z) < b.r + 6);
+function spana(w2, d) {
+  dirFrom(d.yaw, d.pitch, D3);
+  const dag = w2.sun() > 0.1;
+  d.fynd = [];
+  d.ev = -1;
+  if (d.team === COP) for (const b of w2.bases) {
+    if (dist2(b.x, b.z, d.x, d.z) > DRON_VARM + b.r) continue;
+    let syn = 0, varm = 0;
+    for (const q of w2.deps.values()) {
+      if (!inBase(b, q)) continue;
+      if (d.varm && HEAT.has(q.k) && varmt(q)) {
+        if (ser2(w2, d, q.x, q.y + 0.4, q.z, kyld(w2, q) ? DRON_KYLD : DRON_VARM, true)) {
+          varm++;
+          if (d.fynd.length < 24) d.fynd.push([q.id, 1]);
+        }
+        continue;
+      }
+      if (!synlig(q)) continue;
+      const y = q.y + (q.k === "growlamp" ? -0.15 : q.k === "vapen" ? 0 : 0.6);
+      if (ser2(w2, d, q.x, y, q.z, dag || q.k === "growlamp" && q.p > 0 ? DRON_SYN : d.lamp ? DRON_LAMP : 0, false, q.id)) {
+        syn++;
+        if (d.fynd.length < 24) d.fynd.push([q.id, 0]);
+      }
+    }
+    if (!syn && !varm) continue;
+    addEv(w2, b, syn ? 0.26 : 0.2, "dr\xF6nare");
+    d.ev = Math.max(d.ev, Math.round(b.ev));
+    d.full = (b.src["dr\xF6nare"] ?? 0) >= 39.9;
+  }
+  for (const p of w2.players(d.team === COP ? CRIME : COP)) {
+    if (p.st !== OK && p.st !== DOWN || p.mv.tn || d.team === COP && !misstankt(w2, p)) continue;
+    const y = p.car ? p.mv.y + 1.1 : p.mv.y + 1.3 - 0.5 * p.mv.cr, l = ser2(w2, d, p.mv.x, y, p.mv.z, dag ? 90 : d.varm ? 70 : d.lamp ? 36 : p.lamp || p.car ? 60 : 12, false, p.car);
+    if (!l || w2.smalter(p) && p.seenT > 2 && l > 9) continue;
+    d.fynd.push([p.id, 2]);
+    if (d.team === COP && p.wanted > 0) {
+      p.hunt += Math.min(0.2, p.seenT);
+      p.seenT = 0;
+    }
+    if ((d.team === CRIME || p.wanted > 0) && w2.t - d.pingT > 2.5) {
+      d.pingT = w2.t;
+      w2.emit({ e: "ping", tm: d.team, x: p.mv.x, y: p.mv.y + 1, z: p.mv.z, k: "enemy", a: d.own });
+    }
+  }
+}
+function hetaPunkter(w2, d) {
+  const o2 = [], r = (n3) => Math.round(n3 * 10) / 10;
+  if (!d.varm) return o2;
+  dirFrom(d.yaw, d.pitch, D3);
+  for (const q of w2.deps.values()) {
+    if (!varmt(q) || dist2(q.x, q.z, d.x, d.z) > DRON_VARM) continue;
+    const l = Math.hypot(q.x - d.x, q.y - d.y, q.z - d.z);
+    if (l > (kyld(w2, q) ? DRON_KYLD : DRON_VARM) || l > 6 && ((q.x - d.x) * D3.x + (q.y - d.y) * D3.y + (q.z - d.z) * D3.z) / l < 0.3) continue;
+    o2.push([r(q.x), r(q.y + (q.k === "growlamp" ? -0.1 : 0.5)), r(q.z), q.k === "dryer" ? 0.5 : q.k === "growlamp" ? 0.8 : 1]);
+    if (o2.length > 47) break;
+  }
+  return o2;
+}
+function stepDronar(w2, dt) {
+  if (!w2.dron.size) return;
+  const syn = w2.tick % 6 === 5, sek = w2.tick % 30 === 11;
+  for (const d of [...w2.dron.values()]) {
+    const a = w2.actors.get(d.own);
+    d.t += dt;
+    if (d.st < 3) {
+      d.bat = Math.max(0, d.bat - dt * 100 * (d.lamp ? 1.12 : 1) * (d.varm ? 1.08 : 1) / DRON_TID);
+      d.hist.push(w2.t, d.x, d.y, d.z);
+      if (d.hist.length > 72) d.hist.splice(0, 4);
+    }
+    if (d.st === 0) {
+      const l = a ? Math.hypot(a.mv.x - d.x, a.mv.y - d.y, a.mv.z - d.z) : 1e9;
+      d.sig = clamp((DRON_RACK - l) / 55, 0, 1);
+      if (!a || a.dr !== d.id) {
+        d.st = 1;
+        d.t = 0;
+      } else if (stord(w2, d.x, d.z)) {
+        slappDron(w2, a, true);
+        w2.toast(a, "Signalen \xE4r borta! Dr\xF6naren g\xE5r ner d\xE4r den \xE4r.", "bad");
+        w2.saga("drstor" + d.id, 60, d.team === COP ? CRIME : COP, "Dr\xF6naren tappade signalen och g\xE5r ner", "good");
+      } else if (d.sig <= 0) {
+        slappDron(w2, a);
+        w2.toast(a, "F\xF6r l\xE5ngt bort. Dr\xF6naren flyger hem.", "bad");
+      } else if (d.bat <= 4 + l * 0.06) {
+        slappDron(w2, a);
+        w2.toast(a, "Batteriet \xE4r n\xE4stan slut. Dr\xF6naren flyger hem.", "bad");
+      } else if (d.mal) {
+        const q = d.mal;
+        q.t += dt;
+        const v = q.v + q.t * 0.42, h = mot(w2, d, q.x + Math.cos(v) * q.r, q.y, q.z + Math.sin(v) * q.r, 9, dt, dist2(d.x, d.z, q.x, q.z) < q.r + 26 ? { x: q.x, y: q.y - q.h, z: q.z } : void 0);
+        void h;
+        if (dist2(d.x, d.z, q.x, q.z) > q.r + 8) q.t = 0;
+      }
+      if (syn && d.st === 0) spana(w2, d);
+    } else if (d.st === 1) {
+      if (d.bat <= 0 || stord(w2, d.x, d.z)) {
+        d.st = 2;
+        d.t = 0;
+      } else hem(w2, d, a, dt);
+    } else if (d.st === 2) {
+      stepDron(d, 0, 0, -0.34, d.yaw, damp(d.pitch, 0, 2, dt), 0, w2.col, dt);
+      const g = w2.col.ground(d.x, d.z, DRON_R * 0.8, d.y + 0.12).y;
+      if (g < WATER_Y && d.y < WATER_Y + 0.7) {
+        if (a) w2.toast(a, "Dr\xF6naren landade i vattnet", "bad");
+        vrak(w2, { ...d, y: WATER_Y });
+        continue;
+      }
+      if (d.y < g + 0.24) {
+        d.st = 3;
+        d.t = 0;
+        d.y = g + 0.2;
+        d.vx = d.vy = d.vz = 0;
+        d.lamp = false;
+        w2.snd("dron_hem", d.x, d.y, d.z, 25);
+      }
+    } else if (d.st === 3) {
+      d.bat = Math.max(0, d.bat);
+      if (d.t > LIGGER && !w2.actorNear(d.x, d.z, 14)) w2.dron.delete(d.id);
+      continue;
+    } else {
+      d.vy -= 15 * dt;
+      d.vx *= 1 - 0.5 * dt;
+      d.vz *= 1 - 0.5 * dt;
+      d.yaw = wrapAngle(d.yaw + 11 * dt);
+      d.pitch = damp(d.pitch, -0.9, 3, dt);
+      d.x += d.vx * dt;
+      d.z += d.vz * dt;
+      w2.col.pushOut(d, DRON_R, d.y, d.y + 0.14, N);
+      d.y += d.vy * dt;
+      const g = Math.max(WATER_Y, w2.col.ground(d.x, d.z, 0.2, d.y + 0.5 - d.vy * dt).y);
+      if (d.y <= g + 0.1 || d.t > 8) {
+        d.y = g;
+        vrak(w2, d);
+      }
+      continue;
+    }
+    if (sek && d.st < 3) {
+      for (const p of w2.players(d.team === COP ? CRIME : COP)) if (!p.bot && p.st === OK && !d.varn.includes(p.id) && Math.hypot(p.mv.x - d.x, p.mv.y - d.y, p.mv.z - d.z) < 52) {
+        d.varn.push(p.id);
+        w2.toast(p, d.team === COP ? "En polisdr\xF6nare surrar i n\xE4rheten. Skjut ner den, st\xF6r den eller h\xE5ll dig under tak." : "En dr\xF6nare surrar i n\xE4rheten. N\xE5gon spanar p\xE5 er.", "bad");
+      }
+    }
+  }
+}
+function flygSteg(w2, a, i) {
+  const d = w2.dron.get(a.dr);
+  if (!d || d.st !== 0 || a.st !== OK || a.stun > 0 || a.hands || a.car || a.mv.sw || a.bot && !d.mal) {
+    slappDron(w2, a);
+    return false;
+  }
+  stepPilot(a.mv, a.yaw, w2.col);
+  if (a.bot) return true;
+  d.varm = (i.b & B_AIM) !== 0 && (i.b & B_DRON) !== 0;
+  const v = styrDron(d, i, w2.col);
+  if (v > 8) {
+    w2.snd("dron_small", d.x, d.y, d.z, 35);
+    hurtDron(w2, d, (v - 8) * 2.2, null, "crash");
+  }
+  return true;
+}
+function dronDa(d, t) {
+  const h = d.hist;
+  for (let i = h.length - 4; i >= 0; i -= 4) if (h[i] <= t) {
+    const j = i + 4;
+    if (j >= h.length) break;
+    const k = clamp((t - h[i]) / Math.max(1e-4, h[j] - h[i]), 0, 1), L = (q) => h[i + q] + (h[j + q] - h[i + q]) * k;
+    return { x: L(1), y: L(2), z: L(3) };
+  }
+  return d;
+}
+function laddaDronare(w2) {
+  for (const a of w2.players()) for (const s of a.inv) if (s && s.k === "drone" && s.d !== void 0) {
+    s.d = Math.min(100, Math.round(s.d) + 1);
+    if (s.d >= 100) delete s.d;
+  }
+}
+
+// src/shared/sim/uses.ts
+var D4 = { x: 0, y: 0, z: 0 };
 var tool = (a, k) => count(a.inv, k) > 0;
 var LETA = "Leta igenom bokhyllan";
 function findUse(w2, a, want) {
-  if (a.st !== OK || a.stun > 0 || a.hands) return null;
+  if (a.st !== OK || a.stun > 0 || a.hands || a.dr) return null;
   const me = a.mv;
   if (a.car) return null;
   if (a.sits) return want && want.k !== "sitt" ? null : { k: "sitt", id: a.sits.id, label: "Res dig", dur: 0, q: 0, x: me.x, y: me.y + 1, z: me.z, sub: vila(w2, a) };
   const e = w2.eye(a);
-  dirFrom(a.ay, a.ap, D3);
+  dirFrom(a.ay, a.ap, D4);
   let best = null;
   const crime = a.team === CRIME, cop = a.team === COP;
   const add = (k, id, label, dur, x, y, z, r = 2.6, wide = 0.75, o2 = {}) => {
@@ -12095,16 +12518,16 @@ function findUse(w2, a, want) {
       if (k === want.k && (want.id < 0 || id === want.id) && (!best || d < best.q)) best = { k, id, label, dur, q: d, x, y, z, ...o2 };
       return;
     }
-    const t = Math.max(0, px * D3.x + py * D3.y + pz * D3.z);
-    const miss = Math.hypot(e.x + D3.x * t - x, e.y + D3.y * t - y, e.z + D3.z * t - z);
+    const t = Math.max(0, px * D4.x + py * D4.y + pz * D4.z);
+    const miss = Math.hypot(e.x + D4.x * t - x, e.y + D4.y * t - y, e.z + D4.z * t - z);
     if (miss > wide + (d < 1 ? 0.5 : 0)) return;
     const q = miss + d * 0.16;
     if (!best || q < best.q) best = { k, id, label, dur, q, x, y, z, ...o2 };
   };
   const sits = (id, s) => {
     if (Math.abs(s.x - me.x) > 2.3 || Math.abs(s.z - me.z) > 2.3 || Math.abs(s.y - me.y) > 0.9 || w2.sitsTagen(s.x, s.z, s.y, a)) return;
-    const fl = Math.hypot(D3.x, D3.z);
-    add("sitt", id, "S\xE4tt dig", 0, s.x, clamp(e.y + (fl > 0.05 ? D3.y / fl : -9) * Math.hypot(s.x - e.x, s.z - e.z), s.y + 0.35, s.y + 1.15), s.z, 2, 0.42);
+    const fl = Math.hypot(D4.x, D4.z);
+    add("sitt", id, "S\xE4tt dig", 0, s.x, clamp(e.y + (fl > 0.05 ? D4.y / fl : -9) * Math.hypot(s.x - e.x, s.z - e.z), s.y + 0.35, s.y + 1.15), s.z, 2, 0.42);
   };
   const vaska = (c) => {
     if (Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) return;
@@ -12211,6 +12634,7 @@ function findUse(w2, a, want) {
       if (h || d.k === "shelf") add(h ? "seize" : "leta", d.id, d.pl ? "Beslagta odlingen" : d.k === "shelf" ? LETA : `Genoms\xF6k ${f.n.toLowerCase()}`, d.k === "safebox" ? 7 : 3, d.x, y, d.z, 2.7, Math.max(0.6, f.w * 0.5));
     } else if (crime && f.cop && !own3) add("info", d.id, f.n, 0, d.x, y, d.z, 2, 0.4);
   }
+  for (const q of w2.dron.values()) if (q.st === 3) add("dron", q.id, q.own === a.id ? "Ta upp din dr\xF6nare" : q.team === a.team ? "Ta upp dr\xF6naren" : "Ta dr\xF6naren", 0.7, q.x, q.y + 0.1, q.z, 2.6, 0.7);
   for (const c of w2.conts.values()) {
     if (c.k === "trunk" || Math.abs(c.x - me.x) > 3.5 || Math.abs(c.z - me.z) > 3.5) continue;
     if (c.k === "bag") {
@@ -12276,9 +12700,9 @@ function findUse(w2, a, want) {
     if (dist2(q.x, q.z, me.x, me.z) > q.r + 1.5) return;
     const s = w2.ext[i];
     if (crime) {
-      if (s.st === "idle") add("call", i, `Ring in ${q.name.toLowerCase()}`, 2, me.x + D3.x, me.y + 1, me.z + D3.z, 9, 9);
-      else if (s.st === "here") add("load", i, `Lasta p\xE5 ${q.name.toLowerCase()}`, 2.2, me.x + D3.x, me.y + 1, me.z + D3.z, 9, 9);
-      else add("info", i, s.st === "called" ? `${q.name} kommer om ${Math.ceil(s.t)} s` : `${q.name} \xE4r tillbaka om ${Math.ceil(s.t)} s`, 0, me.x + D3.x, me.y + 1, me.z + D3.z, 9, 9);
+      if (s.st === "idle") add("call", i, `Ring in ${q.name.toLowerCase()}`, 2, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
+      else if (s.st === "here") add("load", i, `Lasta p\xE5 ${q.name.toLowerCase()}`, 2.2, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
+      else add("info", i, s.st === "called" ? `${q.name} kommer om ${Math.ceil(s.t)} s` : `${q.name} \xE4r tillbaka om ${Math.ceil(s.t)} s`, 0, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
     }
   });
   const hq = w2.m.hq;
@@ -12293,7 +12717,7 @@ function findUse(w2, a, want) {
     add("bench", 0, "Tillverka", 0, h.bench.x, h.bench.y + 0.9, h.bench.z, 2.8, 1);
     add("hstash", 0, "G\xF6mst\xE4llets l\xE5da", 0, h.stash.x, h.stash.y + 0.5, h.stash.z, 2.8, 0.9);
   }
-  for (const c of w2.calls) if (cop && dist2(c.x, c.z, me.x, me.z) < 4.5) add("job", c.id, CALLS[c.k] ?? "Ta hand om det", 3, me.x + D3.x, me.y + 1, me.z + D3.z, 9, 9);
+  for (const c of w2.calls) if (cop && dist2(c.x, c.z, me.x, me.z) < 4.5) add("job", c.id, CALLS[c.k] ?? "Ta hand om det", 3, me.x + D4.x, me.y + 1, me.z + D4.z, 9, 9);
   for (const p of w2.m.props) {
     if (Math.abs(p.x - me.x) > 3 || Math.abs(p.z - me.z) > 3) continue;
     if (p.t === "pump") add("fuel", p.id, "Tanka 10 liter, 120 kr", 1, p.x, p.y + 1, p.z, 2.6, 0.8);
@@ -12464,6 +12888,9 @@ function finish(w2, a, k, id, arg2) {
     case "cuff":
       if (b) w2.jail(b, a);
       break;
+    case "dron":
+      taDron(w2, a, id);
+      break;
     case "drag":
       if (b && b.car) {
         w2.leaveCar(b);
@@ -12473,7 +12900,7 @@ function finish(w2, a, k, id, arg2) {
       break;
     case "strip":
       if (b) {
-        for (const [i, s] of b.inv.entries()) if (s && ["a9", "a12", "a556", "smg", "pump", "rifle", "flash", "smoke", "medkit", "evid"].includes(s.k)) {
+        for (const [i, s] of b.inv.entries()) if (s && ["a9", "a12", "a556", "smg", "pump", "rifle", "flash", "smoke", "medkit", "evid", "drone"].includes(s.k)) {
           b.inv[i] = null;
           w2.giveOrDrop(a, s.k, s.n, s.d, s.m);
         }
@@ -13008,7 +13435,11 @@ function command(w2, a, c, v) {
       if (c2 && a.seat === 0) {
         c2.lights = !c2.lights;
         w2.mark("V", c2.id);
-      } else a.lamp = !a.lamp;
+      } else {
+        const q = a.dr ? w2.dron.get(a.dr) : null;
+        if (q) q.lamp = !q.lamp;
+        else a.lamp = !a.lamp;
+      }
       break;
     }
     case "mask":
@@ -13039,12 +13470,10 @@ function command(w2, a, c, v) {
       break;
     }
     case "jam":
-      if (ok && count(a.inv, "radio")) {
-        take(a.inv, "radio", 1);
-        w2.jam.push({ x: a.mv.x, z: a.mv.z, t: w2.t + 45 });
-        w2.toast(a, "Larmen h\xE4r \xE4r tysta i 45 sekunder", "crime");
-        w2.snd("jam", a.mv.x, a.mv.y + 1, a.mv.z, 15);
-      }
+      jamma(w2, a);
+      break;
+    case "dron":
+      if (a.dr) slappDron(w2, a);
       break;
   }
 }
@@ -13096,7 +13525,7 @@ function gunSpread(g, ads, speed, cr, air, kick) {
   const mv = Math.min(1, speed / 6.5) * (0.03 - 0.017 * ads);
   return b * (1 - cr * 0.25) + mv + (air ? 0.05 : 0) + kick * (1 - ads * 0.35);
 }
-var D4 = { x: 0, y: 0, z: 0 };
+var D5 = { x: 0, y: 0, z: 0 };
 function past(a, t) {
   const h = a.hist;
   for (let i = h.length - 5; i >= 0; i -= 5) if (h[i] <= t) {
@@ -13161,11 +13590,11 @@ function shoot(w2, a, k, g, i) {
   const taken3 = /* @__PURE__ */ new Map();
   for (let p = 0; p < g.pellets; p++) {
     const an = w2.rng.next() * 6.283, rr = Math.sqrt(w2.rng.next()) * sp;
-    dirFrom(i.ay + Math.cos(an) * rr / Math.max(0.3, Math.cos(i.ap)), i.ap + Math.sin(an) * rr, D4);
+    dirFrom(i.ay + Math.cos(an) * rr / Math.max(0.3, Math.cos(i.ap)), i.ap + Math.sin(an) * rr, D5);
     let ox = e.x, oy = e.y, oz = e.z, left = g.stun ? 9 : 420, gone = 0, end = null;
     const broke = /* @__PURE__ */ new Set();
     for (let q = 0; q < 6; q++) {
-      const h = w2.col.raycast(ox, oy, oz, D4.x, D4.y, D4.z, left, F_SHOT, ig, (s) => !broke.has(s.id));
+      const h = w2.col.raycast(ox, oy, oz, D5.x, D5.y, D5.z, left, F_SHOT, ig, (s) => !broke.has(s.id));
       if (h && h.shape && h.shape.f & F_GLASS) {
         broke.add(h.shape.id);
         glassHit(w2, h.shape.own, 30, a);
@@ -13183,17 +13612,29 @@ function shoot(w2, a, k, g, i) {
     let bt = tw, ba = null, bh = false;
     for (const b of w2.actors.values()) {
       if (b === a || b.gone || b.st === DEAD || b.st === JAIL || b.car && b.car === a.car) continue;
-      const h = rayActor(w2, b, e.x, e.y, e.z, D4, rt);
+      const h = rayActor(w2, b, e.x, e.y, e.z, D5, rt);
       if (h.t >= 0 && h.t < bt + (b.car ? 1.4 : 0) && (!b.car || h.t < bt + 1.4)) {
         bt = Math.min(bt, h.t);
         ba = b;
         bh = h.head;
       }
     }
-    const x = e.x + D4.x * bt, y = e.y + D4.y * bt, z = e.z + D4.z * bt;
+    let bd = null;
+    for (const b of w2.dron.values()) {
+      if (b.st === 4 || b.team === a.team) continue;
+      const q = dronDa(b, rt), t = raySphere(e.x, e.y, e.z, D5, q.x, q.y, q.z, 0.36);
+      if (t >= 0 && t < bt) {
+        bt = t;
+        bd = b;
+      }
+    }
+    const x = e.x + D5.x * bt, y = e.y + D5.y * bt, z = e.z + D5.z * bt;
     const fall = g.min + (1 - g.min) * clamp(1 - (bt - g.r0) / (g.r1 - g.r0), 0, 1);
-    if (ba) {
-      const v = taken3.get(ba) ?? { d: 0, h: false, dx: D4.x, dz: D4.z };
+    if (bd) {
+      hurtDron(w2, bd, g.stun ? 99 : g.dmg * fall, a, k);
+      out.push(rd(x), rd(y), rd(z), 2);
+    } else if (ba) {
+      const v = taken3.get(ba) ?? { d: 0, h: false, dx: D5.x, dz: D5.z };
       v.d += g.dmg * fall * (bh ? g.head : 1);
       v.h ||= bh;
       taken3.set(ba, v);
@@ -13347,6 +13788,20 @@ function stepWeapon(w2, a, i) {
     }
     return;
   }
+  if (k === "drone") {
+    if (fresh && a.cool <= 0) {
+      a.cool = 0.5;
+      startaDron(w2, a);
+    }
+    return;
+  }
+  if (k === "radio") {
+    if (fresh && a.cool <= 0) {
+      a.cool = 0.8;
+      jamma(w2, a);
+    }
+    return;
+  }
   if (k === "can") {
     if (fire && a.cool <= 0) {
       a.cool = 0.12;
@@ -13354,7 +13809,7 @@ function stepWeapon(w2, a, i) {
     }
     return;
   }
-  if (k === "plan" || k === "wire" || k === "scanner" || DEPLOY[k] || k === "pickset" || k === "drill" || k === "radio" || k === "cuffs") return;
+  if (k === "plan" || k === "wire" || k === "scanner" || DEPLOY[k] || k === "pickset" || k === "drill" || k === "cuffs") return;
   if (a.car) return;
   const m = MELEE[k] ?? MELEE[""];
   if (fire && a.cool <= 0 && a.swing <= 0) {
@@ -13379,8 +13834,8 @@ function meleeHit(w2, a, i) {
   const k = heldK(a) === a.swingK ? a.swingK : "";
   const m = MELEE[k] ?? MELEE[""];
   const e = w2.eye(a);
-  dirFrom(i.ay, i.ap, D4);
-  let h = w2.col.raycast(e.x, e.y, e.z, D4.x, D4.y, D4.z, m.reach + 0.35, F_SHOT);
+  dirFrom(i.ay, i.ap, D5);
+  let h = w2.col.raycast(e.x, e.y, e.z, D5.x, D5.y, D5.z, m.reach + 0.35, F_SHOT);
   let tw = h ? h.t : m.reach + 0.35, best = null, bh = false;
   for (const b of w2.actors.values()) {
     if (b === a || b.gone || b.car || b.st === DEAD || b.st === JAIL || a.team !== CIV && b.team === a.team) continue;
@@ -13391,16 +13846,24 @@ function meleeHit(w2, a, i) {
     if (!best || d < tw) {
       best = b;
       tw = Math.max(0, d - 0.3);
-      bh = Math.abs(e.y + D4.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22;
+      bh = Math.abs(e.y + D5.y * d - (b.mv.y + bodyH(b.mv.cr) - 0.15)) < 0.22 && an < 0.22;
     }
   }
   if (best) {
     const back = Math.abs(wrapAngle(best.yaw - a.yaw)) < 0.9;
-    w2.hurt(best, m.dmg * (bh ? 1.35 : 1) * (k === "knife" && back ? 2.4 : 1), a, k || "fist", { head: bh, dx: D4.x, dz: D4.z });
+    w2.hurt(best, m.dmg * (bh ? 1.35 : 1) * (k === "knife" && back ? 2.4 : 1), a, k || "fist", { head: bh, dx: D5.x, dz: D5.z });
     if (m.stun) best.stun = Math.max(best.stun, m.stun);
     w2.snd("hit_" + m.snd, best.mv.x, best.mv.y + 1.2, best.mv.z, 24);
-    w2.fx("blood", best.mv.x, best.mv.y + 1.2, best.mv.z, 40, { dx: D4.x, dz: D4.z });
+    w2.fx("blood", best.mv.x, best.mv.y + 1.2, best.mv.z, 40, { dx: D5.x, dz: D5.z });
     return;
+  }
+  for (const d of w2.dron.values()) if (d.st !== 4 && d.team !== a.team && Math.hypot(d.x - e.x, d.y - e.y, d.z - e.z) < m.reach + 0.5) {
+    const t = raySphere(e.x, e.y, e.z, D5, d.x, d.y, d.z, 0.55);
+    if (t >= 0 && t < tw + 0.5) {
+      hurtDron(w2, d, m.dmg, a, k || "fist");
+      w2.snd("hit_metal", d.x, d.y, d.z, 26);
+      return;
+    }
   }
   if (h?.gang) {
     if (h.front) {
@@ -13418,7 +13881,7 @@ function meleeHit(w2, a, i) {
   for (const s of w2.m.scraps) {
     const nd = w2.scraps.get(s.id);
     if (nd && nd.left <= 0) continue;
-    const px = e.x + D4.x * Math.min(tw, 1.9), pz = e.z + D4.z * Math.min(tw, 1.9);
+    const px = e.x + D5.x * Math.min(tw, 1.9), pz = e.z + D5.z * Math.min(tw, 1.9);
     if (Math.hypot(s.x - px, s.z - pz) > 1.05 && Math.hypot(s.x - a.mv.x, s.z - a.mv.z) > 1) continue;
     if (Math.abs(s.y - a.mv.y) > 1.5) continue;
     const n3 = nd ?? { left: SCRAP_AMT, t: 0 };
@@ -13498,9 +13961,9 @@ function meleeHit(w2, a, i) {
 }
 function throwIt(w2, a, k, i) {
   const e = w2.eye(a);
-  dirFrom(i.ay, clamp(i.ap + 0.12, -1.5, 1.5), D4);
+  dirFrom(i.ay, clamp(i.ap + 0.12, -1.5, 1.5), D5);
   const v = k === "charge" ? 8 : 17;
-  w2.thrown.push({ id: w2.id(), k, x: e.x + D4.x * 0.4, y: e.y + D4.y * 0.4 - 0.1, z: e.z + D4.z * 0.4, vx: D4.x * v + a.mv.vx * 0.5, vy: D4.y * v + 1.2, vz: D4.z * v + a.mv.vz * 0.5, t: k === "flash" ? 1.6 : k === "smoke" ? 1.8 : k === "charge" ? 7 : 9, own: a.id, stuck: 0, team: a.team });
+  w2.thrown.push({ id: w2.id(), k, x: e.x + D5.x * 0.4, y: e.y + D5.y * 0.4 - 0.1, z: e.z + D5.z * 0.4, vx: D5.x * v + a.mv.vx * 0.5, vy: D5.y * v + 1.2, vz: D5.z * v + a.mv.vz * 0.5, t: k === "flash" ? 1.6 : k === "smoke" ? 1.8 : k === "charge" ? 7 : 9, own: a.id, stuck: 0, team: a.team });
   w2.emit({ e: "anim", a: a.id, k: "throw", x: a.mv.x, z: a.mv.z, r: 60 });
   a.protect = 0;
 }
@@ -13599,6 +14062,7 @@ function explode(w2, x, y, z, by, pow, stuck = 0) {
       a.mv.gr = false;
     }
   }
+  for (const d of [...w2.dron.values()]) if (Math.hypot(d.x - x, d.y - y, d.z - z) < R3 + 1) hurtDron(w2, d, 90, null, "charge");
   if (stuck > 0) hitOwn(w2, stuck, 560 * pow, "boom", by, x, y, z);
   const seen = /* @__PURE__ */ new Set([stuck]);
   for (const s of w2.col.query(x - 3.2, z - 3.2, x + 3.2, z + 3.2, [])) {
@@ -13966,12 +14430,12 @@ function stepNpc(w2, a, dt) {
   }
 }
 function hemgang(w2, a, n3) {
-  const hem = w2.hour > 23.4 || w2.hour < 6.6 || a.key === "sitt" && w2.rain > 0.4;
-  if (hem === a.gone || n3.mood) return;
+  const hem2 = w2.hour > 23.4 || w2.hour < 6.6 || a.key === "sitt" && w2.rain > 0.4;
+  if (hem2 === a.gone || n3.mood) return;
   for (const p of w2.players()) if (!p.bot && dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 120) return;
-  if (!hem && w2.sitsTagen(n3.home.x, n3.home.z, n3.home.y, a)) return;
-  a.gone = hem;
-  if (!hem) {
+  if (!hem2 && w2.sitsTagen(n3.home.x, n3.home.z, n3.home.y, a)) return;
+  a.gone = hem2;
+  if (!hem2) {
     a.mv = newMove(n3.home.x, n3.home.y, n3.home.z);
     a.yaw = n3.home.yaw;
   }
@@ -14240,15 +14704,15 @@ var Track = class {
 };
 function route(w2, c, x, z) {
   const team = w2.actors.get(c.seats[0])?.team ?? 0;
-  const M = w2.m, N = M.nav;
+  const M = w2.m, N2 = M.nav;
   const pre = [[c.x, c.z]];
   let sx = c.x, sz = c.z, S3 = onRoad(M, sx, sz), slow = 0;
   if (S3.d > S3.e.w * 0.5 - 0.6) {
     const busy = /* @__PURE__ */ new Set();
     for (const q of w2.cars.values()) {
       if (q === c || dist2(q.x, q.z, c.x, c.z) > 45 || Math.hypot(q.vx, q.vz) > 1.5) continue;
-      const D6 = CARS[q.k], fx = fwdX(q.yaw), fz = fwdZ(q.yaw), R3 = D6.hw + CARS[c.k].hw;
-      for (let l = -D6.hl; l <= D6.hl + 0.1; l += D6.hl / 2) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < (R3 + 0.2) ** 2) busy.add(w2.grid.idx(q.x + fx * l + i, q.z + fz * l + j));
+      const D7 = CARS[q.k], fx = fwdX(q.yaw), fz = fwdZ(q.yaw), R3 = D7.hw + CARS[c.k].hw;
+      for (let l = -D7.hl; l <= D7.hl + 0.1; l += D7.hl / 2) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i * i + j * j < (R3 + 0.2) ** 2) busy.add(w2.grid.idx(q.x + fx * l + i, q.z + fz * l + j));
     }
     const p = w2.grid.exit(c.x, c.z, busy, (X, Z) => {
       const o3 = onRoad(M, X, Z);
@@ -14270,12 +14734,12 @@ function route(w2, c, x, z) {
     for (const u of [S3.e.a, S3.e.b]) for (const v of [T2.e.a, T2.e.b]) {
       const p = roadPath(M, u, v);
       if (!p.length) continue;
-      let q = dist2(S3.x, S3.z, N[u].x, N[u].z) + dist2(T2.x, T2.z, N[v].x, N[v].z);
-      for (let i = 1; i < p.length; i++) q += dist2(N[p[i]].x, N[p[i]].z, N[p[i - 1]].x, N[p[i - 1]].z);
-      if (Math.abs(wrapAngle(yawTo(S3.x, S3.z, N[u].x, N[u].z) - yaw)) > 1.8) q += 14;
+      let q = dist2(S3.x, S3.z, N2[u].x, N2[u].z) + dist2(T2.x, T2.z, N2[v].x, N2[v].z);
+      for (let i = 1; i < p.length; i++) q += dist2(N2[p[i]].x, N2[p[i]].z, N2[p[i - 1]].x, N2[p[i - 1]].z);
+      if (Math.abs(wrapAngle(yawTo(S3.x, S3.z, N2[u].x, N2[u].z) - yaw)) > 1.8) q += 14;
       if (q < bc) {
         bc = q;
-        pts = [{ x: S3.x, z: S3.z, n: -1 }, ...p.map((n3) => ({ x: N[n3].x, z: N[n3].z, n: n3 })), { x: T2.x, z: T2.z, n: -1 }];
+        pts = [{ x: S3.x, z: S3.z, n: -1 }, ...p.map((n3) => ({ x: N2[n3].x, z: N2[n3].z, n: n3 })), { x: T2.x, z: T2.z, n: -1 }];
       }
     }
   }
@@ -14309,7 +14773,7 @@ var Pilot = class {
   n = 0;
   /** Samlar allt som bilen kan krocka med i närheten. */
   sense(R3, skip = 0, genom2 = 0) {
-    const { w: w2, c, D: D6, cs } = this, col = w2.col;
+    const { w: w2, c, D: D7, cs } = this, col = w2.col;
     const deck = c.y - col.height(c.x, c.z) > 0.6;
     const S3 = [], tight = /* @__PURE__ */ new Set();
     for (const s of col.query(c.x - R3, c.z - R3, c.x + R3, c.z + R3, tmp)) {
@@ -14324,7 +14788,7 @@ var Pilot = class {
     }
     this.F = { S: S3, tight, C: [], M: [], deck };
     const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
-    for (const s of S3) for (const o2 of cs) if (col.overlapXZ(s, c.x + fx * o2, c.z + fz * o2, D6.hw + 0.26)) {
+    for (const s of S3) for (const o2 of cs) if (col.overlapXZ(s, c.x + fx * o2, c.z + fz * o2, D7.hw + 0.26)) {
       tight.add(s);
       break;
     }
@@ -14332,40 +14796,40 @@ var Pilot = class {
       if (q === c || q.id === skip || dist2(q.x, q.z, c.x, c.z) > R3 + 12 || Math.abs(q.y - c.y) > 3) continue;
       const d = CARS[q.k], qx = fwdX(q.yaw), qz = fwdZ(q.yaw), L = d.hl - d.hw;
       let near4 = false;
-      for (const o2 of cs) for (const e of [-L, 0, L]) if (Math.hypot(c.x + fx * o2 - q.x - qx * e, c.z + fz * o2 - q.z - qz * e) < D6.hw + d.hw + 0.32) near4 = true;
+      for (const o2 of cs) for (const e of [-L, 0, L]) if (Math.hypot(c.x + fx * o2 - q.x - qx * e, c.z + fz * o2 - q.z - qz * e) < D7.hw + d.hw + 0.32) near4 = true;
       this.F.C.push({ x: q.x, z: q.z, vx: q.vx, vz: q.vz, fx: qx, fz: qz, L, r: d.hw, tight: near4 });
     }
     for (const q of w2.actors.values()) if (!q.gone && !q.car && q !== this.a && q.st !== DEAD && q.id !== skip && dist2(q.mv.x, q.mv.z, c.x, c.z) < R3) this.F.M.push({ x: q.mv.x, z: q.mv.z, vx: q.mv.vx, vz: q.mv.vz });
   }
   /** 0 fritt, 1 fast hinder, 2 bil, 3 människa */
   bump(x, z, yaw, t) {
-    const { w: w2, c, D: D6, F, cs } = this, fx = fwdX(yaw), fz = fwdZ(yaw), y = F.deck ? c.y : w2.col.height(x, z), lo = y + 0.42, hi = y + D6.h * 0.85;
+    const { w: w2, c, D: D7, F, cs } = this, fx = fwdX(yaw), fz = fwdZ(yaw), y = F.deck ? c.y : w2.col.height(x, z), lo = y + 0.42, hi = y + D7.h * 0.85;
     for (const o2 of cs) {
       const px = x + fx * o2, pz = z + fz * o2;
       for (const s of F.S) {
-        const dx = s.x - px, dz = s.z - pz, R3 = s.r + D6.hw + 0.2;
+        const dx = s.x - px, dz = s.z - pz, R3 = s.r + D7.hw + 0.2;
         if (dx * dx + dz * dz > R3 * R3) continue;
         const top = w2.col.topAt(s, px, pz), bot = s.th > 0 ? top - s.th : s.y0;
         if (top <= lo || bot >= hi) continue;
-        if (w2.col.overlapXZ(s, px, pz, D6.hw + (F.tight.has(s) ? -0.03 : 0.18))) return 1;
+        if (w2.col.overlapXZ(s, px, pz, D7.hw + (F.tight.has(s) ? -0.03 : 0.18))) return 1;
       }
       for (const q of F.C) {
         const X = q.x + q.vx * t, Z = q.z + q.vz * t;
         if (Math.abs(X - px) > 7 || Math.abs(Z - pz) > 7) continue;
-        const l = clamp((px - X) * q.fx + (pz - Z) * q.fz, -q.L, q.L), R3 = D6.hw + q.r + (q.tight ? -0.02 : 0.22);
+        const l = clamp((px - X) * q.fx + (pz - Z) * q.fz, -q.L, q.L), R3 = D7.hw + q.r + (q.tight ? -0.02 : 0.22);
         const ex = px - X - q.fx * l, ez = pz - Z - q.fz * l;
         if (ex * ex + ez * ez < R3 * R3) return 2;
       }
       for (const q of F.M) {
         const ex = q.x + q.vx * t - px, ez = q.z + q.vz * t - pz;
-        if (ex * ex + ez * ez < (D6.hw + 0.65) ** 2) return 3;
+        if (ex * ex + ez * ez < (D7.hw + 0.65) ** 2) return 3;
       }
     }
     return 0;
   }
   /** Kör framåt i tanken. o = sidoläge på banan, eller fast styrutslag om k är satt. */
   roll(T2, f, vt, o2, k, n3, r) {
-    const { D: D6, w: w2 } = this, dt = 0.12;
+    const { D: D7, w: w2 } = this, dt = 0.12;
     let { x, z, yaw, v, st: st2, s } = f, d = 0;
     r.hit = 0;
     r.t = n3 * dt;
@@ -14379,12 +14843,12 @@ var Pilot = class {
         s = T2.proj(x, z, s, 14).s;
         T2.at(s + L, o2, tp);
         const a = wrapAngle(yawTo(x, z, tp.x, tp.z) - yaw);
-        want = clamp(-Math.atan(2 * D6.wb * Math.sin(a) / L) * (Math.abs(a) > 1.57 ? 3 : 1), -mx, mx);
+        want = clamp(-Math.atan(2 * D7.wb * Math.sin(a) / L) * (Math.abs(a) > 1.57 ? 3 : 1), -mx, mx);
       } else want = k * mx;
       st2 = damp(st2, want, 7, dt);
-      v += clamp(vt - v, -13 * dt, (v < -0.3 ? 15 : D6.acc) * 0.85 * dt);
-      const lim = D6.grip * 1.1 / Math.max(2, Math.abs(v));
-      yaw -= clamp(v * Math.tan(st2) / D6.wb, -lim, lim) * dt;
+      v += clamp(vt - v, -13 * dt, (v < -0.3 ? 15 : D7.acc) * 0.85 * dt);
+      const lim = D7.grip * 1.1 / Math.max(2, Math.abs(v));
+      yaw -= clamp(v * Math.tan(st2) / D7.wb, -lim, lim) * dt;
       x += fwdX(yaw) * v * dt;
       z += fwdZ(yaw) * v * dt;
       d += Math.abs(v) * dt;
@@ -14408,7 +14872,7 @@ var Pilot = class {
   }
 };
 function* wriggle(pl, T2, c, s0, look, max = 900) {
-  const D6 = CARS[c.k], step = 0.9, open = [{ x: c.x, z: c.z, yaw: c.yaw, g: 0, f: 0, dir: 0, k: 0, up: null }], done = /* @__PURE__ */ new Set(), o2 = mk3();
+  const D7 = CARS[c.k], step = 0.9, open = [{ x: c.x, z: c.z, yaw: c.yaw, g: 0, f: 0, dir: 0, k: 0, up: null }], done = /* @__PURE__ */ new Set(), o2 = mk3();
   let n3 = 0;
   const key = (q) => (Math.round((q.x - c.x) * 2) + 90) * 200 * 24 + (Math.round((q.z - c.z) * 2) + 90) * 24 + (Math.round(q.yaw / 0.2618) % 24 + 24) % 24;
   while (open.length && n3 < max) {
@@ -14438,7 +14902,7 @@ function* wriggle(pl, T2, c, s0, look, max = 900) {
     }
     if (Math.abs(q.x - c.x) > 14 || Math.abs(q.z - c.z) > 14) continue;
     for (const dir of [1, -1]) for (const k of [0, -0.95, 0.95]) {
-      const w2 = Math.tan(k * 0.6) / D6.wb * dir;
+      const w2 = Math.tan(k * 0.6) / D7.wb * dir;
       let { x, z, yaw } = q, hit = 0;
       for (let i = 0; i < 3 && !hit; i++) {
         yaw -= w2 * step / 3;
@@ -14450,7 +14914,7 @@ function* wriggle(pl, T2, c, s0, look, max = 900) {
       const m = { x, z, yaw, g: q.g + step * (dir < 0 ? 1.35 : 1) + (q.dir && q.dir !== dir ? 1.3 : 0) + (q.k !== k ? 0.12 : 0), f: 0, dir, k, up: q };
       if (done.has(key(m))) continue;
       const p = T2.proj(x, z, s0, look);
-      m.f = m.g + Math.max(0, p.lat - 0.8) * 1.1 + Math.abs(wrapAngle(yaw - p.dir)) * D6.wb * 0.9 - Math.min(6, p.s - s0) * 0.3;
+      m.f = m.g + Math.max(0, p.lat - 0.8) * 1.1 + Math.abs(wrapAngle(yaw - p.dir)) * D7.wb * 0.9 - Math.min(6, p.s - s0) * 0.3;
       open.push(m);
     }
   }
@@ -14463,7 +14927,7 @@ function* driveTo(b, x, z, r, o2) {
   const { w: w2, a } = b;
   let c = b.car();
   if (!c || a.seat !== 0) return false;
-  const car = c, D6 = CARS[c.k], pl = new Pilot(w2, c, a);
+  const car = c, D7 = CARS[c.k], pl = new Pilot(w2, c, a);
   let T2 = route(w2, c, x, z), s = 0, off = 0, mode = 0, hold = 0, mx = 0, want = 0, block = 0, tries = 0, re = 0, end = w2.t + (o2.t ?? 35 + dist2(c.x, c.z, x, z) / 3.4), jam = 0, plan = null, odo = 0, think = 0, man = false, mark2 = w2.t + 8, mpx = c.x, mpz = c.z, lost = false;
   const quit = function* () {
     b.shun("car" + car.id, 75);
@@ -14475,7 +14939,7 @@ function* driveTo(b, x, z, r, o2) {
     if (!c || c.hp <= 0 || a.seat !== 0 || a.st !== OK) return false;
     if (w2.t > end || tries > 6 || c.y < WATER_Y + 0.25) return yield* quit();
     if (o2.stop?.()) return true;
-    if (w2.night && !c.lights && !D6.two) command(w2, a, "lights", []);
+    if (w2.night && !c.lights && !D7.two) command(w2, a, "lights", []);
     if (a.team === CRIME && w2.tick % 20 === 0) {
       for (const d of w2.deps.values()) if (d.team === CRIME && !d.on && gate(d) && dist2(d.x, d.z, c.x, c.z) < 12) {
         b.i.b |= B_HORN;
@@ -14544,10 +15008,10 @@ function* driveTo(b, x, z, r, o2) {
         continue;
       }
       const out = !inCity2(c.x, c.z);
-      let top = Math.min(D6.top * 0.94, o2.fast ? out ? 25 : 18.5 : out ? 17 : 12.5);
-      if (sight) top = ch.car ? Math.min(D6.top, Math.hypot(ch.mv.vx, ch.mv.vz) + 3 + cd * 0.35) : Math.min(20, cd * 0.9);
+      let top = Math.min(D7.top * 0.94, o2.fast ? out ? 25 : 18.5 : out ? 17 : 12.5);
+      if (sight) top = ch.car ? Math.min(D7.top, Math.hypot(ch.mv.vx, ch.mv.vz) + 3 + cd * 0.35) : Math.min(20, cd * 0.9);
       else top = T2.limit(s, top);
-      pl.sense(9 + Math.min(26, sp * 1.5), sight ? ch.car || ch.id : 0, (o2.fast || ch) && !D6.two ? sp : 0);
+      pl.sense(9 + Math.min(26, sp * 1.5), sight ? ch.car || ch.id : 0, (o2.fast || ch) && !D7.two ? sp : 0);
       const f = { x: c.x, z: c.z, yaw: c.yaw, v, st: c.steer, s }, n3 = 12;
       const back = wrapAngle(yawTo(c.x, c.z, ...aimAt(T2, s + 4)) - c.yaw);
       man = false;
@@ -14641,7 +15105,7 @@ function* driveTo(b, x, z, r, o2) {
     } else {
       T2.at(s + 3.2 + sp * 0.45, off, tp);
       const L = Math.max(3, dist2(tp.x, tp.z, c.x, c.z)), an = wrapAngle(yawTo(c.x, c.z, tp.x, tp.z) - c.yaw), lim = 0.62 / (1 + sp * sp * 42e-4);
-      b.i.mx = Math.abs(an) > 1.57 ? -Math.sign(an) : clamp(-Math.atan(2 * D6.wb * Math.sin(an) / L) / lim, -1, 1);
+      b.i.mx = Math.abs(an) > 1.57 ? -Math.sign(an) : clamp(-Math.atan(2 * D7.wb * Math.sin(an) / L) / lim, -1, 1);
       const d = want - v;
       b.i.mz = want < 0.4 ? v > 0.4 ? -1 : 0 : d > 0 ? Math.min(1, 0.25 + d * 0.3) : d < -4 ? -1 : d < -1.2 ? -0.5 : 0;
       if (want < 0.4 && sp < 0.6) b.i.b |= B_JUMP;
@@ -15202,20 +15666,20 @@ function* till(b, x, y, z, r = 1.9, o2 = {}) {
   if (a.car) yield* b.alight();
   if (a.mv.tn && !(yield* upp2(b, x, z, o2))) return false;
   if (b.dist(x, z) > 10 && !uppe(b) && !(yield* b.walk(x, z, 8.5, { breach: o2.bryt, stop: o2.stop, tick: o2.tick })) && b.dist(x, z) > 11.5) return false;
-  const ser2 = (X, Y, Z) => {
+  const ser3 = (X, Y, Z) => {
     if (dist2(X, Z, x, z) > r || Math.abs(Y + 1 - y) > 1.95) return false;
     const ey = Y + 1.4, l = Math.hypot(x - X, y - ey, z - Z), h = w2.col.raycast(X, ey, Z, (x - X) / l, (y - ey) / l, (z - Z) / l, l, F_MOVE, own3);
     return !h || h.t > l - 0.5;
   };
   for (let q = 0; q < 3; q++) {
     if (o2.stop?.() || a.st !== OK) return false;
-    if (a.mv.gr && ser2(a.mv.x, a.mv.y, a.mv.z)) return true;
-    const P2 = yield* sok(b, ser2, { x, y, z }, o2);
+    if (a.mv.gr && ser3(a.mv.x, a.mv.y, a.mv.z)) return true;
+    const P2 = yield* sok(b, ser3, { x, y, z }, o2);
     if (!P2) return false;
     if (yield* folj(b, P2, o2)) return true;
     if (b.mem.ram === w2.t) return false;
   }
-  return ser2(a.mv.x, a.mv.y, a.mv.z);
+  return ser3(a.mv.x, a.mv.y, a.mv.z);
 }
 function* ner(b, o2 = {}) {
   const { w: w2, a } = b;
@@ -15852,13 +16316,13 @@ var Bot = class {
     return b;
   }
   *board(c, seat = 0) {
-    const { w: w2, a } = this, D6 = CARS[c.k];
+    const { w: w2, a } = this, D7 = CARS[c.k];
     if (a.car === c.id) return true;
     this.claim("car" + c.id, 25);
     for (let q = 0; q < 2; q++) {
-      const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), s = (seat === 1 ? -1 : 1) * (q ? -1 : 1), p = [c.x + fz * (D6.hw + 0.7) * s, c.z - fx * (D6.hw + 0.7) * s];
+      const fx = fwdX(c.yaw), fz = fwdZ(c.yaw), s = (seat === 1 ? -1 : 1) * (q ? -1 : 1), p = [c.x + fz * (D7.hw + 0.7) * s, c.z - fx * (D7.hw + 0.7) * s];
       if (!(yield* this.walk(p[0], p[1], 0.8, { t: 6 + this.dist(p[0], p[1]) * 0.45, stop: () => Math.hypot(c.vx, c.vz) > 5 || seat === 0 && !!c.seats[0] && c.seats[0] !== a.id })) && this.dist(c.x, c.z) > 3) continue;
-      if (c.hp <= 0 || Math.hypot(c.vx, c.vz) > 4 || this.dist(c.x, c.z) > D6.hl + 2) continue;
+      if (c.hp <= 0 || Math.hypot(c.vx, c.vz) > 4 || this.dist(c.x, c.z) > D7.hl + 2) continue;
       const st2 = c.seats[seat] ? c.seats.indexOf(0) : seat;
       if (st2 < 0) return false;
       if (w2.enterCar(a, c, st2)) {
@@ -16058,49 +16522,49 @@ var Bot = class {
 
 // src/shared/sim/blueprint.ts
 var P = (k, x, z, r = 0, y = 0) => ({ k, x, y, z, r });
-var D5 = (k, x, z, r = 0, y = 0, over2) => ({ k, x, y, z, r, over: over2 });
+var D6 = (k, x, z, r = 0, y = 0, over2) => ({ k, x, y, z, r, over: over2 });
 var FOUND = [P("fsq", 0, -1.5), P("fsq", 0, 1.5), P("fsq", -3, -1.5), P("fsq", -3, 1.5), P("fsq", 3, -1.5), P("fsq", 3, 1.5)];
 var WALLS = [P("door", 0, 3), P("win", -3, 3), P("win", 3, 3), P("wall", -4.5, 1.5, 3), P("wall", -4.5, -1.5, 3), P("wall", -3, -3, 2), P("wall", 0, -3, 2), P("wall", 3, -3, 2), P("wall", 4.5, -1.5, 1), P("win", 4.5, 1.5, 1)];
 var CEIL = [P("floor", -3, -1.5, 0, 3), P("floor", -3, 1.5, 0, 3), P("floor", 0, -1.5, 0, 3), P("floor", 0, 1.5, 0, 3), P("floor", 3, -1.5, 0, 3), P("floor", 3, 1.5, 0, 3)];
 var UPPER = [P("wall", 4.5, -1.5, 1, 3), P("win", 4.5, 1.5, 1, 3), P("wall", 3, -3, 2, 3), P("win", 0, -3, 2, 3), P("win", 3, 3, 0, 3), P("win", 0, 3, 0, 3), P("wall", -1.5, 1.5, 3, 3), P("wall", -1.5, -1.5, 3, 3), P("roof", 3, 1.5, 2, 6), P("roof", 0, 1.5, 2, 6), P("roof", 3, -1.5, 0, 6), P("roof", 0, -1.5, 0, 6), P("half", -4.5, 1.5, 3, 3), P("half", -4.5, -1.5, 3, 3), P("half", -3, 3, 0, 3), P("half", -3, -3, 2, 3)];
 var DEPS = {
-  door1: D5("door1", 0, 3),
-  door2: D5("door2", 0, 3, 0, 0, "door1"),
-  pl0: D5("planter", -3.5, -1.98),
-  pl1: D5("planter", -1.7, -1.98),
-  pl2: D5("planter", -3.5, 1.98),
-  tank: D5("tank", -1.72, 2.28, 2),
-  gen: D5("gen", 3.6, -2.5),
-  lamp: D5("growlamp", -2.6, 0, 0, 2.8),
-  spr: D5("sprinkler", -2.6, -0.9, 0, 2.8),
-  dryer: D5("dryer", 0.15, -2.62),
-  packer: D5("packer", 1.85, -2.5),
-  cup: D5("cupboard", -4.12, 0, 1),
-  gl0: D5("pane", 3, 3, 0, 3.9),
-  gl1: D5("pane", 0, 3, 0, 3.9),
-  gl2: D5("pane", 4.5, 1.5, 1, 3.9),
-  gl3: D5("pane", 0, -3, 2, 3.9),
-  box: D5("box2", 1.9, 2.45, 2),
-  pc: D5("pc", 3.65, 2.5, 2),
-  rig0: D5("rig", 4.12, -1.25, 3),
-  rig1: D5("rig", 4.12, -0.1, 3),
-  rig2: D5("rig", 4.12, 1.05, 3),
-  router: D5("router", 4.4, 0.5, 3, 2.3),
-  filter: D5("filter", -0.95, 0.1, 1, 2.8),
-  bed: D5("bedroll", 1.95, -0.3, 1),
-  light: D5("lampc", 1.6, 0.6, 0, 2.8),
-  sh0: D5("shut", -3, 3, 0, 0.9),
-  sh1: D5("shut", 4.5, 1.5, 1, 0.9),
-  sh2: D5("bars", 3, 3, 0, 0.9),
-  neon: D5("neon", 0, 3.1, 0, 2.62),
-  fan: D5("fan", 2.75, 0.95, 1),
-  poster: D5("poster", 0.2, -2.9, 0, 2.12),
-  bar0: D5("barricade", -2.6, 6.2),
-  bar1: D5("barricade", 2.6, 6.2),
-  wb: D5("wb1", 5.3, -1.4, 1),
-  gen1: D5("gen", 1.4, -4.2, 2),
-  gen2: D5("gen", 3.2, -4.2, 2),
-  cam: D5("cam", -1.2, 3.1, 0, 2.6)
+  door1: D6("door1", 0, 3),
+  door2: D6("door2", 0, 3, 0, 0, "door1"),
+  pl0: D6("planter", -3.5, -1.98),
+  pl1: D6("planter", -1.7, -1.98),
+  pl2: D6("planter", -3.5, 1.98),
+  tank: D6("tank", -1.72, 2.28, 2),
+  gen: D6("gen", 3.6, -2.5),
+  lamp: D6("growlamp", -2.6, 0, 0, 2.8),
+  spr: D6("sprinkler", -2.6, -0.9, 0, 2.8),
+  dryer: D6("dryer", 0.15, -2.62),
+  packer: D6("packer", 1.85, -2.5),
+  cup: D6("cupboard", -4.12, 0, 1),
+  gl0: D6("pane", 3, 3, 0, 3.9),
+  gl1: D6("pane", 0, 3, 0, 3.9),
+  gl2: D6("pane", 4.5, 1.5, 1, 3.9),
+  gl3: D6("pane", 0, -3, 2, 3.9),
+  box: D6("box2", 1.9, 2.45, 2),
+  pc: D6("pc", 3.65, 2.5, 2),
+  rig0: D6("rig", 4.12, -1.25, 3),
+  rig1: D6("rig", 4.12, -0.1, 3),
+  rig2: D6("rig", 4.12, 1.05, 3),
+  router: D6("router", 4.4, 0.5, 3, 2.3),
+  filter: D6("filter", -0.95, 0.1, 1, 2.8),
+  bed: D6("bedroll", 1.95, -0.3, 1),
+  light: D6("lampc", 1.6, 0.6, 0, 2.8),
+  sh0: D6("shut", -3, 3, 0, 0.9),
+  sh1: D6("shut", 4.5, 1.5, 1, 0.9),
+  sh2: D6("bars", 3, 3, 0, 0.9),
+  neon: D6("neon", 0, 3.1, 0, 2.62),
+  fan: D6("fan", 2.75, 0.95, 1),
+  poster: D6("poster", 0.2, -2.9, 0, 2.12),
+  bar0: D6("barricade", -2.6, 6.2),
+  bar1: D6("barricade", 2.6, 6.2),
+  wb: D6("wb1", 5.3, -1.4, 1),
+  gen1: D6("gen", 1.4, -4.2, 2),
+  gen2: D6("gen", 3.2, -4.2, 2),
+  cam: D6("cam", -1.2, 3.1, 0, 2.6)
 };
 var ps = (l, n3) => l.map((p, i) => ({ id: n3 + i, t: "p", p }));
 var ds = (...k) => k.map((key) => ({ id: key, t: "d", d: DEPS[key], key }));
@@ -16217,6 +16681,163 @@ function findSite(w2) {
   }
   return bn >= 6 ? b : null;
 }
+
+// src/shared/sim/botdron.ts
+var LADDAD = 55;
+var flygklar = (b) => b.a.inv.some((s) => s?.k === "drone" && (s.d ?? 100) >= LADDAD);
+function startplats(b, x, z, r0, r12) {
+  const { w: w2, a } = b, v0 = Math.atan2(a.mv.z - z, a.mv.x - x), P2 = [0, 0];
+  let bs = 1e9, fann = false;
+  for (let i = 0; i < 26; i++) {
+    const v = v0 + (i % 2 ? 1 : -1) * (i >> 1) * 0.19, r = r0 + (r12 - r0) * (i * 0.618 % 1), X = x + Math.cos(v) * r, Z = z + Math.sin(v) * r, s = w2.grid.spot(X, Z, 3);
+    if (!s || stord(w2, s[0], s[1])) continue;
+    const y = w2.col.height(s[0], s[1]);
+    if (y < 0.4 || w2.col.ceiling(s[0], s[1], 0.5, y + 1.1) < y + 9) continue;
+    const p = Math.abs(i >> 1) * 5 + b.dist(s[0], s[1]) * 0.12;
+    if (p < bs) {
+      bs = p;
+      P2[0] = s[0];
+      P2[1] = s[1];
+      fann = true;
+    }
+  }
+  return fann ? P2 : null;
+}
+function* spanaFran(b, x, z, o2 = {}) {
+  const { w: w2, a } = b, q = o2.bas, r = o2.r ?? 14, h = o2.h ?? 18;
+  if (!flygklar(b)) return false;
+  const s = startplats(b, x, z, 46, 78);
+  if (!s) return false;
+  if (!(yield* b.travel(s[0], s[1], 2.5, { stop: () => !!q && q.state !== "none" }))) return false;
+  if (a.car) yield* b.alight();
+  const t0 = w2.t + 4;
+  while (!b.hold("drone")) {
+    if (w2.t > t0) return false;
+    b.lookAt(x, a.mv.y + 6, z, 5);
+    yield;
+  }
+  yield* b.wait(0.7, () => b.lookAt(x, a.mv.y + 6, z, 5));
+  const d = startaDron(w2, a);
+  if (!d) return false;
+  b.trace("dr\xF6naren upp");
+  b.say(`Dr\xF6naren \xE4r uppe \xF6ver ${w2.place(x, z)}`, 60, "cop");
+  let kom = false;
+  try {
+    const y = Math.max(w2.col.height(x, z), q ? q.y : -9) + h;
+    d.varm = true;
+    d.lamp = w2.night;
+    d.mal = { x, y, z, r, h: h - 1.2, v: Math.atan2(d.z - z, d.x - x), t: 0 };
+    let slut = w2.t + 60;
+    while (a.dr === d.id && w2.t < slut) {
+      if (!kom && dist2(d.x, d.z, x, z) < r + 9) {
+        kom = true;
+        slut = w2.t + (o2.tid ?? [26, 34, 42][b.skill]);
+      }
+      if (o2.klar?.(d)) break;
+      if (q) {
+        if (!w2.bases.includes(q) || q.state !== "none" || d.full) break;
+        if (d.ev >= 0) {
+          b.mind.known.add(q.id);
+          d.mal.x += clamp(q.x - d.mal.x, -0.2, 0.2);
+          d.mal.z += clamp(q.z - d.mal.z, -0.2, 0.2);
+        }
+      }
+      yield;
+    }
+  } finally {
+    if (a.dr === d.id) slappDron(w2, a);
+  }
+  const hem2 = w2.t + 24;
+  while (w2.dron.has(d.id) && d.st < 3 && w2.t < hem2) {
+    b.lookAt(d.x, d.y, d.z, 4);
+    yield;
+  }
+  if (w2.dron.has(d.id) && d.st === 3 && b.dist(d.x, d.z) < 120) yield* b.use("dron", d.id, d.x, d.y, d.z, 2, { t: 40 });
+  b.trace(`dr\xF6naren klar: ${kom ? "filmade" : "kom inte fram"}, ${w2.dron.has(d.id) ? "kvar ute" : b.n("drone") ? "hemma" : "borta"}`);
+  return kom;
+}
+var TAL = [6.5, 4, 2.2];
+var SKJUT = [30, 40, 50];
+function dronMal(b) {
+  const { w: w2, a } = b;
+  if (!w2.dron.size || a.car || a.mv.tn || inCity2(a.mv.x, a.mv.z) && a.wanted < 2 && a.team !== COP) return null;
+  let o2 = null, bd = SKJUT[b.skill];
+  const e = w2.eye(a);
+  for (const d of w2.dron.values()) {
+    if (d.team === a.team || d.st > 1) continue;
+    const l = Math.hypot(d.x - e.x, d.y - e.y, d.z - e.z);
+    if (l < bd && w2.col.los(e.x, e.y, e.z, d.x, d.y, d.z, F_SHOT)) {
+      bd = l;
+      o2 = d;
+    }
+  }
+  const k = o2 ? "dron" + o2.id : "";
+  if (!o2) return null;
+  if (!(k in b.mem)) {
+    b.mem[k] = w2.t;
+    b.say(a.team === COP ? "Det h\xE4nger en dr\xF6nare \xF6ver oss!" : "En dr\xF6nare! Den ser oss.", 40, "bad", "dron");
+  }
+  return w2.t - b.mem[k] > TAL[b.skill] && b.gun(bd) && w2.t > (b.mem.dronVila ?? 0) ? o2 : null;
+}
+function* skjutNer(b, d) {
+  const { w: w2, a } = b, s = b.skill, slut = w2.t + 11, t0 = w2.t;
+  let nx = 0, ny = 0, skott = 0;
+  while (w2.t < slut && w2.dron.has(d.id) && d.st <= 1 && a.st === OK) {
+    const e = w2.eye(a), l = Math.hypot(d.x - e.x, d.y - e.y, d.z - e.z), lag = [0, 0.05, 0.07][s];
+    if (l > SKJUT[s] + 12) break;
+    const k = b.gun(l), g = GUNS[k];
+    if (!g) return false;
+    const br = SKILL.noise[s] * 1.25 * (1 + 1.4 * Math.exp(-(w2.t - t0) / 1.4)), f = Math.exp(-TICK / 0.4), n3 = Math.sqrt(1 - f * f);
+    nx = nx * f + br * n3 * w2.rng.gauss();
+    ny = ny * f + br * 0.8 * n3 * w2.rng.gauss();
+    const X = d.x + d.vx * lag, Y = d.y + d.vy * lag, Z = d.z + d.vz * lag, yw = yawTo(e.x, e.z, X, Z);
+    b.look(yw + nx, Math.atan2(Y - e.y, Math.hypot(X - e.x, Z - e.z)) + ny, SKILL.turn[s]);
+    if (!b.hold(k)) {
+      yield;
+      continue;
+    }
+    const it = a.inv[a.sel];
+    if (!it || a.rel > 0) {
+      yield;
+      continue;
+    }
+    if ((it.d ?? 0) <= 0) {
+      b.i.b |= B_RELOAD;
+      yield;
+      continue;
+    }
+    b.i.b |= B_AIM;
+    if (w2.t - t0 > SKILL.react[s] + 0.4 && Math.abs(wrapAngle(yw - a.ay)) < 0.12 && w2.t > skott && !(a.b & B_FIRE) && w2.col.los(e.x, e.y, e.z, d.x, d.y, d.z, F_SHOT)) {
+      b.i.b |= B_FIRE;
+      skott = w2.t + 60 / g.rpm * b.rnd(1.4, 2.6 - s * 0.4) + (g.auto ? 0.12 : 0.25);
+    }
+    yield;
+  }
+  const ner2 = !w2.dron.has(d.id) || d.st >= 4;
+  if (ner2) b.say("Dr\xF6naren \xE4r nere!", 10, "good");
+  else b.mem.dronVila = w2.t + 14;
+  return ner2;
+}
+function* sokUppifran(b, x, z) {
+  const { w: w2 } = b;
+  b.say(`Tappade bort en misst\xE4nkt vid ${w2.place(x, z)}. Jag letar fr\xE5n luften.`, 40, "cop");
+  let sist = w2.t;
+  return yield* spanaFran(b, x, z, { r: 15, h: 21, tid: 46, klar: (d) => {
+    for (const f of d.fynd) {
+      const p = f[1] === 2 ? w2.actors.get(f[0]) : null;
+      if (!p || p.wanted < 1 || !d.mal) continue;
+      sist = w2.t;
+      d.mal.x += clamp(p.mv.x - d.mal.x, -0.3, 0.3);
+      d.mal.z += clamp(p.mv.z - d.mal.z, -0.3, 0.3);
+      break;
+    }
+    return w2.t - sist > 26;
+  } });
+}
+var tappad = (b) => {
+  for (const d of b.w.dron.values()) if (d.st === 3 && d.own === b.a.id && b.dist(d.x, d.z) < 220 && !b.shunned("dron" + d.id)) return d;
+  return null;
+};
 
 // src/shared/sim/botcrime.ts
 var own2 = (w2, k) => [...w2.deps.values()].filter((d) => d.team === CRIME && d.k === k);
@@ -17375,6 +17996,11 @@ function crimePlan(b, min2) {
     const i = w2.ext.findIndex((e, j) => (e.st === "called" || e.st === "here") && b.dist(w2.m.extracts[j].x, w2.m.extracts[j].z) < (e.st === "here" ? e.t * 4.5 : 260) && !b.shunned("x" + j));
     if (i >= 0) return mk4("till \xF6verl\xE4mningen", 72, () => wash(b, i), 73);
   }
+  const luft = b.order ? 82 : 70;
+  if (min2 < luft && !(danger && b.vis)) {
+    const d = dronMal(b);
+    if (d) return mk4("skjuter p\xE5 dr\xF6naren", luft, () => skjutNer(b, d));
+  }
   if (min2 < 66 && hot && inCity2(a.mv.x, a.mv.z)) return mk4("drar sig undan", 66, () => lieLow(b));
   const left0 = w2.match.mode === "match" ? (w2.match.days - w2.day + 1) * 720 - w2.time : 1e9, rigs = left0 > 600 ? own2(w2, "rig").reduce((n3, d) => n3 + 4 - count(d.s, "gpu"), 0) - b.n("gpu") : 0;
   if (min2 < 61 && rigs > 0 && !hot && !taken(b, "gpu") && !b.shunned("shopostervik")) {
@@ -17514,7 +18140,7 @@ function copScan(b) {
   for (const q of w2.players(CRIME)) {
     if (q.gone || q.st === DEAD || q.st === JAIL) continue;
     const d = b.dist(q.mv.x, q.mv.z);
-    if (d > (q.car && b.foe !== q.id ? 60 : 115) || w2.dold(q, a) || !b.sees(q) || !suspect(b, q)) continue;
+    if (a.dr && d > 26 && a.lastHit !== q.id || d > (q.car && b.foe !== q.id ? 60 : 115) || w2.dold(q, a) || !b.sees(q) || !suspect(b, q)) continue;
     if (R3 && q.st === OK && d > 20 && !(d < 50 && w2.armed(q)) && !(a.lastHit === q.id && w2.t - a.lastHitT < 6)) continue;
     if (q.st === OK) b.foes++;
     const s = d * (q.st === DOWN ? 0.6 : 1) * (a.lastHit === q.id && w2.t - a.lastHitT < 4 ? 0.5 : 1);
@@ -17842,6 +18468,16 @@ function* investigate(b, q) {
   const { w: w2, a } = b, k = b.mind.known.has(q.id) ? 0 : Math.max(0, 1 - q.ev / 60), x = q.x + q.ox * k, z = q.z + q.oz * k;
   b.claim("i" + q.id, 120);
   b.say(`Spanar mot ett hus i ${w2.place(q.x, q.z)}`, 90, "cop");
+  if (flygklar(b) && !b.shunned("flyg")) {
+    b.shun("flyg", 40);
+    yield* spanaFran(b, x, z, { bas: q, r: q.r + 6 + 14 * k });
+    b.pr = 48;
+    if (!w2.bases.includes(q) || q.state !== "none" || q.ev >= 60) {
+      b.drop("i" + q.id);
+      b.mind.tips.set("i" + q.id, w2.t);
+      return true;
+    }
+  }
   if (!(yield* b.travel(x + 8, z + 8, 9))) return false;
   const e = w2.t + 42;
   let an = Math.atan2(a.mv.x - q.x, a.mv.z - q.z), far = 0;
@@ -17938,6 +18574,7 @@ function wish(b) {
   want("bandage", b.n("bandage") < 2);
   want("atz", b.n("atz") < 3);
   want("ram", soon && !w2.players(COP).some((q) => count(q.inv, "ram")));
+  want("drone", m >= 1150 && w2.bases.some((q) => q.state === "none" && (q.ev >= 8 || b.mind.known.has(q.id))) && w2.t - (b.mind.tips.get("drone") ?? -999) > 420 && ![...w2.dron.values()].some((d) => d.team === COP) && !w2.players(COP).some((q) => count(q.inv, "drone")));
   want("vest2", !v || (v.d ?? 0) < 45);
   want("medkit", !b.n("medkit") && m > 500);
   want("smg", m > 2100 && !b.n("smg") && !b.n("rifle"));
@@ -17950,6 +18587,7 @@ function* equip(b) {
   if (!(yield* b.travel(s[0], s[1], 1.6))) return false;
   for (const k of wish(b)) {
     command(w2, a, "arm", [price(k)]);
+    if (k === "drone") b.mind.tips.set("drone", w2.t);
     yield* b.wait(0.35, () => b.lookAt(h.x, h.y + 1.2, h.z));
   }
   b.dress();
@@ -17957,7 +18595,7 @@ function* equip(b) {
 }
 function copPlan(b, min2) {
   const { w: w2, a } = b, t = w2.t, M = b.mind;
-  const mk4 = (n3, pr, g) => ({ n: n3, pr, g });
+  const mk4 = (n3, pr, g, hold = pr) => ({ n: n3, pr, g, hold });
   const danger = b.vis || t - b.seen < 4 && b.foe !== 0;
   if (min2 < 88 && danger) {
     const q = b.target();
@@ -18028,7 +18666,7 @@ function copPlan(b, min2) {
   if (min2 < 66) {
     let o2 = null, bs = 1e9;
     for (const p of w2.pings) {
-      if (p.tm !== COP || p.k !== "alarm" && p.k !== "tip") continue;
+      if (p.tm !== COP || p.k !== "alarm" && p.k !== "tip" && !(p.k === "enemy" && w2.actors.get(p.a)?.dr)) continue;
       const age = t - p.t, key = `p${Math.round(p.x / 12)},${Math.round(p.z / 12)}`;
       if (age > (p.k === "alarm" ? 70 : 55) || age < [7, 4, 1.5][b.skill] || b.shunned(key) || taken2(b, key) && (p.k === "tip" || b.dist(p.x, p.z) > 90)) continue;
       const s = b.dist(p.x, p.z) + age * 3 - (p.k === "alarm" ? 130 : 0);
@@ -18048,6 +18686,14 @@ function copPlan(b, min2) {
       });
     }
   }
+  if (min2 < 62 && !danger) {
+    const d = dronMal(b);
+    if (d) return mk4("skjuter p\xE5 dr\xF6naren", 62, () => skjutNer(b, d));
+  }
+  if (min2 < 58 && b.skill > 0 && b.foe && t - b.seen > 4 && t - b.seen < 30 && flygklar(b) && !b.shunned("flyg") && (b.target()?.wanted ?? 0) > 0 && b.dist(b.fx, b.fz) < 120) return mk4("letar fr\xE5n luften", 58, function* () {
+    b.shun("flyg", 60);
+    return yield* sokUppifran(b, b.fx, b.fz);
+  }, 70);
   if (min2 < 56) {
     const l = w2.calls.filter((c) => !b.shunned("job" + c.id) && !taken2(b, "job" + c.id) && b.dist(c.x, c.z) / 7 < c.t && ledig(w2, c)).sort((p, q) => b.dist(p.x, p.z) - b.dist(q.x, q.z))[0];
     if (l) return mk4("utryckning", 56, () => job(b, l.id));
@@ -18060,9 +18706,15 @@ function copPlan(b, min2) {
     }
     b.mem.eq = t + 8;
   }
-  if (min2 < 48) {
+  const luft = flygklar(b) && !b.shunned("flyg"), kollega = !luft && w2.players(COP).some((q) => q !== a && q.bot && q.st === OK && (q.ai?.pr ?? 99) < 48 && flygklar(q.ai));
+  if (min2 < 48 && !kollega) {
     const l = w2.bases.filter((q) => (q.ev >= 8 || M.known.has(q.id)) && q.state === "none" && q.imm < t && t - (M.tips.get("i" + q.id) ?? -999) > [230, 170, 110][b.skill] && !b.shunned("i" + q.id) && !taken2(b, "i" + q.id)).sort((p, q) => q.ev - p.ev)[0];
-    if (l) return mk4("spanar", 48, () => investigate(b, l));
+    if (l) return mk4("spanar", 48, () => investigate(b, l), luft ? 66 : 48);
+    const d = min2 < 46 ? tappad(b) : null;
+    if (d) return mk4("h\xE4mtar dr\xF6naren", 46, function* () {
+      b.shun("dron" + d.id, 90);
+      return (yield* b.travel(d.x, d.z, 6)) && (yield* b.use("dron", d.id, d.x, d.y, d.z, 2, { t: 20 }));
+    });
   }
   if (min2 < 20) return mk4("patrull", 20, () => patrol(b));
   return null;
@@ -18295,6 +18947,10 @@ function follow2(b) {
     }
     case "look":
       return mk4("kollar", once(function* () {
+        if (flygklar(b)) {
+          const q = w2.bases.filter((r) => dist2(r.x, r.z, o2.x, o2.z) < 60).sort((r, s) => dist2(r.x, r.z, o2.x, o2.z) - dist2(s.x, s.z, o2.x, o2.z))[0];
+          if (yield* spanaFran(b, q?.x ?? o2.x, q?.z ?? o2.z, { bas: q, r: q ? q.r + 8 : 16, h: 19 })) return true;
+        }
         const ok = yield* b.travel(o2.x, o2.z, 4, { fast: true });
         yield* b.idle(8);
         return ok;
@@ -18438,7 +19094,7 @@ var DAY_LEN = 720;
 var JAIL_T = 45;
 var DOWN_T = 30;
 var RESPAWN_T = 10;
-var LIGGER = 150;
+var LIGGER2 = 150;
 var UPP = B_JUMP | B_AIM | B_FIRE | B_RELOAD;
 var NN = { x: 0, z: 0 };
 var AWAY = 4;
@@ -18469,6 +19125,7 @@ var World = class {
   thrown = [];
   fires = [];
   smokes = [];
+  dron = /* @__PURE__ */ new Map();
   doors;
   panes;
   trees = /* @__PURE__ */ new Map();
@@ -18611,6 +19268,7 @@ var World = class {
     return a;
   }
   removeActor(a) {
+    if (a.dr) slappDron(this, a);
     if (a.car) this.leaveCar(a);
     this.actors.delete(a.id);
     this.mark("A", a.id);
@@ -18937,6 +19595,7 @@ var World = class {
     if (v.act && dmg > 6) {
       v.act = null;
     }
+    if (v.dr && dmg > 3) slappDron(this, v);
     if (by && by !== v) this.emit({ e: "hit", to: by.id, d: Math.round(dmg), h: !!o2.head, k: v.hp <= 0, v: v.id });
     if (v.npc && by) this.emit({ e: "_npchurt", v: v.id, by: by.id });
     if (v.hp > 0) return;
@@ -18978,7 +19637,7 @@ var World = class {
       v.inv.forEach((s, i) => {
         if (!s) return;
         if (v.team === COP) {
-          if (ITEMS[s.k]?.cat === "goods" || s.k === "dirty" || s.k === "evid" || i !== S_VEST && ["rifle", "pump", "smg", "hunter", "charge"].includes(s.k)) items.push(s);
+          if (ITEMS[s.k]?.cat === "goods" || s.k === "dirty" || s.k === "evid" || i !== S_VEST && ["rifle", "pump", "smg", "hunter", "charge", "drone"].includes(s.k)) items.push(s);
         } else if (s.k !== "rock") items.push(s);
         v.inv[i] = null;
       });
@@ -19138,6 +19797,19 @@ var World = class {
     return { speed: heavy(a.inv) * a.speedM * (a.food > 0 ? 1.06 : 1) * (a.act && a.act.k !== "heal" ? 0.6 : a.act ? 0.7 : 1), down: a.st === DOWN, sit: !!a.sits, frozen: st2 || a.stun > 0 || a.hands || !!(a.act && FREEZE.has(a.act.k)) || a.emote > 0, noSprint: !!a.act || a.rel > 0 || count(a.inv, "gold") > 1, own: 0, lad: !a.bot || !!a.kl, las: a.mv.tn ? gangLas(this, a) : 0 };
   }
   applyInput(a, i) {
+    if (a.dr) {
+      a.seq = i.s;
+      a.pb = a.b;
+      a.b = i.b | 0;
+      if (flygSteg(this, a, i)) return;
+    }
+    if (i.b & B_DRON) {
+      a.seq = i.s;
+      a.pb = a.b;
+      a.b = 0;
+      if (a.st === OK && !a.car) stepPilot(a.mv, a.yaw, this.col);
+      return;
+    }
     a.seq = i.s;
     a.pb = a.b;
     a.b = i.b | 0;
@@ -19211,7 +19883,7 @@ var World = class {
     if (!q || this.valt.has(i)) return;
     const p = this.m.props[i], r = (n3) => Math.round(n3 * 100) / 100;
     for (const s of q.s) this.col.remove(s);
-    this.valt.set(i, this.t + LIGGER);
+    this.valt.set(i, this.t + LIGGER2);
     this.grid.dirty(p.x, p.z, Math.max(2, (p.w ?? 1) / 2 + 1));
     this.mark("l", i);
     this.emit({ e: "valt", i, x: p.x, y: p.y, z: p.z, vx: r(vx), vy: r(vy), vz: r(vz), c: c?.id ?? 0, r: 140 });
@@ -19252,7 +19924,7 @@ var World = class {
     if (!this.pieces.size && !this.deps.size) return;
     for (const [i, q] of this.col.losa) if (!this.valt.has(i) && this.upptaget(q)) {
       for (const s of q.s) this.col.remove(s);
-      this.valt.set(i, this.t + LIGGER);
+      this.valt.set(i, this.t + LIGGER2);
     }
   }
   /** Påkörda gående, dörrar och andra bilar. */
@@ -19346,11 +20018,12 @@ var World = class {
         if (a.idle > 0.4) {
           const i = noInput();
           i.s = a.seq;
-          i.yaw = a.yaw;
-          i.pitch = a.pitch;
+          const q = a.dr ? this.dron.get(a.dr) : null;
+          i.yaw = q ? q.yaw : a.yaw;
+          i.pitch = q ? q.pitch : a.pitch;
           i.ay = a.ay;
           i.ap = a.ap;
-          i.b = a.b & B_CROUCH;
+          i.b = q ? a.b & (B_AIM | B_DRON) : a.b & B_CROUCH;
           this.applyInput(a, i);
         }
       }
@@ -19368,6 +20041,7 @@ var World = class {
     if (S3 % 6 === 0 && this.col.gangar.length) stepTunnlar(this);
     stepEcon(this, dt);
     stepPolice(this, dt);
+    stepDronar(this, dt);
     if (S3 % 30 === 7) this.second();
     if (this.sig.length) {
       const l = this.sig;
@@ -19709,6 +20383,7 @@ var World = class {
       }
       if (c.k === "bag" && (nItems(c.s) === 0 || this.t > c.t && !c.ev)) this.dropCont(c.id);
     }
+    laddaDronare(this);
     this.jam = this.jam.filter((j) => j.t > this.t);
     if (this.tick % 300 < 30) this.stepRate();
   }
@@ -19757,10 +20432,19 @@ var helt = (mall, q) => {
 var lista = (q) => Array.isArray(q) ? q.filter((x) => !!x && typeof x === "object") : [];
 var tal = (q, d) => typeof q === "number" && Number.isFinite(q) ? q : d;
 var KVAR = /* @__PURE__ */ new Set(["still", "dryer", "packer", "gen", "kamin", "sensor"]);
+function buret(w2, a) {
+  let inv = a.inv;
+  for (const d of w2.dron.values()) if (d.own === a.id && d.st !== 4) {
+    inv = [...inv];
+    const i = inv[d.slot] ? inv.findIndex((q, k) => k < MAIN && !q) : d.slot;
+    if (i >= 0) inv[i] = { k: "drone", n: 1, d: Math.round(d.bat) };
+  }
+  return inv;
+}
 function saveWorld(w2) {
   return JSON.parse(JSON.stringify({ v: 1, at: Date.now(), time: w2.time, day: w2.day, coins: w2.coins, budget: w2.budget, pts: w2.match.pts, mode: w2.match.mode, pieces: [...w2.pieces.values()], deps: [...w2.deps.values()], conts: [...w2.conts.values()].filter((c) => c.k === "stash" || c.k === "bag"), vil: w2.villages, bases: w2.bases, nid: w2.id(), pl: w2.players().map((a) => {
     const m = narLucka(w2, a) ?? a.mv;
-    return { slot: a.slot, team: a.team, name: a.name, key: a.key, bot: a.bot, inv: a.inv, x: m.x, y: m.y, z: m.z, yaw: a.yaw, hp: a.hp, bed: a.bed, look: a.look, stats: a.stats };
+    return { slot: a.slot, team: a.team, name: a.name, key: a.key, bot: a.bot, inv: buret(w2, a), x: m.x, y: m.y, z: m.z, yaw: a.yaw, hp: a.hp, bed: a.bed, look: a.look, stats: a.stats };
   }) }));
 }
 function loadWorld(w2, d) {
@@ -19782,8 +20466,8 @@ function loadWorld(w2, d) {
     for (const x of q) w2.col.add(x);
     w2.shp.set(p.id, q);
   }
-  const D6 = lista(s.deps).filter((q) => DEPLOY[q.k]).map((q) => helt(nyDep(q.k), q)), finns = new Set(D6.map((q) => q.id));
-  for (const q of D6) {
+  const D7 = lista(s.deps).filter((q) => DEPLOY[q.k]).map((q) => helt(nyDep(q.k), q)), finns = new Set(D7.map((q) => q.id));
+  for (const q of D7) {
     const f = DEPLOY[q.k];
     q.t = KVAR.has(q.k) ? q.t : 0;
     q.hurt = -99;
@@ -19876,8 +20560,8 @@ var Room = class {
       const l = this.w.players(t);
       const want = this.opt.bots ? this.opt.size : 0;
       for (let i = l.length; i < want; i++) {
-        const N = t === COP ? BOTS_P : BOTS_C;
-        const nm = N[(this.nameI++ * 3 + t) % N.length];
+        const N2 = t === COP ? BOTS_P : BOTS_C;
+        const nm = N2[(this.nameI++ * 3 + t) % N2.length];
         const look = randomLook(this.w.rng.int(1, 9e5));
         const a = this.w.addPlayer(t, nm, look, true);
         a.key = "bot";
@@ -20010,6 +20694,15 @@ var Room = class {
         b.state = "wait";
         b.t = 1;
       }
+    } else if (c === "ev") {
+      for (const b of w2.bases) if (dist2(b.x, b.z, a.mv.x, a.mv.z) < 120) b.ev = n3(0);
+    } else if (c === "flyg") {
+      const o2 = w2.players(COP).filter((q) => q.bot)[n3(0)];
+      if (o2) {
+        if (!count(o2.inv, "drone")) w2.giveOrDrop(o2, "drone", 1, 100);
+        const b = brain(w2, o2);
+        b.start("spanar", 95, spanaFran(b, n3(1), n3(2), { r: n3(3) || 14, h: n3(4) || 17, tid: 90 }), 95);
+      }
     } else if (c === "car") {
       let k = null;
       for (const q of w2.cars.values()) if (q.k === String(v[0]) && !q.seats.some((o2) => o2) && (!k || dist2(q.x, q.z, n3(1), n3(2)) < dist2(k.x, k.z, n3(1), n3(2)))) k = q;
@@ -20073,7 +20766,7 @@ var Room = class {
         if (to !== void 0 && to !== a.id) continue;
         if (tm !== void 0 && tm !== a.team) continue;
         if (not === a.id) continue;
-        if (r !== void 0 && e.x !== void 0 && dist2(a.mv.x, a.mv.z, e.x, e.z) > r * 1.15 + 6) continue;
+        if (r !== void 0 && e.x !== void 0 && this.near(c, e.x, e.z) > r * 1.15 + 6) continue;
         const q = { ...o2 };
         if (r !== void 0) q.r = r;
         for (const k of ["x", "y", "z"]) if (typeof q[k] === "number") q[k] = r2(q[k]);
@@ -20088,7 +20781,7 @@ var Room = class {
   }
   aRow(a) {
     const m = a.mv;
-    return [a.id, r2(m.x), r2(m.y), r2(m.z), r32(a.yaw), r32(a.ay), r32(a.ap), r1(m.vx), r1(m.vz), this.flags(a), a.st, a.st === OK && !a.hands ? heldK(a) : "", r1(m.cr), a.act?.k ?? "", a.emote, a.car, a.seat, a.kind === "pl" ? 0 : Math.round(a.npc?.mood ?? 0)];
+    return [a.id, r2(m.x), r2(m.y), r2(m.z), r32(a.yaw), r32(a.ay), r32(a.ap), r1(m.vx), r1(m.vz), this.flags(a), a.st, a.st === OK && !a.hands ? heldK(a) : "", r1(m.cr), a.dr ? "dron" : a.act?.k ?? "", a.emote, a.car, a.seat, a.kind === "pl" ? 0 : Math.round(a.npc?.mood ?? 0)];
   }
   vRow(c) {
     return [c.id, r2(c.x), r2(c.y), r2(c.z), r32(c.yaw), r32(c.pitch), r32(c.roll), r1(c.vx), r1(c.vz), r2(c.steer), (c.siren ? CF.siren : 0) | (c.lights ? CF.lights : 0) | (c.horn ? CF.horn : 0) | (c.engine ? CF.engine : 0) | (c.flat ? CF.flat : 0) | (c.thr < -0.1 ? CF.brake : 0) | (c.burn > 0 ? CF.burn : 0) | (c.hp <= 0 ? CF.dead : 0) | (c.lock ? CF.lock : 0) | (!c.gr ? CF.air : 0), Math.round(c.hp / CARS[c.k].hp * 100)];
@@ -20155,8 +20848,13 @@ var Room = class {
         return void 0;
     }
   }
+  /** Drönaren man flyger är ett extra par ögon. */
+  oga(c) {
+    return c.a.dr ? this.w.dron.get(c.a.dr) : void 0;
+  }
   near(c, x, z) {
-    return dist2(c.a.mv.x, c.a.mv.z, x, z);
+    const l = dist2(c.a.mv.x, c.a.mv.z, x, z), d = this.oga(c);
+    return d ? Math.min(l, dist2(d.x, d.z, x, z)) : l;
   }
   /** Syns den andra spelaren? Skydd mot fusk som visar folk genom väggar. */
   visible(c, b) {
@@ -20170,6 +20868,11 @@ var Room = class {
     const t = c.seen.get(b.id) ?? -9;
     if (w2.t - t < 0.5) return true;
     let v = w2.sees(a, b, RA);
+    const o2 = v ? void 0 : this.oga(c);
+    if (o2) {
+      const h = b.mv.y + (b.car ? 1.1 : 1.6 - 0.55 * b.mv.cr);
+      v = (!w2.smokes.length || !w2.smokeBetween(o2.x, o2.y, o2.z, b.mv.x, h, b.mv.z)) && (w2.col.los(o2.x, o2.y - 0.1, o2.z, b.mv.x, h, b.mv.z, 2, b.car) || w2.col.los(o2.x, o2.y - 0.1, o2.z, b.mv.x, b.mv.y + 0.8, b.mv.z, 2, b.car));
+    }
     if (!v && d < 90) {
       const e = w2.eye(a), cs = Math.cos(a.yaw), sn = Math.sin(a.yaw);
       for (const [sx, sy] of [[0.75, 0.35], [-0.75, 0.35], [0, 1]]) {
@@ -20194,13 +20897,16 @@ var Room = class {
     if (q > 60) return false;
     const e = this.w.eye(a), f = DEPLOY[d.k];
     const y = f.at === "ceil" ? d.y - 0.2 : f.at === "wall" ? d.y : d.y + f.h * 0.7;
-    return this.w.col.los(e.x, e.y, e.z, d.x + Math.sin(d.yaw) * 0.2, y, d.z + Math.cos(d.yaw) * 0.2, 2, d.id);
+    const X = d.x + Math.sin(d.yaw) * 0.2, Z = d.z + Math.cos(d.yaw) * 0.2, o2 = this.oga(c);
+    return this.w.col.los(e.x, e.y, e.z, X, y, Z, 2, d.id) || !!o2 && this.w.col.los(o2.x, o2.y - 0.1, o2.z, X, y, Z, 2, d.id);
   }
   me(c) {
     const a = c.a, w2 = this.w, m = a.mv, q = w2.modOf(a);
     const o2 = { s: a.seq, m: [m.x, m.y, m.z, m.vx, m.vy, m.vz, m.gr ? 1 : 0, m.cr, m.st, m.sw ? 1 : 0, m.sp ? 1 : 0, m.mt, m.tx, m.ty, m.tz, m.jl ? 1 : 0, m.lad, m.tn].map((n3) => Math.round(n3 * 1e4) / 1e4), mod: [r32(q.speed), q.down ? 1 : 0, q.frozen ? 1 : 0, q.noSprint ? 1 : 0, q.sit ? 1 : 0], hp: r1(a.hp), arm: Math.round(a.arm), st: a.st, stT: r1(a.stT), stun: r1(a.stun), flash: r1(a.flash), act: a.act ? [a.act.k, a.act.label, r2(a.act.t), r2(a.act.dur)] : 0, rel: r2(a.rel), w: Math.floor(a.wanted), wt: Math.round(a.wantT), car: a.car, seat: a.seat, sel: a.sel, food: Math.round(a.food), prot: r1(a.protect), bl: 0 };
     const g = m.tn ? w2.col.gangar.find((e) => e.id === m.tn) : void 0;
     if (g) o2.tn = [g.id, g.ax, g.ay, g.az, g.bx, g.by, g.bz, r2(g.da), r2(g.db), gangLas(w2, a)];
+    const q2 = this.oga(c);
+    if (q2) o2.dr = { id: q2.id, m: [q2.x, q2.y, q2.z, q2.vx, q2.vy, q2.vz].map((n3) => Math.round(n3 * 1e4) / 1e4), bat: Math.ceil(q2.bat), sig: r2(q2.sig), hp: r2(q2.hp / DRON_HP), ev: q2.ev, ...q2.full && q2.ev >= 0 ? { full: 1 } : {}, f: q2.fynd };
     const v = a.car ? w2.cars.get(a.car) : null;
     if (v) o2.c = [v.x, v.y, v.z, v.yaw, v.vx, v.vy, v.vz, v.yr, v.steer, v.gr ? 1 : 0, v.pitch, v.roll].map((n3) => Math.round(n3 * 1e4) / 1e4);
     return o2;
@@ -20222,7 +20928,7 @@ var Room = class {
   }
   snap(c, dirty, still) {
     const w2 = this.w, a = c.a, o2 = { t: "s", T: Math.round(w2.t * 1e4) / 1e4, me: this.me(c) };
-    const n3 = c.n++, D6 = [];
+    const n3 = c.n++, D7 = [];
     const every = (k) => c.full || (n3 + 1) % k === 0;
     const put = (k, v) => {
       const s = JSON.stringify(v);
@@ -20233,14 +20939,14 @@ var Room = class {
     };
     if (c.full) {
       w2.doors.forEach((d, i) => {
-        if (d.open || d.lock) D6.push(["d", i, this.misc("d", i)]);
+        if (d.open || d.lock) D7.push(["d", i, this.misc("d", i)]);
       });
       w2.panes.forEach((p, i) => {
-        if (p) D6.push(["g", i, 1]);
+        if (p) D7.push(["g", i, 1]);
       });
-      for (const [k, m] of [["t", w2.trees], ["r", w2.rocks], ["k", w2.scraps]]) for (const [id, q] of m) if (q.left <= 0) D6.push([k, id, 1]);
-      for (const i of w2.valt.keys()) D6.push(["l", i, 1]);
-      w2.heists.forEach((_, i) => D6.push(["h", i, this.misc("h", i)]));
+      for (const [k, m] of [["t", w2.trees], ["r", w2.rocks], ["k", w2.scraps]]) for (const [id, q] of m) if (q.left <= 0) D7.push([k, id, 1]);
+      for (const i of w2.valt.keys()) D7.push(["l", i, 1]);
+      w2.heists.forEach((_, i) => D7.push(["h", i, this.misc("h", i)]));
     }
     const A = [], xA = [];
     for (const b of w2.actors.values()) {
@@ -20254,7 +20960,7 @@ var Room = class {
         const s2 = JSON.stringify(inf);
         if (s2 !== known) {
           c.info.set(b.id, s2);
-          D6.push(["A", b.id, inf]);
+          D7.push(["A", b.id, inf]);
         }
       }
       const row = this.aRow(b), s = row.join();
@@ -20266,7 +20972,7 @@ var Room = class {
     for (const id of c.info.keys()) if (!w2.actors.has(id)) {
       c.info.delete(id);
       if (c.row.delete(id)) xA.push(id);
-      D6.push(["A", id, null]);
+      D7.push(["A", id, null]);
     }
     if (A.length) o2.A = A;
     if (xA.length) o2.xA = xA;
@@ -20283,7 +20989,7 @@ var Room = class {
         const s2 = JSON.stringify(inf);
         if (s2 !== kn) {
           c.vinfo.set(v.id, s2);
-          D6.push(["V", v.id, inf]);
+          D7.push(["V", v.id, inf]);
         }
       }
       const row = this.vRow(v), s = row.join();
@@ -20295,21 +21001,28 @@ var Room = class {
     for (const id of c.vinfo.keys()) if (!w2.cars.has(id)) {
       c.vinfo.delete(id);
       if (c.vrow.delete(id)) xV.push(id);
-      D6.push(["V", id, null]);
+      D7.push(["V", id, null]);
     }
     if (V.length) o2.V = V;
     if (xV.length) o2.xV = xV;
     if (w2.thrown.length || c.last.O) put("O", w2.thrown.filter((q) => this.near(c, q.x, q.z) < 110).map((q) => [q.id, q.k, r2(q.x), r2(q.y), r2(q.z)]));
     if (w2.fires.length || w2.smokes.length || c.last.F) put("F", [...w2.fires.map((f) => [f.id, 0, r1(f.x), r1(f.y), r1(f.z), r1(f.r)]), ...w2.smokes.map((f) => [f.id, 1, r1(f.x), r1(f.y), r1(f.z), 3.4])]);
+    if (w2.dron.size || c.last.N) {
+      put("N", [...w2.dron.values()].filter((q) => q.team === a.team || this.near(c, q.x, q.z) < 150).map((q) => [q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.yaw), r2(q.pitch), (q.lamp ? DF.lamp : 0) | (q.varm ? DF.varm : 0) | (q.st === 3 ? DF.mark : 0) | (q.st === 4 ? DF.faller : 0) | (q.st === 1 || q.st === 2 ? DF.hem : 0), q.team]));
+      if (every(3)) {
+        const q = this.oga(c);
+        put("H", q ? hetaPunkter(w2, q) : []);
+      }
+    }
     const send = (k, id, v) => {
       const key = k + id, s = JSON.stringify(v);
       if (c.ent.get(key) !== s) {
         c.ent.set(key, s);
-        D6.push([k, id, v]);
+        D7.push([k, id, v]);
       }
     };
     const drop = (k, id) => {
-      if (c.ent.delete(k + id)) D6.push([k, id, null]);
+      if (c.ent.delete(k + id)) D7.push([k, id, null]);
     };
     for (const key of dirty) {
       const k = key[0], id = +key.slice(1);
@@ -20327,7 +21040,7 @@ var Room = class {
         else if (c.ent.has(key) || this.near(c, q.x, q.z) < 90) send("C", id, this.contInfo(q));
       } else if ("dgtrkhl".includes(k)) {
         const v = this.misc(k, id);
-        if (v !== void 0) D6.push([k, id, v]);
+        if (v !== void 0) D7.push([k, id, v]);
       }
     }
     if (every(8)) {
@@ -20368,7 +21081,7 @@ var Room = class {
       o2.e = c.ev;
       c.ev = [];
     }
-    if (D6.length) o2.d = D6;
+    if (D7.length) o2.d = D7;
     c.full = false;
     c.conn.send(o2);
   }
