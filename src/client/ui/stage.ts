@@ -20,11 +20,11 @@ export class Stage {
   constructor(private g: Gfx, private mats: CharMats) {}
 
   enter(): void {
-    if (this.on) return; this.on = true; this.init = false; const s = this.g.scene; if (this.C) s.add(this.C.group);
+    if (this.on) return; this.on = true; this.g.meny(true); this.init = false; const s = this.g.scene; if (this.C) s.add(this.C.group);
     if (!this.lov.length) { const G2: [number, number, number, string, number, boolean][] = [[-8.75, 156.55, -Math.PI / 2, 'cross', 31, false], [-8.3, 159.2, Math.PI / 2 + 0.5, '', 77, false], [-8.35, 160.4, -0.2, '', 142, false], [-8.1, 161.3, 0.3, 'wave', 58, false]]; for (const [x, z, yaw, em, seed] of G2) { const L = randomLook(seed); if (em === 'cross') Object.assign(L, { sex: 0, w: 0.5, m: 0.9, sho: 0.9, h: 0.7, hair: 0, hc: 0, beard: 4, top: 1, topC: 0, jack: 8, jackC: 0, leg: 3, legC: 0, shoe: 4, shoeC: 0, hat: 0, glass: 1, tat: [] }); this.lov.push(Character.skapa(L, this.mats, { q: 0.45, atlas: 512 }).then((C) => { C.group.position.set(x, 0.14, z); C.pose.yaw = yaw; this.guests.push({ C, x, z, yaw, em, t: Math.random() * 9 }); if (this.on) this.g.scene.add(C.group); })); } }
     for (const q of this.guests) s.add(q.C.group); for (const c of this.cars.values()) s.add(c.group); for (const c of this.drive) s.add(c.group);
   }
-  leave(): void { if (!this.on) return; this.on = false; this.C?.group.removeFromParent(); for (const q of this.guests) q.C.group.removeFromParent(); for (const c of [...this.cars.values(), ...this.drive]) c.group.removeFromParent(); this.g.lights = []; this.g.post.dof.r = 0; }
+  leave(): void { if (!this.on) return; this.on = false; this.g.meny(false); this.C?.group.removeFromParent(); for (const q of this.guests) q.C.group.removeFromParent(); for (const c of [...this.cars.values(), ...this.drive]) c.group.removeFromParent(); this.g.lights = []; this.g.post.dof.r = 0; }
 
   /** Visar ett utseende. quick = grövre figur medan ett reglage dras. */
   set(look: Look, view: View = {}, quick = false): void { this.look = look; this.view = view; this.quick = quick; this.key = JSON.stringify([look, view.cop, view.bare, view.nohat]); this.gear(); }
