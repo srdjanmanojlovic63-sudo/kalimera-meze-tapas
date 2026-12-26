@@ -4128,7 +4128,7 @@ function randomLook(seed, plain = false) {
 }
 
 // src/shared/net/proto.ts
-var PROTO = 11;
+var PROTO = 12;
 var AF = { mask: 1, vest: 2, vest2: 4, bag: 8, hands: 16, stun: 32, lamp: 64, aim: 128, rel: 256, air: 512, swim: 1024, sprint: 2048, climb: 4096, flash: 8192, safe: 16384, wanted: 32768, use: 65536, fire: 131072, stege: 262144 };
 var DF = { lamp: 1, varm: 2, mark: 4, faller: 8, hem: 16 };
 var CF = { siren: 1, lights: 2, horn: 4, engine: 8, flat: 16, brake: 32, burn: 64, dead: 128, lock: 256, air: 512 };
@@ -4151,6 +4151,7 @@ var list = [
   I("hammer", "Hammare", "tool", 1, "Uppgradera, laga och riva dina egna byggdelar."),
   I("plan", "Byggritning", "tool", 1, "Placera ut grund, v\xE4ggar, bj\xE4lklag, trappor och tak."),
   I("wire", "Kabelvinda", "tool", 1, "Koppla ihop el. Klicka p\xE5 tv\xE5 apparater."),
+  I("rortang", "R\xF6rt\xE5ng", "tool", 1, "Drar r\xF6r mellan maskiner och l\xE5dor. Klicka d\xE4r varorna kommer ut, sedan d\xE4r de ska in."),
   I("can", "Vattenkanna", "tool", 1, "Fyll vid tank eller brandpost och vattna plantorna."),
   I("pickset", "Dyrkset", "tool", 5, "Dyrkar upp l\xE5sta d\xF6rrar, bilar och kassask\xE5p.", { hot: 200 }),
   I("drill", "Borrmaskin", "tool", 1, "Borrar kassask\xE5p p\xE5 halva tiden. L\xE5ter mycket.", { hot: 800 }),
@@ -4252,6 +4253,7 @@ var RECIPES = [
   Rc("vest1", 1, 12, 1, "grund", { cloth: 60, metal: 80 }),
   Rc("vest2", 1, 20, 2, "grund", { cloth: 80, metal: 220, tech: 6 }),
   Rc("powder", 40, 6, 1, "vapen", { stone: 40, metal: 20 }),
+  Rc("rortang", 1, 5, 1, "teknik", { metal: 60, tech: 2 }),
   Rc("a9", 24, 5, 1, "vapen", { metal: 24, powder: 20 }),
   Rc("a12", 8, 5, 1, "vapen", { metal: 20, powder: 24, cloth: 4 }),
   Rc("a357", 12, 6, 1, "vapen", { metal: 24, powder: 24 }),
@@ -4274,7 +4276,7 @@ var SNACK = { frukt: { n: "ett \xE4pple", p: 20, hp: 6, t: 40 }, ost: { n: "en o
 var SHOPS = {
   bjorkby: { sells: [["seed", 4, 200], ["soil", 10, 250], ["potato", 40, 300], ["sugar", 20, 240], ["can", 1, 200], ["cloth", 50, 250], ["axe", 1, 350]] },
   tallmo: { sells: [["seed", 4, 220], ["soil", 10, 250], ["hunter", 1, 5200], ["a308", 10, 500], ["a12", 10, 380], ["pick", 1, 400], ["wood", 300, 450], ["powder", 60, 420]] },
-  ostervik: { sells: [["gpu", 1, 2600], ["tech", 10, 550], ["usb", 1, 150], ["wire", 1, 220], ["radio", 1, 2400], ["fuel", 25, 300], ["drone", 1, 3500]] },
+  ostervik: { sells: [["gpu", 1, 2600], ["tech", 10, 550], ["usb", 1, 150], ["wire", 1, 220], ["radio", 1, 2400], ["fuel", 25, 300], ["drone", 1, 3500], ["rortang", 1, 350]] },
   strandnas: { sells: [["seed", 4, 180], ["fuel", 25, 260], ["metal", 200, 600], ["pistol", 1, 2200], ["a9", 30, 420], ["charge", 1, 3800], ["cloth", 50, 240], ["sugar", 20, 260]] },
   skrot: { sells: [["metal", 200, 520], ["tech", 8, 520], ["pickset", 1, 350], ["drill", 1, 2900], ["shotgun", 1, 1900], ["smg", 1, 5600], ["a9", 30, 380], ["a12", 10, 340], ["vest1", 1, 900], ["mask", 1, 150], ["fuel", 25, 320]] }
 };
@@ -4383,6 +4385,11 @@ var defs = [
   D("cam", "\xD6vervakningskamera", 0.25, 0.25, 0.4, 60, "wall", "teknik", 1, { metal: 40, tech: 6 }, "Varnar n\xE4r n\xE5gon ok\xE4nd syns. Kr\xE4ver router.", { pw: -1, solid: false, mat: "metal", el: true }),
   D("alarm", "R\xF6relselarm", 0.2, 0.2, 0.12, 40, "wall", "teknik", 1, { metal: 20, tech: 4 }, "Tjuter n\xE4r n\xE5gon g\xE5r f\xF6rbi inom sju meter.", { pw: -1, solid: false, mat: "metal", el: true }),
   D("trap", "Sj\xE4lvskott", 0.5, 0.9, 0.7, 200, "floor", "teknik", 2, { metal: 180, wood: 60, tech: 6 }, "Hagelgev\xE4r p\xE5 stativ. Skjuter p\xE5 alla utom ditt lag. Laddas med hagel.", { use: "store", store: 1, mat: "metal", hot: 500 }),
+  // Rörpost
+  D("rorpump", "R\xF6rpump", 0.7, 0.85, 0.55, 180, "floor", "teknik", 1, { metal: 120, tech: 8 }, "Bl\xE5ser varor genom alla r\xF6r inom 14 meter. Dra r\xF6ren med r\xF6rt\xE5ngen.", { pw: -2, mat: "metal", el: true, hot: 200 }),
+  D("skord", "Sk\xF6rdearm", 0.5, 0.6, 0.5, 160, "ceil", "odling", 2, { metal: 240, tech: 18 }, "Sk\xF6rdar mogna plantor inom tv\xE5 och en halv meter och s\xE5r nya fr\xF6n ur sitt magasin. Dra ett r\xF6r till torkst\xE4llningen.", { pw: -3, use: "store", store: 4, solid: false, mat: "metal", el: true, hot: 600 }),
+  D("lastare", "Lastr\xF6r", 0.5, 2.1, 0.5, 200, "any", "teknik", 1, { metal: 80, tech: 2 }, "Slutet p\xE5 l\xF6pande bandet. Varorna hamnar i bagaget p\xE5 bilen som st\xE5r bredvid.", { mat: "metal" }),
+  D("dorrm", "D\xF6rr\xF6ppnare", 0.5, 0.16, 0.14, 80, "karm", "teknik", 1, { metal: 40, tech: 4 }, "Sitter ovanf\xF6r d\xF6rren eller garageporten och \xF6ppnar n\xE4r n\xE5gon i laget kommer. Beh\xF6ver str\xF6m.", { pw: -1, solid: false, use: "dorrm", mat: "metal", el: true }),
   // Inredning
   D("kamin", "J\xE4rnkamin", 0.9, 1.05, 0.6, 600, "floor", "inredning", 1, { metal: 160, stone: 40 }, "Eldar ved och l\xE4ker den som v\xE4rmer sig. Br\xE4nner upp gr\xE4s, pengar och annat som polisen inte ska hitta.", { store: 6, use: "store", mat: "metal", light: { c: 16745526, i: 1.2, r: 7.5, y: 0.5 } }),
   D("vapen", "Vapenv\xE4gg", 2.1, 1.3, 0.14, 180, "wall", "inredning", 0, { wood: 120, metal: 30 }, "Sex krokar f\xF6r vapen och verktyg. Titta p\xE5 en krok f\xF6r att h\xE4nga upp eller ta ner. H\xE4ng den inte mitt emot f\xF6nstret.", { store: 6, use: "vapen", solid: false }),
@@ -8488,6 +8495,12 @@ function addTo(s, k, n3, d, m, order) {
   }
   return n3;
 }
+var rum = (s, k, d, m) => {
+  const st2 = stackOf(k);
+  let n3 = 0;
+  for (const q of s) n3 += !q ? st2 : same(q, k, d, m) ? Math.max(0, st2 - q.n) : 0;
+  return n3;
+};
 var MAIN_FIRST = [...Array.from({ length: 24 }, (_, i) => i + 6), ...Array.from({ length: 6 }, (_, i) => i)];
 var BELT_FIRST = [...Array.from({ length: 6 }, (_, i) => i), ...Array.from({ length: 24 }, (_, i) => i + 6)];
 var EXTRA = Array.from({ length: INV - XTRA }, (_, i) => i + XTRA);
@@ -9078,13 +9091,34 @@ function findDepSpot(k, c, ox, oy, oz, dx, dy, dz, rot, reach = 5, want) {
       const q = Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z);
       if (q >= bs) continue;
       let taken3 = false;
-      for (const d of c.deps) if (d.pid === p.id) {
+      for (const d of c.deps) if (d.pid === p.id && DEPLOY[d.k]?.at !== "karm") {
         taken3 = true;
         break;
       }
       const flip = (want !== void 0 ? Math.cos(want - p.yaw) < 0 : Math.sin(p.yaw) * -dx + Math.cos(p.yaw) * -dz < 0 !== odd(rot)) ? Math.PI : 0;
       bs = q;
       best = { x: p.x, y: p.y + (pk === "win" ? 0.9 : 0), z: p.z, yaw: p.yaw + flip, ok: !taken3, why: taken3 ? "\xD6ppningen \xE4r redan fylld" : void 0, pid: p.id };
+    }
+    return best;
+  }
+  if (def.at === "karm") {
+    let best = null, bs = 1.5;
+    for (const p of c.pieces) {
+      if (p.k !== "door" && p.k !== "garage" || Math.hypot(p.x - ox, p.z - oz) > reach + 1) continue;
+      const cy = p.y + (p.k === "door" ? 2.31 : 2.62), vx = p.x - ox, vy = cy - oy, vz = p.z - oz, t = Math.max(0.3, vx * dx + vy * dy + vz * dz), q = Math.min(
+        Math.hypot(ox + dx * t - p.x, oy + dy * t - cy, oz + dz * t - p.z),
+        /* det räcker att titta på dörren */
+        Math.hypot(ox + dx * t - p.x, (oy + dy * t - p.y - 1.1) * 0.7, oz + dz * t - p.z) + 0.3
+      );
+      if (q >= bs) continue;
+      let taken3 = false;
+      for (const d of c.deps) if (d.pid === p.id && d.k === k) {
+        taken3 = true;
+        break;
+      }
+      const yaw = p.yaw + ((ox - p.x) * Math.sin(p.yaw) + (oz - p.z) * Math.cos(p.yaw) < 0 ? Math.PI : 0), n3 = WALL_T / 2 + def.dp / 2;
+      bs = q;
+      best = { x: p.x + Math.sin(yaw) * n3, y: cy, z: p.z + Math.cos(yaw) * n3, yaw, ok: !taken3, why: taken3 ? "H\xE4r sitter redan en d\xF6rr\xF6ppnare" : void 0, pid: p.id };
     }
     return best;
   }
@@ -9256,7 +9290,7 @@ function vaktLage(w2, a, d) {
   w2.toast(a, VAKT[d.v], "info");
   vakter(w2, 0);
 }
-var SLACKS = /* @__PURE__ */ new Set(["growlamp", "sprinkler", "lampc", "neon", "stereo", "tvset", "disco", "flood", "rig", "pc", "gen", "still", "packer", "fan", "ac"]);
+var SLACKS = /* @__PURE__ */ new Set(["growlamp", "sprinkler", "lampc", "neon", "stereo", "tvset", "disco", "flood", "rig", "pc", "gen", "still", "packer", "fan", "ac", "rorpump", "skord", "dorrm"]);
 var PANIK_R = 25;
 function panik(w2, a, d) {
   if (w2.t < d.t) return;
@@ -10029,956 +10063,45 @@ function narLucka(w2, a) {
   return (g.langs(a.mv.x, a.mv.z) < g.L / 2 ? p : q) ?? null;
 }
 
-// src/shared/sim/base.ts
-var buildCtx = (w2) => ({ m: w2.m, col: w2.col, get pieces() {
-  return w2.pieces.values();
-}, get deps() {
-  return w2.deps.values();
-} });
-var ctx = buildCtx;
-var raiding = (w2, x, z, m = 14) => w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, x, z) < b.r + m);
-var raidOn = (w2, d) => DEPLOY[d.k].link ? raiding(w2, d.x, d.z, 28) || !w2.bases.some((b) => dist2(b.x, b.z, d.x, d.z) < b.r + 28) : raiding(w2, d.x, d.z);
-var dRef = (d) => ({ x: d.x, y: d.y, z: d.z });
-function addPiece(w2, team, k, x, y, z, yaw, g, h) {
-  const p = { id: w2.id(), k, x, y, z, yaw, g, hp: pieceHp(k, g), st: 1, b: 0, h, team, hurt: -99 };
-  if (isRoof(k)) p.h = roofMask(p, w2.pieces.values());
-  w2.pieces.set(p.id, p);
-  const s = pieceShapes(p);
-  for (const q of s) w2.col.add(q);
-  w2.shp.set(p.id, s);
-  w2.grid.dirty(x, z, 3);
-  w2.mark("P", p.id);
-  w2.stabDirty = w2.baseDirty = true;
-  gables(w2, x, y, z);
-  return p;
-}
-function gables(w2, x, y, z) {
-  for (const p of w2.pieces.values()) {
-    if (!isRoof(p.k) || Math.abs(p.y - y) > 0.3 || Math.abs(p.x - x) > 3.6 || Math.abs(p.z - z) > 3.6) continue;
-    const m = roofMask(p, w2.pieces.values());
-    if (m === p.h) continue;
-    p.h = m;
-    for (const s of w2.shp.get(p.id) ?? []) w2.col.remove(s);
-    const q = pieceShapes(p);
-    for (const s of q) w2.col.add(s);
-    w2.shp.set(p.id, q);
-    w2.mark("P", p.id);
-  }
-}
-function removePiece(w2, id, fx = true) {
-  const p = w2.pieces.get(id);
-  if (!p) return;
-  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
-  w2.shp.delete(id);
-  w2.pieces.delete(id);
-  w2.grid.dirty(p.x, p.z, 3);
-  w2.mark("P", id);
-  w2.stabDirty = w2.baseDirty = true;
-  gables(w2, p.x, p.y, p.z);
-  if (fx) {
-    w2.fx("break", p.x, p.y + 1.2, p.z, 90, { m: GRADES[p.g].mat, pk: p.k, yaw: p.yaw });
-    w2.snd("break_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 80);
-  }
-  for (const d of [...w2.deps.values()]) if (d.pid === id) removeDep(w2, d.id, true);
-}
-function placePiece(w2, a, k, x, y, z, yaw) {
-  if (!PIECES[k] || a.st !== OK || heldK(a) !== "plan" || a.team !== CRIME || a.mv.tn) return false;
-  const e = w2.eye(a);
-  if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) > 10) return false;
-  const s = verifySpot(k, ctx(w2), { x, y, z, yaw });
-  if (!s.ok) {
-    w2.toast(a, s.why ?? "G\xE5r inte att bygga h\xE4r", "bad");
-    return false;
-  }
-  for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && !isFloor(k) && !isRoof(k) && Math.abs(b.mv.y - s.y) < 2.4) {
-    const t = pieceShapes({ id: 0, k, x: s.x, y: s.y, z: s.z, yaw: s.yaw, g: 0, hp: 1, st: 1, b: 0, h: s.h });
-    if (t.some((q) => q.y1 > b.mv.y + 0.6 && q.y0 < b.mv.y + 1.6 && q.slope === 0 && w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
-      w2.toast(a, "N\xE5gon st\xE5r i v\xE4gen", "bad");
-      return false;
-    }
-  }
-  if (!pay(a.inv, pieceCost(k, 0))) {
-    w2.toast(a, `Beh\xF6ver ${pieceCost(k, 0).wood} tr\xE4`, "bad");
-    return false;
-  }
-  addPiece(w2, a.team, k, s.x, s.y, s.z, s.yaw, 0, s.h);
-  a.stats.built++;
-  w2.snd("place_wood", s.x, s.y + 1, s.z, 35);
-  w2.fx("dust", s.x, s.y + 0.2, s.z, 40);
-  return true;
-}
-function upgradePiece(w2, a, id, g) {
-  const p = w2.pieces.get(id);
-  if (!p || a.st !== OK || heldK(a) !== "hammer" || p.team !== a.team || !near2(w2, a, p.x, p.y + 1, p.z, 7.5) || g <= p.g || g > 4) return false;
-  if (w2.t - p.hurt < 8) {
-    w2.toast(a, "Nyligen skadad, v\xE4nta lite", "bad");
-    return false;
-  }
-  const c = pieceCost(p.k, g);
-  if (!pay(a.inv, c)) {
-    w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
-    return false;
-  }
-  p.g = g;
-  p.hp = pieceHp(p.k, g);
-  const mt = GRADES[g].mat;
-  for (const s of w2.shp.get(id) ?? []) s.mat = mt;
-  w2.mark("P", id);
-  w2.snd("place_" + mt, p.x, p.y + 1, p.z, 45);
-  w2.fx("upgrade", p.x, p.y + 1.4, p.z, 50, { m: mt, pk: p.k, yaw: p.yaw });
-  return true;
-}
-var costTxt = (c) => Object.entries(c).map(([k, n3]) => `${n3} ${(ITEMS[k]?.n ?? k).toLowerCase()}`).join(" + ");
-function repair(w2, a, id) {
-  const p = w2.pieces.get(id), d = w2.deps.get(id);
-  if (heldK(a) !== "hammer" || a.st !== OK) return false;
-  if (p && p.team === a.team) {
-    const m = pieceHp(p.k, p.g);
-    if (p.hp >= m || w2.t - p.hurt < 8) return false;
-    const c = Object.fromEntries(Object.entries(pieceCost(p.k, p.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.2))]));
-    if (!pay(a.inv, c)) {
-      w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
-      return false;
-    }
-    p.hp = Math.min(m, p.hp + m * 0.34);
-    w2.mark("P", id);
-    w2.snd("place_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 30);
-    return true;
-  }
-  if (d && d.team === a.team) {
-    const m = DEPLOY[d.k].hp;
-    if (d.hp >= m || w2.t - d.hurt < 8) return false;
-    if (!pay(a.inv, { metal: 10 })) return false;
-    d.hp = Math.min(m, d.hp + m * 0.34);
-    w2.mark("D", id);
-    w2.snd("place_metal", d.x, d.y + 0.5, d.z, 30);
-    return true;
-  }
-  return false;
-}
-function demolish(w2, a, id) {
-  if (heldK(a) !== "hammer" || a.st !== OK) return false;
-  const p = w2.pieces.get(id), d = w2.deps.get(id);
-  if (p && p.team === a.team && near2(w2, a, p.x, p.y + 1, p.z, 7.5)) {
-    if (w2.t - p.hurt < 15) {
-      w2.toast(a, "Huset \xE4r under attack", "bad");
-      return false;
-    }
-    for (const [k, n3] of Object.entries(pieceCost(p.k, p.g))) w2.giveOrDrop(a, k, Math.floor(n3 * 0.6));
-    removePiece(w2, id);
-    return true;
-  }
-  if (d && d.team === a.team && near2(w2, a, d.x, d.y, d.z, 6)) {
-    if (w2.t - d.hurt < 15) return false;
-    if (d.s && nItems(d.s)) {
-      w2.toast(a, "T\xF6m den f\xF6rst", "bad");
-      return false;
-    }
-    if (d.pl?.some((q) => q)) {
-      w2.toast(a, "Sk\xF6rda eller riv plantorna f\xF6rst", "bad");
-      return false;
-    }
-    removeDep(w2, id, false);
-    w2.giveOrDrop(a, d.k, 1);
-    return true;
-  }
-  return false;
-}
-var near2 = (w2, a, x, y, z, r) => {
-  const e = w2.eye(a);
-  return Math.hypot(e.x - x, e.y - y, e.z - z) < r;
+// src/shared/data/ror.ts
+var ROR_MAX = 12;
+var PUMP_R = 14;
+var ROR_UT = 3;
+var ROR_IN = 4;
+var lada = { in: "*", ut: "*", full: 99 };
+var ROR = {
+  dryer: { in: ["bud"], ut: ["weed"], full: 3 },
+  packer: { in: ["weed"], ut: ["pack"], full: 3 },
+  still: { in: ["potato", "sugar"], ut: ["moon"], full: 2 },
+  skord: { in: ["seed"], ut: ["bud", "seed"], full: 1 },
+  gen: { in: ["fuel"], ut: null, full: 2 },
+  rig: { in: ["gpu"], ut: null, full: 1 },
+  trap: { in: ["a12"], ut: null, full: 1 },
+  kamin: { in: ["wood"], ut: null, full: 2 },
+  cupboard: { in: ["wood", "stone", "metal", "tech"], ut: null, full: 3 },
+  lastare: { in: "*", ut: null, full: 99 },
+  box1: lada,
+  box2: lada,
+  safebox: lada,
+  shelf: lada
 };
-var PM = [2, 1, 0.12, 0.04, 0.01];
-var stiff = (k) => {
-  const f = DEPLOY[k];
-  return f.use === "door" || k === "safebox" || f.mat === "metal" || f.mat === "stone";
+function rorVad(a, b) {
+  const u = ROR[a]?.ut, i = ROR[b]?.in;
+  if (!u || !i) return null;
+  if (u === "*") return i;
+  if (i === "*") return u;
+  const o2 = u.filter((k) => i.includes(k));
+  return o2.length ? o2 : null;
+}
+var rorTakt = (k) => {
+  const s = ITEMS[k]?.stack ?? 1;
+  return s > 5e3 ? 1e3 : s >= 500 ? 25 : s >= 200 ? 8 : s >= 50 ? 4 : 1;
 };
-var bite = (w2, id) => {
-  const p = w2.pieces.get(id), k = w2.deps.get(id)?.k;
-  return p ? PM[p.g] : !k ? 1 : k === "door1" || k === "grind1" ? 1.6 : stiff(k) ? 0.12 : 1.5;
-};
-function hurtPiece(w2, id, dmg, how, by, tool2 = "") {
-  const p = w2.pieces.get(id);
-  if (!p) return;
-  if (by && by.team === COP && p.team === CRIME && !raiding(w2, p.x, p.z)) {
-    if (w2.t - by.fx > 4) {
-      by.fx = w2.t;
-      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6r att bryta er in h\xE4r", "cop");
-    }
-    return;
-  }
-  if (how === "bullet") dmg *= [1, 0.7, 0.25, 0.12, 0.05][p.g];
-  else if (how === "melee") dmg *= bite(w2, id) * (tool2 === "axe" && p.g < 2 ? 2.2 : tool2 === "pick" && p.g >= 2 ? 3 : 1);
-  else if (how === "ram") dmg *= [3, 1.6, 0.8, 0.5, 0.3][p.g];
-  else if (how === "fire") dmg *= [3, 1, 0, 0, 0][p.g];
-  if (dmg <= 0) return;
-  p.hp -= dmg;
-  p.hurt = w2.t;
-  w2.mark("P", id);
-  if (p.hp <= 0) removePiece(w2, id);
-}
-var nyDep = (k) => {
-  const f = DEPLOY[k];
-  return { id: 0, k, x: 0, y: 0, z: 0, yaw: 0, hp: f.hp, team: 0, own: 0, on: f.use !== "door" && f.use !== "tunnel", s: f.store ? Array.from({ length: f.store }, () => null) : null, pl: k === "planter" ? [null, null, null, null] : null, wtr: k === "tank" ? 80 : 0, p: 0, t: 0, cn: [], net: 0, heat: 20, coin: 0, chg: 0, code: 0, hurt: -99, dose: 0 };
-};
-var nyBas = () => ({ id: 0, x: 0, y: 0, z: 0, r: 3, ev: 0, hot: 0, smell: 0, pow: 0, state: "none", t: 0, seized: 0, scan: 0, ox: 30, oz: 0, imm: 0, born: 0, src: {} });
-function addDep(w2, team, k, x, y, z, yaw, own3, pid) {
-  const def = DEPLOY[k];
-  const d = { ...nyDep(k), id: w2.id(), x, y, z, yaw, team, own: own3, pid };
-  w2.deps.set(d.id, d);
-  syncShape(w2, d);
-  if (def.el) autoWire(w2, d);
-  w2.mark("D", d.id);
-  w2.baseDirty = true;
-  return d;
-}
-function syncShape(w2, d) {
-  for (const s2 of w2.shp.get(d.id) ?? []) w2.col.remove(s2);
-  w2.shp.delete(d.id);
-  const s = depShapes(d);
-  if (s.length) w2.shp.set(d.id, s.map((q) => w2.col.add(q)));
-  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
-}
-function toggleDoor(w2, d, open) {
-  if (d.on === open) return;
-  const wide = DEPLOY[d.k].w > 2;
-  if (!open && (wide ? inWay(w2, d) : DEPLOY[d.k].at === "lucka" && iHalet(w2, d))) {
-    d.t = w2.t + 1.5;
-    return;
-  }
-  d.on = open;
-  syncShape(w2, d);
-  d.t = w2.t + (wide ? 8 : 6);
-  w2.mark("D", d.id);
-  w2.snd(SOUND[d.k] ?? "doorsteel", d.x, d.y + 1, d.z, wide ? 38 : 24);
-}
-var SOUND = { gdoor: "garage", door1: "doorwood", grind1: "grindtra", grind2: "grindstal", lonn: "lonndorr", lucka1: "luckatra", lucka2: "luckastal" };
-var iHalet = (w2, d) => {
-  const q = depShapes({ ...d, on: false })[0];
-  for (const a of w2.actors.values()) if (!a.gone && !a.car && a.mv.y < d.y + 0.05 && a.mv.y + 1.75 > d.y && w2.col.overlapXZ(q, a.mv.x, a.mv.z, 0.28)) return true;
-  return false;
-};
-var inWay = (w2, d) => {
-  const q = depShapes({ ...d, on: false }).at(-1);
-  return !!q && [...w2.cars.values()].some((c) => {
-    const D7 = CARS[c.k];
-    if (dist2(c.x, c.z, d.x, d.z) > 6 || Math.abs(c.y - d.y) > 2) return false;
-    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
-    return [-1, -0.5, 0, 0.5, 1].some((t) => w2.col.overlapXZ(q, c.x + fx * D7.hl * t, c.z + fz * D7.hl * t, D7.hw * 0.8));
-  });
-};
-function honk(w2, a, x, z) {
-  let b = null, bd = 15;
-  for (const d of w2.deps.values()) {
-    if (d.team !== a.team || d.on || !gate(d)) continue;
-    const l = dist2(d.x, d.z, x, z);
-    if (l < bd) {
-      bd = l;
-      b = d;
-    }
-  }
-  if (b) toggleDoor(w2, b, true);
-}
-var gate = (d) => DEPLOY[d.k].use === "door" && DEPLOY[d.k].w > 2;
-function removeDep(w2, id, drop) {
-  const d = w2.deps.get(id);
-  if (!d) return;
-  w2.deps.delete(id);
-  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
-  w2.shp.delete(id);
-  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
-  if (d.k === "tunnel") rasa(w2, d);
-  for (const c of d.cn) {
-    const o2 = w2.deps.get(c);
-    if (o2) {
-      o2.cn = o2.cn.filter((q) => q !== id);
-      w2.mark("D", c);
-    }
-  }
-  if (drop && d.s) w2.dropBag(d.s, d.x, d.y + 0.3, d.z, d.team);
-  if (drop) {
-    const f = DEPLOY[d.k];
-    w2.fx("break", d.x, d.y + (f.link ? 0 : 0.4), d.z, f.link ? 100 : 70, { m: f.mat ?? "wood", pk: f.link ? "mur" : "dep", yaw: d.yaw });
-    w2.snd("break_" + (f.mat === "metal" || f.mat === "stone" ? f.mat : "wood"), d.x, d.y, d.z, f.link ? 90 : 50);
-  }
-  for (const a of w2.actors.values()) {
-    if (a.open === id) a.open = 0;
-    if (a.bed === id) {
-      a.bed = 0;
-      if (drop) w2.toast(a, "Din s\xE4ng \xE4r f\xF6rst\xF6rd", "bad");
-    }
-  }
-  w2.mark("D", id);
-  w2.baseDirty = true;
-}
-function hurtDep(w2, id, dmg, how, by) {
-  const d = w2.deps.get(id);
-  if (!d) return;
-  const def = DEPLOY[d.k];
-  if (by && by.team === COP && d.team === CRIME && !raidOn(w2, d)) {
-    if (w2.t - by.fx > 4) {
-      by.fx = w2.t;
-      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6rst", "cop");
-    }
-    return;
-  }
-  if (by && by.team === d.team && how === "bullet" && def.mat !== "glass") return;
-  if (how === "bullet") dmg *= stiff(d.k) ? 0.3 : 0.8;
-  else if (how === "melee") dmg *= bite(w2, id);
-  else if (how === "ram") dmg *= def.use === "door" ? 1.15 : 1;
-  else if (how === "fire") dmg *= def.mat === "wood" || def.mat === "cloth" ? 1 : 0.1;
-  d.hp -= dmg;
-  d.hurt = w2.t;
-  w2.mark("D", id);
-  if (d.hp <= 0) {
-    if (def.mat === "glass") {
-      w2.fx("glass", d.x, d.y + def.h / 2, d.z, 60, { hw: def.w / 2 - 0.05, hh: def.h / 2 - 0.05, yaw: d.yaw });
-      w2.snd("glass", d.x, d.y, d.z, 45);
-      removeDep(w2, id, false);
-      return;
-    }
-    if (d.k === "gen" || d.k === "still") w2.fx("sparks", d.x, d.y + 0.5, d.z, 60);
-    removeDep(w2, id, true);
-  }
-}
-function placeDep(w2, a, slot, x, y, z, yaw) {
-  const it = a.inv[slot];
-  if (!it || a.st !== OK) return false;
-  const def = DEPLOY[it.k];
-  if (!def) return false;
-  if (a.mv.tn) {
-    w2.toast(a, "H\xE4r nere g\xE5r det inte att st\xE4lla n\xE5got", "bad");
-    return false;
-  }
-  if (a.team === COP && !def.cop) {
-    w2.toast(a, "Det h\xE4r \xE4r inte tj\xE4nsteutrustning", "bad");
-    return false;
-  }
-  const e = w2.eye(a);
-  if (def.link) return placeLink(w2, a, slot, x, z, yaw);
-  const ty = def.at === "door" || def.at === "garage" ? y + 1.1 : def.at === "win" ? y + 0.55 : y;
-  const l = Math.hypot(x - e.x, ty - e.y, z - e.z);
-  if (l > 6.5) return false;
-  const s = findDepSpot(it.k, ctx(w2), e.x, e.y, e.z, (x - e.x) / l, (ty - e.y) / l, (z - e.z) / l, 0, 6.6, yaw);
-  if (!s) return false;
-  if (s.ok && Math.hypot(s.x - x, s.z - z) > 0.6) {
-    s.ok = false;
-    s.why = "N\xE5got \xE4r i v\xE4gen";
-  }
-  if (s.ok && it.k === "cupboard" && [...w2.deps.values()].some((d2) => d2.k === "cupboard" && d2.team === a.team && dist2(d2.x, d2.z, s.x, s.z) < 22)) {
-    s.ok = false;
-    s.why = "Ni har redan ett byggsk\xE5p h\xE4r";
-  }
-  if (s.ok) for (const d2 of w2.deps.values()) {
-    const q = DEPLOY[d2.k];
-    if (q.solid || q.at !== def.at || def.at === "door") continue;
-    if (Math.abs(d2.y - s.y) < 0.3 && Math.abs(d2.x - s.x) < (q.w + def.w) * 0.4 && Math.abs(d2.z - s.z) < (q.w + def.w) * 0.4 && d2.k !== "rug" && it.k !== "rug" && d2.k !== "spikes") {
-      s.ok = false;
-      s.why = "N\xE5got sitter redan d\xE4r";
-      break;
-    }
-  }
-  if (!s.ok) {
-    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
-    return false;
-  }
-  const d = addDep(w2, a.team, it.k, s.x, s.y, s.z, s.yaw, a.id, s.pid);
-  if (it.d) {
-    if (d.k === "tank") d.wtr = it.d;
-  }
-  it.n--;
-  if (it.n <= 0) a.inv[slot] = null;
-  w2.snd("place_" + (def.mat === "metal" ? "metal" : "wood"), s.x, s.y, s.z, 25);
-  if (d.k === "bedroll" || d.k === "bed2") {
-    a.bed = d.id;
-    w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
-  }
-  if (d.k === "poster" || d.k === "rug") d.v = w2.rng.int(0, 7);
-  if (d.k === "tunnel") knyt(w2, d, a);
-  return true;
-}
-function placeLink(w2, a, slot, x, z, yaw) {
-  const it = a.inv[slot], def = DEPLOY[it.k];
-  if (dist2(a.mv.x, a.mv.z, x, z) > 8.5) return false;
-  const s = checkLink(it.k, ctx(w2), x, z, yaw);
-  const t = depShapes({ id: 0, k: it.k, x, y: s.y, z, yaw, hp: 1, team: a.team, own: 0, on: false });
-  if (s.ok) {
-    for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && Math.abs(b.mv.y - s.y) < 2.4 && t.some((q) => w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
-      s.ok = false;
-      s.why = "N\xE5gon st\xE5r i v\xE4gen";
-      break;
-    }
-  }
-  if (!s.ok) {
-    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
-    return false;
-  }
-  addDep(w2, a.team, it.k, x, s.y, z, yaw, a.id);
-  it.n--;
-  if (it.n <= 0) a.inv[slot] = null;
-  a.stats.built++;
-  const m = def.mat === "metal" || def.mat === "stone" ? def.mat : "wood";
-  w2.snd("place_" + m, x, s.y + 1, z, 40);
-  w2.fx("dust", x, s.y + 0.2, z, 40);
-  return true;
-}
-var WIRE_MAX = 14;
-function autoWire(w2, d) {
-  let b = null, bd = 7;
-  for (const o2 of w2.deps.values()) {
-    if (o2 === d || o2.team !== d.team || !DEPLOY[o2.k].el) continue;
-    const q = Math.hypot(o2.x - d.x, o2.y - d.y, o2.z - d.z) - (DEPLOY[o2.k].pw > 0 || o2.net ? 1.2 : 0);
-    if (q < bd) {
-      bd = q;
-      b = o2;
-    }
-  }
-  if (b) link(w2, d, b);
-}
-function link(w2, a, b) {
-  if (!a.cn.includes(b.id)) a.cn.push(b.id);
-  if (!b.cn.includes(a.id)) b.cn.push(a.id);
-  w2.mark("D", a.id);
-  w2.mark("D", b.id);
-}
-function cmdWire(w2, a, i, j) {
-  const p = w2.deps.get(i), q = w2.deps.get(j);
-  if (heldK(a) !== "wire" || !p || a.st !== OK) return;
-  if (!q) {
-    for (const c of p.cn) {
-      const o2 = w2.deps.get(c);
-      if (o2) {
-        o2.cn = o2.cn.filter((r) => r !== p.id);
-        w2.mark("D", o2.id);
-      }
-    }
-    p.cn = [];
-    w2.mark("D", p.id);
-    w2.toast(a, "Kablarna klippta", "info");
-    return;
-  }
-  if (p === q || p.team !== a.team || q.team !== a.team || !DEPLOY[p.k].el || !DEPLOY[q.k].el) return;
-  if (p.cn.includes(q.id)) {
-    p.cn = p.cn.filter((r) => r !== q.id);
-    q.cn = q.cn.filter((r) => r !== p.id);
-    w2.mark("D", p.id);
-    w2.mark("D", q.id);
-    w2.snd("snip", q.x, q.y, q.z, 10);
-    return;
-  }
-  if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > WIRE_MAX) {
-    w2.toast(a, `Kabeln r\xE4cker bara ${WIRE_MAX} meter`, "bad");
-    return;
-  }
-  link(w2, p, q);
-  w2.snd("plug", q.x, q.y, q.z, 12);
-}
-var gpus = (d) => count(d.s, "gpu");
-var draw = (d) => {
-  const q = DEPLOY[d.k];
-  if (!q.pw || q.pw > 0 || !d.on) return 0;
-  if (d.k === "rig") {
-    const g = gpus(d);
-    return g ? 1 + 3 * g : 0;
-  }
-  if (d.k === "packer") return count(d.s, "weed") ? 2 : 0;
-  if (d.k === "still") return d.t > 0 || count(d.s, "potato") >= 10 ? 3 : 0;
-  return -q.pw;
-};
-var bruten = (d) => d.k === "switch" && !d.on || d.k === "sensor" && d.p < 0.5;
-function power(w2) {
-  let id = 0;
-  const seen = /* @__PURE__ */ new Set();
-  const sun = w2.sun(), sleep = (d) => d.k === "flood" && sun > 0.35;
-  w2.nets.clear();
-  for (const s of w2.deps.values()) {
-    if (seen.has(s.id) || !DEPLOY[s.k].el) continue;
-    id++;
-    const q = [s], g = [];
-    seen.add(s.id);
-    while (q.length) {
-      const d = q.pop();
-      g.push(d);
-      if (bruten(d)) continue;
-      for (const c of d.cn) {
-        const o2 = w2.deps.get(c);
-        if (o2 && !seen.has(o2.id) && !bruten(o2)) {
-          seen.add(o2.id);
-          q.push(o2);
-        }
-      }
-    }
-    let sup = 0, dem = 0;
-    const gens = [], bats = [];
-    for (const d of g) {
-      d.net = id;
-      if (!sleep(d)) dem += draw(d);
-      if (d.k === "solar") {
-        d.p = clamp(sun * 1.05, 0, 1);
-        sup += 6 * d.p;
-      } else if (d.k === "tap") {
-        d.p = d.on ? 1 : 0;
-        sup += d.on ? 26 : 0;
-      } else if (d.k === "gen") gens.push(d);
-      else if (d.k === "battery") bats.push(d);
-    }
-    for (const e of gens) {
-      const need = dem > sup + 0.01 || bats.some((b) => b.chg < 0.98);
-      const run = !!e.on && need && (e.t > 0 || count(e.s, "fuel") > 0);
-      const was = e.p;
-      if (run) {
-        if (e.t <= 0) {
-          take(e.s, "fuel", 1);
-          e.t = 9;
-        }
-        e.t -= 0.55 + 0.45 * clamp((dem - sup) / 16, 0, 1);
-        sup += 16;
-        e.p = 1;
-      } else e.p = 0;
-      if (was !== e.p) w2.mark("D", e.id);
-    }
-    let extra = sup - dem;
-    for (const b of bats) {
-      const old = Math.round(b.chg * 10);
-      if (extra > 0) {
-        const c = Math.min(extra, 14, (1 - b.chg) * 900);
-        b.chg = Math.min(1, b.chg + c / 900);
-        extra -= c;
-      } else if (extra < 0 && b.chg > 0) {
-        const c = Math.min(-extra, 14, b.chg * 900);
-        b.chg -= c / 900;
-        extra += c;
-        sup += c;
-      }
-      b.p = b.chg > 0.01 ? 1 : 0;
-      if (Math.round(b.chg * 10) !== old) w2.mark("D", b.id);
-    }
-    const r = dem > 0 ? clamp(sup / dem, 0, 1) : sup > 0 ? 1 : 0, p = r > 0.985 ? 1 : r < 0.45 ? 0 : r;
-    for (const d of g) {
-      const def = DEPLOY[d.k];
-      if ((def.pw ?? 0) >= 0 && d.k !== "switch") continue;
-      const n3 = d.on && !sleep(d) ? p : 0;
-      if (Math.abs(n3 - d.p) > 0.04 || n3 === 0 !== (d.p === 0) || n3 === 1 !== (d.p === 1)) {
-        d.p = n3;
-        w2.mark("D", d.id);
-      }
-    }
-    w2.nets.set(id, { id, sup, dem, bat: bats.reduce((q2, b) => q2 + b.chg, 0), cap: bats.length, n: g.length });
-  }
-}
-var gn = (p, c) => {
-  let n3 = 0;
-  for (const q of p.g) if (q === c) n3++;
-  return n3;
-};
-var plantYield = (p) => Math.max(3, Math.round((10 + gn(p, "S") * 2.2 - gn(p, "X") * 0.8) * (0.55 + 0.45 * p.hp) * (p.f > 0 ? 1.18 : 1)));
-function outdoors(w2, x, y, z) {
-  return w2.col.ceiling(x, z, 0.2, y + 0.4) > 1e8;
-}
-var VAXT_T = 270;
-var NATT_L = 0.45;
-var GRODD = 0.35;
-function grow(w2, dt) {
-  const L = [], S3 = [], T2 = [];
-  for (const d of w2.deps.values()) {
-    if (d.k === "growlamp" && d.p > 0) L.push(d);
-    else if (d.k === "sprinkler" && d.p > 0) S3.push(d);
-    else if (d.k === "tank") {
-      T2.push(d);
-      const o2 = d.wtr;
-      d.wtr = Math.min(400, d.wtr + dt * (w2.rain > 0.1 && outdoors(w2, d.x, d.y + 1.6, d.z) ? 4 * w2.rain : 0.35));
-      if (Math.floor(o2 / 40) !== Math.floor(d.wtr / 40)) w2.mark("D", d.id);
-    }
-  }
-  for (const d of w2.deps.values()) {
-    if (!d.pl || !d.pl.some((p) => p)) continue;
-    const lamp = L.reduce((q, l) => dist2(l.x, l.z, d.x, d.z) < 4.2 && l.y - d.y > 0.4 && l.y - d.y < 5 ? Math.max(q, l.p) : q, 0);
-    const out = lamp < 1 && outdoors(w2, d.x, d.y, d.z);
-    const light = Math.max(lamp, out ? clamp(w2.sun() * 1.3, NATT_L, 1) : 0.06);
-    d.dose = light;
-    const sp = S3.find((s) => dist2(s.x, s.z, d.x, d.z) < 4.2 && s.y > d.y && s.y - d.y < 5);
-    const tank = sp ? T2.find((t) => t.wtr > 1 && Math.hypot(t.x - sp.x, t.z - sp.z) < 9) : void 0;
-    let ch = false, mogen = false, torst = false;
-    for (let i = 0; i < 4; i++) {
-      const p = d.pl[i];
-      if (!p) continue;
-      const g0 = p.gr, w0 = p.w;
-      const T22 = gn(p, "T"), H4 = gn(p, "H");
-      const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
-      p.w -= dt / 240 * (1 + 0.32 * T22) * Math.max(0.4, 1 - 0.13 * H4) * /* en mogen planta dricker mindre */
-      (p.gr >= 1 ? 0.4 : 1);
-      if (sp && tank && p.w < 0.75) {
-        p.w += 0.05 * dt * sp.p;
-        tank.wtr -= 0.22 * dt;
-      }
-      if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
-      p.w = clamp(p.w, 0, 1);
-      const lt = Math.min(1, light * (1 + 0.1 * H4));
-      if (p.w < 0.03) {
-        const h0 = p.hp;
-        p.hp -= dt / (180 + H4 * 30);
-        if (h0 >= 0.6 && p.hp < 0.6) w2.saga("vissnar" + d.team, 60, d.team, "Plantorna vissnar! Vattna dem nu.", "bad");
-      } else p.hp = Math.min(1, p.hp + dt / 90);
-      if (p.gr < 1) {
-        p.gr = Math.min(1, p.gr + dt / VAXT_T * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
-      } else p.hp = p.hp;
-      p.f = Math.max(0, p.f - dt);
-      if (!p.x && p.gr > 0.5) {
-        p.x = true;
-        cross(w2, d.pl, i);
-        ch = true;
-      }
-      if (p.hp <= 0) {
-        d.pl[i] = null;
-        ch = true;
-        w2.team(d.team, "En planta torkade ut och dog", "bad");
-        continue;
-      }
-      if (g0 < 1 && p.gr >= 1) mogen = true;
-      if (w0 >= 0.2 && p.w < 0.2) torst = true;
-      if (Math.floor(p.gr * 40) !== old || Math.floor(p.w * 5) !== ow) ch = true;
-    }
-    if (ch) w2.mark("D", d.id);
-    if (mogen) w2.saga("mogen" + d.team, 40, d.team, "Sk\xF6rden \xE4r mogen", "good");
-    if (torst) w2.saga("torst" + d.team, 60, d.team, "Plantorna \xE4r t\xF6rstiga. Vattna snart.", "bad");
-  }
-}
-function cross(w2, pl, i) {
-  const me = pl[i];
-  let o2 = "";
-  for (let s = 0; s < 6; s++) {
-    const v = {};
-    pl.forEach((p, j) => {
-      if (!p || j !== i && p.gr < 0.25) return;
-      const c = p.g[s];
-      v[c] = (v[c] ?? 0) + (c === "X" || c === "T" ? 1 : 0.62) + (j === i ? 0.01 : 0);
-    });
-    let b = me.g[s], bv = -1;
-    for (const [c, n3] of Object.entries(v)) if (n3 > bv + 1e-6) {
-      bv = n3;
-      b = c;
-    }
-    o2 += b;
-  }
-  if (o2 !== me.g) {
-    me.g = o2;
-  }
-  void w2;
-}
-function plantSmell(p) {
-  return p.gr > 0.55 ? Math.max(0.15, 0.9 - 0.2 * gn(p, "D")) : 0.1;
-}
-function waterCan(w2, a, it) {
-  const e = w2.eye(a), f = { x: e.x + fwdX(a.ay) * 1.4, z: e.z + fwdZ(a.ay) * 1.4 };
-  const src = waterNear(w2, a);
-  let t = null, bd = 1.7, vid = 99;
-  for (const d of w2.deps.values()) if (d.pl && Math.abs(d.y - a.mv.y) < 1.5) {
-    const n3 = dist2(d.x, d.z, a.mv.x, a.mv.z), q = Math.min(
-      dist2(d.x, d.z, f.x, f.z),
-      /* den man står i eller tätt intill går också bra */
-      n3 + 0.4
-    );
-    vid = Math.min(vid, n3);
-    if (q < bd) {
-      bd = q;
-      t = d;
-    }
-  }
-  if (t && (it.d ?? 0) > 0) {
-    let any = false;
-    for (const p of t.pl) if (p && p.w < 0.97) {
-      p.w = Math.min(1, p.w + 0.09);
-      any = true;
-    }
-    if (any) {
-      it.d = Math.max(0, (it.d ?? 0) - 2.5);
-      w2.mark("D", t.id);
-      w2.fx("water", clamp(f.x, t.x - 0.6, t.x + 0.6), t.y + 0.38, clamp(f.z, t.z - 0.6, t.z + 0.6), 25);
-      w2.snd("pour", t.x, t.y, t.z, 12);
-    } else {
-      a.cool = 1.4;
-      w2.toast(a, t.pl.some((p) => p) ? "Plantorna har f\xE5tt nog med vatten" : "S\xE5 ett fr\xF6 f\xF6rst", "info");
-    }
-    return;
-  }
-  if (src && (it.d ?? 0) < 100) {
-    if (src !== true) {
-      if (src.wtr < 4) {
-        w2.toast(a, "Tanken \xE4r tom", "bad");
-        a.cool = 1;
-        return;
-      }
-      src.wtr -= 3;
-      if (w2.rng.chance(0.2)) w2.mark("D", src.id);
-    }
-    it.d = Math.min(100, (it.d ?? 0) + 6);
-    w2.snd("pour", a.mv.x, a.mv.y, a.mv.z, 12);
-    return;
-  }
-  if ((it.d ?? 0) <= 0) {
-    a.cool = 1.2;
-    w2.toast(a, "Kannan \xE4r tom. Fyll den vid vatten, brunn, brandpost eller tank.", "bad");
-  } else if (!src) {
-    a.cool = 1.4;
-    w2.toast(a, vid < 6 ? "G\xE5 n\xE4rmare odlingsl\xE5dan" : "H\xE4r finns inget att vattna", "info");
-  }
-}
-function waterNear(w2, a) {
-  for (const d of w2.deps.values()) if (d.k === "tank" && Math.hypot(d.x - a.mv.x, d.z - a.mv.z) < 2.4 && Math.abs(d.y - a.mv.y) < 2) return d;
-  if (a.mv.sw || a.mv.y < -0.9 && !a.mv.tn) return true;
-  for (const p of w2.m.props) if ((p.t === "hydrant" || p.t === "well" || p.t === "fountain") && dist2(p.x, p.z, a.mv.x, a.mv.z) < (p.t === "fountain" ? 3.6 : 2.2)) return true;
-  return w2.col.height(a.mv.x + fwdX(a.ay) * 2, a.mv.z + fwdZ(a.ay) * 2) < -1.4 ? true : null;
-}
-function machines(w2, dt) {
-  const rig = [], cool = [], rout = [];
-  for (const d of w2.deps.values()) {
-    if (d.k === "rig") rig.push(d);
-    else if ((d.k === "ac" || d.k === "fan") && d.p > 0) cool.push(d);
-    else if (d.k === "router" && d.p > 0.5) rout.push(d);
-  }
-  for (const d of rig) {
-    const g = gpus(d);
-    let tgt = (w2.night ? 14 : 20) + (outdoors(w2, d.x, d.y, d.z) ? -8 : 0);
-    if (d.p > 0) tgt += 11 * g;
-    for (const o2 of rig) if (o2 !== d && o2.p > 0 && Math.hypot(o2.x - d.x, o2.z - d.z) < 5 && Math.abs(o2.y - d.y) < 2.5) tgt += 5 * gpus(o2);
-    for (const c of cool) if (Math.hypot(c.x - d.x, c.z - d.z) < 6 && Math.abs(c.y - d.y) < 3) tgt -= (c.k === "ac" ? 34 : 11) * c.p;
-    const oh = d.heat;
-    d.heat = damp(d.heat, Math.max(8, tgt), 0.03, dt);
-    const eff = d.heat < 60 ? 1 : d.heat < 80 ? 0.6 : 0.25;
-    if (d.p > 0 && g) {
-      d.coin += g * 0.4 / 60 * dt * d.p * eff;
-      if (d.heat > 86 && w2.rng.chance(0.012 * dt)) {
-        take(d.s, "gpu", 1);
-        w2.fx("sparks", d.x, d.y + 0.6, d.z, 40);
-        w2.snd("zap", d.x, d.y, d.z, 30);
-        w2.team(d.team, "Ett grafikkort brann upp av v\xE4rmen!", "bad");
-        w2.mark("D", d.id);
-      }
-    }
-    if (d.coin > 0 && rout.some((r) => r.team === d.team && Math.hypot(r.x - d.x, r.z - d.z) < 30)) {
-      w2.coins += d.coin;
-      d.coin = 0;
-      d.v = 1;
-    } else if (d.coin > 0.01) d.v = 0;
-    if (Math.floor(oh / 5) !== Math.floor(d.heat / 5)) w2.mark("D", d.id);
-  }
-  for (const d of w2.deps.values()) {
-    if (d.k === "dryer" && count(d.s, "bud")) {
-      d.t += dt * (d.p ? 1.4 : 1);
-      while (d.t >= 0.9 && count(d.s, "bud")) {
-        d.t -= 0.9;
-        const left = conv(d.s, "bud", 1, "weed", 1);
-        if (!left) break;
-      }
-      w2.mark("D", d.id);
-    } else if (d.k === "packer" && d.p > 0 && count(d.s, "weed")) {
-      d.t += dt * d.p;
-      while (d.t >= 0.7 && count(d.s, "weed")) {
-        d.t -= 0.7;
-        if (!conv(d.s, "weed", 1, "pack", 1)) break;
-      }
-      if (w2.tick % 60 < 30) w2.snd("pack", d.x, d.y + 0.8, d.z, 14);
-      w2.mark("D", d.id);
-    } else if (d.k === "still") {
-      const tank = [...w2.deps.values()].find((t) => t.k === "tank" && t.team === d.team && t.wtr >= 8 && Math.hypot(t.x - d.x, t.z - d.z) < 9);
-      if (d.t > 0) {
-        if (d.p > 0) {
-          d.t -= dt * d.p;
-          if (d.t <= 0) {
-            d.t = 0;
-            addTo(d.s, "moon", 3);
-            w2.snd("ding", d.x, d.y + 1, d.z, 25);
-          }
-          w2.mark("D", d.id);
-        }
-      } else if (d.p > 0 && tank && count(d.s, "potato") >= 10 && count(d.s, "sugar") >= 3) {
-        take(d.s, "potato", 10);
-        take(d.s, "sugar", 3);
-        tank.wtr -= 8;
-        d.t = 55;
-        w2.mark("D", d.id);
-      }
-    } else if (DEPLOY[d.k].use === "door" && d.on && w2.t > d.t) {
-      let any = false;
-      for (const a of w2.actors.values()) if (!a.gone && Math.hypot(a.mv.x - d.x, a.mv.z - d.z) < (DEPLOY[d.k].w > 2 ? 3 : 1.6)) {
-        any = true;
-        break;
-      }
-      if (!any && DEPLOY[d.k].w > 2) {
-        for (const c of w2.cars.values()) if (dist2(c.x, c.z, d.x, d.z) < 5.5) any = true;
-      }
-      if (any) d.t = w2.t + 1.5;
-      else toggleDoor(w2, d, false);
-    } else if (d.k === "mur") {
-      for (const a of w2.actors.values()) if (a.kind === "pl" && a.st === OK && !a.car && Math.abs(a.mv.y - d.y - 3) < 0.6 && dist2(a.mv.x, a.mv.z, d.x, d.z) < 2.2) w2.hurt(a, 14, null, "taggtr\xE5d", { raw: true });
-    } else if (d.k === "cam" && d.p > 0.5) sentry(w2, d, 20, 0.45, rout.some((r) => Math.hypot(r.x - d.x, r.z - d.z) < 30));
-    else if (d.k === "alarm" && d.p > 0.5) {
-      for (const a of w2.actors.values()) if (a.kind === "pl" && a.team !== d.team && a.st === OK && !a.mv.tn && Math.hypot(a.mv.x - d.x, a.mv.y + 1 - d.y, a.mv.z - d.z) < 7 && w2.t > d.t) {
-        d.t = w2.t + 12;
-        w2.snd("alarmhome", d.x, d.y, d.z, 90);
-        w2.team(d.team, "R\xF6relselarmet tjuter!", "bad");
-        w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
-      }
-    } else if (d.k === "cupboard" && w2.tick % 90 < 30) {
-      let b = null;
-      for (const p of w2.pieces.values()) if (p.team === d.team && p.hp < pieceHp(p.k, p.g) - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < 20 && (!b || p.hp / pieceHp(p.k, p.g) < b.hp / pieceHp(b.k, b.g))) b = p;
-      if (b) {
-        const c = Object.fromEntries(Object.entries(pieceCost(b.k, b.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
-        if (canPay(d.s, c)) {
-          pay(d.s, c);
-          b.hp = Math.min(pieceHp(b.k, b.g), b.hp + pieceHp(b.k, b.g) * 0.25);
-          w2.mark("P", b.id);
-        }
-      } else {
-        let e = null;
-        for (const p of w2.deps.values()) {
-          const f = DEPLOY[p.k];
-          if (p.team === d.team && (f.link || f.use === "door") && p.hp < f.hp - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < YARD + 2 && (!e || p.hp / f.hp < e.hp / DEPLOY[e.k].hp)) e = p;
-        }
-        if (e) {
-          const f = DEPLOY[e.k], c = Object.fromEntries(Object.entries(f.cost).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
-          if (canPay(d.s, c)) {
-            pay(d.s, c);
-            e.hp = Math.min(f.hp, e.hp + f.hp * 0.25);
-            w2.mark("D", e.id);
-          }
-        }
-      }
-    } else if (d.k === "spikes") for (const c of w2.cars.values()) {
-      if (c.flat || Math.hypot(c.vx, c.vz) < 2 || dist2(c.x, c.z, d.x, d.z) > CARS[c.k].hl + 1.6) continue;
-      c.flat = true;
-      w2.snd("tire", c.x, c.y, c.z, 60);
-      w2.mark("V", c.id);
-      hurtDep(w2, d.id, 60, "melee", null);
-    }
-    else if (d.k === "kamin") elda(w2, d);
-    else if (d.k === "switch" || d.k === "stereo") d.p = d.k === "switch" ? d.on ? 1 : 0 : d.p;
-  }
-}
-function conv(s, a, n3, b, m) {
-  take(s, a, n3);
-  if (addTo(s, b, m) > 0) {
-    addTo(s, a, n3);
-    return false;
-  }
-  return true;
-}
-function sentry(w2, d, r, cone, net) {
-  if (!net || w2.t < d.t) return;
-  for (const a of w2.actors.values()) {
-    if (a.kind !== "pl" || a.team === d.team || a.st !== OK) continue;
-    const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
-    if (l > r || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < cone) continue;
-    if (!w2.col.los(d.x + Math.sin(d.yaw) * 0.3, d.y, d.z + Math.cos(d.yaw) * 0.3, a.mv.x, a.mv.y + 1.3, a.mv.z)) continue;
-    d.t = w2.t + 14;
-    w2.team(d.team, "Kameran ser polis vid huset!", "bad");
-    w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
-    return;
-  }
-}
-function traps(w2) {
-  for (const d of w2.deps.values()) {
-    if (d.k !== "trap" || w2.t < d.t || !count(d.s, "a12")) continue;
-    for (const a of w2.actors.values()) {
-      if (a.kind !== "pl" || a.team === d.team || a.st !== OK || a.car) continue;
-      const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
-      if (l > 8.5 || Math.abs(a.mv.y - d.y) > 1.6 || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < 0.72 || !w2.col.los(d.x + Math.sin(d.yaw) * 0.5, d.y + 0.75, d.z + Math.cos(d.yaw) * 0.5, a.mv.x, a.mv.y + 1.1, a.mv.z, F_SHOT)) continue;
-      take(d.s, "a12", 1);
-      d.t = w2.t + 1.3;
-      w2.snd("shotgun", d.x, d.y + 0.8, d.z, 200);
-      w2.emit({ e: "shot", a: 0, g: "shotgun", ...dRef(d), y: d.y + 0.78, h: [a.mv.x, a.mv.y + 1.1, a.mv.z, 6], r: 200 });
-      w2.hurt(a, 52 * (1 - l / 14), null, "trap", { dx: dx / l, dz: dz / l });
-      w2.mark("D", d.id);
-      break;
-    }
-  }
-}
-var vaggBakom = (w2, d, h) => {
-  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw);
-  return !!w2.col.raycast(d.x + nx * 0.2, d.y + h, d.z + nz * 0.2, -nx, 0, -nz, 0.8, F_MOVE, d.id);
-};
-function collapse(w2) {
-  const l = [...w2.pieces.values()];
-  const before = l.map((p) => p.st);
-  const bad = stability(l);
-  l.forEach((p, i) => {
-    if (Math.abs(p.st - before[i]) > 0.05) w2.mark("P", p.id);
-  });
-  w2.stabDirty = false;
-  if (bad.length) {
-    for (const p of bad) removePiece(w2, p.id);
-    w2.snd("collapse", bad[0].x, bad[0].y, bad[0].z, 120);
-    w2.stabDirty = true;
-  }
-  for (const d of [...w2.deps.values()]) {
-    const def = DEPLOY[d.k];
-    if (def.link) continue;
-    if (d.pid) {
-      if (!w2.pieces.has(d.pid)) removeDep(w2, d.id, true);
-      continue;
-    }
-    if (def.at === "floor" || def.at === "any" || def.at === "ground") {
-      const g = w2.col.ground(d.x, d.z, 0.15, d.y + 0.12, d.id).y;
-      if (d.y - g > 0.25 && !(PAVAGG.has(d.k) && vaggBakom(w2, d, def.h / 2))) removeDep(w2, d.id, true);
-    } else if (def.at === "ceil") {
-      const c = w2.col.ceiling(d.x, d.z, 0.1, d.y - 0.2, d.id);
-      if (c > d.y + 0.3) removeDep(w2, d.id, true);
-    } else if (def.at === "wall" && !vaggBakom(w2, d, 0)) removeDep(w2, d.id, true);
-  }
-}
-function cluster(w2) {
-  w2.baseDirty = false;
-  const pts = [];
-  for (const p of w2.pieces.values()) if (p.team === CRIME) pts.push({ x: p.x, y: p.y, z: p.z, h: 0 });
-  for (const d of w2.deps.values()) if (d.team === CRIME && d.k !== "stash" && d.k !== "tunnel" && !DEPLOY[d.k].link) pts.push({ x: d.x, y: d.y, z: d.z, h: DEPLOY[d.k].hot ?? 0, d });
-  const used = new Array(pts.length).fill(false);
-  const old = w2.bases;
-  const out = [];
-  for (let i = 0; i < pts.length; i++) {
-    if (used[i]) continue;
-    const g = [i];
-    used[i] = true;
-    for (let q = 0; q < g.length; q++) for (let j = 0; j < pts.length; j++) if (!used[j] && dist2(pts[g[q]].x, pts[g[q]].z, pts[j].x, pts[j].z) < 13) {
-      used[j] = true;
-      g.push(j);
-    }
-    if (g.length < 3 && !g.some((q) => pts[q].h > 0)) continue;
-    let x = 0, y = 0, z = 0;
-    for (const q of g) {
-      x += pts[q].x;
-      y += pts[q].y;
-      z += pts[q].z;
-    }
-    x /= g.length;
-    y /= g.length;
-    z /= g.length;
-    let r = 3;
-    for (const q of g) r = Math.max(r, dist2(x, z, pts[q].x, pts[q].z) + 2);
-    const m = old.find((b2) => !out.includes(b2) && dist2(b2.x, b2.z, x, z) < Math.max(18, b2.r));
-    const an = w2.rng.next() * 6.28, of = 22 + w2.rng.next() * 38;
-    const b = m ?? { ...nyBas(), id: w2.id(), ox: Math.cos(an) * of, oz: Math.sin(an) * of, born: w2.t };
-    b.x = x;
-    b.y = y;
-    b.z = z;
-    b.r = r;
-    out.push(b);
-  }
-  for (const b of old) if (!out.includes(b) && b.state === "raid") out.push(b);
-  w2.bases = out;
-}
-function stepBase(w2, dt) {
-  if (w2.stabDirty && w2.tick % 3 === 0) collapse(w2);
-  if (w2.baseDirty && w2.tick % 15 === 1) cluster(w2);
-  const s = w2.tick % 30;
-  if (s === 2) power(w2);
-  if (s === 5) grow(w2, 1);
-  if (s === 9) machines(w2, 1);
-  if (w2.tick % 6 === 4) {
-    traps(w2);
-    vakter(w2, 0.2);
-  }
-  void dt;
-}
+var FLER = { pack: "weedp\xE5sar", gpu: "grafikkort", seed: "fr\xF6n" };
+var rorTxt = (v) => v === "*" ? "allt" : v ? v.map((k) => FLER[k] ?? itemName(k).toLowerCase()).join(", ").replace(/, ([^,]*)$/, " och $1") : "ingenting";
+var BEST = { dryer: "torkst\xE4llningen", packer: "packbordet", still: "hembr\xE4nningsapparaten", skord: "sk\xF6rdearmen", gen: "elverket", rig: "riggen", trap: "sj\xE4lvskottet", kamin: "kaminen", cupboard: "byggsk\xE5pet", lastare: "lastr\xF6ret", box1: "tr\xE4l\xE5dan", box2: "den stora l\xE5dan", safebox: "kassask\xE5pet", shelf: "bokhyllan" };
+var rorNamn = (k) => BEST[k] ?? (DEPLOY[k]?.n ?? k).toLowerCase();
+var versal = (s) => s[0].toUpperCase() + s.slice(1);
 
 // src/shared/sim/klad.ts
 var BYTE_T = 2.6;
@@ -12625,6 +11748,7 @@ function findUse(w2, a, want) {
       else if (f.use === "bench") add("bench", d.id, "Tillverka", 0, d.x, y, d.z, 2.7, 1);
       else if (f.use === "text") add("text", d.id, "Skriv p\xE5 skylten", 0, d.x, y, d.z, 3, 0.8);
       else if (f.use === "sensor") add("vakt", d.id, "St\xE4ll om vakten", 0, d.x, y, d.z, 2.5, 0.4, { sub: `Nu: ${VAKT[d.v ?? 0].toLowerCase()}` });
+      else if (f.use === "dorrm") add("oppnare", d.id, "St\xE4ll om d\xF6rr\xF6ppnaren", 0, d.x, d.y, d.z, 2.9, 0.4, { sub: d.p > 0.4 ? `Nu: ${OPPNARE[d.v ?? 0].toLowerCase()}` : "Saknar str\xF6m" });
       else if (f.use === "panik") add("panik", d.id, d.v ? "S\xE4tt p\xE5 allt igen" : "PANIK! Sl\xE4ck och st\xE4ng allt", 0, d.x, y, d.z, 2.7, 0.45, { bad: !d.v });
       else if (f.use === "vapen") vapenUse(a, d, add);
       else if (f.use === "klad") add("klad", d.id, "Byt kl\xE4der", 0, d.x, y, d.z, 2.7, 0.7, kladHint(w2, a, { pris: 0, x: d.x, z: d.z }));
@@ -13046,6 +12170,11 @@ function finish(w2, a, k, id, arg2) {
       if (d) vaktLage(w2, a, d);
       break;
     }
+    case "oppnare": {
+      const d = w2.deps.get(id);
+      if (d) oppnarLage(w2, a, d);
+      break;
+    }
     case "panik": {
       const d = w2.deps.get(id);
       if (d) panik(w2, a, d);
@@ -13186,12 +12315,12 @@ function plantAct(w2, a, k, id) {
     q.n--;
     if (q.n <= 0) a.inv[s] = null;
     w2.snd("plant", d.x, d.y, d.z, 10);
-  } else if (k === "harvest" && p && p.gr >= 1) {
-    w2.giveOrDrop(a, "bud", plantYield(p));
-    if (w2.rng.chance(0.75)) w2.giveOrDrop(a, "seed", w2.rng.int(1, 2), void 0, p.g);
-    d.pl[i] = null;
-    w2.snd("harvest", d.x, d.y + 0.5, d.z, 14);
-    w2.fx("leaves", d.x, d.y + 0.9, d.z, 30);
+  } else if (k === "harvest") {
+    const q = skorda(w2, d, i);
+    if (q) {
+      w2.giveOrDrop(a, "bud", q.bud);
+      if (q.fro) w2.giveOrDrop(a, "seed", q.fro, void 0, q.g);
+    }
   } else if (k === "feed" && p) {
     if (take(a.inv, "soil", 1)) {
       p.f = 200;
@@ -13205,7 +12334,7 @@ function plantAct(w2, a, k, id) {
   }
   w2.mark("D", d.id);
 }
-var DEP_OK = { rig: ["gpu"], gen: ["fuel"], still: ["potato", "sugar", "moon"], dryer: ["bud", "weed"], packer: ["weed", "pack"], trap: ["a12"], cupboard: ["wood", "stone", "metal", "tech"], vapen: HANGER };
+var DEP_OK = { rig: ["gpu"], gen: ["fuel"], still: ["potato", "sugar", "moon"], dryer: ["bud", "weed"], packer: ["weed", "pack"], skord: ["seed", "bud"], trap: ["a12"], cupboard: ["wood", "stone", "metal", "tech"], vapen: HANGER };
 function store(w2, a, id = a.open) {
   if (!id) return null;
   const c = w2.conts.get(id);
@@ -13224,6 +12353,7 @@ function store(w2, a, id = a.open) {
   return null;
 }
 var own = (a) => (i, k) => fits(i, k, hasBag(a));
+var fler = (S3, k) => S3.d?.k === "rig" && k === "gpu" ? Math.max(0, 4 - count(S3.s, "gpu")) : Infinity;
 function command(w2, a, c, v) {
   const n3 = (i, d = 0) => {
     const q = Number(v[i]);
@@ -13266,7 +12396,17 @@ function command(w2, a, c, v) {
         w2.toast(a, "T\xF6m v\xE4skan f\xF6rst", "bad");
         break;
       }
-      if (moveSlot(f.s, i, t.s, j, Math.floor(m), f.ok, t.ok)) touch(w2, a, S3);
+      const it = f.s[i];
+      let hur = Math.floor(m);
+      if (S3 && B2 && !A && it) {
+        const r = fler(S3, it.k);
+        if (r <= 0) {
+          w2.toast(a, "Riggen har bara plats f\xF6r fyra kort", "bad");
+          break;
+        }
+        if (r < (hur || it.n)) hur = r;
+      }
+      if (moveSlot(f.s, i, t.s, j, hur, f.ok, t.ok)) touch(w2, a, S3);
       break;
     }
     case "quick": {
@@ -13287,7 +12427,14 @@ function command(w2, a, c, v) {
         if (!it) break;
         if (i === S_BAG && a.inv.slice(XTRA).some((q) => q)) break;
         if (S3) {
-          if (S3.ok(0, it.k) && quick(a.inv, i, S3.s)) touch(w2, a, S3);
+          const r = fler(S3, it.k);
+          if (r < it.n) {
+            if (r <= 0) w2.toast(a, "Riggen har bara plats f\xF6r fyra kort", "bad");
+            else {
+              it.n -= r - addTo(S3.s, it.k, r, it.d, it.m);
+              touch(w2, a, S3);
+            }
+          } else if (S3.ok(0, it.k) && quick(a.inv, i, S3.s)) touch(w2, a, S3);
         } else {
           const ws = it.k.startsWith("vest") ? 30 : it.k === "mask" ? 31 : it.k === "bag" ? 32 : -1;
           if (ws >= 0 && i !== ws) {
@@ -13318,7 +12465,7 @@ function command(w2, a, c, v) {
       for (let i = 6; i < INV; i++) {
         const it = a.inv[i];
         if (!it || i === 30 || i === 31 || i === 32) continue;
-        if (!S3.ok(0, it.k)) continue;
+        if (!S3.ok(0, it.k) || fler(S3, it.k) < it.n) continue;
         if (!S3.s.some((q) => q?.k === it.k) && S3.c?.k !== "trunk" && n3(0) !== 1) continue;
         quick(a.inv, i, S3.s);
       }
@@ -13360,6 +12507,9 @@ function command(w2, a, c, v) {
       break;
     case "wire":
       cmdWire(w2, a, n3(0), n3(1));
+      break;
+    case "ror":
+      cmdRor(w2, a, n3(0), n3(1));
       break;
     case "av": {
       const d = ok ? store(w2, a)?.d : void 0;
@@ -13516,6 +12666,1290 @@ function bribe(w2, a) {
   b.ev = Math.max(0, b.ev - 30);
   if (b.ev < 60 && b.state === "ready") b.state = "none";
   w2.toast(a, 'Kontakten har "tappat bort" en p\xE4rm p\xE5 stationen', "crime");
+}
+
+// src/shared/sim/ror.ts
+var avst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+function kapa(w2, p, id) {
+  const i = p.rr?.indexOf(id) ?? -1;
+  if (i < 0) return;
+  p.rr.splice(i, 1);
+  p.rk?.splice(i, 1);
+  p.rt?.splice(i, 1);
+  w2.mark("D", p.id);
+}
+function rorBort(w2, d) {
+  let n3 = d.rr?.length ?? 0;
+  if (n3) {
+    d.rr = [];
+    d.rk = [];
+    d.rt = [];
+    w2.mark("D", d.id);
+  }
+  for (const o2 of w2.deps.values()) if (o2.rr?.includes(d.id)) {
+    kapa(w2, o2, d.id);
+    n3++;
+  }
+  return n3;
+}
+var inne = (w2, d) => {
+  let n3 = 0;
+  for (const o2 of w2.deps.values()) if (o2.rr?.includes(d.id)) n3++;
+  return n3;
+};
+var lada2 = (d) => ROR[d.k]?.in === "*" && ROR[d.k].ut === "*";
+function runt(w2, a, b) {
+  if (!lada2(a) || !lada2(b)) return false;
+  const sett = /* @__PURE__ */ new Set([a.id]), q = [a];
+  while (q.length) for (const id of q.pop().rr ?? []) {
+    if (id === b.id) return true;
+    const o2 = w2.deps.get(id);
+    if (o2 && !sett.has(id) && lada2(o2)) {
+      sett.add(id);
+      q.push(o2);
+    }
+  }
+  return false;
+}
+function pumpKraft(P2, a, b) {
+  let k = 0;
+  for (const d of P2) if (d.k === "rorpump" && d.team === a.team && d.p > k && Math.min(avst(d, a), avst(d, b)) <= PUMP_R) k = d.p;
+  return k;
+}
+function cmdRor(w2, a, i, j) {
+  let p = w2.deps.get(i), q = w2.deps.get(j);
+  if (heldK(a) !== "rortang" || a.st !== OK || !p || p.team !== a.team || !ROR[p.k] || avst(p, a.mv) > (q ? ROR_MAX + 9 : 12)) return;
+  if (!q) {
+    const n3 = rorBort(w2, p);
+    if (n3) {
+      w2.toast(a, n3 > 1 ? "R\xF6ren nedmonterade" : "R\xF6ret nedmonterat", "info");
+      w2.snd("rorlos", p.x, p.y + 0.5, p.z, 12);
+    }
+    return;
+  }
+  if (p === q || q.team !== a.team || !ROR[q.k] || avst(q, a.mv) > 12) return;
+  if (!rorVad(p.k, q.k)) {
+    if (!rorVad(q.k, p.k)) {
+      w2.toast(a, `${versal(rorNamn(p.k))} har inget att skicka till ${rorNamn(q.k)}`, "bad");
+      return;
+    }
+    [p, q] = [q, p];
+  }
+  if (p.rr?.includes(q.id)) {
+    kapa(w2, p, q.id);
+    w2.toast(a, "R\xF6ret nedmonterat", "info");
+    w2.snd("rorlos", q.x, q.y + 0.5, q.z, 12);
+    return;
+  }
+  const bak = !!q.rr?.includes(p.id);
+  let nej = "";
+  if (avst(p, q) > ROR_MAX) nej = `R\xF6ret r\xE4cker bara ${ROR_MAX} meter`;
+  else if ((p.rr?.length ?? 0) >= ROR_UT) nej = `H\xF6gst ${ROR_UT} r\xF6r ut ur samma sak`;
+  else if (inne(w2, q) >= ROR_IN) nej = `H\xF6gst ${ROR_IN} r\xF6r in i samma sak`;
+  if (!nej && bak) kapa(w2, q, p.id);
+  if (!nej && runt(w2, q, p)) {
+    nej = "D\xE5 \xE5ker varorna bara runt i en ring";
+    if (bak) dra(w2, q, p);
+  }
+  if (nej) {
+    w2.toast(a, nej, "bad");
+    return;
+  }
+  dra(w2, p, q);
+  w2.snd("rorsatt", q.x, q.y + 0.5, q.z, 16);
+  w2.toast(a, `${versal(rorNamn(p.k))} skickar ${rorTxt(rorVad(p.k, q.k))} till ${rorNamn(q.k)}`, "good");
+  if (!pumpKraft(w2.deps.values(), p, q)) w2.toast(a, "R\xF6ren beh\xF6ver en r\xF6rpump med str\xF6m i n\xE4rheten", "bad");
+}
+function dra(w2, p, q) {
+  (p.rr ??= []).push(q.id);
+  (p.rk ??= []).push("");
+  (p.rt ??= []).push(0);
+  w2.mark("D", p.id);
+}
+function bilVid(w2, d) {
+  let b = null, bd = 3.4;
+  for (const c of w2.cars.values()) {
+    if (!c.cont || c.hp <= 0 || c.lock || c.team === COP || Math.abs(c.y - d.y) > 1.6 || c.vx * c.vx + c.vz * c.vz > 0.4) continue;
+    const l = CARS[c.k].hl * 0.75, q = Math.hypot(c.x - fwdX(c.yaw) * l - d.x, c.z - fwdZ(c.yaw) * l - d.z);
+    if (q < bd) {
+      bd = q;
+      b = c;
+    }
+  }
+  return b;
+}
+var FRO_IN = 4;
+var FRO_KVAR = 8;
+function plats(q, T2, k, d, m) {
+  const R3 = ROR[q.k], r = rum(T2, k, d, m);
+  if (R3.in === "*") return r;
+  return Math.min(r, (q.k === "skord" ? FRO_IN : R3.full * stackOf(k)) - count(T2, k));
+}
+function fora(w2, d, q, kraft) {
+  const S3 = d.s, vad = rorVad(d.k, q.k);
+  if (!S3 || !vad || kraft <= 0) return "";
+  const bil = q.k === "lastare" ? bilVid(w2, q) : null, C4 = bil ? w2.conts.get(bil.cont) : void 0, T2 = C4 ? C4.s : q.s;
+  if (!T2) return "";
+  const syskon = ROR[q.k].in === "*" ? d.rr.map((id) => ROR[w2.deps.get(id)?.k ?? ""]?.in).filter((v) => !!v && v !== "*") : [];
+  let b = -1, bf = 9, bn = 0;
+  S3.forEach((s, i) => {
+    if (!s || vad !== "*" && !vad.includes(s.k) || /* en låda får det som blir över när maskinerna har sagt sitt */
+    syskon.some((v) => v.includes(s.k))) return;
+    const kvar = d.k === "skord" && s.k === "seed" ? count(S3, "seed") - FRO_KVAR : s.n, r = Math.min(kvar, plats(q, T2, s.k, s.d, s.m));
+    if (r <= 0) return;
+    const f = ROR[q.k].in === "*" ? 0 : count(T2, s.k) / stackOf(s.k);
+    if (f < bf) {
+      b = i;
+      bf = f;
+      bn = r;
+    }
+  });
+  const it = S3[b];
+  if (!it) return "";
+  const k = it.k, n3 = Math.min(it.n, bn, Math.max(1, Math.floor(rorTakt(k) * kraft))), m = n3 - addTo(T2, k, n3, it.d, it.m);
+  if (m <= 0) return "";
+  it.n -= m;
+  if (it.n <= 0) S3[b] = null;
+  w2.mark("D", d.id);
+  if (C4) w2.mark("C", C4.id);
+  else w2.mark("D", q.id);
+  return k;
+}
+function rorpost(w2) {
+  const P2 = [...w2.deps.values()].filter((d) => d.k === "rorpump" && d.p > 0), s = Math.floor(w2.t);
+  for (const d of w2.deps.values()) {
+    const R3 = d.rr;
+    if (!R3?.length) continue;
+    const K = d.rk ??= [], T2 = d.rt ??= [];
+    let om = false;
+    for (let n3 = 0; n3 < R3.length; n3++) {
+      const i = (n3 + s) % R3.length, q = w2.deps.get(R3[i]), k = q ? fora(w2, d, q, pumpKraft(P2, d, q)) : "";
+      if (k) {
+        T2[i] = w2.t;
+        if (K[i] !== k) {
+          K[i] = k;
+          om = true;
+        }
+      } else if (K[i] === void 0 || K[i] && w2.t - (T2[i] ?? 0) > 1.6) {
+        K[i] = "";
+        om = true;
+      }
+    }
+    if (om) w2.mark("D", d.id);
+  }
+}
+var SKORD_R = 2.5;
+var KLIPP_T = 3;
+var SA_T = 2;
+var froVarde = (g) => {
+  let n3 = 0;
+  for (const c of g ?? "XXXXXX") n3 += c === "S" ? 1.2 : c === "G" ? 1 : c === "X" ? -1 : c === "T" ? -0.6 : 0.6;
+  return n3;
+};
+function sparaFro(S3, g, n3) {
+  const F = S3.map((s, i) => s?.k === "seed" ? i : -1).filter((i) => i >= 0);
+  if (F.length >= 2 && !F.some((i) => S3[i].m === g)) {
+    const i = F.reduce((a, b) => froVarde(S3[a].m) <= froVarde(S3[b].m) ? a : b);
+    if (froVarde(S3[i].m) >= froVarde(g)) return;
+    S3[i] = null;
+  }
+  addTo(S3, "seed", n3, void 0, g);
+}
+function skorda(w2, d, i) {
+  const p = d.pl?.[i];
+  if (!p || p.gr < 1) return null;
+  const o2 = { bud: plantYield(p), fro: w2.rng.chance(0.75) ? w2.rng.int(1, 2) : 0, g: p.g };
+  d.pl[i] = null;
+  w2.snd("harvest", d.x, d.y + 0.5, d.z, 14);
+  w2.fx("leaves", d.x, d.y + 0.9, d.z, 30);
+  w2.mark("D", d.id);
+  return o2;
+}
+function skordar(w2, dt) {
+  const A = [];
+  for (const d of w2.deps.values()) if (d.k === "skord") A.push(d);
+  if (!A.length) return;
+  const tagna = new Set(A.map((d) => d.v ?? 0));
+  for (const d of A) {
+    const S3 = d.s;
+    let v = d.v ?? 0;
+    if (d.p <= 0) {
+      if (v) {
+        d.v = 0;
+        w2.mark("D", d.id);
+      }
+      continue;
+    }
+    const vaxt = (n3) => ({ P: w2.deps.get(Math.floor((n3 - 1) / 4)), i: (n3 - 1) % 4 });
+    if (v) {
+      d.t -= dt * d.p;
+      const { P: P2, i } = vaxt(v);
+      if (P2?.pl && d.t > 0.01) continue;
+      if (P2?.pl) {
+        const q = skorda(w2, P2, i);
+        if (q) {
+          const over2 = addTo(S3, "bud", q.bud);
+          if (over2) w2.dropBag([{ k: "bud", n: over2 }], P2.x, P2.y, P2.z, d.team);
+          if (q.fro) sparaFro(S3, q.g, q.fro);
+        } else if (!P2.pl[i]) {
+          let j = -1;
+          S3.forEach((s2, n3) => {
+            if (s2?.k === "seed" && (j < 0 || froVarde(s2.m) > froVarde(S3[j].m))) j = n3;
+          });
+          const s = S3[j];
+          if (s) {
+            P2.pl[i] = { g: s.m ?? w2.gene(), gr: 0, w: 0.6, hp: 1, x: false, f: 0 };
+            if (--s.n <= 0) S3[j] = null;
+            w2.snd("plant", P2.x, P2.y, P2.z, 10);
+            w2.mark("D", P2.id);
+          }
+        }
+      }
+      tagna.delete(v);
+      d.v = v = 0;
+      w2.mark("D", d.id);
+    }
+    const fro = count(S3, "seed") > 0, fullt = rum(S3, "bud") < 20;
+    let b = 0, bs = 1e9, mogen = false;
+    for (const P2 of w2.deps.values()) {
+      if (!P2.pl || P2.team !== d.team || d.y - P2.y < 0.9 || d.y - P2.y > 4 || Math.hypot(P2.x - d.x, P2.z - d.z) > SKORD_R + 0.6) continue;
+      for (let i = 0; i < 4; i++) {
+        const p = P2.pl[i], [x, z] = plantPos(P2, i), l = Math.hypot(x - d.x, z - d.z), n3 = P2.id * 4 + i + 1;
+        if (l > SKORD_R || tagna.has(n3) || (p ? p.gr < 1 : !fro)) continue;
+        if (p) mogen = true;
+        if (p && fullt) continue;
+        const s = l + (p ? 0 : 10);
+        if (s < bs && w2.col.los(d.x, d.y - 0.55, d.z, x, d.y - 0.55, z, F_MOVE, P2.id)) {
+          bs = s;
+          b = n3;
+        }
+      }
+    }
+    if (mogen && fullt) w2.saga("armfull" + d.team, 90, d.team, "Sk\xF6rdearmen \xE4r full. T\xF6m den eller dra ett r\xF6r till torkst\xE4llningen.", "bad");
+    if (b) {
+      const { P: P2, i } = vaxt(b);
+      d.v = b;
+      tagna.add(b);
+      d.t = P2.pl[i] ? KLIPP_T : SA_T;
+      w2.snd("arm", d.x, d.y - 0.5, d.z, 9);
+      w2.mark("D", d.id);
+    }
+  }
+}
+var OPPNARE = ["\xD6ppnar n\xE4r n\xE5gon i laget kommer", "\xD6ppen s\xE5 l\xE4nge den f\xE5r str\xF6m"];
+var dorrVid = (w2, d) => {
+  for (const o2 of w2.deps.values()) if (o2.pid === d.pid && DEPLOY[o2.k].use === "door") return o2;
+  return null;
+};
+function kommer(w2, d, D7) {
+  const port = DEPLOY[D7.k].w > 2;
+  for (const a of w2.actors.values()) {
+    if (a.kind !== "pl" || a.team !== d.team || a.st !== OK || a.gone || a.mv.tn || Math.abs(a.mv.y - D7.y) > 1.6) continue;
+    const c = a.car ? w2.cars.get(a.car) : void 0, q = c ?? a.mv;
+    if (c && !port) continue;
+    const dx = D7.x - q.x, dz = D7.z - q.z, l = Math.hypot(dx, dz) || 0.01, mot2 = (q.vx * dx + q.vz * dz) / l;
+    if (D7.on && l < (c ? 5 : port ? 1.8 : 1.3)) return true;
+    if (l < (c ? 13 : port ? 3.6 : 2.4) && mot2 > 0.6) return true;
+  }
+  return false;
+}
+function dorrar(w2, dt) {
+  for (const d of w2.deps.values()) {
+    if (d.k !== "dorrm") continue;
+    const D7 = dorrVid(w2, d);
+    if (!D7) {
+      d.opp = false;
+      continue;
+    }
+    d.t = d.p > 0.4 && (d.v === 1 || kommer(w2, d, D7)) ? d.v === 1 ? 0.3 : 0.9 : Math.max(0, d.t - dt);
+    if (d.t > 0) {
+      if (!D7.on) {
+        toggleDoor(w2, D7, true);
+        w2.snd("servo", d.x, d.y, d.z, 10);
+      }
+      D7.t = w2.t + 1.2;
+      d.opp = true;
+    } else if (d.opp) {
+      if (!D7.on) {
+        d.opp = false;
+        continue;
+      }
+      let mitt = false;
+      for (const a of w2.actors.values()) if (!a.gone && !a.car && Math.abs(a.mv.y - D7.y) < 1.6 && Math.hypot(a.mv.x - D7.x, a.mv.z - D7.z) < 0.85) {
+        mitt = true;
+        break;
+      }
+      if (mitt) {
+        D7.t = w2.t + 1.2;
+        continue;
+      }
+      toggleDoor(w2, D7, false);
+      d.opp = D7.on;
+      if (!D7.on) w2.snd("servo", d.x, d.y, d.z, 10);
+    }
+  }
+}
+function oppnarLage(w2, a, d) {
+  d.v = d.v ? 0 : 1;
+  d.t = 0;
+  w2.mark("D", d.id);
+  w2.snd("switch", d.x, d.y, d.z, 8);
+  w2.toast(a, OPPNARE[d.v], "info");
+}
+
+// src/shared/sim/base.ts
+var buildCtx = (w2) => ({ m: w2.m, col: w2.col, get pieces() {
+  return w2.pieces.values();
+}, get deps() {
+  return w2.deps.values();
+} });
+var ctx = buildCtx;
+var raiding = (w2, x, z, m = 14) => w2.bases.some((b) => b.state === "raid" && dist2(b.x, b.z, x, z) < b.r + m);
+var raidOn = (w2, d) => DEPLOY[d.k].link ? raiding(w2, d.x, d.z, 28) || !w2.bases.some((b) => dist2(b.x, b.z, d.x, d.z) < b.r + 28) : raiding(w2, d.x, d.z);
+var dRef = (d) => ({ x: d.x, y: d.y, z: d.z });
+function addPiece(w2, team, k, x, y, z, yaw, g, h) {
+  const p = { id: w2.id(), k, x, y, z, yaw, g, hp: pieceHp(k, g), st: 1, b: 0, h, team, hurt: -99 };
+  if (isRoof(k)) p.h = roofMask(p, w2.pieces.values());
+  w2.pieces.set(p.id, p);
+  const s = pieceShapes(p);
+  for (const q of s) w2.col.add(q);
+  w2.shp.set(p.id, s);
+  w2.grid.dirty(x, z, 3);
+  w2.mark("P", p.id);
+  w2.stabDirty = w2.baseDirty = true;
+  gables(w2, x, y, z);
+  return p;
+}
+function gables(w2, x, y, z) {
+  for (const p of w2.pieces.values()) {
+    if (!isRoof(p.k) || Math.abs(p.y - y) > 0.3 || Math.abs(p.x - x) > 3.6 || Math.abs(p.z - z) > 3.6) continue;
+    const m = roofMask(p, w2.pieces.values());
+    if (m === p.h) continue;
+    p.h = m;
+    for (const s of w2.shp.get(p.id) ?? []) w2.col.remove(s);
+    const q = pieceShapes(p);
+    for (const s of q) w2.col.add(s);
+    w2.shp.set(p.id, q);
+    w2.mark("P", p.id);
+  }
+}
+function removePiece(w2, id, fx = true) {
+  const p = w2.pieces.get(id);
+  if (!p) return;
+  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
+  w2.shp.delete(id);
+  w2.pieces.delete(id);
+  w2.grid.dirty(p.x, p.z, 3);
+  w2.mark("P", id);
+  w2.stabDirty = w2.baseDirty = true;
+  gables(w2, p.x, p.y, p.z);
+  if (fx) {
+    w2.fx("break", p.x, p.y + 1.2, p.z, 90, { m: GRADES[p.g].mat, pk: p.k, yaw: p.yaw });
+    w2.snd("break_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 80);
+  }
+  for (const d of [...w2.deps.values()]) if (d.pid === id) removeDep(w2, d.id, true);
+}
+function placePiece(w2, a, k, x, y, z, yaw) {
+  if (!PIECES[k] || a.st !== OK || heldK(a) !== "plan" || a.team !== CRIME || a.mv.tn) return false;
+  const e = w2.eye(a);
+  if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) > 10) return false;
+  const s = verifySpot(k, ctx(w2), { x, y, z, yaw });
+  if (!s.ok) {
+    w2.toast(a, s.why ?? "G\xE5r inte att bygga h\xE4r", "bad");
+    return false;
+  }
+  for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && !isFloor(k) && !isRoof(k) && Math.abs(b.mv.y - s.y) < 2.4) {
+    const t = pieceShapes({ id: 0, k, x: s.x, y: s.y, z: s.z, yaw: s.yaw, g: 0, hp: 1, st: 1, b: 0, h: s.h });
+    if (t.some((q) => q.y1 > b.mv.y + 0.6 && q.y0 < b.mv.y + 1.6 && q.slope === 0 && w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
+      w2.toast(a, "N\xE5gon st\xE5r i v\xE4gen", "bad");
+      return false;
+    }
+  }
+  if (!pay(a.inv, pieceCost(k, 0))) {
+    w2.toast(a, `Beh\xF6ver ${pieceCost(k, 0).wood} tr\xE4`, "bad");
+    return false;
+  }
+  addPiece(w2, a.team, k, s.x, s.y, s.z, s.yaw, 0, s.h);
+  a.stats.built++;
+  w2.snd("place_wood", s.x, s.y + 1, s.z, 35);
+  w2.fx("dust", s.x, s.y + 0.2, s.z, 40);
+  return true;
+}
+function upgradePiece(w2, a, id, g) {
+  const p = w2.pieces.get(id);
+  if (!p || a.st !== OK || heldK(a) !== "hammer" || p.team !== a.team || !near2(w2, a, p.x, p.y + 1, p.z, 7.5) || g <= p.g || g > 4) return false;
+  if (w2.t - p.hurt < 8) {
+    w2.toast(a, "Nyligen skadad, v\xE4nta lite", "bad");
+    return false;
+  }
+  const c = pieceCost(p.k, g);
+  if (!pay(a.inv, c)) {
+    w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
+    return false;
+  }
+  p.g = g;
+  p.hp = pieceHp(p.k, g);
+  const mt = GRADES[g].mat;
+  for (const s of w2.shp.get(id) ?? []) s.mat = mt;
+  w2.mark("P", id);
+  w2.snd("place_" + mt, p.x, p.y + 1, p.z, 45);
+  w2.fx("upgrade", p.x, p.y + 1.4, p.z, 50, { m: mt, pk: p.k, yaw: p.yaw });
+  return true;
+}
+var costTxt = (c) => Object.entries(c).map(([k, n3]) => `${n3} ${(ITEMS[k]?.n ?? k).toLowerCase()}`).join(" + ");
+function repair(w2, a, id) {
+  const p = w2.pieces.get(id), d = w2.deps.get(id);
+  if (heldK(a) !== "hammer" || a.st !== OK) return false;
+  if (p && p.team === a.team) {
+    const m = pieceHp(p.k, p.g);
+    if (p.hp >= m || w2.t - p.hurt < 8) return false;
+    const c = Object.fromEntries(Object.entries(pieceCost(p.k, p.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.2))]));
+    if (!pay(a.inv, c)) {
+      w2.toast(a, "Beh\xF6ver " + costTxt(c), "bad");
+      return false;
+    }
+    p.hp = Math.min(m, p.hp + m * 0.34);
+    w2.mark("P", id);
+    w2.snd("place_" + GRADES[p.g].mat, p.x, p.y + 1, p.z, 30);
+    return true;
+  }
+  if (d && d.team === a.team) {
+    const m = DEPLOY[d.k].hp;
+    if (d.hp >= m || w2.t - d.hurt < 8) return false;
+    if (!pay(a.inv, { metal: 10 })) return false;
+    d.hp = Math.min(m, d.hp + m * 0.34);
+    w2.mark("D", id);
+    w2.snd("place_metal", d.x, d.y + 0.5, d.z, 30);
+    return true;
+  }
+  return false;
+}
+function demolish(w2, a, id) {
+  if (heldK(a) !== "hammer" || a.st !== OK) return false;
+  const p = w2.pieces.get(id), d = w2.deps.get(id);
+  if (p && p.team === a.team && near2(w2, a, p.x, p.y + 1, p.z, 7.5)) {
+    if (w2.t - p.hurt < 15) {
+      w2.toast(a, "Huset \xE4r under attack", "bad");
+      return false;
+    }
+    for (const [k, n3] of Object.entries(pieceCost(p.k, p.g))) w2.giveOrDrop(a, k, Math.floor(n3 * 0.6));
+    removePiece(w2, id);
+    return true;
+  }
+  if (d && d.team === a.team && near2(w2, a, d.x, d.y, d.z, 6)) {
+    if (w2.t - d.hurt < 15) return false;
+    if (d.s && nItems(d.s)) {
+      w2.toast(a, "T\xF6m den f\xF6rst", "bad");
+      return false;
+    }
+    if (d.pl?.some((q) => q)) {
+      w2.toast(a, "Sk\xF6rda eller riv plantorna f\xF6rst", "bad");
+      return false;
+    }
+    removeDep(w2, id, false);
+    w2.giveOrDrop(a, d.k, 1);
+    return true;
+  }
+  return false;
+}
+var near2 = (w2, a, x, y, z, r) => {
+  const e = w2.eye(a);
+  return Math.hypot(e.x - x, e.y - y, e.z - z) < r;
+};
+var PM = [2, 1, 0.12, 0.04, 0.01];
+var stiff = (k) => {
+  const f = DEPLOY[k];
+  return f.use === "door" || k === "safebox" || f.mat === "metal" || f.mat === "stone";
+};
+var bite = (w2, id) => {
+  const p = w2.pieces.get(id), k = w2.deps.get(id)?.k;
+  return p ? PM[p.g] : !k ? 1 : k === "door1" || k === "grind1" ? 1.6 : stiff(k) ? 0.12 : 1.5;
+};
+function hurtPiece(w2, id, dmg, how, by, tool2 = "") {
+  const p = w2.pieces.get(id);
+  if (!p) return;
+  if (by && by.team === COP && p.team === CRIME && !raiding(w2, p.x, p.z)) {
+    if (w2.t - by.fx > 4) {
+      by.fx = w2.t;
+      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6r att bryta er in h\xE4r", "cop");
+    }
+    return;
+  }
+  if (how === "bullet") dmg *= [1, 0.7, 0.25, 0.12, 0.05][p.g];
+  else if (how === "melee") dmg *= bite(w2, id) * (tool2 === "axe" && p.g < 2 ? 2.2 : tool2 === "pick" && p.g >= 2 ? 3 : 1);
+  else if (how === "ram") dmg *= [3, 1.6, 0.8, 0.5, 0.3][p.g];
+  else if (how === "fire") dmg *= [3, 1, 0, 0, 0][p.g];
+  if (dmg <= 0) return;
+  p.hp -= dmg;
+  p.hurt = w2.t;
+  w2.mark("P", id);
+  if (p.hp <= 0) removePiece(w2, id);
+}
+var nyDep = (k) => {
+  const f = DEPLOY[k];
+  return { id: 0, k, x: 0, y: 0, z: 0, yaw: 0, hp: f.hp, team: 0, own: 0, on: f.use !== "door" && f.use !== "tunnel", s: f.store ? Array.from({ length: f.store }, () => null) : null, pl: k === "planter" ? [null, null, null, null] : null, wtr: k === "tank" ? 80 : 0, p: 0, t: 0, cn: [], net: 0, heat: 20, coin: 0, chg: 0, code: 0, hurt: -99, dose: 0 };
+};
+var nyBas = () => ({ id: 0, x: 0, y: 0, z: 0, r: 3, ev: 0, hot: 0, smell: 0, pow: 0, state: "none", t: 0, seized: 0, scan: 0, ox: 30, oz: 0, imm: 0, born: 0, src: {} });
+function addDep(w2, team, k, x, y, z, yaw, own3, pid) {
+  const def = DEPLOY[k];
+  const d = { ...nyDep(k), id: w2.id(), x, y, z, yaw, team, own: own3, pid };
+  w2.deps.set(d.id, d);
+  syncShape(w2, d);
+  if (def.el) autoWire(w2, d);
+  w2.mark("D", d.id);
+  w2.baseDirty = true;
+  return d;
+}
+function syncShape(w2, d) {
+  for (const s2 of w2.shp.get(d.id) ?? []) w2.col.remove(s2);
+  w2.shp.delete(d.id);
+  const s = depShapes(d);
+  if (s.length) w2.shp.set(d.id, s.map((q) => w2.col.add(q)));
+  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
+}
+function toggleDoor(w2, d, open) {
+  if (d.on === open) return;
+  const wide = DEPLOY[d.k].w > 2;
+  if (!open && (wide ? inWay(w2, d) : DEPLOY[d.k].at === "lucka" && iHalet(w2, d))) {
+    d.t = w2.t + 1.5;
+    return;
+  }
+  d.on = open;
+  syncShape(w2, d);
+  d.t = w2.t + (wide ? 8 : 6);
+  w2.mark("D", d.id);
+  w2.snd(SOUND[d.k] ?? "doorsteel", d.x, d.y + 1, d.z, wide ? 38 : 24);
+}
+var SOUND = { gdoor: "garage", door1: "doorwood", grind1: "grindtra", grind2: "grindstal", lonn: "lonndorr", lucka1: "luckatra", lucka2: "luckastal" };
+var iHalet = (w2, d) => {
+  const q = depShapes({ ...d, on: false })[0];
+  for (const a of w2.actors.values()) if (!a.gone && !a.car && a.mv.y < d.y + 0.05 && a.mv.y + 1.75 > d.y && w2.col.overlapXZ(q, a.mv.x, a.mv.z, 0.28)) return true;
+  return false;
+};
+var inWay = (w2, d) => {
+  const q = depShapes({ ...d, on: false }).at(-1);
+  return !!q && [...w2.cars.values()].some((c) => {
+    const D7 = CARS[c.k];
+    if (dist2(c.x, c.z, d.x, d.z) > 6 || Math.abs(c.y - d.y) > 2) return false;
+    const fx = fwdX(c.yaw), fz = fwdZ(c.yaw);
+    return [-1, -0.5, 0, 0.5, 1].some((t) => w2.col.overlapXZ(q, c.x + fx * D7.hl * t, c.z + fz * D7.hl * t, D7.hw * 0.8));
+  });
+};
+function honk(w2, a, x, z) {
+  let b = null, bd = 15;
+  for (const d of w2.deps.values()) {
+    if (d.team !== a.team || d.on || !gate(d)) continue;
+    const l = dist2(d.x, d.z, x, z);
+    if (l < bd) {
+      bd = l;
+      b = d;
+    }
+  }
+  if (b) toggleDoor(w2, b, true);
+}
+var gate = (d) => DEPLOY[d.k].use === "door" && DEPLOY[d.k].w > 2;
+function removeDep(w2, id, drop) {
+  const d = w2.deps.get(id);
+  if (!d) return;
+  w2.deps.delete(id);
+  for (const s of w2.shp.get(id) ?? []) w2.col.remove(s);
+  w2.shp.delete(id);
+  w2.grid.dirty(d.x, d.z, DEPLOY[d.k].link ? 3.5 : 2.5);
+  if (d.k === "tunnel") rasa(w2, d);
+  rorBort(w2, d);
+  for (const c of d.cn) {
+    const o2 = w2.deps.get(c);
+    if (o2) {
+      o2.cn = o2.cn.filter((q) => q !== id);
+      w2.mark("D", c);
+    }
+  }
+  if (drop && d.s) w2.dropBag(d.s, d.x, d.y + 0.3, d.z, d.team);
+  if (drop) {
+    const f = DEPLOY[d.k];
+    w2.fx("break", d.x, d.y + (f.link ? 0 : 0.4), d.z, f.link ? 100 : 70, { m: f.mat ?? "wood", pk: f.link ? "mur" : "dep", yaw: d.yaw });
+    w2.snd("break_" + (f.mat === "metal" || f.mat === "stone" ? f.mat : "wood"), d.x, d.y, d.z, f.link ? 90 : 50);
+  }
+  for (const a of w2.actors.values()) {
+    if (a.open === id) a.open = 0;
+    if (a.bed === id) {
+      a.bed = 0;
+      if (drop) w2.toast(a, "Din s\xE4ng \xE4r f\xF6rst\xF6rd", "bad");
+    }
+  }
+  w2.mark("D", id);
+  w2.baseDirty = true;
+}
+function hurtDep(w2, id, dmg, how, by) {
+  const d = w2.deps.get(id);
+  if (!d) return;
+  const def = DEPLOY[d.k];
+  if (by && by.team === COP && d.team === CRIME && !raidOn(w2, d)) {
+    if (w2.t - by.fx > 4) {
+      by.fx = w2.t;
+      w2.toast(by, "Ni beh\xF6ver en husrannsakan f\xF6rst", "cop");
+    }
+    return;
+  }
+  if (by && by.team === d.team && how === "bullet" && def.mat !== "glass") return;
+  if (how === "bullet") dmg *= stiff(d.k) ? 0.3 : 0.8;
+  else if (how === "melee") dmg *= bite(w2, id);
+  else if (how === "ram") dmg *= def.use === "door" ? 1.15 : 1;
+  else if (how === "fire") dmg *= def.mat === "wood" || def.mat === "cloth" ? 1 : 0.1;
+  d.hp -= dmg;
+  d.hurt = w2.t;
+  w2.mark("D", id);
+  if (d.hp <= 0) {
+    if (def.mat === "glass") {
+      w2.fx("glass", d.x, d.y + def.h / 2, d.z, 60, { hw: def.w / 2 - 0.05, hh: def.h / 2 - 0.05, yaw: d.yaw });
+      w2.snd("glass", d.x, d.y, d.z, 45);
+      removeDep(w2, id, false);
+      return;
+    }
+    if (d.k === "gen" || d.k === "still") w2.fx("sparks", d.x, d.y + 0.5, d.z, 60);
+    removeDep(w2, id, true);
+  }
+}
+function placeDep(w2, a, slot, x, y, z, yaw) {
+  const it = a.inv[slot];
+  if (!it || a.st !== OK) return false;
+  const def = DEPLOY[it.k];
+  if (!def) return false;
+  if (a.mv.tn) {
+    w2.toast(a, "H\xE4r nere g\xE5r det inte att st\xE4lla n\xE5got", "bad");
+    return false;
+  }
+  if (a.team === COP && !def.cop) {
+    w2.toast(a, "Det h\xE4r \xE4r inte tj\xE4nsteutrustning", "bad");
+    return false;
+  }
+  const e = w2.eye(a);
+  if (def.link) return placeLink(w2, a, slot, x, z, yaw);
+  const ty = def.at === "door" || def.at === "garage" ? y + 1.1 : def.at === "win" ? y + 0.55 : y;
+  const l = Math.hypot(x - e.x, ty - e.y, z - e.z);
+  if (l > 6.5) return false;
+  const s = findDepSpot(it.k, ctx(w2), e.x, e.y, e.z, (x - e.x) / l, (ty - e.y) / l, (z - e.z) / l, 0, 6.6, yaw);
+  if (!s) return false;
+  if (s.ok && Math.hypot(s.x - x, s.z - z) > 0.6) {
+    s.ok = false;
+    s.why = "N\xE5got \xE4r i v\xE4gen";
+  }
+  if (s.ok && it.k === "cupboard" && [...w2.deps.values()].some((d2) => d2.k === "cupboard" && d2.team === a.team && dist2(d2.x, d2.z, s.x, s.z) < 22)) {
+    s.ok = false;
+    s.why = "Ni har redan ett byggsk\xE5p h\xE4r";
+  }
+  if (s.ok) for (const d2 of w2.deps.values()) {
+    const q = DEPLOY[d2.k];
+    if (q.solid || q.at !== def.at || def.at === "door") continue;
+    if (Math.abs(d2.y - s.y) < 0.3 && Math.abs(d2.x - s.x) < (q.w + def.w) * 0.4 && Math.abs(d2.z - s.z) < (q.w + def.w) * 0.4 && d2.k !== "rug" && it.k !== "rug" && d2.k !== "spikes") {
+      s.ok = false;
+      s.why = "N\xE5got sitter redan d\xE4r";
+      break;
+    }
+  }
+  if (!s.ok) {
+    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
+    return false;
+  }
+  const d = addDep(w2, a.team, it.k, s.x, s.y, s.z, s.yaw, a.id, s.pid);
+  if (it.d) {
+    if (d.k === "tank") d.wtr = it.d;
+  }
+  it.n--;
+  if (it.n <= 0) a.inv[slot] = null;
+  w2.snd("place_" + (def.mat === "metal" ? "metal" : "wood"), s.x, s.y, s.z, 25);
+  if (d.k === "bedroll" || d.k === "bed2") {
+    a.bed = d.id;
+    w2.toast(a, "Du vaknar h\xE4r n\xE4sta g\xE5ng", "good");
+  }
+  if (d.k === "poster" || d.k === "rug") d.v = w2.rng.int(0, 7);
+  if (d.k === "tunnel") knyt(w2, d, a);
+  return true;
+}
+function placeLink(w2, a, slot, x, z, yaw) {
+  const it = a.inv[slot], def = DEPLOY[it.k];
+  if (dist2(a.mv.x, a.mv.z, x, z) > 8.5) return false;
+  const s = checkLink(it.k, ctx(w2), x, z, yaw);
+  const t = depShapes({ id: 0, k: it.k, x, y: s.y, z, yaw, hp: 1, team: a.team, own: 0, on: false });
+  if (s.ok) {
+    for (const b of w2.actors.values()) if (!b.gone && b.st !== DEAD && b.st !== JAIL && Math.abs(b.mv.y - s.y) < 2.4 && t.some((q) => w2.col.overlapXZ(q, b.mv.x, b.mv.z, 0.25))) {
+      s.ok = false;
+      s.why = "N\xE5gon st\xE5r i v\xE4gen";
+      break;
+    }
+  }
+  if (!s.ok) {
+    w2.toast(a, s.why ?? "G\xE5r inte att st\xE4lla h\xE4r", "bad");
+    return false;
+  }
+  addDep(w2, a.team, it.k, x, s.y, z, yaw, a.id);
+  it.n--;
+  if (it.n <= 0) a.inv[slot] = null;
+  a.stats.built++;
+  const m = def.mat === "metal" || def.mat === "stone" ? def.mat : "wood";
+  w2.snd("place_" + m, x, s.y + 1, z, 40);
+  w2.fx("dust", x, s.y + 0.2, z, 40);
+  return true;
+}
+var WIRE_MAX = 14;
+function autoWire(w2, d) {
+  let b = null, bd = 7;
+  for (const o2 of w2.deps.values()) {
+    if (o2 === d || o2.team !== d.team || !DEPLOY[o2.k].el) continue;
+    const q = Math.hypot(o2.x - d.x, o2.y - d.y, o2.z - d.z) - (DEPLOY[o2.k].pw > 0 || o2.net ? 1.2 : 0);
+    if (q < bd) {
+      bd = q;
+      b = o2;
+    }
+  }
+  if (b) link(w2, d, b);
+}
+function link(w2, a, b) {
+  if (!a.cn.includes(b.id)) a.cn.push(b.id);
+  if (!b.cn.includes(a.id)) b.cn.push(a.id);
+  w2.mark("D", a.id);
+  w2.mark("D", b.id);
+}
+function cmdWire(w2, a, i, j) {
+  const p = w2.deps.get(i), q = w2.deps.get(j);
+  if (heldK(a) !== "wire" || !p || a.st !== OK) return;
+  if (!q) {
+    for (const c of p.cn) {
+      const o2 = w2.deps.get(c);
+      if (o2) {
+        o2.cn = o2.cn.filter((r) => r !== p.id);
+        w2.mark("D", o2.id);
+      }
+    }
+    p.cn = [];
+    w2.mark("D", p.id);
+    w2.toast(a, "Kablarna klippta", "info");
+    return;
+  }
+  if (p === q || p.team !== a.team || q.team !== a.team || !DEPLOY[p.k].el || !DEPLOY[q.k].el) return;
+  if (p.cn.includes(q.id)) {
+    p.cn = p.cn.filter((r) => r !== q.id);
+    q.cn = q.cn.filter((r) => r !== p.id);
+    w2.mark("D", p.id);
+    w2.mark("D", q.id);
+    w2.snd("snip", q.x, q.y, q.z, 10);
+    return;
+  }
+  if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > WIRE_MAX) {
+    w2.toast(a, `Kabeln r\xE4cker bara ${WIRE_MAX} meter`, "bad");
+    return;
+  }
+  link(w2, p, q);
+  w2.snd("plug", q.x, q.y, q.z, 12);
+}
+var gpus = (d) => count(d.s, "gpu");
+var draw = (d) => {
+  const q = DEPLOY[d.k];
+  if (!q.pw || q.pw > 0 || !d.on) return 0;
+  if (d.k === "rig") {
+    const g = gpus(d);
+    return g ? 1 + 3 * g : 0;
+  }
+  if (d.k === "packer") return count(d.s, "weed") ? 2 : 0;
+  if (d.k === "still") return d.t > 0 || count(d.s, "potato") >= 10 ? 3 : 0;
+  return -q.pw;
+};
+var bruten = (d) => d.k === "switch" && !d.on || d.k === "sensor" && d.p < 0.5;
+function power(w2) {
+  let id = 0;
+  const seen = /* @__PURE__ */ new Set();
+  const sun = w2.sun(), sleep = (d) => d.k === "flood" && sun > 0.35;
+  w2.nets.clear();
+  for (const s of w2.deps.values()) {
+    if (seen.has(s.id) || !DEPLOY[s.k].el) continue;
+    id++;
+    const q = [s], g = [];
+    seen.add(s.id);
+    while (q.length) {
+      const d = q.pop();
+      g.push(d);
+      if (bruten(d)) continue;
+      for (const c of d.cn) {
+        const o2 = w2.deps.get(c);
+        if (o2 && !seen.has(o2.id) && !bruten(o2)) {
+          seen.add(o2.id);
+          q.push(o2);
+        }
+      }
+    }
+    let sup = 0, dem = 0;
+    const gens = [], bats = [];
+    for (const d of g) {
+      d.net = id;
+      if (!sleep(d)) dem += draw(d);
+      if (d.k === "solar") {
+        d.p = clamp(sun * 1.05, 0, 1);
+        sup += 6 * d.p;
+      } else if (d.k === "tap") {
+        d.p = d.on ? 1 : 0;
+        sup += d.on ? 26 : 0;
+      } else if (d.k === "gen") gens.push(d);
+      else if (d.k === "battery") bats.push(d);
+    }
+    for (const e of gens) {
+      const need = dem > sup + 0.01 || bats.some((b) => b.chg < 0.98);
+      const run = !!e.on && need && (e.t > 0 || count(e.s, "fuel") > 0);
+      const was = e.p;
+      if (run) {
+        if (e.t <= 0) {
+          take(e.s, "fuel", 1);
+          e.t = 9;
+        }
+        e.t -= 0.55 + 0.45 * clamp((dem - sup) / 16, 0, 1);
+        sup += 16;
+        e.p = 1;
+      } else e.p = 0;
+      if (was !== e.p) w2.mark("D", e.id);
+    }
+    let extra = sup - dem;
+    for (const b of bats) {
+      const old = Math.round(b.chg * 10);
+      if (extra > 0) {
+        const c = Math.min(extra, 14, (1 - b.chg) * 900);
+        b.chg = Math.min(1, b.chg + c / 900);
+        extra -= c;
+      } else if (extra < 0 && b.chg > 0) {
+        const c = Math.min(-extra, 14, b.chg * 900);
+        b.chg -= c / 900;
+        extra += c;
+        sup += c;
+      }
+      b.p = b.chg > 0.01 ? 1 : 0;
+      if (Math.round(b.chg * 10) !== old) w2.mark("D", b.id);
+    }
+    const r = dem > 0 ? clamp(sup / dem, 0, 1) : sup > 0 ? 1 : 0, p = r > 0.985 ? 1 : r < 0.45 ? 0 : r;
+    for (const d of g) {
+      const def = DEPLOY[d.k];
+      if ((def.pw ?? 0) >= 0 && d.k !== "switch") continue;
+      const n3 = d.on && !sleep(d) ? p : 0;
+      if (Math.abs(n3 - d.p) > 0.04 || n3 === 0 !== (d.p === 0) || n3 === 1 !== (d.p === 1)) {
+        d.p = n3;
+        w2.mark("D", d.id);
+      }
+    }
+    w2.nets.set(id, { id, sup, dem, bat: bats.reduce((q2, b) => q2 + b.chg, 0), cap: bats.length, n: g.length });
+  }
+}
+var gn = (p, c) => {
+  let n3 = 0;
+  for (const q of p.g) if (q === c) n3++;
+  return n3;
+};
+var plantYield = (p) => Math.max(3, Math.round((10 + gn(p, "S") * 2.2 - gn(p, "X") * 0.8) * (0.55 + 0.45 * p.hp) * (p.f > 0 ? 1.18 : 1)));
+function outdoors(w2, x, y, z) {
+  return w2.col.ceiling(x, z, 0.2, y + 0.4) > 1e8;
+}
+var VAXT_T = 270;
+var NATT_L = 0.45;
+var GRODD = 0.35;
+function grow(w2, dt) {
+  const L = [], S3 = [], T2 = [];
+  for (const d of w2.deps.values()) {
+    if (d.k === "growlamp" && d.p > 0) L.push(d);
+    else if (d.k === "sprinkler" && d.p > 0) S3.push(d);
+    else if (d.k === "tank") {
+      T2.push(d);
+      const o2 = d.wtr;
+      d.wtr = Math.min(400, d.wtr + dt * (w2.rain > 0.1 && outdoors(w2, d.x, d.y + 1.6, d.z) ? 4 * w2.rain : 0.35));
+      if (Math.floor(o2 / 40) !== Math.floor(d.wtr / 40)) w2.mark("D", d.id);
+    }
+  }
+  for (const d of w2.deps.values()) {
+    if (!d.pl || !d.pl.some((p) => p)) continue;
+    const lamp = L.reduce((q, l) => dist2(l.x, l.z, d.x, d.z) < 4.2 && l.y - d.y > 0.4 && l.y - d.y < 5 ? Math.max(q, l.p) : q, 0);
+    const out = lamp < 1 && outdoors(w2, d.x, d.y, d.z);
+    const light = Math.max(lamp, out ? clamp(w2.sun() * 1.3, NATT_L, 1) : 0.06);
+    d.dose = light;
+    const sp = S3.find((s) => dist2(s.x, s.z, d.x, d.z) < 4.2 && s.y > d.y && s.y - d.y < 5);
+    const tank = sp ? T2.find((t) => t.wtr > 1 && Math.hypot(t.x - sp.x, t.z - sp.z) < 9) : void 0;
+    let ch = false, mogen = false, torst = false;
+    for (let i = 0; i < 4; i++) {
+      const p = d.pl[i];
+      if (!p) continue;
+      const g0 = p.gr, w0 = p.w;
+      const T22 = gn(p, "T"), H4 = gn(p, "H");
+      const old = Math.floor(p.gr * 40), ow = Math.floor(p.w * 5);
+      p.w -= dt / 240 * (1 + 0.32 * T22) * Math.max(0.4, 1 - 0.13 * H4) * /* en mogen planta dricker mindre */
+      (p.gr >= 1 ? 0.4 : 1);
+      if (sp && tank && p.w < 0.75) {
+        p.w += 0.05 * dt * sp.p;
+        tank.wtr -= 0.22 * dt;
+      }
+      if (out && w2.rain > 0.1) p.w += 0.03 * w2.rain * dt;
+      p.w = clamp(p.w, 0, 1);
+      const lt = Math.min(1, light * (1 + 0.1 * H4));
+      if (p.w < 0.03) {
+        const h0 = p.hp;
+        p.hp -= dt / (180 + H4 * 30);
+        if (h0 >= 0.6 && p.hp < 0.6) w2.saga("vissnar" + d.team, 60, d.team, "Plantorna vissnar! Vattna dem nu.", "bad");
+      } else p.hp = Math.min(1, p.hp + dt / 90);
+      if (p.gr < 1) {
+        p.gr = Math.min(1, p.gr + dt / VAXT_T * (1 + 0.11 * gn(p, "G")) * (0.1 + 0.9 * lt) * (p.w > 0.03 ? 1 : 0) * (p.f > 0 ? 1.35 : 1));
+      } else p.hp = p.hp;
+      p.f = Math.max(0, p.f - dt);
+      if (!p.x && p.gr > 0.5) {
+        p.x = true;
+        cross(w2, d.pl, i);
+        ch = true;
+      }
+      if (p.hp <= 0) {
+        d.pl[i] = null;
+        ch = true;
+        w2.team(d.team, "En planta torkade ut och dog", "bad");
+        continue;
+      }
+      if (g0 < 1 && p.gr >= 1) mogen = true;
+      if (w0 >= 0.2 && p.w < 0.2) torst = true;
+      if (Math.floor(p.gr * 40) !== old || Math.floor(p.w * 5) !== ow) ch = true;
+    }
+    if (ch) w2.mark("D", d.id);
+    if (mogen) w2.saga("mogen" + d.team, 40, d.team, "Sk\xF6rden \xE4r mogen", "good");
+    if (torst) w2.saga("torst" + d.team, 60, d.team, "Plantorna \xE4r t\xF6rstiga. Vattna snart.", "bad");
+  }
+}
+function cross(w2, pl, i) {
+  const me = pl[i];
+  let o2 = "";
+  for (let s = 0; s < 6; s++) {
+    const v = {};
+    pl.forEach((p, j) => {
+      if (!p || j !== i && p.gr < 0.25) return;
+      const c = p.g[s];
+      v[c] = (v[c] ?? 0) + (c === "X" || c === "T" ? 1 : 0.62) + (j === i ? 0.01 : 0);
+    });
+    let b = me.g[s], bv = -1;
+    for (const [c, n3] of Object.entries(v)) if (n3 > bv + 1e-6) {
+      bv = n3;
+      b = c;
+    }
+    o2 += b;
+  }
+  if (o2 !== me.g) {
+    me.g = o2;
+  }
+  void w2;
+}
+function plantSmell(p) {
+  return p.gr > 0.55 ? Math.max(0.15, 0.9 - 0.2 * gn(p, "D")) : 0.1;
+}
+function waterCan(w2, a, it) {
+  const e = w2.eye(a), f = { x: e.x + fwdX(a.ay) * 1.4, z: e.z + fwdZ(a.ay) * 1.4 };
+  const src = waterNear(w2, a);
+  let t = null, bd = 1.7, vid = 99;
+  for (const d of w2.deps.values()) if (d.pl && Math.abs(d.y - a.mv.y) < 1.5) {
+    const n3 = dist2(d.x, d.z, a.mv.x, a.mv.z), q = Math.min(
+      dist2(d.x, d.z, f.x, f.z),
+      /* den man står i eller tätt intill går också bra */
+      n3 + 0.4
+    );
+    vid = Math.min(vid, n3);
+    if (q < bd) {
+      bd = q;
+      t = d;
+    }
+  }
+  if (t && (it.d ?? 0) > 0) {
+    let any = false;
+    for (const p of t.pl) if (p && p.w < 0.97) {
+      p.w = Math.min(1, p.w + 0.09);
+      any = true;
+    }
+    if (any) {
+      it.d = Math.max(0, (it.d ?? 0) - 2.5);
+      w2.mark("D", t.id);
+      w2.fx("water", clamp(f.x, t.x - 0.6, t.x + 0.6), t.y + 0.38, clamp(f.z, t.z - 0.6, t.z + 0.6), 25);
+      w2.snd("pour", t.x, t.y, t.z, 12);
+    } else {
+      a.cool = 1.4;
+      w2.toast(a, t.pl.some((p) => p) ? "Plantorna har f\xE5tt nog med vatten" : "S\xE5 ett fr\xF6 f\xF6rst", "info");
+    }
+    return;
+  }
+  if (src && (it.d ?? 0) < 100) {
+    if (src !== true) {
+      if (src.wtr < 4) {
+        w2.toast(a, "Tanken \xE4r tom", "bad");
+        a.cool = 1;
+        return;
+      }
+      src.wtr -= 3;
+      if (w2.rng.chance(0.2)) w2.mark("D", src.id);
+    }
+    it.d = Math.min(100, (it.d ?? 0) + 6);
+    w2.snd("pour", a.mv.x, a.mv.y, a.mv.z, 12);
+    return;
+  }
+  if ((it.d ?? 0) <= 0) {
+    a.cool = 1.2;
+    w2.toast(a, "Kannan \xE4r tom. Fyll den vid vatten, brunn, brandpost eller tank.", "bad");
+  } else if (!src) {
+    a.cool = 1.4;
+    w2.toast(a, vid < 6 ? "G\xE5 n\xE4rmare odlingsl\xE5dan" : "H\xE4r finns inget att vattna", "info");
+  }
+}
+function waterNear(w2, a) {
+  for (const d of w2.deps.values()) if (d.k === "tank" && Math.hypot(d.x - a.mv.x, d.z - a.mv.z) < 2.4 && Math.abs(d.y - a.mv.y) < 2) return d;
+  if (a.mv.sw || a.mv.y < -0.9 && !a.mv.tn) return true;
+  for (const p of w2.m.props) if ((p.t === "hydrant" || p.t === "well" || p.t === "fountain") && dist2(p.x, p.z, a.mv.x, a.mv.z) < (p.t === "fountain" ? 3.6 : 2.2)) return true;
+  return w2.col.height(a.mv.x + fwdX(a.ay) * 2, a.mv.z + fwdZ(a.ay) * 2) < -1.4 ? true : null;
+}
+function machines(w2, dt) {
+  const rig = [], cool = [], rout = [];
+  for (const d of w2.deps.values()) {
+    if (d.k === "rig") rig.push(d);
+    else if ((d.k === "ac" || d.k === "fan") && d.p > 0) cool.push(d);
+    else if (d.k === "router" && d.p > 0.5) rout.push(d);
+  }
+  for (const d of rig) {
+    const g = gpus(d);
+    let tgt = (w2.night ? 14 : 20) + (outdoors(w2, d.x, d.y, d.z) ? -8 : 0);
+    if (d.p > 0) tgt += 11 * g;
+    for (const o2 of rig) if (o2 !== d && o2.p > 0 && Math.hypot(o2.x - d.x, o2.z - d.z) < 5 && Math.abs(o2.y - d.y) < 2.5) tgt += 5 * gpus(o2);
+    for (const c of cool) if (Math.hypot(c.x - d.x, c.z - d.z) < 6 && Math.abs(c.y - d.y) < 3) tgt -= (c.k === "ac" ? 34 : 11) * c.p;
+    const oh = d.heat;
+    d.heat = damp(d.heat, Math.max(8, tgt), 0.03, dt);
+    const eff = d.heat < 60 ? 1 : d.heat < 80 ? 0.6 : 0.25;
+    if (d.p > 0 && g) {
+      d.coin += g * 0.4 / 60 * dt * d.p * eff;
+      if (d.heat > 86 && w2.rng.chance(0.012 * dt)) {
+        take(d.s, "gpu", 1);
+        w2.fx("sparks", d.x, d.y + 0.6, d.z, 40);
+        w2.snd("zap", d.x, d.y, d.z, 30);
+        w2.team(d.team, "Ett grafikkort brann upp av v\xE4rmen!", "bad");
+        w2.mark("D", d.id);
+      }
+    }
+    if (d.coin > 0 && rout.some((r) => r.team === d.team && Math.hypot(r.x - d.x, r.z - d.z) < 30)) {
+      w2.coins += d.coin;
+      d.coin = 0;
+      d.v = 1;
+    } else if (d.coin > 0.01) d.v = 0;
+    if (Math.floor(oh / 5) !== Math.floor(d.heat / 5)) w2.mark("D", d.id);
+  }
+  for (const d of w2.deps.values()) {
+    if (d.k === "dryer" && count(d.s, "bud")) {
+      d.t += dt * (d.p ? 1.4 : 1);
+      while (d.t >= 0.9 && count(d.s, "bud")) {
+        d.t -= 0.9;
+        const left = conv(d.s, "bud", 1, "weed", 1);
+        if (!left) break;
+      }
+      w2.mark("D", d.id);
+    } else if (d.k === "packer" && d.p > 0 && count(d.s, "weed")) {
+      d.t += dt * d.p;
+      while (d.t >= 0.7 && count(d.s, "weed")) {
+        d.t -= 0.7;
+        if (!conv(d.s, "weed", 1, "pack", 1)) break;
+      }
+      if (w2.tick % 60 < 30) w2.snd("pack", d.x, d.y + 0.8, d.z, 14);
+      w2.mark("D", d.id);
+    } else if (d.k === "still") {
+      const tank = [...w2.deps.values()].find((t) => t.k === "tank" && t.team === d.team && t.wtr >= 8 && Math.hypot(t.x - d.x, t.z - d.z) < 9);
+      if (d.t > 0) {
+        if (d.p > 0) {
+          d.t -= dt * d.p;
+          if (d.t <= 0) {
+            d.t = 0;
+            addTo(d.s, "moon", 3);
+            w2.snd("ding", d.x, d.y + 1, d.z, 25);
+          }
+          w2.mark("D", d.id);
+        }
+      } else if (d.p > 0 && tank && count(d.s, "potato") >= 10 && count(d.s, "sugar") >= 3) {
+        take(d.s, "potato", 10);
+        take(d.s, "sugar", 3);
+        tank.wtr -= 8;
+        d.t = 55;
+        w2.mark("D", d.id);
+      }
+    } else if (DEPLOY[d.k].use === "door" && d.on && w2.t > d.t) {
+      let any = false;
+      for (const a of w2.actors.values()) if (!a.gone && Math.hypot(a.mv.x - d.x, a.mv.z - d.z) < (DEPLOY[d.k].w > 2 ? 3 : 1.6)) {
+        any = true;
+        break;
+      }
+      if (!any && DEPLOY[d.k].w > 2) {
+        for (const c of w2.cars.values()) if (dist2(c.x, c.z, d.x, d.z) < 5.5) any = true;
+      }
+      if (any) d.t = w2.t + 1.5;
+      else toggleDoor(w2, d, false);
+    } else if (d.k === "mur") {
+      for (const a of w2.actors.values()) if (a.kind === "pl" && a.st === OK && !a.car && Math.abs(a.mv.y - d.y - 3) < 0.6 && dist2(a.mv.x, a.mv.z, d.x, d.z) < 2.2) w2.hurt(a, 14, null, "taggtr\xE5d", { raw: true });
+    } else if (d.k === "cam" && d.p > 0.5) sentry(w2, d, 20, 0.45, rout.some((r) => Math.hypot(r.x - d.x, r.z - d.z) < 30));
+    else if (d.k === "alarm" && d.p > 0.5) {
+      for (const a of w2.actors.values()) if (a.kind === "pl" && a.team !== d.team && a.st === OK && !a.mv.tn && Math.hypot(a.mv.x - d.x, a.mv.y + 1 - d.y, a.mv.z - d.z) < 7 && w2.t > d.t) {
+        d.t = w2.t + 12;
+        w2.snd("alarmhome", d.x, d.y, d.z, 90);
+        w2.team(d.team, "R\xF6relselarmet tjuter!", "bad");
+        w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
+      }
+    } else if (d.k === "cupboard" && w2.tick % 90 < 30) {
+      let b = null;
+      for (const p of w2.pieces.values()) if (p.team === d.team && p.hp < pieceHp(p.k, p.g) - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < 20 && (!b || p.hp / pieceHp(p.k, p.g) < b.hp / pieceHp(b.k, b.g))) b = p;
+      if (b) {
+        const c = Object.fromEntries(Object.entries(pieceCost(b.k, b.g)).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
+        if (canPay(d.s, c)) {
+          pay(d.s, c);
+          b.hp = Math.min(pieceHp(b.k, b.g), b.hp + pieceHp(b.k, b.g) * 0.25);
+          w2.mark("P", b.id);
+        }
+      } else {
+        let e = null;
+        for (const p of w2.deps.values()) {
+          const f = DEPLOY[p.k];
+          if (p.team === d.team && (f.link || f.use === "door") && p.hp < f.hp - 1 && w2.t - p.hurt > 20 && dist2(p.x, p.z, d.x, d.z) < YARD + 2 && (!e || p.hp / f.hp < e.hp / DEPLOY[e.k].hp)) e = p;
+        }
+        if (e) {
+          const f = DEPLOY[e.k], c = Object.fromEntries(Object.entries(f.cost).map(([k, n3]) => [k, Math.max(1, Math.ceil(n3 * 0.1))]));
+          if (canPay(d.s, c)) {
+            pay(d.s, c);
+            e.hp = Math.min(f.hp, e.hp + f.hp * 0.25);
+            w2.mark("D", e.id);
+          }
+        }
+      }
+    } else if (d.k === "spikes") for (const c of w2.cars.values()) {
+      if (c.flat || Math.hypot(c.vx, c.vz) < 2 || dist2(c.x, c.z, d.x, d.z) > CARS[c.k].hl + 1.6) continue;
+      c.flat = true;
+      w2.snd("tire", c.x, c.y, c.z, 60);
+      w2.mark("V", c.id);
+      hurtDep(w2, d.id, 60, "melee", null);
+    }
+    else if (d.k === "kamin") elda(w2, d);
+    else if (d.k === "switch" || d.k === "stereo") d.p = d.k === "switch" ? d.on ? 1 : 0 : d.p;
+  }
+}
+function conv(s, a, n3, b, m) {
+  take(s, a, n3);
+  if (addTo(s, b, m) > 0) {
+    addTo(s, a, n3);
+    return false;
+  }
+  return true;
+}
+function sentry(w2, d, r, cone, net) {
+  if (!net || w2.t < d.t) return;
+  for (const a of w2.actors.values()) {
+    if (a.kind !== "pl" || a.team === d.team || a.st !== OK) continue;
+    const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
+    if (l > r || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < cone) continue;
+    if (!w2.col.los(d.x + Math.sin(d.yaw) * 0.3, d.y, d.z + Math.cos(d.yaw) * 0.3, a.mv.x, a.mv.y + 1.3, a.mv.z)) continue;
+    d.t = w2.t + 14;
+    w2.team(d.team, "Kameran ser polis vid huset!", "bad");
+    w2.emit({ e: "ping", tm: d.team, x: a.mv.x, y: a.mv.y, z: a.mv.z, k: "enemy" });
+    return;
+  }
+}
+function traps(w2) {
+  for (const d of w2.deps.values()) {
+    if (d.k !== "trap" || w2.t < d.t || !count(d.s, "a12")) continue;
+    for (const a of w2.actors.values()) {
+      if (a.kind !== "pl" || a.team === d.team || a.st !== OK || a.car) continue;
+      const dx = a.mv.x - d.x, dz = a.mv.z - d.z, l = Math.hypot(dx, dz);
+      if (l > 8.5 || Math.abs(a.mv.y - d.y) > 1.6 || (dx * Math.sin(d.yaw) + dz * Math.cos(d.yaw)) / (l || 1) < 0.72 || !w2.col.los(d.x + Math.sin(d.yaw) * 0.5, d.y + 0.75, d.z + Math.cos(d.yaw) * 0.5, a.mv.x, a.mv.y + 1.1, a.mv.z, F_SHOT)) continue;
+      take(d.s, "a12", 1);
+      d.t = w2.t + 1.3;
+      w2.snd("shotgun", d.x, d.y + 0.8, d.z, 200);
+      w2.emit({ e: "shot", a: 0, g: "shotgun", ...dRef(d), y: d.y + 0.78, h: [a.mv.x, a.mv.y + 1.1, a.mv.z, 6], r: 200 });
+      w2.hurt(a, 52 * (1 - l / 14), null, "trap", { dx: dx / l, dz: dz / l });
+      w2.mark("D", d.id);
+      break;
+    }
+  }
+}
+var vaggBakom = (w2, d, h) => {
+  const nx = Math.sin(d.yaw), nz = Math.cos(d.yaw);
+  return !!w2.col.raycast(d.x + nx * 0.2, d.y + h, d.z + nz * 0.2, -nx, 0, -nz, 0.8, F_MOVE, d.id);
+};
+function collapse(w2) {
+  const l = [...w2.pieces.values()];
+  const before = l.map((p) => p.st);
+  const bad = stability(l);
+  l.forEach((p, i) => {
+    if (Math.abs(p.st - before[i]) > 0.05) w2.mark("P", p.id);
+  });
+  w2.stabDirty = false;
+  if (bad.length) {
+    for (const p of bad) removePiece(w2, p.id);
+    w2.snd("collapse", bad[0].x, bad[0].y, bad[0].z, 120);
+    w2.stabDirty = true;
+  }
+  for (const d of [...w2.deps.values()]) {
+    const def = DEPLOY[d.k];
+    if (def.link) continue;
+    if (d.pid) {
+      if (!w2.pieces.has(d.pid)) removeDep(w2, d.id, true);
+      continue;
+    }
+    if (def.at === "floor" || def.at === "any" || def.at === "ground") {
+      const g = w2.col.ground(d.x, d.z, 0.15, d.y + 0.12, d.id).y;
+      if (d.y - g > 0.25 && !(PAVAGG.has(d.k) && vaggBakom(w2, d, def.h / 2))) removeDep(w2, d.id, true);
+    } else if (def.at === "ceil") {
+      const c = w2.col.ceiling(d.x, d.z, 0.1, d.y - 0.2, d.id);
+      if (c > d.y + 0.3) removeDep(w2, d.id, true);
+    } else if (def.at === "wall" && !vaggBakom(w2, d, 0)) removeDep(w2, d.id, true);
+  }
+}
+function cluster(w2) {
+  w2.baseDirty = false;
+  const pts = [];
+  for (const p of w2.pieces.values()) if (p.team === CRIME) pts.push({ x: p.x, y: p.y, z: p.z, h: 0 });
+  for (const d of w2.deps.values()) if (d.team === CRIME && d.k !== "stash" && d.k !== "tunnel" && !DEPLOY[d.k].link) pts.push({ x: d.x, y: d.y, z: d.z, h: DEPLOY[d.k].hot ?? 0, d });
+  const used = new Array(pts.length).fill(false);
+  const old = w2.bases;
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    if (used[i]) continue;
+    const g = [i];
+    used[i] = true;
+    for (let q = 0; q < g.length; q++) for (let j = 0; j < pts.length; j++) if (!used[j] && dist2(pts[g[q]].x, pts[g[q]].z, pts[j].x, pts[j].z) < 13) {
+      used[j] = true;
+      g.push(j);
+    }
+    if (g.length < 3 && !g.some((q) => pts[q].h > 0)) continue;
+    let x = 0, y = 0, z = 0;
+    for (const q of g) {
+      x += pts[q].x;
+      y += pts[q].y;
+      z += pts[q].z;
+    }
+    x /= g.length;
+    y /= g.length;
+    z /= g.length;
+    let r = 3;
+    for (const q of g) r = Math.max(r, dist2(x, z, pts[q].x, pts[q].z) + 2);
+    const m = old.find((b2) => !out.includes(b2) && dist2(b2.x, b2.z, x, z) < Math.max(18, b2.r));
+    const an = w2.rng.next() * 6.28, of = 22 + w2.rng.next() * 38;
+    const b = m ?? { ...nyBas(), id: w2.id(), ox: Math.cos(an) * of, oz: Math.sin(an) * of, born: w2.t };
+    b.x = x;
+    b.y = y;
+    b.z = z;
+    b.r = r;
+    out.push(b);
+  }
+  for (const b of old) if (!out.includes(b) && b.state === "raid") out.push(b);
+  w2.bases = out;
+}
+function stepBase(w2, dt) {
+  if (w2.stabDirty && w2.tick % 3 === 0) collapse(w2);
+  if (w2.baseDirty && w2.tick % 15 === 1) cluster(w2);
+  const s = w2.tick % 30;
+  if (s === 2) power(w2);
+  if (s === 5) grow(w2, 1);
+  if (s === 9) machines(w2, 1);
+  if (s === 13) rorpost(w2);
+  if (s === 15) skordar(w2, 1);
+  if (w2.tick % 6 === 4) {
+    traps(w2);
+    vakter(w2, 0.2);
+    dorrar(w2, 0.2);
+  }
+  void dt;
 }
 
 // src/shared/sim/combat.ts
@@ -13809,7 +14243,7 @@ function stepWeapon(w2, a, i) {
     }
     return;
   }
-  if (k === "plan" || k === "wire" || k === "scanner" || DEPLOY[k] || k === "pickset" || k === "drill" || k === "cuffs") return;
+  if (k === "plan" || k === "wire" || k === "rortang" || k === "scanner" || DEPLOY[k] || k === "pickset" || k === "drill" || k === "cuffs") return;
   if (a.car) return;
   const m = MELEE[k] ?? MELEE[""];
   if (fire && a.cool <= 0 && a.swing <= 0) {
@@ -14354,7 +14788,7 @@ function stepNpc(w2, a, dt) {
     return;
   }
   if (folk) {
-    plats(w2, a, n3, dt, near4);
+    plats2(w2, a, n3, dt, near4);
     return;
   }
   if (a.kind === "seller") {
@@ -14441,7 +14875,7 @@ function hemgang(w2, a, n3) {
   }
   w2.mark("A", a.id);
 }
-function plats(w2, a, n3, dt, near4) {
+function plats2(w2, a, n3, dt, near4) {
   if (a.key !== "runt") {
     const d = dist2(a.mv.x, a.mv.z, n3.home.x, n3.home.z);
     if (d > 0.3) {
@@ -20473,6 +20907,10 @@ function loadWorld(w2, d) {
     q.hurt = -99;
     q.s = f.store ? slots(q.s, f.store) : null;
     q.cn = q.cn.filter((c) => finns.has(c));
+    q.rr = Array.isArray(q.rr) ? q.rr.filter((c) => finns.has(c)) : [];
+    q.rk = q.rr.map(() => "");
+    q.rt = q.rr.map(() => 0);
+    q.opp = false;
     if (q.pl) q.pl = nyDep(q.k).pl.map((_, i) => q.pl[i] ? helt({ g: "", gr: 0, w: 0.5, hp: 1, x: false, f: 0 }, q.pl[i]) : null);
     w2.deps.set(q.id, q);
     const sh = depShapes(q);
@@ -20794,7 +21232,7 @@ var Room = class {
     if (d.pl) o2.pl = d.pl.map((p) => p ? { g: p.g, gr: r2(p.gr), w: r1(p.w), hp: r1(p.hp), f: p.f > 0 ? 1 : 0 } : null);
     if (d.k === "tank") o2.wtr = Math.round(d.wtr / 20) * 20;
     if (d.k === "battery") o2.chg = r1(d.chg);
-    if (d.s && ["rig", "dryer", "packer", "still", "gen"].includes(d.k)) {
+    if (d.s && ["rig", "dryer", "packer", "still", "gen", "skord"].includes(d.k)) {
       const n3 = {};
       for (const s of d.s) if (s) n3[s.k] = (n3[s.k] ?? 0) + s.n;
       o2.n = n3;
@@ -20806,6 +21244,10 @@ var Room = class {
       o2.n = n3;
     }
     if (d.k === "vapen") o2.sk = d.s.map((q) => q?.k ?? "");
+    if (d.rr?.length) {
+      o2.rr = d.rr;
+      o2.rk = d.rk;
+    }
     if (own3) {
       if (d.cn.length) o2.cn = d.cn;
       if (d.k === "rig") {
