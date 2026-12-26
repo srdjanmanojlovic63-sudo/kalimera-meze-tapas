@@ -10,6 +10,9 @@ import { dressRoom, dressWall, lookOf, upper, iValvet, valvkarm } from './rooms.
 import { Leaf } from './nature.ts';
 import { bloom, climb, tuft, LOV, MORKT, type Rect } from './greens.ts';
 import { vagar, ytterkant } from './vagar.ts';
+import { ritaTak } from './taken.ts';
+import { stuga } from '../../shared/world/tak.ts';
+import { TRAPP_L } from '../../shared/world/takmatt.ts';
 import { MARK } from './mark.ts';
 
 export const CHUNK = 40;
@@ -93,6 +96,7 @@ export class CityBuilder {
     this.streets(); vagar(this.m, (x, z) => this.chunk(x, z).geo);
     for (const b of this.m.buildings) this.building(b);
     for (const s of this.m.shells) this.shell(s);
+    this.tak();
     for (const s of this.m.signs) this.sign(s);
   }
 
@@ -119,7 +123,6 @@ export class CityBuilder {
       this.facade(ch, b, side, len, r);
       g.pop();
     }
-    this.roof(ch, b, r);
     g.pop();
   }
 
@@ -135,9 +138,11 @@ export class CityBuilder {
     // Skyltar på den här fasaden: balkonger och fönster får inte skymma eller skymmas av dem
     const Mi = M0.clone().invert(), boards: { a: number; b: number; y0: number; y1: number }[] = [];
     for (const s of this.m.signs) { V.set(s.x, s.y, s.z).applyMatrix4(Mi); if (V.z < -0.4 || V.z > 2.6 || V.x < -1 || V.x > len + 1) continue; const w = s.st === 'blade' ? 0.35 : s.w / 2; boards.push({ a: V.x - w, b: V.x + w, y0: V.y - s.h / 2, y1: V.y + s.h / 2 }); }
-    const signed = (cx: number, w: number, y0: number, y1: number, tol: number) => boards.some((q) => Math.min(q.b, cx + w / 2) - Math.max(q.a, cx - w / 2) > tol && Math.min(q.y1, y1) - Math.max(q.y0, y0) > tol);
+    /* Brandstegar: inga fönster bakom, och lister och takfot får ett uppehåll. Trappor: bara balkongerna och växterna måste bort. */ const stegar: Rect[] = [], trappor: Rect[] = [];
+    for (const p of this.m.props) { if (p.t !== 'brandstege' && p.t !== 'brandtrappa') continue; V.set(p.x, p.y, p.z).applyMatrix4(Mi); if (V.z < -0.3 || V.z > 0.6 || V.x < -1 || V.x > len + 1) continue; const L = p.t === 'brandstege' ? stegar : trappor, w = p.t === 'brandstege' ? 0.5 : TRAPP_L / 2 + 0.15; L.push({ a: V.x - w, b: V.x + w, y0: V.y - 0.1, y1: V.y + p.h! + 0.3 }); }
+    boards.push(...stegar); const signed = (cx: number, w: number, y0: number, y1: number, tol: number) => boards.some((q) => Math.min(q.b, cx + w / 2) - Math.max(q.a, cx - w / 2) > tol && Math.min(q.y1, y1) - Math.max(q.y0, y0) > tol);
     /** Lister och takfot ritas bara där fasaden är fri: ett grannhus eller en lokal kan stå dikt an, och då skulle de sticka in genom väggen. */
-    const list = (y: number, e: number, rita: (w: number, x: number) => void) => { const n = Math.ceil(len / 0.5), ok = (x: number) => { const p = world(x, y, 0.2); return !this.blocked(b, p.x, p.y, p.z); }; let a = NaN; for (let i = 0; i <= n; i++) { const fri = i < n && ok(((i + 0.5) * len) / n); if (fri && Number.isNaN(a)) a = i === 0 ? (ok(-e) ? -e : 0) : (i * len) / n; if (!fri && !Number.isNaN(a)) { const z = i === n ? (ok(len + e) ? len + e : len) : (i * len) / n; rita(z - a, (a + z) / 2); a = NaN; } } };
+    const list = (y: number, e: number, rita: (w: number, x: number) => void) => { const n = Math.ceil(len / 0.5), ok = (x: number) => { if (stegar.some((q) => x > q.a - 0.06 && x < q.b + 0.06 && y > q.y0 && y < q.y1)) return false; const p = world(x, y, 0.2); return !this.blocked(b, p.x, p.y, p.z); }; let a = NaN; for (let i = 0; i <= n; i++) { const fri = i < n && ok(((i + 0.5) * len) / n); if (fri && Number.isNaN(a)) a = i === 0 ? (ok(-e) ? -e : 0) : (i * len) / n; if (!fri && !Number.isNaN(a)) { const z = i === n ? (ok(len + e) ? len + e : len) : (i * len) / n; rita(z - a, (a + z) / 2); a = NaN; } } };
     const ground = b.lift === 0;
     const rows: { y: number; h: number; k: number }[] = [];
     if (ground) rows.push({ y: 0, h: b.floors === 1 ? b.h : b.gh, k: 0 });
@@ -169,7 +174,7 @@ export class CityBuilder {
       }
     };
 
-    const cottage = b.style === 'falu' || b.style === 'villa' || b.style === 'boat' || b.style === 'barn', busy: Rect[] = [...boards, ...shops.map((s) => ({ a: s.a - 0.2, b: s.b + 0.2, y0: 0, y1: b.gh + 0.3 }))];
+    const cottage = b.style === 'falu' || b.style === 'villa' || b.style === 'boat' || b.style === 'barn', busy: Rect[] = [...boards, ...trappor, ...shops.map((s) => ({ a: s.a - 0.2, b: s.b + 0.2, y0: 0, y1: b.gh + 0.3 }))];
     for (const row of rows) {
       const { y, h } = row;
       if (row.k === 0) {
@@ -227,7 +232,7 @@ export class CityBuilder {
           for (let i = 0; i < n; i++) {
             const cx = (i + 0.5) * pw; const ww = funkis ? 1.75 : cottage ? 1.0 : 1.12, wh = funkis ? 1.35 : cottage ? 1.2 : 1.72, wy = y + (funkis ? 0.95 : cottage ? 0.85 : 0.72);
             if (blocked(cx, wy + 0.5) || signed(cx, ww, wy, wy + wh, 0.3)) continue;
-            const balc = !cottage && row.k >= 1 && row.k <= nUp && (funkis ? i % 2 === 1 : b.style === 'plaster' && n >= 4 && (i === 1 || i === n - 2) && row.k < nUp) && !blocked(cx, wy - 0.4) && !signed(cx, funkis ? 2.7 : 2, y - 0.45, y + 1.15, 0);
+            const balc = !cottage && row.k >= 1 && row.k <= nUp && (funkis ? i % 2 === 1 : b.style === 'plaster' && n >= 4 && (i === 1 || i === n - 2) && row.k < nUp) && !blocked(cx, wy - 0.4) && !signed(cx, funkis ? 2.7 : 2, y - 0.45, y + 1.15, 0) && !trappor.some((q) => cx + 1.4 > q.a && cx - 1.4 < q.b && y < q.y1);
             const h0 = balc ? y + 0.12 : wy; holes.push({ a: cx - ww / 2, b: cx + ww / 2, y0: h0, y1: wy + wh, dep: 0.16 });
             deco.push(() => { this.window(ch, b, cx, h0, ww, wy + wh - h0, r, cottage, false, row.k === 1 && b.style === 'plaster'); if (balc) busy.push({ a: cx - 1.5, b: cx + 1.5, y0: y - 0.5, y1: y + 1.2 }); if (balc) this.balcony(g, ch.fol, b, cx, y, funkis ? 2.7 : 2, funkis, r); });
           }
@@ -248,7 +253,7 @@ export class CityBuilder {
     else if (b.style === 'brick' && b.floors > 1) { g.m({ c: shade(b.tint, 0.8), l: 'brick' }); for (const x of [0.25, len - 0.25]) g.box(0.5, H, 0.12, 0.01, { x, z: 0.04, skip: 'bn' }); list(H - 0.8, 0, (w, x) => g.box(w, 0.22, 0.14, 0.02, { x, y: H - 0.9, z: 0.05, skip: 'n' })); }
     if (!blocked(len - 0.5, 2.2) && b.style !== 'church' && b.style !== 'modern') { g.m({ c: cottage ? 0xd8d4ca : shade(b.trim, 0.55), l: 'metal', r: 0.5 }); g.cyl(0.055, 0.055, H - 0.15, 6, { x: len - (cottage ? 0.32 : 0.72), y: 0.05, z: 0.12, cap: 'none' }); for (let y = 1.4; y < H; y += 2.6) g.cyl(0.075, 0.075, 0.09, 6, { x: len - (cottage ? 0.32 : 0.72), y, z: 0.12 }); }
     const flat = b.roof === 'flat' || b.roof === 'saw';
-    if (!cottage && b.style !== 'church') { trim(); if (flat) { g.m({ c: b.style === 'modern' ? shade(b.tint, 1.15) : b.trim, l: 'concrete', r: 0.7 }); list(H + 0.3, 0.08, (w, x) => g.box(w, 0.18, 0.42, 0.03, { x, y: H + (b.style === 'ind' ? 0.25 : 0.62), z: -0.08 })); wall(); strip(0, len, H, H + (b.style === 'ind' ? 0.27 : 0.64)); } else { list(H - 0.25, 0.3, (w, x) => { g.box(w - 0.3, 0.16, 0.3, 0.03, { x, y: H - 0.42, z: 0.1, skip: 'n' }); g.box(w, 0.2, 0.52, 0.04, { x, y: H - 0.2, z: 0.16, skip: 'n' }); for (let k = Math.ceil((x - w / 2 + 0.3) / 0.62); k * 0.62 + 0.3 < x + w / 2 - 0.3; k++) g.box(0.13, 0.17, 0.2, 0.01, { x: k * 0.62 + 0.3, y: H - 0.38, z: 0.24, skip: 'nt' }); }); } }
+    if (!cottage && b.style !== 'church') { trim(); if (b.roof === 'flat') { /* krönet hör till taket */ } else if (flat) { g.m({ c: b.style === 'modern' ? shade(b.tint, 1.15) : b.trim, l: 'concrete', r: 0.7 }); list(H + 0.3, 0.08, (w, x) => g.box(w, 0.18, 0.42, 0.03, { x, y: H + (b.style === 'ind' ? 0.25 : 0.62), z: -0.08 })); wall(); strip(0, len, H, H + (b.style === 'ind' ? 0.27 : 0.64)); } else { list(H - 0.25, 0.3, (w, x) => { g.box(w - 0.3, 0.16, 0.3, 0.03, { x, y: H - 0.42, z: 0.1, skip: 'n' }); g.box(w, 0.2, 0.52, 0.04, { x, y: H - 0.2, z: 0.16, skip: 'n' }); for (let k = Math.ceil((x - w / 2 + 0.3) / 0.62); k * 0.62 + 0.3 < x + w / 2 - 0.3; k++) g.box(0.13, 0.17, 0.2, 0.01, { x: k * 0.62 + 0.3, y: H - 0.38, z: 0.24, skip: 'nt' }); }); } }
   }
 
   private steelDoor(g: Geo, x: number, z: number) {
@@ -347,66 +352,9 @@ export class CityBuilder {
 
   // ------------------------------------------------------------------ tak
 
-  private roof(ch: Chunk, b: Building, r: Rng): void {
-    const g = ch.geo, H = b.h; let hw = b.w / 2, hd = b.d / 2;
-    const cottage = b.style === 'falu' || b.style === 'villa' || b.style === 'boat' || b.style === 'barn' || b.style === 'church';
-    const tl = b.style === 'church' || b.style === 'ind' || (b.style === 'plaster' && b.roofTint === 0x33383f) || b.roofTint === 0x5f8f7f ? 'seam' : 'tiles';
-    const tile = () => g.m({ c: b.roofTint, l: tl, r: tl === 'seam' ? 0.5 : 0.85 });
-    const wallM = () => g.m({ c: b.tint, l: b.style === 'brick' ? 'brick' : cottage && b.style !== 'church' ? 'planks' : b.style === 'ind' ? 'corr' : 'plaster' });
-    if (b.roof === 'flat') {
-      const y = H + (b.style === 'ind' ? 0.05 : 0.1); g.m({ c: 0x55585c, l: 'gravel', r: 0.95 }); g.quad([-hw, y, hd], [hw, y, hd], [hw, y, -hd], [-hw, y, -hd]);
-      const ph = b.style === 'ind' ? 0.22 : 0.54; g.m({ c: shade(b.tint, 0.85), l: 'concrete' }); g.quad([hw - 0.28, y, hd - 0.28], [-hw + 0.28, y, hd - 0.28], [-hw + 0.28, y + ph, hd - 0.28], [hw - 0.28, y + ph, hd - 0.28]); g.quad([-hw + 0.28, y, -hd + 0.28], [hw - 0.28, y, -hd + 0.28], [hw - 0.28, y + ph, -hd + 0.28], [-hw + 0.28, y + ph, -hd + 0.28]); g.quad([hw - 0.28, y, -hd + 0.28], [hw - 0.28, y, hd - 0.28], [hw - 0.28, y + ph, hd - 0.28], [hw - 0.28, y + ph, -hd + 0.28]); g.quad([-hw + 0.28, y, hd - 0.28], [-hw + 0.28, y, -hd + 0.28], [-hw + 0.28, y + ph, -hd + 0.28], [-hw + 0.28, y + ph, hd - 0.28]);
-      if (b.w * b.d > 60) {
-        const n = Math.min(5, Math.floor((b.w * b.d) / 60));
-        for (let i = 0; i < n; i++) { const x = r.range(-hw + 1.6, hw - 1.6), z = r.range(-hd + 1.6, hd - 1.6); const k = r.int(0, 3); g.push().t(x, y, z).ry(r.pick([0, HP]));
-          if (k === 0) { g.m({ c: 0xb9bfc2, l: 'metal', r: 0.5 }); g.box(1.7, 1, 1.1, 0.04); g.m({ c: 0x30363a, l: 'metal' }); g.cyl(0.4, 0.4, 0.08, 14, { x: -0.35, y: 1 }); g.cyl(0.4, 0.4, 0.08, 14, { x: 0.5, y: 1 }); }
-          else if (k === 1) { g.m({ c: 0x9aa2a6, l: 'seam', r: 0.45 }); g.cyl(0.2, 0.2, 1.2, 10); g.cyl(0.34, 0.1, 0.24, 10, { y: 1.2 }); }
-          else if (k === 2) { g.m({ c: 0x8c9296, l: 'corr' }); g.box(2.2, 2.1, 2, 0.03); g.m({ c: 0x4d5a62, l: 'metal' }); g.box(0.8, 1.8, 0.05, 0.01, { z: 1.02 }); }
-          else { g.m({ c: 0xdfe3e4, l: 'metal', r: 0.4 }); g.cyl(0.06, 0.06, 1.1, 6); g.push().t(0, 1.1, 0.1).rx(-0.7).sphere(0.5, 12, { sy: 0.35 }).pop(); }
-          g.pop(); }
-      }
-      if (b.floors >= 7) { g.m({ c: 0x55606a, l: 'metal' }); g.cyl(0.05, 0.03, 6, 6, { x: hw - 2, y, z: -hd + 2 }); g.m({ c: 0xff2a20, e: 7 }); g.sphere(0.12, 8, { x: hw - 2, y: y + 6, z: -hd + 2 }); g.m({ c: 0x6d5a48, l: 'planks' }); g.push().t(-hw + 3, y, -hd + 3); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) g.box(0.14, 1.8, 0.14, 0, { x, z }); g.cyl(1.4, 1.4, 2.2, 14, { y: 1.8 }); g.m({ c: 0x4a4e52, l: 'seam' }); g.cyl(1.55, 0.05, 0.9, 14, { y: 4, cap: 'none' }); g.pop(); }
-      return;
-    }
-    if (b.roof === 'saw') {
-      const n = 4, sw = b.w / n; for (let i = 0; i < n; i++) { const x0 = -hw + i * sw, x1 = x0 + sw; tile(); g.quad([x0, H, hd], [x1, H + 2, hd], [x1, H + 2, -hd], [x0, H, -hd]); wallM(); g.triP([x0, H, hd], [x1, H, hd], [x1, H + 2, hd]); g.triP([x1, H, -hd], [x0, H, -hd], [x1, H + 2, -hd]); g.m({ c: 0x2c3438, l: 'metal' }); g.quad([x1, H, hd], [x1, H, -hd], [x1, H + 2, -hd], [x1, H + 2, hd]); g.push().t(x1, 0, 0).ry(HP); for (let k = 0; k < 4; k++) ch.win.add(g.M, ((k - 1.5) * b.d) / 4, H + 0.3, 0.02, b.d / 4 - 0.4, 1.4, r.next() * 90, 0); g.pop(); }
-      return;
-    }
-    const zr = b.ridge === 'z'; if (zr) { g.push().ry(HP); [hw, hd] = [hd, hw]; } // räkna alltid som om nocken går längs x
-    const ov = cottage ? 0.45 : 0.3;
-    if (b.roof === 'gable') {
-      const rise = hd * (b.style === 'church' ? 1.25 : b.style === 'boat' ? 0.95 : cottage ? 0.85 : 0.72), t = 0.16, ey = H - (rise / hd) * ov;
-      tile(); const X = hw + ov, Z = hd + ov, sl = Math.hypot(Z, H + rise - ey);
-      g.quad([-X, ey, Z], [X, ey, Z], [X, H + rise, 0], [-X, H + rise, 0], -X, 0, X, sl, 1, 1); g.quad([X, ey, -Z], [-X, ey, -Z], [-X, H + rise, 0], [X, H + rise, 0], -X, 0, X, sl);
-      g.m({ c: shade(b.trim, 0.8), l: 'planks', r: 0.8 }); g.quad([X, ey - t, Z], [-X, ey - t, Z], [-X, H + rise - t, 0], [X, H + rise - t, 0], 0, 0, undefined, undefined, 0.5, 0.5); g.quad([-X, ey - t, -Z], [X, ey - t, -Z], [X, H + rise - t, 0], [-X, H + rise - t, 0], 0, 0, undefined, undefined, 0.5, 0.5);
-      g.m({ c: cottage ? 0xf4f0e6 : b.trim, l: 'grain', r: 0.7 }); for (const s of [1, -1]) for (const q of [1, -1]) { const x = s * X; const a = [x, ey - t, q * Z], c = [x, H + rise - t, 0], d = [x, H + rise + 0.03, 0], e = [x, ey + 0.03, q * Z]; if (s * q > 0) g.quad(a, c, d, e); else g.quad(c, a, e, d); } for (const q of [1, -1]) { const A = [-X * q, ey - t, q * Z], B = [X * q, ey - t, q * Z], C = [X * q, ey + 0.02, q * Z], D = [-X * q, ey + 0.02, q * Z]; g.quad(A, B, C, D); }
-      for (const s of [1, -1]) { wallM(); g.triP([s * hw, H, s * hd], [s * hw, H, -s * hd], [s * hw, H + rise - 0.02, 0]); if (rise > 2.2 && !this.blocked(b, b.x + (zr ? 0 : s * (hw + 0.6)), b.y0 + H + 1, b.z + (zr ? -s * (hw + 0.6) : 0))) { g.push().t(s * hw, 0, 0).ry(s * HP); this.window(ch, b, 0, H + 0.35, 0.9, 1.1, r, cottage, true); g.pop(); } }
-      tile(); g.cyl(0.11, 0.11, X * 2, 8, { x: -X, y: H + rise, rz: -HP });
-      if (b.style !== 'church' && b.style !== 'barn' && b.style !== 'boat' && b.style !== 'ind') this.chimney(g, r.range(-hw * 0.4, hw * 0.4), H + rise - 0.6, hd * 0.12, r, cottage);
-      if (cottage && b.style !== 'church') { g.m({ c: 0xd8d4ca, l: 'metal', r: 0.5 }); for (const q of [1, -1]) g.cyl(0.07, 0.07, X * 2, 6, { x: -X, y: ey - 0.04, z: q * (Z + 0.06), rz: -HP, a0: HP, a1: HP * 3 }); }
-      if (!cottage) this.dormers(ch, b, hw, hd, H, rise / hd, r, 0.28);
-    } else if (b.roof === 'hip') {
-      const rise = Math.min(hw, hd) * 0.62, X = hw + ov, Z = hd + ov, ey = H - 0.02, rx = Math.max(0, X - Z); tile(); const sl = Math.hypot(Z, rise);
-      const R0 = [-rx, H + rise, 0], R1 = [rx, H + rise, 0]; g.quad([-X, ey, Z], [X, ey, Z], R1, R0, 0, 0, X * 2, sl); g.quad([X, ey, -Z], [-X, ey, -Z], R0, R1, 0, 0, X * 2, sl); g.push(); g.triP([X, ey, Z], [X, ey, -Z], R1); g.triP([-X, ey, -Z], [-X, ey, Z], R0); g.pop(); g.cyl(0.1, 0.1, rx * 2 + 0.01, 8, { x: -rx, y: H + rise, rz: -HP }); this.chimney(g, rx * 0.4, H + rise - 0.9, -0.6, r, false); this.chimney(g, -rx * 0.6, H + rise - 0.9, 0.6, r, false);
-    } else { // mansard
-      const inn = 1.15, ht = 2.5, X = hw + ov * 0.6, Z = hd + ov * 0.6, y1 = H + ht, X1 = hw - inn, Z1 = hd - inn, y2 = y1 + Z1 * 0.36; tile();
-      const s1 = Math.hypot(ht, inn + ov * 0.6); g.quad([-X, H, Z], [X, H, Z], [X1, y1, Z1], [-X1, y1, Z1], 0, 0, X * 2, s1); g.quad([X, H, -Z], [-X, H, -Z], [-X1, y1, -Z1], [X1, y1, -Z1], 0, 0, X * 2, s1); g.quad([X, H, Z], [X, H, -Z], [X1, y1, -Z1], [X1, y1, Z1], 0, 0, Z * 2, s1); g.quad([-X, H, -Z], [-X, H, Z], [-X1, y1, Z1], [-X1, y1, -Z1], 0, 0, Z * 2, s1);
-      g.m({ c: shade(b.roofTint, 0.86), l: 'seam', r: 0.55 }); const rx = Math.max(0.2, X1 - Z1); const R0 = [-rx, y2, 0], R1 = [rx, y2, 0], s2 = Math.hypot(Z1, y2 - y1); g.quad([-X1, y1, Z1], [X1, y1, Z1], R1, R0, 0, 0, X1 * 2, s2); g.quad([X1, y1, -Z1], [-X1, y1, -Z1], R0, R1, 0, 0, X1 * 2, s2); g.triP([X1, y1, Z1], [X1, y1, -Z1], R1); g.triP([-X1, y1, -Z1], [-X1, y1, Z1], R0);
-      g.m({ c: b.trim, l: 'plaster' }); g.box(X1 * 2 + 0.24, 0.14, 0.2, 0.02, { y: y1 - 0.07, z: Z1 }); g.box(X1 * 2 + 0.24, 0.14, 0.2, 0.02, { y: y1 - 0.07, z: -Z1 }); g.box(0.2, 0.14, Z1 * 2 + 0.24, 0.02, { y: y1 - 0.07, x: X1 }); g.box(0.2, 0.14, Z1 * 2 + 0.24, 0.02, { y: y1 - 0.07, x: -X1 });
-      // Takkupor
-      for (const [ry, len, dep] of [[0, X * 2, hd], [Math.PI, X * 2, hd], [HP, Z * 2, hw], [-HP, Z * 2, hw]] as const) {
-        const n = Math.floor((len - 1.4) / 2.7); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 2.7; g.push().ry(ry).t(x, H + 0.45, dep - 0.32); const p = new THREE.Vector3(0, 0.6, 0.9).applyMatrix4(g.M); if (!this.blocked(b, p.x, p.y, p.z)) { g.m({ c: b.trim, l: 'plaster' }); g.box(1.3, 1.62, 1.2, 0.02, { z: -0.5, skip: 'bnt' }); g.m({ c: shade(b.roofTint, 0.9), l: 'seam' }); g.quad([-0.85, 1.5, 0.28], [0, 2.02, 0.28], [0, 2.02, -1.4], [-0.85, 1.5, -1.4]); g.quad([0, 2.02, 0.28], [0.85, 1.5, 0.28], [0.85, 1.5, -1.4], [0, 2.02, -1.4]); g.m({ c: b.trim, l: 'plaster' }); g.triP([-0.72, 1.52, 0.2], [0.72, 1.52, 0.2], [0, 1.97, 0.2]); ch.win.add(g.M, 0, 0.2, 0.112, 0.86, 1.2, r.next() * 90, 0); g.m({ c: 0xf7f4ec, l: 'grain' }); g.box(0.05, 1.2, 0.04, 0, { y: 0.2, z: 0.13 }); g.box(0.9, 0.05, 0.04, 0, { y: 0.95, z: 0.13 }); g.box(1.06, 0.08, 0.14, 0.01, { y: 0.12, z: 0.16 }); } g.pop(); }
-      }
-      this.chimney(g, rx * 0.5 + 0.4, y2 - 0.9, 0.5, r, false); this.chimney(g, -rx * 0.7 - 0.4, y2 - 0.9, -0.5, r, false);
-      if (r.chance(0.6)) { g.m({ c: 0x55606a, l: 'metal' }); g.cyl(0.03, 0.02, 2.6, 5, { x: 0.3, y: y2 - 0.1 }); for (let i = 0; i < 4; i++) g.cyl(0.012, 0.012, 1.2 - i * 0.2, 4, { x: 0.3 - (1.2 - i * 0.2) / 2, y: y2 + 1.4 + i * 0.28, rz: -HP }); }
-    }
-    if (zr) g.pop();
-  }
-  private dormers(ch: Chunk, b: Building, hw: number, hd: number, H: number, k: number, r: Rng, at: number) {
-    const g = ch.geo; if (b.floors < 2) return; for (const ry of [0, Math.PI]) { const n = Math.floor((hw * 2 - 2) / 3.6); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 3.6; const z = hd * (1 - at), y = H + hd * at * k; g.push().ry(ry).t(x, y, z); g.m({ c: b.trim, l: 'plaster' }); g.box(1.2, 1.35, 1.6, 0.02, { z: -0.7, y: -0.1, skip: 'bnt' }); g.m({ c: b.roofTint, l: 'seam' }); g.quad([-0.8, 1.22, 0.24], [0.8, 1.22, 0.24], [0.8, 1.62, -1.9], [-0.8, 1.62, -1.9]); ch.win.add(g.M, 0, 0.12, 0.112, 0.86, 0.95, r.next() * 90, 0); g.m({ c: 0xf7f4ec, l: 'grain' }); g.box(0.05, 0.95, 0.04, 0, { y: 0.12, z: 0.13 }); g.box(1.06, 0.08, 0.14, 0.01, { y: 0.04, z: 0.16 }); g.box(1.7, 0.12, 0.12, 0.01, { y: 1.14, z: 0.2 }); g.pop(); } }
-  }
-  private chimney(g: Geo, x: number, y: number, z: number, r: Rng, small: boolean) {
-    const w = small ? 0.62 : 0.8, e = g.M.elements, Y = y + 2.2; this.chimneys.push({ x: e[0]! * x + e[4]! * Y + e[8]! * z + e[12]!, y: e[1]! * x + e[5]! * Y + e[9]! * z + e[13]!, z: e[2]! * x + e[6]! * Y + e[10]! * z + e[14]!, s: w }); g.m({ c: small ? 0xe8e2d4 : 0x7d4336, l: small ? 'plaster' : 'brick' }); g.box(w, 1.75, w * 0.8, 0.02, { x, y, z, skip: 'b' }); g.m({ c: 0x4a4d50, l: 'concrete' }); g.box(w + 0.16, 0.12, w * 0.8 + 0.16, 0.02, { x, y: y + 1.72, z }); g.m({ c: 0x9a5a40, l: 'ceramic' }); for (const s of small ? [0] : [-0.2, 0.2]) g.cyl(0.11, 0.09, 0.35, 8, { x: x + s, y: y + 1.82, z }); void r;
+  /** Taken ritas för sig, ur samma mått som man går på. */
+  private tak(): void {
+    const T = this.m.tak; for (const [i, t] of T.tak.entries()) { const ch = this.chunk(t.x, t.z), b = t.b; ritaTak(ch.geo, t, T.fritt[i]!, { win: ch.win, rok: (x, y, z, s) => this.chimneys.push({ x, y, z, s }), granne: (x, y, z) => this.blocked(b, x, y, z), fonster: (r) => { if (b) this.window(ch, b, 0, 0, 0.9, 1.1, r, stuga(b), true); } }); }
   }
 
   // ------------------------------------------------------------------ öppna hus med interiör
@@ -438,7 +386,6 @@ export class CityBuilder {
       else if (s.kind === 'klubb') { g.m({ c: 0x101014, l: 'metal' }); g.box(0.3, 0.3, 0.3, 0.03, { x: lx, y: s.h - 0.7, z: lz }); g.m({ c: l.c, e: 8 }); g.cyl(0.12, 0.12, 0.04, 10, { x: lx, y: s.h - 0.73, z: lz }); }
       else if (s.kind === 'bank') { if (iValvet(s, lx, lz)) continue; g.m({ c: 0xc9a24a, l: 'metal', m: true, r: 0.3 }); g.cyl(0.02, 0.02, 1, 5, { x: lx, y: s.h - 1, z: lz }); g.cyl(0.55, 0.55, 0.06, 16, { x: lx, y: s.h - 1.1, z: lz }); g.m({ c: l.c, e: 5 }); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; g.sphere(0.07, 6, { x: lx + Math.sin(a) * 0.5, y: s.h - 0.98, z: lz + Math.cos(a) * 0.5 }); } }
       else { g.m({ c: 0xd9dee0, l: 'metal' }); g.box(1.5, 0.08, 0.34, 0.01, { x: lx, y: s.h - 0.09, z: lz }); g.m({ c: l.c, e: 5.5 }); g.box(1.4, 0.02, 0.24, 0, { x: lx, y: s.h - 0.105, z: lz }); } }
-    if (s.roofed) this.shellRoof(ch, s);
     g.pop();
   }
 
@@ -478,18 +425,6 @@ export class CityBuilder {
     }
     dressWall(g, s, Ln, H, t, 1, ops); if (!w.ext) dressWall(g, s, Ln, H, -t, -1, ops);
     g.pop();
-  }
-
-  private shellRoof(ch: Chunk, s: Shell): void {
-    const g = ch.geo, H = s.h + 0.02, hw = s.w / 2 + 0.15, hd = s.d / 2 + 0.15;
-    if (s.style === 'modern' || s.kind === 'skrot') { g.m({ c: 0x55585c, l: 'gravel', r: 0.95 }); g.quad([-hw, H + 0.12, hd], [hw, H + 0.12, hd], [hw, H + 0.12, -hd], [-hw, H + 0.12, -hd]); g.m({ c: shade(s.trim, 0.9), l: 'metal' }); for (const q of [1, -1]) { g.box(hw * 2 + 0.1, 0.36, 0.2, 0.02, { y: H - 0.06, z: q * hd }); g.box(0.2, 0.36, hd * 2 + 0.1, 0.02, { y: H - 0.06, x: q * hw }); } g.m({ c: 0xb9bfc2, l: 'metal', r: 0.5 }); g.box(1.7, 1, 1.1, 0.04, { x: hw * 0.4, y: H + 0.12, z: -hd * 0.3 }); g.cyl(0.14, 0.14, 0.9, 8, { x: -hw * 0.5, y: H + 0.12, z: -hd * 0.4 }); return; }
-    const cottage = s.style === 'falu' || s.style === 'boat' || s.style === 'villa'; const ov = 0.5, rise = hd * (s.kind === 'lager' ? 0.42 : cottage ? 0.8 : 0.5), X = hw + ov, Z = hd + ov, ey = H - (rise / hd) * ov, sl = Math.hypot(Z, H + rise - ey), rc = s.kind === 'lager' ? 0x4a4f55 : cottage ? 0xa04d35 : 0x4d4640, ly = s.kind === 'lager' || s.kind === 'gomstalle' ? 'corr' : 'tiles';
-    g.m({ c: rc, l: ly }); g.quad([-X, ey, Z], [X, ey, Z], [X, H + rise, 0], [-X, H + rise, 0], -X, 0, X, sl); g.quad([X, ey, -Z], [-X, ey, -Z], [-X, H + rise, 0], [X, H + rise, 0], -X, 0, X, sl); g.cyl(0.12, 0.12, X * 2, 8, { x: -X, y: H + rise, rz: -HP });
-    g.m({ c: shade(rc, 0.6), l: 'planks' }); g.quad([X, ey - 0.15, Z], [-X, ey - 0.15, Z], [-X, H + rise - 0.15, 0], [X, H + rise - 0.15, 0]); g.quad([-X, ey - 0.15, -Z], [X, ey - 0.15, -Z], [X, H + rise - 0.15, 0], [-X, H + rise - 0.15, 0]);
-    g.m({ c: s.trim, l: 'grain' }); for (const a of [1, -1]) for (const q of [1, -1]) { const x = a * X; const A = [x, ey - 0.15, q * Z], C = [x, H + rise - 0.15, 0], D = [x, H + rise + 0.03, 0], E = [x, ey + 0.03, q * Z]; if (a * q > 0) g.quad(A, C, D, E); else g.quad(C, A, E, D); } for (const q of [1, -1]) g.quad([-X * q, ey - 0.15, q * Z], [X * q, ey - 0.15, q * Z], [X * q, ey + 0.02, q * Z], [-X * q, ey + 0.02, q * Z]);
-    g.m({ c: s.tint, l: s.style === 'ind' || s.style === 'brick' ? 'brick' : 'planks' }); /* går 6 cm ner utanpå muren så att det aldrig blir någon springa */ for (const a of [1, -1]) { const x = a * (hw + 0.012), y = H - 0.06, z = hd * (1 + 0.06 / rise); g.triP([x, y, a * z], [x, y, -a * z], [x, H + rise - 0.02, 0]); }
-    if (s.kind === 'lager') { g.m({ c: 0x9aa2a6, l: 'metal', r: 0.5 }); for (const x of [-9, 0, 9]) { g.cyl(0.35, 0.35, 0.9, 10, { x, y: H + rise - 0.3 }); g.cyl(0.55, 0.2, 0.35, 10, { x, y: H + rise + 0.6 }); } }
-    if (cottage) this.chimney(g, hw * 0.45, H + rise - 0.7, 0.4, new Rng(s.id), true);
   }
 
   // ------------------------------------------------------------------ skyltar

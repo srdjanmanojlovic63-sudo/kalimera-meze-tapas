@@ -148,7 +148,7 @@ describe('stege, luckor, räcken och trekantstak', () => {
     expect(uppe).toBeGreaterThan(30); expect(L.on || !w.deps.has(L.id), 'luckan är inslagen').toBe(true); expect(B.seized).toBeGreaterThan(3); expect(P.every((a) => a.mv.y < y + 1.5), 'nere igen').toBe(true); expect(P.every((a) => a.hp === 100)).toBe(true);
   }, 20000);
   it('allt nytt följer med när man sparar och öppnar igen', () => {
-    const { w, c } = mkWorld(), { q, y, l } = hus(w, 3), [hx, hz] = ut(l, 0, 0.75); addDep(w, CRIME, 'lucka2', hx, l.y - 0.08, hz, l.yaw, c.id, l.id); addPiece(w, CRIME, 'racke', q.x, y + 3, q.z - 3, Math.PI, 3); run(w, 0.2); const s = JSON.parse(JSON.stringify(saveWorld(w))), v = new World({ seed: 3 }); loadWorld(v, s); run(v, 0.2); expect(v.pieces.size).toBe(w.pieces.size); expect(v.col.stegar.length).toBe(1); expect([...v.deps.values()].map((d) => [d.k, d.on])).toEqual([['lucka2', false]]);
+    const { w, c } = mkWorld(), { q, y, l } = hus(w, 3), [hx, hz] = ut(l, 0, 0.75); addDep(w, CRIME, 'lucka2', hx, l.y - 0.08, hz, l.yaw, c.id, l.id); addPiece(w, CRIME, 'racke', q.x, y + 3, q.z - 3, Math.PI, 3); run(w, 0.2); const s = JSON.parse(JSON.stringify(saveWorld(w))), v = new World({ seed: 3 }); loadWorld(v, s); run(v, 0.2); expect(v.pieces.size).toBe(w.pieces.size); expect(v.col.stegar.filter((q) => q.own).length, 'stegen i luckan').toBe(1); expect(v.col.stegar.length).toBe(w.col.stegar.length); expect([...v.deps.values()].map((d) => [d.k, d.on])).toEqual([['lucka2', false]]);
   });
 });
 /** En färdig liten bas med el, odling och rigg. */

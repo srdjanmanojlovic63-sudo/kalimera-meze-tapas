@@ -7,6 +7,7 @@ import { CIV, CRIME, DEAD, GUARD, OK, type Actor, type ActorKind, type NpcState,
 import { mk } from './inv.ts';
 import { startAlarm } from './econ.ts';
 import { stepKund } from './kund.ts';
+import { groundHeight } from '../world/map.ts';
 import type { World } from './world.ts';
 
 const MEN = ['Göran', 'Lennart', 'Kjell', 'Olle', 'Stig', 'Ahmed', 'Micke', 'Tobbe', 'Sven', 'Hassan', 'Jocke', 'Urban', 'Bosse', 'Ali', 'Elias'], WOMEN = ['Berit', 'Gunilla', 'Anneli', 'Fatima', 'Siv', 'Maja', 'Linda', 'Åsa', 'Ingrid', 'Samira', 'Ebba', 'Kerstin', 'Yasmin', 'Tove', 'Stina'];
@@ -16,7 +17,7 @@ function dress(k: ActorKind, l: Look, key = ''): void {
   else if (k === 'seller') { const [top, topC, topP, jack, jackC, hat, hatC, shoe] = SELL[key] ?? SELL.frukt!; l.top = top; l.topC = topC; l.topP = topP; l.jack = jack; l.jackC = jackC; l.hat = hat; l.hatC = hatC; l.shoe = shoe; l.leg = 0; l.legC = 19; l.glass = 0; l.mask = 0; }
 }
 /** Klädsel i stånden: tröja, färg, mönster, jacka, färg, huvudbonad, färg, skor. */
-const SELL: Record<string, number[]> = { frukt: [5, 6, 2, 7, 10, 8, 16, 2], blom: [9, 14, 0, 0, 0, 4, 15, 0], ost: [5, 1, 0, 7, 11, 8, 0, 4], fisk: [6, 3, 1, 7, 8, 1, 3, 6], honung: [6, 9, 0, 0, 0, 4, 15, 2], stick: [6, 7, 1, 0, 0, 6, 6, 5], icecart: [9, 1, 1, 0, 0, 2, 14, 0] };
+const SELL: Record<string, number[]> = { frukt: [5, 6, 2, 7, 10, 8, 16, 2], blom: [9, 14, 0, 0, 0, 4, 15, 0], ost: [5, 1, 0, 7, 11, 8, 0, 4], fisk: [6, 3, 1, 7, 8, 1, 3, 6], honung: [6, 9, 0, 0, 0, 4, 15, 2], stick: [6, 7, 1, 0, 0, 6, 6, 5], icecart: [9, 1, 1, 0, 0, 2, 14, 0], bar: [5, 0, 0, 7, 8, 0, 0, 1] };
 /** Folk med en egen plats: sitter, står och pratar eller strosar runt i närheten. */
 export const FOLK = new Set(['sitt', 'prat', 'runt']);
 export function initNpcs(w: World): void {
@@ -26,7 +27,7 @@ export function initNpcs(w: World): void {
 const I = noInput();
 /** Går mot en punkt med kollision. Returnerar avståndet kvar. */
 export function walk(w: World, a: Actor, x: number, z: number, run: boolean, turn = true, mod = MOD0): number { const d = dist2(a.mv.x, a.mv.z, x, z); I.mx = 0; I.mz = d > 0.15 ? 1 : 0; I.yaw = yawTo(a.mv.x, a.mv.z, x, z); I.b = run ? B_SPRINT : 128; if (turn) a.yaw = dampAngle(a.yaw, I.yaw, 9, TICK); stepMove(a.mv, I, w.col, mod); if (run) a.mv.st = 1; return d; }
-export function panic(w: World, a: Actor, x: number, z: number, t = 8): void { const n = a.npc; if (!n || a.st !== OK || a.kind === 'guard' || a.kind === 'dealer' || a.kind === 'buyer' || a.kind === 'desk') return; if (a.kind === 'clerk' || a.kind === 'bartender') { n.mood = 1; n.t = Math.max(n.t, 10); return; } n.mood = 2; n.t = Math.max(n.t, t); n.fx = x; n.fz = z; if (a.kind === 'dancer') { a.emote = 0; a.emT = 0; } if (w.rng.chance(0.5)) w.snd('scream' + (a.look.sex ? 'f' : 'm'), a.mv.x, a.mv.y + 1.5, a.mv.z, 45, 0.8); }
+export function panic(w: World, a: Actor, x: number, z: number, t = 8): void { const n = a.npc; if (!n || a.st !== OK || a.kind === 'guard' || a.kind === 'dealer' || a.kind === 'buyer' || a.kind === 'desk') return; if (a.kind === 'clerk' || a.kind === 'bartender') { n.mood = 1; n.t = Math.max(n.t, 10); return; } if (n.home.y - groundHeight(w.m, n.home.x, n.home.z) > 3) { /* uppe på ett tak finns ingenstans att springa */ n.mood = 3; n.t = Math.max(n.t, t); a.emote = 0; a.emT = 0; return; } n.mood = 2; n.t = Math.max(n.t, t); n.fx = x; n.fz = z; if (a.kind === 'dancer') { a.emote = 0; a.emT = 0; } if (w.rng.chance(0.5)) w.snd('scream' + (a.look.sex ? 'f' : 'm'), a.mv.x, a.mv.y + 1.5, a.mv.z, 45, 0.8); }
 
 export function stepNpc(w: World, a: Actor, dt: number): void {
   const n = a.npc; if (!n) return; const folk = FOLK.has(a.key); if (a.st === DEAD) { a.emote = 0; a.stT -= dt; if (!a.gone && a.stT <= 0) { if (a.key === 'flyer' || a.key === 'call' || a.key === 'vakt' || a.key === 'kund') { w.removeActor(a); return; } a.gone = true; a.stT = 90; w.mark('A', a.id); } else if (a.gone && a.stT <= 0 && !w.actorNear(n.home.x, n.home.z, 24)) { a.gone = false; a.st = OK; a.hp = 100; a.mv = newMove(n.home.x, n.home.y, n.home.z); a.yaw = n.home.yaw; n.mood = 0; n.tgt = 0; if (a.kind === 'guard') a.sel = -1; if (a.kind === 'dancer') { a.emote = 1; a.emT = 1e9; } w.mark('A', a.id); } return; } if (folk && w.tick % 60 === a.id % 60) hemgang(w, a, n); if (a.gone) return;
@@ -35,6 +36,7 @@ export function stepNpc(w: World, a: Actor, dt: number): void {
   if (a.kind === 'elk') { if (n.mood === 2) { n.t -= dt; const dx = a.mv.x - n.fx, dz = a.mv.z - n.fz, l = Math.hypot(dx, dz) || 1; walk(w, a, a.mv.x + (dx / l) * 5, a.mv.z + (dz / l) * 5, true); if (n.t <= 0) n.mood = 0; } return; }
   if (a.kind === 'clerk' || a.kind === 'bartender') { if (w.tick % 8 === a.id % 8) { let thr: Actor | null = null; for (const p of w.players(CRIME)) if (p.st === OK && (w.armed(p) || (p.act && p.act.k.startsWith('h'))) && dist2(p.mv.x, p.mv.z, a.mv.x, a.mv.z) < 8 && w.sees(a, p, 9)) thr = p; if (thr) { if (n.mood !== 1) { n.mood = 1; n.robbed = w.t; w.snd('gasp', a.mv.x, a.mv.y + 1.5, a.mv.z, 15); w.crime(thr, 1, 'hot med vapen'); } n.t = 6; a.yaw = yawTo(a.mv.x, a.mv.z, thr.mv.x, thr.mv.z); if (n.shell > 0 && w.t - n.robbed > 2.5) startAlarm(w, n.shell, thr, 'rån'); } } if (n.mood === 1) { a.hands = true; n.t -= dt; if (n.t <= 0) { n.mood = 0; a.hands = false; a.yaw = n.home.yaw; } } return; }
   if (n.mood === 2) { n.t -= dt; const dx = a.mv.x - n.fx, dz = a.mv.z - n.fz, l = Math.hypot(dx, dz) || 1; const j = Math.sin(w.t * 1.3 + a.id) * 0.5; const vx = dx / l + (dz / l) * j, vz = dz / l - (dx / l) * j; if (near) walk(w, a, a.mv.x + vx * 6, a.mv.z + vz * 6, true); if (n.t <= 0) { n.mood = 0; if (a.key === 'flyer') { w.removeActor(a); } if (a.kind === 'dancer') { a.mv = newMove(n.home.x, n.home.y, n.home.z); a.emote = 1; a.emT = 1e9; } } return; }
+  if (n.mood === 3) { n.t -= dt; a.hands = n.t > 0; a.mv.vx = a.mv.vz = 0; if (n.t <= 0) n.mood = 0; return; }
   if (folk) { plats(w, a, n, dt, near); return; }
   if (a.kind === 'seller') { // tillbaka till ståndet efter skrämseln
     const d = dist2(a.mv.x, a.mv.z, n.home.x, n.home.z); if (d > 0.5) { n.t += dt; if (!near || d < 1.3 || n.t > 30) { a.mv = newMove(n.home.x, n.home.y, n.home.z); n.t = 0; } else follow(w, a, n.home.x, n.home.z, false); } else { n.t = 0; a.yaw = dampAngle(a.yaw, n.home.yaw, 4, dt); a.mv.vx = a.mv.vz = 0; } return;

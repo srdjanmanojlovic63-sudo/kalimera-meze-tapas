@@ -5,6 +5,7 @@
  */
 import { clamp } from '../math.ts';
 import type { Gang } from './gang.ts';
+import type { Lina } from './takmatt.ts';
 
 export const SK_BOX = 0, SK_CYL = 1, SK_TRI = 2;
 
@@ -16,6 +17,8 @@ export const F_WATERY = 16;
 export const F_NOBUILD = 32;
 export const F_LOS = 64;   // lös sak som en bil kör omkull (se data/losa.ts)
 export const F_LADDER = 128; // stege: stoppar ingenting, går bara att klättra på
+export const F_BRANT = 256;  // så brant att man glider av (mansardtakens sidor)
+export const F_MJUK = 512;   // mjukt att landa på: sopor, kartonger, tyg
 export const F_SOLID = F_MOVE | F_SHOT | F_SIGHT;
 
 export type SurfaceMat = 'stone' | 'wood' | 'metal' | 'glass' | 'dirt' | 'grass' | 'flesh' | 'cloth' | 'water' | 'sand';
@@ -96,6 +99,8 @@ export class CollisionWorld {
   dynamic: Shape[] = [];
   /** Stegar. De ligger utanför rutnätet, så inget annat märker av dem. */
   stegar: Shape[] = [];
+  /** Linorna mellan taken, i nummerordning. */
+  linor: Lina[] = [];
   /** Grävda gångar under marken. Den som är där nere ser, skjuter och går bara i sin egen gång. */
   gangar: Gang[] = [];
   /** Lösa saker, efter nummer i kartans lista över rekvisita. */

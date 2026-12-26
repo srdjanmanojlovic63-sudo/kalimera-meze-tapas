@@ -1,4 +1,5 @@
 import type { SurfaceMat } from './collide.ts';
+import type { TakVag } from './takvag.ts';
 
 export type GroundKind = 'grass' | 'forest' | 'dirt' | 'gravel' | 'sand' | 'rock' | 'asphalt' | 'walk' | 'cobble' | 'field' | 'concrete';
 
@@ -123,6 +124,7 @@ export interface MapData {
   /** Där man kan byta kläder: gömställets garderob, klädbutiken och polisens skåp. t = vilket lag, v = halva bredden */
   klad: (P & { t: 1 | 2; n: string; pris: number; v: number })[];
   blocks: { x0: number; z0: number; x1: number; z1: number }[];
+  /** Taken och vägarna mellan dem */ tak: TakVag;
 }
 export interface P { x: number; y: number; z: number }
 

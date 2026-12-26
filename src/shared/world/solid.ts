@@ -4,6 +4,7 @@ import { groundHeight } from './map.ts';
 import type { MapData, Shell } from './types.ts';
 import { LOSA } from '../data/losa.ts';
 import { PROP_COL } from '../data/props.ts';
+import { takFormer } from './tak.ts';
 
 /** Ägar-id för statiska saker som kan ändra läge. */
 export const OWN_DOOR = 1_000_000, OWN_PANE = 1_100_000, OWN_TREE = 1_200_000, OWN_ROCK = 1_300_000, OWN_LOS = 1_400_000;
@@ -14,6 +15,7 @@ export function shellToWorld(s: Pick<Shell, 'x' | 'z' | 'yaw'>, lx: number, lz: 
 
 export function buildSolid(m: MapData): Solid {
   const col = new CollisionWorld((x, z) => groundHeight(m, x, z));
+  const T = m.tak; col.linor = T.linor; for (const [i, t] of T.tak.entries()) for (const q of takFormer(t, T.fritt[i])) col.add(q);
   for (const b of m.buildings) {
     const mat = b.style === 'falu' || b.style === 'boat' || b.style === 'barn' || b.style === 'villa' ? 'wood' : 'stone';
     col.add(boxShape(b.x, b.z, b.lift > 0 ? b.y0 + b.lift : b.y0 - 2, b.y0 + b.h, b.w / 2, b.d / 2, b.yaw, F_SOLID, mat));
@@ -22,7 +24,7 @@ export function buildSolid(m: MapData): Solid {
     const c = Math.cos(s.yaw), n = Math.sin(s.yaw); const mat = s.kind === 'handel' || s.kind === 'gomstalle' ? 'wood' : 'stone';
     const add = (lx: number, lz: number, y0: number, y1: number, hx: number, hz: number, yaw: number, f = F_SOLID, mt: 'wood' | 'stone' | 'metal' = mat) => { if (y1 - y0 < 0.02 || hx < 0.01) return; col.add(boxShape(s.x + lx * c + lz * n, s.z - lx * n + lz * c, s.y + y0, s.y + y1, hx, hz, s.yaw + yaw, f, mt)); };
     add(0, 0, -0.6, 0, s.w / 2, s.d / 2, 0, F_SOLID, 'stone');
-    if (s.roofed) add(0, 0, s.h, s.h + 0.3, s.w / 2 + 0.2, s.d / 2 + 0.2, 0);
+    if (s.roofed) add(0, 0, s.h, s.h + 0.12, s.w / 2 + 0.2, s.d / 2 + 0.2, 0);
     for (const w of s.walls) {
       const dx = w.x1 - w.x0, dz = w.z1 - w.z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yaw = Math.atan2(-uz, ux);
       const part = (a: number, b: number, y0: number, y1: number, f = F_SOLID) => { const q = (a + b) / 2; add(w.x0 + ux * q, w.z0 + uz * q, y0, y1, (b - a) / 2, w.t / 2, yaw, f); };
@@ -41,7 +43,7 @@ export function buildSolid(m: MapData): Solid {
       const wx = p.x + k[1] * c + k[2] * n, wz = p.z - k[1] * n + k[2] * c;
       if (k[0] === 'b') { const f = k[8] ?? F_SOLID; if (f) col.add(boxShape(wx, wz, p.y + k[3], p.y + k[4], k[5], k[6], p.r, f, k[7])); }
       else if (k[0] === 'c') { const f = k[7] ?? F_SOLID; if (f) col.add(cylShape(wx, wz, p.y + k[3], p.y + k[4], k[5], f, k[6])); }
-      else col.add(rampShape(wx, wz, p.y + k[3], p.y + k[4], k[5], k[6], p.r + k[7], 0, F_SOLID, k[8]));
+      else col.add(rampShape(wx, wz, p.y + k[3], p.y + k[4], k[5], k[6], p.r + k[7], k[9] ?? 0, k[10] ?? F_SOLID, k[8]));
     }
   }
   const trees = new Map<number, Shape>(), rocks = new Map<number, Shape>();

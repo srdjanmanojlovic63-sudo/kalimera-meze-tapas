@@ -1,9 +1,10 @@
 /** Kollisionsformer för all rekvisita. Mått i modellens lokala rum (framsidan mot +z). */
 import type { Prop } from '../world/types.ts';
-import { F_MOVE, F_SHOT, F_SIGHT, F_SOLID, type SurfaceMat } from '../world/collide.ts';
+import { F_LADDER, F_MJUK, F_MOVE, F_SHOT, F_SIGHT, F_SOLID, type SurfaceMat } from '../world/collide.ts';
+import { avsatser, TRAPP_D, TRAPP_L } from '../world/takmatt.ts';
 
 /** b = låda: x,z,y0,y1,hx,hz · c = cylinder: x,z,y0,y1,r · r = ramp: x,z,yLåg,yHög,hx,hz,yaw */
-export type Col = ['b', number, number, number, number, number, number, SurfaceMat, number?] | ['c', number, number, number, number, number, SurfaceMat, number?] | ['r', number, number, number, number, number, number, number, SurfaceMat];
+export type Col = ['b', number, number, number, number, number, number, SurfaceMat, number?] | ['c', number, number, number, number, number, SurfaceMat, number?] | ['r', number, number, number, number, number, number, number, SurfaceMat, /** tjocklek, 0 = massiv kil */ number?, number?];
 type Spec = Col[] | ((p: Prop) => Col[]);
 const B = (x: number, z: number, y0: number, y1: number, hx: number, hz: number, m: SurfaceMat, f?: number): Col => ['b', x, z, y0, y1, hx, hz, m, f];
 const C = (x: number, z: number, y0: number, y1: number, r: number, m: SurfaceMat, f?: number): Col => ['c', x, z, y0, y1, r, m, f];
@@ -36,7 +37,32 @@ const GANTRY: Col[] = [
   B(5.69, 5.4, 7.4, 8.45, 0.04, 0.45, 'metal', MESH), B(6.02, 4.94, 7.4, 8.45, 0.34, 0.04, 'metal', MESH), B(6.32, -0.55, 7.4, 8.45, 0.04, 5.5, 'metal', MESH), B(6.1, 6.88, 7.4, 8.45, 0.45, 0.04, 'metal', MESH), B(7.69, 2, 7.4, 8.45, 0.04, 4, 'metal', MESH), B(7.69, -5.5, 7.4, 8.45, 0.04, 0.5, 'metal', MESH), B(8.45, -1.97, 7.4, 8.45, 0.76, 0.04, 'metal', MESH), B(8.45, -5.03, 7.4, 8.45, 0.76, 0.04, 'metal', MESH), B(9.18, -3.5, 7.4, 8.45, 0.04, 1.5, 'metal', MESH),
 ];
 
+/** Räcke på en brygga eller en trappa: följer lutningen. Går att klättra över, men man går inte ut genom det. */
+const RACKE = 1.05;
+const racke = (x: number, z: number, y0: number, y1: number, L: number): Col => (Math.abs(y1 - y0) < 0.02 ? B(x, z, y0, y0 + RACKE, 0.03, L / 2, 'metal', MESH) : ['r', x, z, y0 + RACKE, y1 + RACKE, 0.03, L / 2, 0, 'metal', RACKE, MESH]);
+/** Brygga mellan två tak: w bred, d lång, h högre i bortre änden. c = räcken (1 på −x-sidan, 2 på +x-sidan, 4 i början, 8 i slutet). */
+const TAKBRO = (p: Prop): Col[] => {
+  const w = p.w ?? 1, L = p.d ?? 4, h = p.h ?? 0, c = p.c ?? 0, tj = p.txt === 'fackverk' ? 0.16 : 0.09, m: SurfaceMat = p.txt === 'plank' ? 'wood' : 'metal', o: Col[] = [Math.abs(h) < 0.02 ? B(0, 0, -tj, 0, w / 2, L / 2, m) : ['r', 0, 0, 0, h, w / 2, L / 2, 0, m, tj]];
+  for (const [bit, x] of [[1, -1], [2, 1]] as const) if (c & bit) o.push(racke((x * w) / 2, 0, 0, h, L)); if (c & 4) o.push(B(0, -L / 2, 0, RACKE, w / 2, 0.03, 'metal', MESH)); if (c & 8) o.push(B(0, L / 2, h, h + RACKE, w / 2, 0.03, 'metal', MESH)); return o;
+};
+/** Trappan på gården. Loppen ligger ytterst och går alltid åt samma håll, och innanför dem går man tillbaka på våningens gång. Överst kliver man in på taket. */
+const BRANDTRAPPA = (p: Prop): Col[] => {
+  const H = p.h ?? 10, s = p.c ?? 1, L = TRAPP_L / 2, a = 1.02, K = L - a, D = TRAPP_D, m = D / 2, o: Col[] = [], Y = avsatser(H); let y0 = 0;
+  for (const [i, y] of Y.entries()) {
+    const sist = i === Y.length - 1; o.push(['r', 0, (m + D) / 2, y0, y, m / 2, K, (s * Math.PI) / 2, 'metal', 0.1]); /* loppet */ for (const q of [m + 0.03, D]) o.push(['r', 0, q, y0 + RACKE, y + RACKE, 0.03, K, (s * Math.PI) / 2, 'metal', RACKE, MESH]);
+    o.push(B(s * (K + a / 2), m, y - 0.1, y, a / 2, m, 'metal'), B(0, m / 2, y - 0.1, y, K, m / 2, 'metal'), B(-s * (K + a / 2), sist ? m / 2 : m, y - 0.1, y, a / 2, sist ? m / 2 : m, 'metal')); /* avsatserna och gången */
+    o.push(B(s * L, m, y, y + RACKE, 0.03, m, 'metal', MESH), B(s * (K + a / 2), D, y, y + RACKE, a / 2, 0.03, 'metal', MESH), B(-s * L, sist ? m / 2 : m, y, y + RACKE, 0.03, sist ? m / 2 : m, 'metal', MESH), B(-s * (K + a / 2), sist ? m : D, y, y + RACKE, a / 2, 0.03, 'metal', MESH), B(0, m - 0.03, y, y + RACKE, K, 0.03, 'metal', MESH)); y0 = y;
+  }
+  for (const x of [-L + 0.05, L - 0.05]) o.push(B(x, D - 0.05, 0, Y[Y.length - 1]!, 0.05, 0.05, 'metal', LOW)); return o;
+};
+
 export const PROP_COL: Record<string, Spec> = {
+  brandstege: (p) => [B(0, 0, 0, p.h ?? 4, 0.3, 0.05, 'metal', F_LADDER)], brandtrappa: BRANDTRAPPA, takbro: TAKBRO, linmast: (p) => [C(0, 0, 0, p.h ?? 2.9, 0.08, 'metal', LOW)],
+  /* uppe på taken */ takhuv: (p) => [B(0, 0, 0, (p.h ?? 2.5) + 0.12, (p.w ?? 2.4) / 2, (p.d ?? 2.8) / 2, 'stone')], takflakt: [B(0, 0, 0, 1.3, 0.96, 0.55, 'metal'), B(1.35, 0.03, 0, 0.6, 0.22, 0.28, 'metal', LOW)], takror: [C(-0.42, 0.02, 0, 1.05, 0.15, 'metal', LOW), C(0.02, -0.14, 0, 1.55, 0.13, 'metal', LOW), C(0.42, 0.08, 0, 0.95, 0.18, 'metal', LOW)], takantenn: [C(0, 0, 0, 3, 0.1, 'metal', LOW), C(0, 0, 0, 0.45, 0.4, 'metal', LOW)],
+  duvslag: [B(0, 0, 0.42, 1.95, 1.2, 0.76, 'wood'), B(0, 0, 0, 0.42, 1.05, 0.66, 'wood', LOW)], vattentank: [C(0, 0, 1.5, 3.8, 1.24, 'wood'), C(0, 0, 3.8, 4.3, 0.7, 'metal'), B(0.82, 0.82, 0, 1.5, 0.07, 0.07, 'metal'), B(-0.82, 0.82, 0, 1.5, 0.07, 0.07, 'metal'), B(0.82, -0.82, 0, 1.5, 0.07, 0.07, 'metal'), B(-0.82, -0.82, 0, 1.5, 0.07, 0.07, 'metal')], solpanel: (p) => [B(0, 0, 0, 0.55, (p.w ?? 4.2) / 2, 0.5, 'glass')],
+  larmskap: (p) => [B(0, 0, -(p.h ?? 0), 1.33, 0.4, 0.25, 'metal')], filmduk: (p) => { const w = p.w ?? 6.8, h = p.h ?? 3.83; return [B(0, 0, 0.76, 0.96 + h, w / 2 + 0.18, 0.07, 'cloth'), ...[1, -1].flatMap((s) => [B(s * (w / 2 + 0.12), 0, 0, 0.8, 0.08, 0.08, 'metal'), B(s * (w / 2 + 0.12), -1.1, 0, 0.34, 0.24, 0.3, 'stone')])]; }, filmprojektor: [B(0, 0, 0, 0.92, 0.55, 0.3, 'wood', LOW)],
+  takbar: (p) => { const w = (p.w ?? 4) / 2; return [B(0, 0.64, 0, 1.1, w + 0.06, 0.36, 'wood'), B(0, -0.82, 0, 2.2, w, 0.22, 'wood'), B(0, 0, 2.56, 2.74, w + 0.35, 1.25, 'metal'), ...[1, -1].flatMap((s) => [B(s * w, 0.95, 1.1, 2.6, 0.05, 0.05, 'wood'), B(s * w, -0.95, 0, 2.6, 0.05, 0.05, 'wood')])]; }, tralldack: (p) => [B(0, 0, 0, 0.072, (p.w ?? 5) / 2, (p.d ?? 5) / 2, 'wood')],
+  takkoja: [B(0, -0.98, 0, 1.3, 1.3, 0.09, 'wood'), B(-1.26, -0.32, 0, 1.3, 0.09, 0.62, 'wood'), B(1.26, -0.32, 0, 1.3, 0.09, 0.62, 'wood'), B(0, -0.08, 1.42, 1.56, 1.45, 1.1, 'cloth'), B(-0.16, -0.42, 0, 0.18, 0.95, 0.43, 'cloth', LOW)], helipad: [], lanternin: (p) => [B(0, 0, 0, 0.42, (p.w ?? 2.6) / 2, 0.75, 'stone'), B(0, 0, 0.42, 0.72, (p.w ?? 2.6) / 2, 0.4, 'glass')],
   freighter: FREIGHT,
   airpump: [B(0, 0, 0, 1.4, 0.25, 0.2, 'metal')], antenna: [C(0, 0, 0, 9, 0.1, 'metal', LOW)], atm: [B(0, 0, 0, 1.7, 0.4, 0.3, 'metal')],
   barcounter: (p) => [B(0, 0, 0, 1.12, (p.w ?? 6) / 2, 0.38, 'wood')], barrel: [C(0, 0, 0, 0.92, 0.31, 'metal')], barrelfire: [C(0, 0, 0, 0.92, 0.3, 'metal')],
@@ -47,7 +73,7 @@ export const PROP_COL: Record<string, Spec> = {
   cafetable: [C(0, 0, 0, 0.74, 0.38, 'metal', LOW)], candy: [B(0, 0, 0, 1.2, 0.4, 0.28, 'metal')], canopy: (p) => { const w = p.w ?? 12, d = p.d ?? 7, h = p.h ?? 5; const o: Col[] = [B(0, 0, h, h + 0.7, w / 2, d / 2, 'metal')]; for (const x of [-w * 0.3125, w * 0.3125]) o.push(C(x, 0, 0, h, 0.24, 'metal'), B(x, 0.2, 0, 0.17, 0.72, 3.3, 'stone'), B(x, 1.15, 0, 1, 0.21, 0.21, 'metal', LOW), B(x, -2.95, 0, 0.94, 0.44, 0.05, 'metal', MESH), B(x, 3.35, 0, 0.94, 0.44, 0.05, 'metal', MESH)); return o; },
   carlift: [B(-1.5, 0, 0, 2.7, 0.15, 0.18, 'metal'), B(1.5, 0, 0, 2.7, 0.15, 0.18, 'metal')], caseboard: [B(0, 0, 0.8, 2.4, 1.5, 0.05, 'wood')], cashreg: [], cellbord: [C(0, 0, 0, 0.78, 0.36, 'metal', LOW), C(-0.62, 0, 0, 0.46, 0.15, 'metal', LOW), C(0.62, 0, 0, 0.46, 0.15, 'metal', LOW)], cashtrolley: [B(0, 0, 0, 1.05, 0.55, 0.33, 'metal', LOW)], chair: [C(0, 0, 0, 0.5, 0.24, 'cloth', LOW)], coffee: [B(0, 0, 0, 1.45, 0.35, 0.25, 'metal')],
   column: (p) => [C(0, 0, 0, p.h ?? 5, 0.36, 'stone')], cone: [], container: [B(0, 0, 0, 2.59, 3.05, 1.22, 'metal')], corr: (p) => [B(0, 0, 0, p.h ?? 2.6, (p.w ?? 6) / 2, 0.06, 'metal')], couch: [B(0, 0, 0, 0.45, 1, 0.42, 'cloth', LOW), B(0, -0.32, 0.4, 0.9, 1, 0.13, 'cloth', LOW)], counter: (p) => [B(0, 0, 0, 1.04, (p.w ?? 3) / 2, 0.35, 'wood')], crate: [B(0, 0, 0, 0.99, 0.5, 0.5, 'wood')],
-  dancefloor: [], desk: [B(0, 0, 0, 0.77, 0.75, 0.38, 'wood', LOW)], discoball: [], dish: [C(0, 0, 0, 2.2, 0.35, 'metal')], display: [B(0, 0, 0, 1.15, 0.97, 0.37, 'glass', LOW)], djbooth: [B(0, 0, 0, 1.12, 1.5, 0.4, 'metal')], dumpster: [B(0, 0, 0, 1.3, 0.67, 0.95, 'metal')], evcrate: [B(0, 0, 0, 0.7, 0.6, 0.4, 'metal', LOW)], evshelf: (p) => [B(0, 0, 0, 2.1, (p.w ?? 3) / 2, 0.28, 'metal')],
+  dancefloor: [], desk: [B(0, 0, 0, 0.77, 0.75, 0.38, 'wood', LOW)], discoball: [], dish: [C(0, 0, 0, 2.2, 0.35, 'metal')], display: [B(0, 0, 0, 1.15, 0.97, 0.37, 'glass', LOW)], djbooth: [B(0, 0, 0, 1.12, 1.5, 0.4, 'metal')], dumpster: [B(0, 0, 0, 1.3, 0.67, 0.95, 'metal', F_SOLID | F_MJUK)], evcrate: [B(0, 0, 0, 0.7, 0.6, 0.4, 'metal', LOW)], evshelf: (p) => [B(0, 0, 0, 2.1, (p.w ?? 3) / 2, 0.28, 'metal')],
   fence: (p) => [B(0, 0, 0, p.h ?? 2, (p.w ?? 6) / 2, 0.05, 'metal', MESH)], ferry: FERRY, firestairs: [], fishboat: [B(0, 0, -1, 0.8, 1.2, 3.3, 'wood'), B(0, -0.9, 0.8, 2.6, 0.8, 0.9, 'wood')], fishbox: [B(0, 0, 0, 0.41, 0.4, 0.25, 'wood', LOW)], flag: [], flagpole: [C(0, 0, 0, 8, 0.1, 'metal', LOW)],
   foodtruck: [B(0, 0.1, 0.3, 2.6, 1.05, 2.7, 'metal')], forklift: [B(0, -0.3, 0, 2.2, 0.58, 0.85, 'metal')], fountain: [C(0, 0, 0, 0.55, 2.36, 'stone', LOW), C(0, 0, 0.5, 2.1, 0.4, 'stone')], fridge: (p) => [B(0, 0, 0, 2.2, (p.w ?? 2) / 2, 0.38, 'glass')], gantry: (p) => { const w = (p.w ?? 16) / 2; return [B(-w, 0, 0, 7.4, 0.35, 0.35, 'metal'), B(w, 0, 0, 7.4, 0.35, 0.35, 'metal')]; },
   gantrycrane: GANTRY, goldrack: [B(0, 0, 0, 1.2, 0.81, 0.3, 'metal')], graffiti: [], ac: [], graves: [B(0, 0, 0, 0.9, 1.3, 4.4, 'stone', 0)], gunrack: [B(-0.15, 0, 0, 2, 1.1, 0.16, 'metal')], hay: [C(0, 0.28, 0, 1, 0.56, 'grass')], hoop: [C(0, -0.4, 0, 3.6, 0.09, 'metal', LOW)], hydrant: [C(0, 0, 0, 0.8, 0.2, 'metal', LOW)],

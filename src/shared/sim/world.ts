@@ -12,7 +12,7 @@ import { DEPLOY } from '../data/build.ts';
 import { SITTER } from '../data/emotes.ts';
 import { egenSits, sitsar, urEgetId } from '../world/sitsar.ts';
 import { CARS, carCol } from '../data/cars.ts';
-import { bodyH, eyeH, MOD0, newMove, R, STAND, STEP, stepMove, TICK, B_AIM, B_CROUCH, B_DRON, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
+import { bodyH, eyeH, LINA, MOD0, newMove, R, STAND, STEP, stepMove, TICK, B_AIM, B_CROUCH, B_DRON, B_FIRE, B_JUMP, B_RELOAD, B_SPRINT, noInput, type Input, type MoveMod } from './move.ts';
 import { carCircles, carShape, carSpeed, seatPos, stepCar } from './drive.ts';
 import { BELT, CIV, COP, CRIME, DEAD, DOWN, GUARD, INV, JAIL, OK, S_BAG, S_MASK, S_VEST, type Actor, type ActorKind, type Alarm, type Base, type Call, type Car, type Cont, type ContK, type DepS, type Dron, type DoorS, type Ev, type Extract, type Fire, type HeistS, type MatchState, type PieceS, type Slot, type Smoke, type Team, type Thrown, type Tone, type VillageS } from './types.ts';
 import { count, give, hasBag, heavy, heldK, mk, nItems, pay, take } from './inv.ts';
@@ -219,8 +219,8 @@ export class World {
     if (a.car) {
       const c = this.cars.get(a.car); if (!c) { a.car = 0; return; } if (a.seat === 0 && a.st === OK) { const gr = this.gripAt(c.x, c.z); const h = stepCar(c, a.stun > 0 ? 0 : i.mx, a.stun > 0 ? 0 : i.mz, i.b, this.col, TICK, gr); c.seq = i.s; c.idle = 0; const hn = (i.b & 1024) !== 0; if (hn && !c.horn) honk(this, a, c.x, c.z); c.horn = hn; if (h) this.crash(c, h.v, h.x, h.z, a); this.carHits(c, a); }
       const p = seatPos(c, a.seat); a.mv.x = p.x; a.mv.y = c.y; a.mv.z = p.z; a.mv.vx = c.vx; a.mv.vz = c.vz; a.mv.vy = 0;
-    } else { stepMove(a.mv, i, this.col, a.kind === 'pl' ? this.modOf(a) : MOD0); if (a.mv.land > 0) { const v = a.mv.land; a.mv.land = 0; if (v > 12.5) this.hurt(a, (v - 12.5) * 11, null, 'fall', { raw: true }); this.snd('land', a.mv.x, a.mv.y, a.mv.z, 14, clamp(v / 14, 0.3, 1), a.id); } }
-    const v = Math.hypot(a.mv.vx, a.mv.vz); a.noise = Math.max(a.noise, a.car ? 45 : a.mv.lad > 0 && a.mv.vy ? 9 : (v > 5 ? 22 : v > 2.6 ? 13 : v > 0.5 ? 4 : 0) * (a.mv.tn ? 0.35 : 1)); stepWeapon(this, a, i);
+    } else { const lin = a.mv.lad >= LINA; stepMove(a.mv, i, this.col, a.kind === 'pl' ? this.modOf(a) : MOD0); if (lin && a.mv.lad < LINA) this.snd('linstopp', a.mv.x, a.mv.y + 1.6, a.mv.z, 26); if (a.mv.land > 0) { const v = a.mv.land; a.mv.land = 0; if (v > 12.5) this.hurt(a, (v - 12.5) * 11, null, 'fall', { raw: true }); this.snd('land', a.mv.x, a.mv.y, a.mv.z, 14, clamp(v / 14, 0.3, 1), a.id); } }
+    const v = Math.hypot(a.mv.vx, a.mv.vz); a.noise = Math.max(a.noise, a.car ? 45 : a.mv.lad >= LINA ? 30 : a.mv.lad > 0 && a.mv.vy ? 9 : (v > 5 ? 22 : v > 2.6 ? 13 : v > 0.5 ? 4 : 0) * (a.mv.tn ? 0.35 : 1)); stepWeapon(this, a, i);
   }
   gripAt(x: number, z: number): number { const k = groundKindAt(this.m, x, z); const g = k === 'asphalt' || k === 'walk' || k === 'concrete' ? 1 : k === 'cobble' ? 0.93 : k === 'dirt' || k === 'gravel' ? 0.82 : 0.68; return g * (1 - this.wet * 0.16); }
   crash(c: Car, v: number, x: number, z: number, by: Actor | null): void { if (v < 3.5) return; if (this.t - c.hit < 0.25 && v < 8) return; c.hit = this.t; this.snd('crash', x, c.y + 0.6, z, 80, clamp(v / 18, 0.3, 1)); this.fx('sparks', x, c.y + 0.6, z, 60); this.hurtCar(c, v * v * 0.55, by); if (v > 11) for (const s of c.seats) { const a = this.actors.get(s); if (a) this.hurt(a, (v - 11) * 3.2, null, 'crash'); } }

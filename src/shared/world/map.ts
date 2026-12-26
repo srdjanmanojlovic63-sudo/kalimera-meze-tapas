@@ -7,6 +7,7 @@
 import { Rng, fbm2, noise2, hash2 } from '../rng.ts';
 import { furnish } from './interior.ts';
 import { dress } from './exterior.ts';
+import { takvag } from './takvag.ts';
 import { clamp, dist2, lerp, segDist, smooth, yawTo, TAU } from '../math.ts';
 import { KLADPRIS } from '../data/items.ts';
 import {
@@ -67,7 +68,7 @@ export class MapBuilder {
       villages: [], extracts: [], clearings: [], loot: [], cars: [], peds: [], npcs: [], wires: [], poles: [], heists: [],
       spawns: { police: [], crime: [] }, cells: [],
       hq: { armory: P0(), evidence: P0(), board: P0(), garage: { ...P0(), yaw: 0 } },
-      hideout: { x: 0, y: 0, z: 0, stash: P0(), bed: P0(), bench: P0() }, dealer: P0(), klad: [], blocks: this.blocks,
+      hideout: { x: 0, y: 0, z: 0, stash: P0(), bed: P0(), bench: P0() }, dealer: P0(), klad: [], blocks: this.blocks, tak: { tak: [], vagar: [], linor: [], fritt: [] },
     };
   }
 
@@ -81,7 +82,7 @@ export class MapBuilder {
     this.nature();
     this.groundTypes();
     this.navGraph();
-    furnish(this.m);
+    furnish(this.m); let id = 980000; this.m.tak = takvag(this.m, (p) => { this.m.props.push({ s: 1, v: hash2(id, 77), ...p, id: id++ }); return this.m.props.length - 1; });
     dress(this.m, { height: (x, z) => this.H(x, z), water: WATER_Y, streets: [...STREETS_V.map((q) => ({ x: q.x, z: (CITY.z0 + CITY.z1) / 2, hx: q.w / 2, hz: (CITY.z1 - CITY.z0) / 2 })), ...STREETS_H.map((q) => ({ x: 0, z: q.z, hx: 131, hz: q.w / 2 }))] });
     return this.m;
   }
@@ -345,7 +346,7 @@ export class MapBuilder {
       this.bld(-15.1, 51.8, 11, 29, 5, 'plaster', { shops: [S('E', 2, 9, 'shop', 'CYKLAR', 0x7fd0ff), S('E', 11, 18, 'shop', 'SKIVOR', 0xc77bff), S('E', 20, 27, 'shop', 'KEBAB', 0xffa53c)] });
       this.prop('swing', -31, 47, 0.3); this.prop('sandbox', -26, 52, 0); this.prop('bench', -36, 50, HP); this.prop('bench', -31, 41, 0); this.prop('dumpster', -41, 36, HP); this.prop('dumpster', -41, 38.4, HP);
       this.prop('laundry', -36.5, 57.5, 0.2); this.prop('bikerack', -23, 38, HP); this.prop('bush', -38, 44); this.prop('bush', -24, 57); this.prop('tree_city', -29, 58, 0); this.prop('tree_city', -36, 43.6, 0, { s: 0.85 });
-      this.prop('wall', -32, 65.6, 0, { w: 20, h: 1.2 }); this.prop('lamp_park', -29, 49.5); this.prop('hoop', -40, 62, -HP); this.prop('ac', -42.9, 47, HP, { y: 3 }); this.prop('ac', -21.2, 45, -HP, { y: 5.4 });
+      this.prop('wall', -32, 65.6, 0, { w: 20, h: 1.2 }); this.prop('lamp_park', -29, 49.5); this.prop('hoop', -40, 62, -HP); this.prop('ac', -42.9, 41.2, HP, { y: 3 }); this.prop('ac', -21.2, 45, -HP, { y: 5.4 });
       this.m.loot.push({ x: -41, y: CURB, z: 39.9, r: 0, k: 'trash' }, { x: -22, y: CURB, z: 63.5, r: 0, k: 'crate' });
       this.m.cars.push({ x: -27.5, z: 62.2, yaw: HP, k: 'hatch' });
     }
@@ -408,10 +409,10 @@ export class MapBuilder {
       // Gränden
       for (const [x, z, a] of [[-24.3, 84.5, HP], [-24.3, 87, HP], [-41, 99, -HP], [-41, 113, -HP], [-24.2, 118, HP]] as const) this.prop('dumpster', x, z, a);
       this.prop('trashbags', -25, 89.6); this.prop('trashbags', -40.6, 101.4); this.prop('trashbags', -24.6, 115.6); this.prop('pallet', -39.8, 117.5, 0.4); this.prop('crate', -26, 100, 0.3); this.prop('crate', -26.4, 100.9, 1, { s: 0.8 });
-      this.prop('hoop', -33, 125, Math.PI); this.prop('couch', -36, 95, 0.8); this.prop('barrelfire', -34, 97.6); this.light(-34, 1.6, 97.6, 0xff7a2a, 1.4, 8, 'always'); this.prop('firestairs', -43, 97, HP, { h: 10 }); this.prop('firestairs', -22, 112, -HP, { h: 10 });
+      this.prop('hoop', -33, 125, Math.PI); this.prop('couch', -36, 95, 0.8); this.prop('barrelfire', -34, 97.6); this.light(-34, 1.6, 97.6, 0xff7a2a, 1.4, 8, 'always'); this.prop('ac', -43.1, 97.6, HP, { y: 5.6 }); this.prop('ac', -21.3, 107.6, -HP, { y: 6.4 });
       this.prop('ac', -21.3, 99.5, -HP, { y: 3.2 }); this.prop('ac', -21.3, 119.5, -HP, { y: 4.6 }); this.prop('ac', -43.1, 108.8, HP, { y: 3.4 });
       this.light(-23, 3.6, 104.3, 0xff9f5a, 0.9, 9, 'street'); this.prop('walllamp', -21.5, 102.4, -HP, { y: 3.4 }); this.light(-42, 3.6, 104.4, 0x7fd8ff, 0.8, 9, 'street'); this.prop('walllamp', -43.3, 103.4, HP, { y: 3.4 });
-      this.prop('graffiti', -21.55, 90, -HP, { y: 1.5, w: 5, h: 2.2 }); this.prop('graffiti', -43.35, 90, HP, { y: 1.5, w: 6, h: 2.4 }); this.prop('graffiti', -43.35, 119, HP, { y: 1.5, w: 5, h: 2.2 });
+      this.prop('graffiti', -21.55, 90, -HP, { y: 1.5, w: 5, h: 2.2 }); this.prop('graffiti', -43.35, 93.4, HP, { y: 1.5, w: 6, h: 2.4 }); this.prop('graffiti', -43.35, 119, HP, { y: 1.5, w: 5, h: 2.2 });
       this.m.loot.push({ x: -24.2, y: CURB, z: 82.6, r: HP, k: 'trash' }, { x: -41.2, y: CURB, z: 111, r: -HP, k: 'trash' }, { x: -24, y: CURB, z: 121, r: HP, k: 'crate' }, { x: -33, y: CURB, z: 121.8, r: 0, k: 'tool' });
       this.m.cars.push({ x: -31.5, z: 106.6, yaw: 0, k: 'hatch' });
     }
@@ -553,9 +554,9 @@ export class MapBuilder {
     this.bld(-19.6, 145.8, 20, 8, 3, 'brick', { shops: [S('E', 1, 7, 'bar', 'SNOOKER', 0x5bff8f)] });
     this.bld(-22, 176.6, 24.8, 16.6, 3, 'plaster', { shops: [S('S', 2, 12, 'bar', 'HAMNKROGEN', 0xffa24a), S('S', 14, 23, 'shop', 'REDERI', 0x7fc8ff), S('E', 2, 14, 'bar', 'JAZZ', 0xffd166)] });
     this.bld(-47, 150.6, 14.6, 18, 3, 'brick', { roof: 'gable' }); this.bld(-47, 174.4, 14.6, 21.8, 4, 'brick', { roof: 'gable', shops: [S('S', 2, 12, 'shop', 'SEGELMAKARE', 0xffe2a0)] });
-    for (const [x, z, a] of [[-37.4, 146, 0], [-37.4, 166.6, 0], [-32.8, 156, HP]] as const) this.prop('dumpster', x, z, a); this.prop('trashbags', -31.6, 158.6); this.prop('barrel', -38.5, 158.4); this.prop('barrel', -38.7, 159.4); this.prop('pallet', -38.4, 162, 0.2);
-    this.prop('walllamp', -39.5, 160.5, HP, { y: 3.6 }); this.light(-38.2, 3.6, 160.5, 0xff8a4a, 1, 10, 'street'); this.prop('graffiti', -39.62, 152, HP, { y: 1.5, w: 6, h: 2.4 }); this.prop('graffiti', -29.75, 162.5, -HP, { y: 1.5, w: 4.4, h: 2 }); this.prop('ac', -39.5, 178, HP, { y: 3.4 });
-    this.m.loot.push({ x: -37.4, y: CURB, z: 148, r: 0, k: 'trash' }, { x: -31.4, y: CURB, z: 151, r: -HP, k: 'crate' });
+    for (const [x, z, a] of [[-38.7, 151.6, HP], [-37.4, 166.6, 0], [-32.8, 156, HP]] as const) this.prop('dumpster', x, z, a); this.prop('trashbags', -31.6, 158.6); this.prop('barrel', -38.5, 158.4); this.prop('barrel', -38.7, 159.4); this.prop('pallet', -38.4, 162, 0.2);
+    this.prop('walllamp', -39.5, 160.5, HP, { y: 3.6 }); this.light(-38.2, 3.6, 160.5, 0xff8a4a, 1, 10, 'street'); this.prop('graffiti', -39.62, 154, HP, { y: 1.5, w: 6, h: 2.4 }); this.prop('graffiti', -29.75, 162.5, -HP, { y: 1.5, w: 4.4, h: 2 }); this.prop('ac', -39.5, 178, HP, { y: 3.4 });
+    this.m.loot.push({ x: -38.6, y: CURB, z: 153.7, r: 0, k: 'trash' }, { x: -31.4, y: CURB, z: 151, r: -HP, k: 'crate' });
     this.m.cars.push({ x: -34.6, z: 181.6, yaw: 0, k: 'van' });
     // --- r2c2 Hamnlagret
     {

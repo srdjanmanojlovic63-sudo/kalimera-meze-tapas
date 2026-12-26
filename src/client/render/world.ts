@@ -1,5 +1,6 @@
 /** Sätter ihop hela den statiska världen till en scen. */
 import * as THREE from 'three';
+import { linY } from '../../shared/world/takmatt.ts';
 import type { MapData, Prop } from '../../shared/world/types.ts';
 import { CHUNK, CityBuilder, type Chunk } from './city.ts';
 import { SignAtlas } from './signs.ts';
@@ -54,7 +55,7 @@ export class WorldView {
     progress?.('Bygger staden');
     const cb = new CityBuilder(this.m, this.signs); cb.build(); this.chimneys = cb.chimneys; this.brunnar = cb.brunnar;
     const byten = egna(this.m); for (const [i, p] of this.m.props.entries()) if (!NATURE.has(p.t) && !HERDS.has(p.t) && !byten.has(p.id)) this.prop(cb, p, i);
-    this.wires(cb);
+    this.wires(cb); this.linor(cb);
     this.mat.sig = signMaterial(this.signs.tex);
     const leaf = leafTexture(); this.mat.fol = foliageMaterial(leaf); this.mat.fdepth = depthMaterial(true); this.mat.fdepth.uniforms.uLeaf!.value = leaf;
     for (const c of cb.chunks.values()) this.addChunk(c); for (const c of cb.rum.values()) this.addChunk(c);
@@ -74,6 +75,9 @@ export class WorldView {
     if (p.t !== 'ac' && p.t !== 'graffiti') for (let i = n0; i < g.n; i++) { if (g.nor[i * 4 + 1]! > 90 || g.mat[i * 4 + 1]! > 10) continue; const t = Math.min(1, Math.max(0, (g.pos[i * 3 + 1]! - p.y) / 0.45)); g.col[i * 4 + 3] = Math.round(g.col[i * 4 + 3]! * (1 - 0.42 * (1 - t) * (1 - t))); }
   }
   private wires(cb: CityBuilder): void { for (const w of this.m.wires) { const g = cb.chunk((w.ax + w.bx) / 2, (w.az + w.bz) / 2).geo; g.m({ c: 0x15181a, l: 'rubber', f: 32 }); const P: number[][] = []; const L = Math.hypot(w.bx - w.ax, w.bz - w.az); for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([w.ax + (w.bx - w.ax) * t, w.ay + (w.by - w.ay) * t - Math.sin(t * Math.PI) * L * 0.028, w.az + (w.bz - w.az) * t]); } g.tube(P, 0.018, 3); } }
+
+  /** Linorna mellan taken, med orange kulor så att de syns nerifrån. */
+  private linor(cb: CityBuilder): void { for (const l of this.m.tak.linor) { const n = Math.max(8, Math.round(l.L / 2.5)), P = (s: number) => [l.ax + l.ux * s, linY(l, s), l.az + l.uz * s]; for (let i = 0; i < n; i++) { const a = (i / n) * l.L, b = ((i + 1) / n) * l.L, g = cb.chunk(l.ax + l.ux * a, l.az + l.uz * a).geo; g.dropMid = g.dropFar = 0; g.m({ c: 0x8d979c, l: 'flat', r: 0.4 }); g.tube([P(a), P(b)], 0.017, 4); const o = (q: number[]) => [q[0]!, q[1]! + 0.23, q[2]!]; g.tube([o(P(a)), o(P(b))], 0.008, 3); g.dropMid = 0.1; g.dropFar = 0.3; } for (let s = 7; s < l.L - 5; s += 7.5) { const [x, y, z] = P(s) as [number, number, number], g = cb.chunk(x, z).geo; g.m({ c: 0xf07a22, l: 'flat', r: 0.5 }); g.sphere(0.12, 10, { x, y: y + 0.23, z }); } /* kulorna sitter på en egen lina ovanför, så att trissan kommer förbi */ } }
 
   private addChunk(c: Chunk): void {
     const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const me = new THREE.Mesh(g, m); me.matrixAutoUpdate = false; me.updateMatrixWorld(true); this.scene.add(me); this.stats.verts += g.getAttribute('position').count; this.stats.chunks++; return me; }, G: (THREE.BufferGeometry | null)[] = [null, null, null, null], ut: THREE.Mesh[] = [];

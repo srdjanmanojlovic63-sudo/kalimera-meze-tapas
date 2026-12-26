@@ -65,7 +65,14 @@ export const SKORD_R = 2.5, KLIPP_T = 3, SA_T = 2;
 /** Hur bra är ett frö? Skörd, fart, tålighet och svag lukt räknas uppåt, törst och skräpgener neråt. */
 export const froVarde = (g: string | undefined): number => { let n = 0; for (const c of g ?? 'XXXXXX') n += c === 'S' ? 1.2 : c === 'G' ? 1 : c === 'X' ? -1 : c === 'T' ? -0.6 : 0.6; return n; };
 /** Magasinet har plats för två sorters frön. Blir det fler sparar armen de bästa. */
-function sparaFro(S: Slot[], g: string, n: number): void { const F = S.map((s, i) => (s?.k === 'seed' ? i : -1)).filter((i) => i >= 0); if (F.length >= 2 && !F.some((i) => S[i]!.m === g)) { const i = F.reduce((a, b) => (froVarde(S[a]!.m) <= froVarde(S[b]!.m) ? a : b)); if (froVarde(S[i]!.m) >= froVarde(g)) return; S[i] = null; } addTo(S, 'seed', n, undefined, g); }
+function sparaFro(S: Slot[], g: string, n: number): void {
+  const F = S.map((s, i) => (s?.k === 'seed' ? i : -1)).filter((i) => i >= 0);
+  if (F.length >= 2 && !F.some((i) => S[i]!.m === g)) {
+    const i = F.reduce((a, b) => (froVarde(S[a]!.m) <= froVarde(S[b]!.m) ? a : b)), tom = S.indexOf(null); /* ont om frön: ta en tredje plats så länge knopparna ändå ryms, hellre det än en tom kruka */
+    if (!(F.length < 3 && tom >= 0 && count(S, 'seed') + n <= 6 && S.some((s, k) => k !== tom && (!s || (s.k === 'bud' && s.n <= 60))))) { if (froVarde(S[i]!.m) >= froVarde(g)) return; S[i] = null; }
+  }
+  addTo(S, 'seed', n, undefined, g);
+}
 /** Skördar en mogen planta. Den som skördar tar själv hand om knopparna och fröna. */
 export function skorda(w: World, d: DepS, i: number): { bud: number; fro: number; g: string } | null { const p = d.pl?.[i]; if (!p || p.gr < 1) return null; const o = { bud: plantYield(p), fro: w.rng.chance(0.75) ? w.rng.int(1, 2) : 0, g: p.g }; d.pl![i] = null; w.snd('harvest', d.x, d.y + 0.5, d.z, 14); w.fx('leaves', d.x, d.y + 0.9, d.z, 30); w.mark('D', d.id); return o; }
 /** d.v = växten som armen är på väg till (saknummer · 4 + plats + 1), 0 = vilar. d.t = sekunder kvar. */

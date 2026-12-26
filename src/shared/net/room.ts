@@ -7,7 +7,7 @@ import { CARS } from '../data/cars.ts';
 import { ITEMS } from '../data/items.ts';
 import { pieceHp, type PieceKind } from '../data/build.ts';
 import { World } from '../sim/world.ts';
-import { B_AIM, B_FIRE, type Input } from '../sim/move.ts';
+import { B_AIM, B_FIRE, LINA, type Input } from '../sim/move.ts';
 import { COP, CRIME, DEAD, JAIL, OK, S_BAG, S_VEST, type Actor, type Car, type Cont, type DepS, type Dron, type Ev, type Slot, type Team } from '../sim/types.ts';
 import { count, held, heldK, nItems } from '../sim/inv.ts';
 import { command, findUse, store } from '../sim/uses.ts';
@@ -83,7 +83,7 @@ export class Room {
   }
 
   // ---------- Paket ----------
-  private flags(a: Actor): number { const v = a.inv[S_VEST]?.k; return (a.mask ? AF.mask : 0) | (v === 'vest1' ? AF.vest : v === 'vest2' ? AF.vest2 : 0) | (a.inv[S_BAG]?.k === 'bag' ? AF.bag : 0) | (a.hands ? AF.hands : 0) | (a.stun > 0 ? AF.stun : 0) | (a.lamp ? AF.lamp : 0) | ((a.b & B_AIM) && !a.car ? AF.aim : 0) | (a.rel > 0 ? AF.rel : 0) | (!a.mv.gr && !a.mv.sw ? AF.air : 0) | (a.mv.sw ? AF.swim : 0) | (a.mv.sp ? AF.sprint : 0) | (a.mv.mt > 0 ? AF.climb : 0) | (a.flash > 0 ? AF.flash : 0) | (a.protect > 0 ? AF.safe : 0) | (a.wanted >= 1 ? AF.wanted : 0) | (a.act ? AF.use : 0) | (a.b & B_FIRE ? AF.fire : 0) | (a.mv.lad > 0 ? AF.stege : 0); }
+  private flags(a: Actor): number { const v = a.inv[S_VEST]?.k; return (a.mask ? AF.mask : 0) | (v === 'vest1' ? AF.vest : v === 'vest2' ? AF.vest2 : 0) | (a.inv[S_BAG]?.k === 'bag' ? AF.bag : 0) | (a.hands ? AF.hands : 0) | (a.stun > 0 ? AF.stun : 0) | (a.lamp ? AF.lamp : 0) | ((a.b & B_AIM) && !a.car ? AF.aim : 0) | (a.rel > 0 ? AF.rel : 0) | (!a.mv.gr && !a.mv.sw ? AF.air : 0) | (a.mv.sw ? AF.swim : 0) | (a.mv.sp ? AF.sprint : 0) | (a.mv.mt > 0 ? AF.climb : 0) | (a.flash > 0 ? AF.flash : 0) | (a.protect > 0 ? AF.safe : 0) | (a.wanted >= 1 ? AF.wanted : 0) | (a.act ? AF.use : 0) | (a.b & B_FIRE ? AF.fire : 0) | (a.mv.lad >= LINA ? AF.lina : a.mv.lad > 0 ? AF.stege : 0); }
   private aRow(a: Actor): ActorRow { const m = a.mv; return [a.id, r2(m.x), r2(m.y), r2(m.z), r3(a.yaw), r3(a.ay), r3(a.ap), r1(m.vx), r1(m.vz), this.flags(a), a.st, a.st === OK && !a.hands ? heldK(a) : '', r1(m.cr), a.dr ? 'dron' : a.act?.k ?? '', a.emote, a.car, a.seat, a.kind === 'pl' ? 0 : Math.round(a.npc?.mood ?? 0)]; }
   private vRow(c: Car): CarRow { return [c.id, r2(c.x), r2(c.y), r2(c.z), r3(c.yaw), r3(c.pitch), r3(c.roll), r1(c.vx), r1(c.vz), r2(c.steer), (c.siren ? CF.siren : 0) | (c.lights ? CF.lights : 0) | (c.horn ? CF.horn : 0) | (c.engine ? CF.engine : 0) | (c.flat ? CF.flat : 0) | (c.thr < -0.1 ? CF.brake : 0) | (c.burn > 0 ? CF.burn : 0) | (c.hp <= 0 ? CF.dead : 0) | (c.lock ? CF.lock : 0) | (!c.gr ? CF.air : 0), Math.round((c.hp / CARS[c.k]!.hp) * 100)]; }
   depInfo(d: DepS, own: boolean): DepInfo {

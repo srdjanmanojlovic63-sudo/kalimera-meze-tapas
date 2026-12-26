@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { LightDef, MapData, Shell } from '../../shared/world/types.ts';
 import { G } from './glsl.ts';
 import { groundHeight } from '../../shared/world/map.ts';
+import { takHojd, type Tak } from '../../shared/world/tak.ts';
 
 const RES = 2, NX = 300, NZ = 300, NY = 24, Y0 = -4;
 export interface VolLight { x: number; y: number; z: number; c: number; i: number; r: number; k: LightDef['k'] | 'player' }
@@ -26,17 +27,18 @@ export class LightVolume {
   bake(): void {
     const m = this.m;
     // Tak och insidor
-    const mark = (cx: number, cz: number, w: number, d: number, yaw: number, y0: number, y1: number, solid: boolean) => {
+    const T = new Map<unknown, Tak>(m.tak.tak.map((t) => [t.b ?? t.s, t])); /* taket räknas ruta för ruta, annars blir det mörkt vid takfoten */
+    const mark = (cx: number, cz: number, w: number, d: number, yaw: number, y0: number, y1: number, tak?: Tak) => {
       const R = Math.hypot(w, d) / 2 + 1, c = Math.cos(yaw), s = Math.sin(yaw);
       for (let k = Math.max(0, Math.floor((cz - R + 300) / RES)); k <= Math.min(NZ - 1, (cz + R + 300) / RES); k++) for (let i = Math.max(0, Math.floor((cx - R + 300) / RES)); i <= Math.min(NX - 1, (cx + R + 300) / RES); i++) {
         const x = i * RES - 300 + 1 - cx, z = k * RES - 300 + 1 - cz, lx = x * c - z * s, lz = x * s + z * c;
         if (Math.abs(lx) > w / 2 || Math.abs(lz) > d / 2) continue;
-        this.roof[k * NX + i] = Math.max(this.roof[k * NX + i]!, y1);
-        if (solid) for (let j = 0; j < NY; j++) { const y = Y0 + j * RES + 1; if (y > y0 && y < y1) this.inside[this.idx(i, j, k)] = 1; }
+        const h = tak ? Math.max(y1, takHojd(tak, x + cx, z + cz)) : y1; this.roof[k * NX + i] = Math.max(this.roof[k * NX + i]!, h);
+        for (let j = 0; j < NY; j++) { const y = Y0 + j * RES + 1; if (y > y0 && y < h) this.inside[this.idx(i, j, k)] = 1; }
       }
     };
-    for (const b of m.buildings) mark(b.x, b.z, b.w, b.d, b.yaw, b.y0 + b.lift, b.y0 + b.h + (b.roof === 'flat' ? 0.5 : 2), true);
-    for (const s of m.shells) mark(s.x, s.z, s.w, s.d, s.yaw, s.y, s.y + s.h, false);
+    for (const b of m.buildings) mark(b.x, b.z, b.w, b.d, b.yaw, b.y0 + b.lift, b.y0 + b.h, T.get(b));
+    for (const s of m.shells) mark(s.x, s.z, s.w, s.d, s.yaw, s.y + s.h + 0.6, s.y + s.h, T.get(s));
     const covers: { x: number; z: number; w: number; d: number; yaw: number; y: number; k: number }[] = [];
     for (const p of m.props) {
       if (p.t === 'canopy') covers.push({ x: p.x, z: p.z, w: p.w!, d: p.d!, yaw: p.r, y: p.y + p.h!, k: 0.4 });

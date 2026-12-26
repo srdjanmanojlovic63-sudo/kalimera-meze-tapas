@@ -1,8 +1,9 @@
 /** Rörelse till fots. Exakt samma kod körs på servern och i klientens prediktion. */
 import { clamp, damp, fwdX, fwdZ } from '../math.ts';
-import { F_MOVE, toLocal, type CollisionWorld, type Shape } from '../world/collide.ts';
+import { F_BRANT, F_MJUK, F_MOVE, toLocal, type CollisionWorld, type Shape } from '../world/collide.ts';
 import { GANG_B, SCHAKT, type Gang } from '../world/gang.ts';
 import { WATER_Y } from '../world/map.ts';
+import { LIN_AV, LIN_FOT, LIN_PA, linY, type Lina } from '../world/takmatt.ts';
 
 export const TICK = 1 / 30;
 export const B_JUMP = 1, B_CROUCH = 2, B_SPRINT = 4, B_AIM = 8, B_FIRE = 16, B_USE = 32, B_RELOAD = 64, B_WALK = 128, B_LAMP = 256, B_ALT = 512, B_HORN = 1024, /** knapparna gäller drönaren man flyger */ B_DRON = 2048;
@@ -17,7 +18,7 @@ export interface MoveState {
   mt: number; tx: number; ty: number; tz: number;
   jl: boolean; // hoppknapp nere förra steget
   land: number; // hårdaste landningen sedan sist (för fallskada)
-  /** Stege: 0 fri, 1 på stegen, 2 kom ner i hålet med W nere (då betyder W nedåt tills man släpper), −1 nyss avkliven (W räknas inte förrän man släpper eller vänder sig bort) */
+  /** Stege: 0 fri, 1 på stegen, 2 kom ner i hålet med W nere (då betyder W nedåt tills man släpper), −1 nyss avkliven (W räknas inte förrän man släpper eller vänder sig bort), 10 och uppåt = hänger i lina nummer lad − 9 */
   lad: number;
   /** Nere i en grävd gång: numret på gången, annars 0. I gången betyder lad = 2 att man är på väg ner genom schaktet. */
   tn: number;
@@ -62,8 +63,23 @@ function klattra(m: MoveState, i: Input, col: CollisionWorld, mod: MoveMod, dt: 
 function greppa(m: MoveState, i: Input, col: CollisionWorld, mz: number): void {
   const q = narStege(col, m.x, m.y, m.z, 1.5); if (!q) return; const { s, lx, lz } = q; if (Math.abs(lx) > 0.56 || lz > 0.12) return;
   if (m.gr) { if (mz > 0.3 && lz > -0.8 && Math.abs(lx) < 0.5 && m.y < s.y1 - 0.4 && m.y > s.y0 - 0.5 && fwdX(i.yaw) * s.s + fwdZ(i.yaw) * s.c > 0.6) m.lad = 1; return; }
-  if (m.vy > -0.4 || m.vx * m.vx + m.vz * m.vz > 25 || m.y > s.y1 + 0.05 || m.y < s.y0 + 0.3 || lz < (m.y > s.y1 - 0.9 ? -1.1 : -0.75)) return; m.lad = mz > 0.3 && m.y > s.y1 - 0.6 ? 2 : 1; m.vy = 0;
+  if (m.vy > -0.4 || m.vx * m.vx + m.vz * m.vz > (s.y1 - s.y0 > 3.05 ? 46 : 25) || /* de höga stegarna får man tag i även om man springer */ m.y > s.y1 + 0.05 || m.y < s.y0 + 0.3 || lz < (m.y > s.y1 - 0.9 ? -1.1 : -0.75)) return; m.lad = mz > 0.3 && m.y > s.y1 - 0.6 ? 2 : 1; m.vy = 0;
 }
+
+// ---------- Linor mellan taken ----------
+/** lad = LINA + numret i listan. Toppfarten är som en moped i stan. */
+export const LINA = 10, LIN_V = 12.5;
+/** Ett steg hängande i linan. Hoppa = släpp taget. Falskt = vanlig rörelse gäller igen. */
+function akLina(m: MoveState, col: CollisionWorld, mod: MoveMod, dt: number, fresh: boolean): boolean {
+  const l = col.linor[m.lad - LINA]; if (!l || mod.down || mod.frozen || fresh) { m.lad = 0; m.gr = false; return false; }
+  let s = (m.x - l.ax) * l.ux + (m.z - l.az) * l.uz, v = m.vx * l.ux + m.vz * l.uz; const fel = m.y - linY(l, s) + LIN_FOT; /* så långt från sin plats under vajern: det som är kvar av klivet upp */ const slut = l.L - LIN_AV, mal = Math.min(LIN_V, Math.sqrt(Math.max(0, slut - s)) * 3.4 + 1.2); v = v < mal ? Math.min(mal, v + 7.5 * dt) : damp(v, mal, 9, dt); s = s < LIN_PA - 0.02 ? Math.min(LIN_PA, s + Math.max(v, 5.5) * dt) : s + v * dt;
+  const y = linY(l, s) - LIN_FOT, u = damp((m.z - l.az) * l.ux - (m.x - l.ax) * l.uz, 0, 9, dt), Y = y + damp(fel, 0, 9, dt); m.x = l.ax + l.ux * s - l.uz * u; m.z = l.az + l.uz * s + l.ux * u; m.vy = (Y - m.y) / dt; m.y = Y; m.vx = l.ux * v; m.vz = l.uz * v; m.gr = m.sp = m.sw = false; m.land = 0; m.mt = 0; m.cr = damp(m.cr, 0, 14, dt); m.st = clamp(m.st + dt / 9, 0, 1);
+  if (s >= slut - 0.06) { m.lad = 0; m.vy = 0; } return true;
+}
+/** Linan som den som är här hänger i. */
+export function narLina(col: CollisionWorld, x: number, y: number, z: number): Lina | null { let b: Lina | null = null, bd = 1.5; for (const l of col.linor) { const s = (x - l.ax) * l.ux + (z - l.az) * l.uz; if (s < -2.5 || s > l.L + 1) continue; const d = Math.abs((z - l.az) * l.ux - (x - l.ax) * l.uz) + Math.abs(linY(l, s) - LIN_FOT - y) * 0.6; if (d < bd) { bd = d; b = l; } } return b; }
+/** Börjar åka. */
+export function taLina(m: MoveState, col: CollisionWorld, i: number): void { const l = col.linor[i]; if (!l) return; m.lad = LINA + i; m.vx = l.ux * 1.5; m.vz = l.uz * 1.5; m.vy = 0; m.gr = m.sp = false; m.mt = 0; }
 
 // ---------- Grävda gångar ----------
 /** Så här långt under luckan har man fötterna när man kliver ut. Då har man redan kunnat titta sig omkring med huvudet uppe. */
@@ -95,7 +111,8 @@ export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveM
   const jump = (i.b & B_JUMP) !== 0, fresh = jump && !m.jl; m.jl = jump;
   let mx = clamp(i.mx, -1, 1), mz = clamp(i.mz, -1, 1); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } if (mod.frozen) mx = mz = 0;
   const G = m.tn ? col.gangar.find((q) => q.id === m.tn) : undefined; if (m.tn && !G) { m.vx = m.vy = m.vz = 0; return; } /* gången har inte hunnit fram än */
-  if (G) {
+  if (m.lad >= LINA) { if (akLina(m, col, mod, dt, fresh)) return; }
+  else if (G) {
     const s = G.langs(m.x, m.z), dot = (fwdX(i.yaw) * G.ux + fwdZ(i.yaw) * G.uz) * (s < G.L / 2 ? -1 : 1); if (m.lad < 0 && !(mz > 0.3 && dot > 0.2)) m.lad = 0; if (m.lad < 0) mz = 0;
     if (m.lad === 0 && mz > 0.3 && dot > 0.6 && !mod.down && G.schakt(s) < SCHAKT && Math.abs(G.sida(m.x, m.z)) < SCHAKT) m.lad = 1; if (m.lad > 0 && schakt(m, i, G, mod, dt, mz)) return;
   } else if (mod.lad && col.stegar.length) {
@@ -132,7 +149,9 @@ export function stepMove(m: MoveState, i: Input, col: CollisionWorld, mod: MoveM
   m.vy -= GRAV * dt; m.y += m.vy * dt; m.gr = false;
   if (m.vy > 0) { const c = col.ceiling(m.x, m.z, R * 0.8, m.y + 0.9, mod.own); if (m.y + H > c) { m.y = c - H; m.vy = 0; } }
   const snap = was && m.vy <= 0 ? 0.42 : 0.001;
-  if (m.y <= g.y + snap && m.vy <= 0.01) { if (!was && m.vy < -9) m.land = Math.max(m.land, -m.vy); m.y = g.y; m.vy = 0; m.gr = true; }
+  if (m.y <= g.y + snap && m.vy <= 0.01) { if (!was && m.vy < -9) m.land = Math.max(m.land, -m.vy * (g.s && (g.s.f & F_MJUK || g.s.mat === 'cloth' || g.s.mat === 'grass') ? 0.5 : 1)); m.y = g.y; m.vy = 0; m.gr = true; }
+  // Branta tak: man kommer inte uppför dem, och står man där glider man av
+  if (m.gr && g.s && g.s.f & F_BRANT) { const q = g.s, k = q.slope > 0 ? -1 : 1, dx = q.s * k, dz = q.c * k, u = m.vx * dx + m.vz * dz; if (u < 0) { m.x -= dx * u * dt; m.z -= dz * u * dt; m.vx -= dx * u; m.vz -= dz * u; } m.vx += dx * 13 * dt; m.vz += dz * 13 * dt; m.gr = false; return; }
   // Branta sluttningar: glid
   if (m.gr && !g.s) { const e = 0.5, hx = (col.height(m.x - e, m.z) - col.height(m.x + e, m.z)) / (2 * e), hz = (col.height(m.x, m.z - e) - col.height(m.x, m.z + e)) / (2 * e), s = Math.hypot(hx, hz); if (s > 1.15) { m.vx += (hx / s) * 26 * dt; m.vz += (hz / s) * 26 * dt; } }
 }

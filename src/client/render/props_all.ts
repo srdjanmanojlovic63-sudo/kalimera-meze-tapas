@@ -10,5 +10,7 @@ import { KRAN } from './props_kran.ts';
 import { STAD } from './props_stad.ts';
 import { STATY } from './props_staty.ts';
 import { STORT } from './props_stort.ts';
+import { TAK } from './props_tak.ts';
+import { TAKLIV } from './props_takliv.ts';
 
-export const OUTSIDE: Record<string, PropFn> = { ...OUT, ...HAMN, ...BY, ...STORT, ...SKEPP, ...KRAN, ...STATY, ...STAD, ...SKOG, ...GATA, ...KAJ };
+export const OUTSIDE: Record<string, PropFn> = { ...OUT, ...HAMN, ...BY, ...STORT, ...SKEPP, ...KRAN, ...STATY, ...STAD, ...SKOG, ...GATA, ...KAJ, ...TAK, ...TAKLIV };
