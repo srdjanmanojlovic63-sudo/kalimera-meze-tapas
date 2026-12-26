@@ -1,4 +1,5 @@
 /** Figurens egen textur: tatueringar, smink, skägg, fräknar, ärr och klädtryck – allt ritat med vektorgrafik. */
+import { tatNy, tygNy } from './ink_ny.ts';
 import { Rng } from '../../shared/rng.ts';
 import { COL, HAIR_COL, LID, TAT_COL, type Look } from '../../shared/data/look.ts';
 import { clamp, lerp, smooth } from '../../shared/math.ts';
@@ -26,6 +27,7 @@ export class Atlas {
 /** Ritar motiv d centrerat i (0,0) inom ungefär ±1. */
 export function drawTat(x: C2, d: number, col: string, text = '', seed = 1): void {
   x.save(); x.strokeStyle = x.fillStyle = col; x.lineCap = x.lineJoin = 'round'; x.lineWidth = 0.09; const P = (pts: number[][], close = true, fill = false) => { x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0]!, p[1]!) : x.moveTo(p[0]!, p[1]!))); if (close) x.closePath(); fill ? x.fill() : x.stroke(); }; const S = (s: string, fill = false) => { const p = new Path2D(s); fill ? x.fill(p) : x.stroke(p); }; const hole = (f: () => void) => { x.globalCompositeOperation = 'destination-out'; f(); x.globalCompositeOperation = 'source-over'; }; const r = new Rng(seed * 77 + d);
+  if (d >= 22) { tatNy(x, d, col, { P, S, hole }); x.restore(); return; }
   switch (d) {
     case 0: { const t = text || 'RAZZIA'; x.font = '1px UnifrakturCook'; const w = x.measureText(t).width; const k = Math.min(1.5, 1.95 / w); x.scale(k, k); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 0, 0.05); break; }
     case 1: S('M-.62-.18C-.6-.5-.5-.72-.28-.86L-.2-.98-.14-.84C.0-.8.06-.62.0-.46L.02-.3C.2-.34.42-.34.6-.22.8-.1.78.2.7.42L.72.92.48.92.44.46C.3.52.08.52-.1.44L-.12.92-.38.92-.4.36C-.56.2-.56.0-.48-.2L-.5-.36C-.56-.3-.62-.2-.62-.18Z', true); hole(() => { x.lineWidth = 0.06; S('M-.42-.02C-.2.12.1.1.3-.06M-.34.12C-.1.24.2.22.4.06'); for (const [a, b] of [[-0.2, -0.62], [0.42, -0.1], [0.56, 0.1], [0.1, 0.3]]) { x.beginPath(); x.arc(a!, b!, 0.05, 0, 7); x.fill(); } }); break;
@@ -113,7 +115,7 @@ function harfaste(x: C2, R: Region, L: Look, H: Head, r: Rng, hc: number): void 
 /** Mönster på en tygyta. R täcker hela varvet: ryggens mitt vid 1/4, bröstets vid 3/4. plain = bara ytmönster, inga tryck (ärmar). */
 export function paintFabric(at: Atlas, R: Region, p: number, c: number, seed: number, sec?: number, /** true = ärm. Ett tal säger var färgfältet slutar (0–1 uppifrån). */ plain: boolean | number = false): void {
   if (!p || p === 3 || p === 4 || p === 5 || p === 8) return; // tryck med motiv läggs på av tryck() när plagget finns
-  const r = new Rng(seed + 3), x2 = sec ?? COL[c === 1 ? 0 : [1, 8, 9, 0][seed % 4]!]![1], base = COL[c]![1]; at.draw(R, (x, w, h) => { const cx = w * 0.75, bx = w * 0.25; switch (p) {
+  const r = new Rng(seed + 3), x2 = sec ?? COL[c === 1 ? 0 : [1, 8, 9, 0][seed % 4]!]![1], base = COL[c]![1]; at.draw(R, (x, w, h) => { const cx = w * 0.75, bx = w * 0.25; if (p >= 10) { tygNy(x, w, h, p, base, c, r, plain !== false); return; } switch (p) {
     case 1: x.fillStyle = css(x2); for (let y = h * 0.12; y < h; y += h * 0.13) x.fillRect(0, y, w, h * 0.055); break;
     case 2: { x.fillStyle = css(mixc(base, 0x000000, 0.55), 0.55); const s = w / 14; for (let i = 0; i < 14; i++) x.fillRect(i * s, 0, s * 0.45, h); for (let y = 0; y < h; y += s) x.fillRect(0, y, w, s * 0.45); x.fillStyle = css(0xffffff, 0.35); for (let i = 0; i < 14; i++) x.fillRect(i * s + s * 0.7, 0, s * 0.06, h); for (let y = 0; y < h; y += s) x.fillRect(0, y + s * 0.7, w, s * 0.06); break; }
     case 6: { const cs = [0xf06a9a, 0xf0c23c, 0x3ab8c8, 0x8a5ad8, 0xf2efe8]; for (const mx of plain ? [w / 2] : [cx, bx]) for (let i = 0; i < 5; i++) { x.save(); x.translate(mx, h * 0.42); x.beginPath(); const Q = (t: number, a: number) => x.lineTo(Math.cos(a) * t * w * 0.40, Math.sin(a) * t * w * 0.40); for (let q = 0; q <= 60; q++) Q(q / 60, i * 1.2566 + (q / 60) * 4.2); for (let q = 60; q >= 0; q--) Q(q / 60, i * 1.2566 + 0.75 + (q / 60) * 4.2); x.closePath(); x.fillStyle = css(cs[i]!, 0.78); x.fill(); x.restore(); } break; }
